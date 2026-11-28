@@ -4,6 +4,8 @@ import type { SignIn, SignInOptions } from './signIn'
 export interface ConfirmOptions {
   title: string
   message: string
+  // A folder the message is about, shown under it as a path.
+  folder?: string
   confirmLabel: string
   cancelLabel?: string
   // Only something to acknowledge, with nothing to decline.

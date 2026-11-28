@@ -78,6 +78,32 @@
 
 .tasks-status {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+// One heading over each column of checkboxes.
+.tasks-heads {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  color: var(--outline);
+  @include patterns.subgroup-label;
+}
+
+.tasks-toggle {
+  flex: 0 0 64px;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.tasks-remove {
+  flex: 0 0 var(--h-micro);
+  display: flex;
 }
 
 .tasks-status-passed {

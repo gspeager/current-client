@@ -236,6 +236,19 @@ describe('QuickSwitchPalette features', () => {
     await vi.waitFor(() => expect(onOpenCommit).toHaveBeenCalledWith('abc1234def', 12))
   })
 
+  it('lists an action the text starts the name of above the commits, and counts every row', async () => {
+    vi.mocked(HistoryService.SearchHistory).mockResolvedValue([
+      { sha: 'c0ffee1234', subject: 'docs: release readiness notes', date: new Date().toISOString() },
+    ] as never)
+    renderPalette()
+
+    await userEvent.type(screen.getByRole('combobox'), 'release r')
+    const commit = await within(palette()).findByRole('option', { name: /docs: release readiness notes/ })
+    const options = within(palette()).getAllByRole('option')
+    expect(options.indexOf(paletteAction('Release readiness'))).toBeLessThan(options.indexOf(commit))
+    expect(within(palette()).getByText(`${options.length} results`)).toBeInTheDocument()
+  })
+
   it('says plainly when nothing matches, with nothing to select', async () => {
     renderPalette()
 

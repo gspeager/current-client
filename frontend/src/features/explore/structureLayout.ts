@@ -43,12 +43,19 @@ export function drawnOf(
 
 const CARD = { width: 188, height: 54 }
 const SIDE = { width: 176, height: 34 }
+// Added to each card where the room allows, so longer names fit.
+const WIDER = 72
+// The least width of a card without a line, which share the room between them.
+const OTHER_WIDTH = 220
 const GAP = 16
 const RANK_GAP = 72
 const BESIDE = 12
 const OTHERS = 40
 
-const sizeOf = (node: StructureNode) => (node.side === 'card' ? CARD : SIDE)
+const sizeOf = (node: StructureNode, wider = 0) => {
+  const { width, height } = node.side === 'card' ? CARD : SIDE
+  return { width: width + wider, height }
+}
 
 type Graph = InstanceType<typeof dagre.graphlib.Graph>
 
@@ -89,10 +96,18 @@ function rankCards(nodes: StructureNode[]) {
   }
 }
 
-// Cards in dependency order from the left, with lines that go around them.
-export function layoutStructure(nodes: StructureNode[], links: StructureLink[]): StructureLayout {
+// Cards in dependency order from the left, with lines that go around them. With the
+// room's width, cards are wider where they still fit it, and cards without a line
+// share it.
+export function layoutStructure(nodes: StructureNode[], links: StructureLink[], room = 0): StructureLayout {
+  const wide = room > 0 ? place(nodes, links, room, WIDER) : null
+  // Half a pixel over is rounding, where cards share the room.
+  return wide && wide.width <= room + 0.5 ? wide : place(nodes, links, room, 0)
+}
+
+function place(nodes: StructureNode[], links: StructureLink[], room: number, wider: number): StructureLayout {
   const linked = new Set(links.flatMap(({ from, to }) => [from, to]))
-  const boxes: Box[] = nodes.map((node) => ({ x: 0, y: 0, ...sizeOf(node) }))
+  const boxes: Box[] = nodes.map((node) => ({ x: 0, y: 0, ...sizeOf(node, wider) }))
   let width = 0
   let height = 0
   let lines: Point[][] = []
@@ -106,7 +121,7 @@ export function layoutStructure(nodes: StructureNode[], links: StructureLink[]):
       acyclicer: 'greedy',
       ranker: rankCards(nodes) as RankerFunction,
     })
-    nodes.forEach((node, i) => linked.has(i) && graph.setNode(String(i), { ...sizeOf(node) }))
+    nodes.forEach((node, i) => linked.has(i) && graph.setNode(String(i), { ...sizeOf(node, wider) }))
     links.forEach(({ from, to, count }, i) =>
       graph.setEdge(String(from), String(to), { weight: Math.min(5, count), minlen: 1 }, String(i)),
     )
@@ -139,9 +154,15 @@ export function layoutStructure(nodes: StructureNode[], links: StructureLink[]):
   const others = boxes.filter((_, i) => !linked.has(i))
   if (others.length === 0) return { width, height, boxes, lines, othersAt: null }
   const othersAt = linked.size > 0 ? height + OTHERS : 0
-  const across = Math.max(4, Math.floor((width + GAP) / (CARD.width + GAP)))
+  const span = Math.max(room, width)
+  const across =
+    room > 0
+      ? Math.max(1, Math.floor((span + GAP) / (OTHER_WIDTH + GAP)))
+      : Math.max(4, Math.floor((width + GAP) / (CARD.width + GAP)))
+  const each = room > 0 ? (span + GAP) / across - GAP : CARD.width
   others.forEach((box, k) => {
-    box.x = (k % across) * (CARD.width + GAP)
+    box.width = each
+    box.x = (k % across) * (each + GAP)
     box.y = othersAt + Math.floor(k / across) * (CARD.height + GAP)
   })
   return {

@@ -25,9 +25,11 @@ const ARROWS: Record<string, Arrow> = {
   ArrowUp: 'up',
   ArrowDown: 'down',
 }
-// The most characters of a label: a card's, a side's, and a side's beside its new or
+// The most characters of a label in a card that wide, fewer beside a side's new or
 // removed word.
-const LABEL_CHARACTERS = { card: 22, side: 21, marked: 13 }
+const CHARACTER_WIDTH = 7.2
+const CARD_PADDING = 22
+const MARKED_CHARACTERS = 8
 // The least the graph is scaled to fit: its 12px text is drawn no smaller than 9.6px.
 const SMALLEST = 0.8
 
@@ -52,7 +54,7 @@ function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp
   const [room, setRoom] = useState(0)
   const [pointed, setPointed] = useState<number | null>(null)
   const [focused, setFocused] = useState(0)
-  const layout = useMemo(() => layoutStructure(nodes, links), [nodes, links])
+  const layout = useMemo(() => layoutStructure(nodes, links, room), [nodes, links, room])
   const at = Math.min(focused, Math.max(0, nodes.length - 1))
 
   useLayoutEffect(() => {
@@ -114,7 +116,7 @@ function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp
           {caption('uses', 'Uses')}
           {layout.othersAt !== null && layout.lines.length > 0 && (
             <span className="structure-caption" style={{ left: 0, top: layout.othersAt }}>
-              Other cards
+              Not linked
             </span>
           )}
           <svg width={layout.width} height={layout.height} aria-hidden="true">
@@ -152,7 +154,10 @@ function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp
             const classes = ['structure-card']
             if (!card) classes.push('structure-card-side')
             if (node.state) classes.push(`structure-card-${node.state}`)
-            if (lit && !lit.has(i)) classes.push('structure-dim')
+            const dim = lit !== null && !lit.has(i)
+            if (dim) classes.push('structure-dim')
+            const characters =
+              Math.floor((place.width - CARD_PADDING) / CHARACTER_WIDTH) - (!card && node.state ? MARKED_CHARACTERS : 0)
             return (
               <button
                 key={`${node.side}:${node.path}`}
@@ -173,11 +178,9 @@ function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp
                 onMouseLeave={() => setPointed(null)}
               >
                 {card && touching(i).length > 0 && (
-                  <span className="structure-card-color" style={{ background: colorOf(node) }} />
+                  <span className="structure-card-color" style={dim ? undefined : { background: colorOf(node) }} />
                 )}
-                <span className="structure-card-name">
-                  {cutMiddle(node.label, LABEL_CHARACTERS[card ? 'card' : node.state ? 'marked' : 'side'])}
-                </span>
+                <span className="structure-card-name">{cutMiddle(node.label, characters)}</span>
                 {card && <span className="structure-card-facts">{factsOf(node)}</span>}
                 {!card && node.state && (
                   <span className="structure-card-state">{node.state === 'added' ? 'new' : 'removed'}</span>

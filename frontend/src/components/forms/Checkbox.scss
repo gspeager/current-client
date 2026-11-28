@@ -37,6 +37,11 @@
   border-color: var(--on-surface-variant);
 }
 
+.checkbox input:focus-visible + .checkbox-box {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .checkbox-label {
   color: var(--on-surface-variant);
   font: var(--ui-sm);

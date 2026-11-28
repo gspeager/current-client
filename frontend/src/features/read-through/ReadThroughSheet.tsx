@@ -208,6 +208,15 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
   const sinceDiff = loaded.current.since
   const unreadElsewhere = files.some((f) => !f.read && f.path !== path)
 
+  // Once there's a list, the keyboard starts on it and not on the header's select.
+  const overviewRow = useRef<HTMLButtonElement>(null)
+  const placed = useRef(false)
+  useEffect(() => {
+    if (placed.current || !overviewRow.current) return
+    placed.current = true
+    if (document.activeElement?.closest('.read-through-header')) overviewRow.current.focus()
+  })
+
   return (
     <DiffSheet
       title="Read through"
@@ -285,6 +294,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               )}
               <div className="read-through-row">
                 <button
+                  ref={overviewRow}
                   type="button"
                   className={clsx('changed-file', path === null && 'changed-file-selected')}
                   aria-pressed={path === null}
@@ -319,7 +329,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
             </div>
           )}
         </div>
-        <div className="changed-files-browser-diff">
+        <div className={clsx('changed-files-browser-diff', range && selected && 'read-through-reading')}>
           {actionError && <p className="changed-files-browser-error">{actionError}</p>}
           {range && selected ? (
             <>
@@ -364,6 +374,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                   <ReviewNoteBlock key={note.id} note={note} onEdit={editNote} />
                 ))}
               <ChangedFileDiff
+                fill
                 file={selected}
                 version={diffVersion}
                 loadDiff={(file, force, ignoreWhitespace) =>
@@ -394,6 +405,12 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
             files.length > 0 && (
               <>
                 <Overview info={info} files={since ? files.map(shownSince) : files} rework={rework} />
+                <SecondLook
+                  report={report}
+                  error={reportError}
+                  listed={(file) => whole.some((f) => f.path === file)}
+                  onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
+                />
                 <Rework
                   report={rework}
                   error={reworkError}
@@ -410,12 +427,6 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                     if (first) openFile(first.path)
                   }}
                   onFile={(file) => openFile(file)}
-                />
-                <SecondLook
-                  report={report}
-                  error={reportError}
-                  listed={(file) => whole.some((f) => f.path === file)}
-                  onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
                 />
                 <NoteList
                   notes={notes ?? []}

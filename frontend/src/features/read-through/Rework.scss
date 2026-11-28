@@ -6,13 +6,6 @@
   font: var(--ui-sm);
 }
 
-.rework-label {
-  margin: var(--space-md) 0 var(--space-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
-  font-weight: 500;
-}
-
 // A commit with nothing rewritten keeps its place as a baseline.
 .rework-commits {
   @include patterns.list-reset;

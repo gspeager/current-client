@@ -20,6 +20,13 @@
   white-space: pre-line;
 }
 
+.dialog-folder {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  white-space: nowrap;
+}
+
 .dialog-result {
   font: var(--data-md);
   color: var(--on-surface);

@@ -3,11 +3,13 @@ import { useMemo, useState } from 'react'
 import { Play, Square, X } from 'lucide-react'
 import { TaskService, type TaskInfo, type TaskResultInfo } from '@current-client-bindings/app'
 import Checkbox from '../../components/forms/Checkbox'
+import { CIIcon } from '../../components/git/CIIcon'
 import { useDialogs } from '../../lib/useDialogs'
 import type { RunStatus, useTasks } from './useTasks'
 import { useAction } from '../../lib/useAction'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { describeResult, explainResult, STATE_LABEL } from './taskResult'
+import TaskResultMark from './TaskResultMark'
+import { describeResult, explainResult } from './taskResult'
 import './TasksView.scss'
 
 const STATUS_LABEL: Record<RunStatus, string> = {
@@ -16,6 +18,12 @@ const STATUS_LABEL: Record<RunStatus, string> = {
   failed: 'Failed',
   stopped: 'Stopped',
 }
+
+const TOGGLES = [
+  { head: 'On board', about: 'Shown on the worktree board, with its result in each worktree' },
+  { head: 'On commit', about: 'Runs alongside each commit, never in its way' },
+  { head: 'On push', about: 'Runs alongside each push, never in its way' },
+]
 
 function seconds(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`
@@ -40,18 +48,15 @@ function latest(run: Run, result: TaskResultInfo | undefined) {
 
 // Once the saved result is read, it's shown in place of the run's own end, as it says more.
 function TaskStatus({ run, result }: { run: Run; result?: TaskResultInfo }) {
-  if (result) {
-    return (
-      <span
-        className={result.passed ? 'tasks-status tasks-status-passed' : 'tasks-status tasks-status-failed'}
-        title={explainResult(result)}
-      >
-        {result.passed ? 'Passed' : 'Failed'}
-        {result.state !== 'current' && `, ${STATE_LABEL[result.state]}`}
-      </span>
-    )
-  }
-  return run ? <span className={`tasks-status tasks-status-${run.status}`}>{STATUS_LABEL[run.status]}</span> : null
+  if (result) return <TaskResultMark result={result} />
+  if (!run) return null
+  return (
+    <span className={`tasks-status tasks-status-${run.status}`}>
+      {run.status === 'passed' && <CIIcon status="success" size={12} />}
+      {run.status === 'failed' && <CIIcon status="failed" size={12} />}
+      {STATUS_LABEL[run.status]}
+    </span>
+  )
 }
 
 function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
@@ -99,6 +104,16 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
         {list?.tasks.length === 0 && (
           <p className="tasks-hint">No commands found in a Taskfile, Makefile, package.json or go.mod.</p>
         )}
+        {!!list?.tasks.length && (
+          <div className="tasks-heads" aria-hidden="true">
+            {TOGGLES.map(({ head, about }) => (
+              <span key={head} className="tasks-toggle" title={about}>
+                {head}
+              </span>
+            ))}
+            <span className="tasks-remove" />
+          </div>
+        )}
         <ul className="tasks-list">
           {list?.tasks.map((task) => {
             const run = tasks.runOf(task.id)
@@ -133,35 +148,40 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                   <span className="tasks-source">{task.source}</span>
                 </button>
                 <TaskStatus run={run} result={latest(run, results?.[task.id])} />
-                <Checkbox
-                  label="Board"
-                  checked={list.onBoard.includes(task.id)}
-                  onChange={(on) => void tasks.setOnBoard(task.id, on)}
-                  ariaLabel={`Show ${task.name} on the worktree board`}
-                />
-                <Checkbox
-                  label="Commit"
-                  checked={list.beforeCommit.includes(task.id)}
-                  onChange={(on) => void tasks.setChecklist('commit', task.id, on)}
-                  ariaLabel={`Run ${task.name} with each commit`}
-                />
-                <Checkbox
-                  label="Push"
-                  checked={list.beforePush.includes(task.id)}
-                  onChange={(on) => void tasks.setChecklist('push', task.id, on)}
-                  ariaLabel={`Run ${task.name} with each push`}
-                />
-                {task.custom && (
-                  <button
-                    type="button"
-                    className="tasks-icon"
-                    aria-label={`Remove ${task.name}`}
-                    title="Remove"
-                    onClick={() => removeCommand(task)}
-                  >
-                    <X size={12} strokeWidth={1.75} />
-                  </button>
-                )}
+                <span className="tasks-toggle">
+                  <Checkbox
+                    checked={list.onBoard.includes(task.id)}
+                    onChange={(on) => void tasks.setOnBoard(task.id, on)}
+                    ariaLabel={`Show ${task.name} on the worktree board`}
+                  />
+                </span>
+                <span className="tasks-toggle">
+                  <Checkbox
+                    checked={list.beforeCommit.includes(task.id)}
+                    onChange={(on) => void tasks.setChecklist('commit', task.id, on)}
+                    ariaLabel={`Run ${task.name} with each commit`}
+                  />
+                </span>
+                <span className="tasks-toggle">
+                  <Checkbox
+                    checked={list.beforePush.includes(task.id)}
+                    onChange={(on) => void tasks.setChecklist('push', task.id, on)}
+                    ariaLabel={`Run ${task.name} with each push`}
+                  />
+                </span>
+                <span className="tasks-remove">
+                  {task.custom && (
+                    <button
+                      type="button"
+                      className="tasks-icon"
+                      aria-label={`Remove ${task.name}`}
+                      title="Remove"
+                      onClick={() => removeCommand(task)}
+                    >
+                      <X size={12} strokeWidth={1.75} />
+                    </button>
+                  )}
+                </span>
               </li>
             )
           })}

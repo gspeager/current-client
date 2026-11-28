@@ -69,3 +69,21 @@ it('blames the file before a line’s commit, back to the commit that added it',
   expect(await screen.findByText('parse()')).toBeInTheDocument()
   expect(screen.queryByRole('status')).toBeNull()
 })
+
+it('opens a line’s card from the keyboard, and Escape closes the card before the dialog', async () => {
+  const { onClose } = show()
+  const row = (await screen.findByText('parse()')).closest<HTMLElement>('.blame-row')!
+  await vi.waitFor(() => expect(row).toHaveAttribute('tabindex', '0'))
+  row.focus()
+  await userEvent.keyboard('{Enter}')
+  expect(row).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByRole('button', { name: 'Open in History' })).toHaveFocus()
+
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('button', { name: 'Open in History' })).toBeNull()
+  expect(row).toHaveFocus()
+  expect(onClose).not.toHaveBeenCalled()
+
+  await userEvent.keyboard('{Escape}')
+  expect(onClose).toHaveBeenCalled()
+})

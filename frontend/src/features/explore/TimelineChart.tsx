@@ -260,6 +260,13 @@ function TimelineChart({
           ))}
         </ul>
       </div>
+      <div className="timeline-axis" aria-hidden="true">
+        {layout.ticks.map(({ x, label }) => (
+          <span key={x} style={{ left: x }}>
+            {label}
+          </span>
+        ))}
+      </div>
       {shown && placed && (
         <HoverCardPanel {...placed} root={themed}>
           {card(shown)}

@@ -23,6 +23,8 @@ interface ChangedFileDiffProps {
   // A line to open at; a new object asks again.
   focusLine?: DiffFocus | null
   toolbar?: ReactNode
+  // Takes the height of a flex column pane.
+  fill?: boolean
 }
 
 // The half of a changed-files sheet that shows the selected file.
@@ -36,6 +38,7 @@ function ChangedFileDiff({
   notes,
   focusLine,
   toolbar,
+  fill,
 }: ChangedFileDiffProps) {
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
@@ -57,6 +60,7 @@ function ChangedFileDiff({
         <DiffViewMenu ignoreWhitespace={ignoreWhitespace} onIgnoreWhitespaceChange={setIgnoreWhitespace} />
       </div>
       <DiffViewer
+        fill={fill}
         diff={diff}
         path={file.path}
         viewMode={viewMode}

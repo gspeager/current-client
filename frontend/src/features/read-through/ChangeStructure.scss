@@ -7,8 +7,9 @@
 .change-structure-list li {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-sm);
+  align-items: center;
+  gap: 0 var(--space-sm);
+  min-height: var(--h-row-tree);
   color: var(--outline);
   font: var(--ui-sm);
 }

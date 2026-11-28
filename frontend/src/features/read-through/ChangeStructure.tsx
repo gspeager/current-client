@@ -192,7 +192,7 @@ function Reasons({
   if (reasons.length === 0) return null
   return (
     <>
-      <h4 className="second-look-label">{title}</h4>
+      <h4 className="read-through-subgroup">{title}</h4>
       <ul className="read-through-note-list change-structure-list" aria-label={title}>
         {reasons.map((reason) => (
           <li key={`${reason.why}:${reason.path}`}>

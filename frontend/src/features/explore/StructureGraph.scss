@@ -80,6 +80,7 @@
   bottom: 0;
   left: 0;
   width: 3px;
+  background: var(--outline-variant);
 }
 
 .structure-card-name {
@@ -100,6 +101,20 @@
   font: var(--ui-xs);
 }
 
-.structure-dim {
-  opacity: 0.2;
+// Stepped back in ink, never in opacity, so a dimmed name still reads.
+.structure-card.structure-dim {
+  background: none;
+  color: var(--outline);
+
+  .structure-card-state {
+    color: var(--outline);
+  }
+}
+
+.structure-line.structure-dim {
+  stroke: var(--outline-variant);
+
+  .structure-mark {
+    fill: var(--outline);
+  }
 }

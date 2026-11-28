@@ -12,6 +12,17 @@
   text-align: center;
 }
 
+.history-empty-filter {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.history-empty-clear {
+  @include patterns.micro-button;
+  margin-left: var(--space-sm);
+  color: var(--on-surface-variant);
+}
+
 .history-empty-state-error {
   color: var(--error);
 }

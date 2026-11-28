@@ -4,7 +4,7 @@ import { readMapColors, type MapColors } from './drawMap'
 import type { TimelineLayout } from './timelineLayout'
 
 export interface TimelineColors extends MapColors {
-  primary: string
+  now: string
   outline: string
   grid: string
   rule: string
@@ -18,20 +18,21 @@ export function readTimelineColors(element: Element): TimelineColors {
   const token = (name: string) => style.getPropertyValue(name).trim()
   return {
     ...readMapColors(element),
-    primary: token('--primary'),
+    now: token('--on-surface-variant'),
     outline: token('--outline'),
     grid: token('--surface-high'),
     rule: token('--surface-container'),
   }
 }
 
-// The lane names are left out on screen, where they're buttons.
-export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: TimelineColors, names: boolean) {
+// The lane names and the dates are left out on screen, where they're elements: the
+// names are buttons, and the dates stay in view however tall the lanes are.
+export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: TimelineColors, labels: boolean) {
   const { width, gutter, top, bottom, entries, xs, bubbles } = layout
   const slotOf = (lane: number) => layout.lanes[lane].lane.slot
   for (const { x, label } of layout.ticks) {
     painter.line(x, top, x, bottom, colors.grid)
-    painter.text(x, bottom + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
+    if (labels) painter.text(x, bottom + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
   }
   for (const { y } of layout.lanes) painter.line(gutter, y, width - 8, y, colors.rule)
 
@@ -60,11 +61,11 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
   }
 
   if (layout.now !== null) {
-    painter.line(layout.now, top - 4, layout.now, bottom, colors.primary)
-    painter.text(layout.now, top - 8, 'now', { ...DATA, size: 11, color: colors.primary, align: 'center' })
+    painter.line(layout.now, top - 4, layout.now, bottom, colors.now)
+    painter.text(layout.now, top - 8, 'now', { ...DATA, size: 11, color: colors.now, align: 'center' })
   }
 
-  if (!names) return
+  if (!labels) return
   for (const { lane, label, y } of layout.lanes) {
     painter.circle(16, y, 4, { fill: colors.steps[lane.slot][1] })
     painter.text(28, y + 4, cut(label, gutter - 36, DATA, 'left'), { ...DATA, color: colors.name })

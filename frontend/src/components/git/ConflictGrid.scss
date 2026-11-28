@@ -1,7 +1,29 @@
 @use '../../styles/patterns';
 
+// The grid on the left, the opened pair on the right.
 .conflict-grid {
-  max-height: 55vh;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(280px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-lg);
+  min-height: 0;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+
+.conflict-grid-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  min-height: 0;
+}
+
+.conflict-grid-table {
+  min-height: 0;
   overflow: auto;
 
   table {
@@ -28,6 +50,7 @@
     top: 0;
     z-index: var(--z-raised);
     background: var(--surface-low);
+    border-top: var(--border-structure);
     color: var(--outline);
   }
 
@@ -36,6 +59,7 @@
     position: sticky;
     left: 0;
     background: var(--surface-low);
+    border-left: var(--border-structure);
     text-align: left;
   }
 
@@ -45,8 +69,13 @@
 
   tbody th {
     max-width: 260px;
-    color: var(--on-surface);
+    color: var(--on-surface-variant);
     @include patterns.truncate;
+  }
+
+  th.conflict-grid-traced {
+    background: var(--surface-container);
+    color: var(--on-surface);
   }
 
   [role='gridcell'] {
@@ -58,7 +87,7 @@
     }
 
     &[aria-selected='true'] {
-      background: var(--surface-highest);
+      @include patterns.selected-row;
     }
 
     &:focus-visible {
@@ -79,6 +108,86 @@
   color: var(--outline);
 }
 
+// Nothing to compare: the ground shows through.
 .conflict-grid-self {
-  background: var(--surface-container);
+  background: var(--surface);
+}
+
+.conflict-grid-total,
+.conflict-grid-legend {
+  flex-shrink: 0;
+  margin: 0;
+  font: var(--ui-xs);
+}
+
+.conflict-grid-total {
+  color: var(--on-surface);
+}
+
+.conflict-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  color: var(--on-surface-variant);
+}
+
+.conflict-grid-mark {
+  display: inline-block;
+  min-width: 1ch;
+  font: var(--data-sm);
+  text-align: center;
+}
+
+.conflict-grid-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  min-height: 0;
+  padding-left: var(--space-lg);
+  overflow-y: auto;
+  border-left: var(--border-structure);
+
+  @media (max-width: 900px) {
+    padding: var(--space-md) 0 0;
+    border-top: var(--border-structure);
+    border-left: none;
+  }
+}
+
+.conflict-grid-hint {
+  margin: 0;
+  color: var(--outline);
+  font: var(--ui-sm);
+}
+
+.conflict-grid-opened {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+
+  .changed-file-list {
+    align-self: stretch;
+  }
+}
+
+.conflict-grid-sentence {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+  overflow-wrap: anywhere;
+}
+
+.conflict-grid-ref {
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.conflict-grid-file {
+  cursor: default;
+
+  &:hover {
+    background: none;
+  }
 }

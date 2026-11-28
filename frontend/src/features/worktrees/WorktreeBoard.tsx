@@ -1,11 +1,10 @@
-import clsx from 'clsx'
-import { useMemo, useState } from 'react'
-import { BookOpen, FolderOpen, Play, Square, SquareTerminal, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, ChevronRight, FolderOpen, Play, Square, SquareTerminal, TriangleAlert } from 'lucide-react'
 import type { BoardColumn, BoardInfo, BoardTask } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
 import Modal from '../../components/chrome/Modal'
 import BranchPill from '../../components/git/BranchPill'
-import ConflictGrid, { type GridCell } from '../../components/git/ConflictGrid'
+import ConflictGrid, { OpenedPair, type GridCell } from '../../components/git/ConflictGrid'
 import DiffStat from '../../components/git/DiffStat'
 import PathText from '../../components/git/PathText'
 import StatusBadge from '../../components/git/StatusBadge'
@@ -13,7 +12,7 @@ import { useLaneColors } from '../../lib/laneColor'
 import { baseName } from '../../lib/paths'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
-import { describeResult, explainResult } from '../tasks/taskResult'
+import TaskResultMark from '../tasks/TaskResultMark'
 import type { useTasks } from '../tasks/useTasks'
 import { useOpenReadThrough } from '../../lib/readThrough'
 import { useBoard } from './useBoard'
@@ -84,7 +83,7 @@ function WorktreeBoard({
         {!board && !error && <p className="dialog-message">Reading each worktree…</p>}
         {board && (
           <>
-            <div className="worktree-board-columns">
+            <Columns>
               {board.columns.map((column, i) => (
                 <Column
                   key={column.worktree.path}
@@ -98,7 +97,7 @@ function WorktreeBoard({
                   onStop={tasks && ((task) => tasks.stop(task.task.id, column.worktree.path))}
                 />
               ))}
-            </div>
+            </Columns>
             {board.more > 0 && <p className="dialog-note">{plural(board.more, 'more worktree')} not shown.</p>}
             {board.unpredicted ? (
               <p className="dialog-note">{UNPREDICTED[board.unpredicted]}</p>
@@ -109,6 +108,53 @@ function WorktreeBoard({
         )}
       </div>
     </Modal>
+  )
+}
+
+// The row of columns, and how many are past its right edge. The cue keeps its place
+// once the last column is reached, so nothing moves under the pointer.
+function Columns({ children }: { children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(0)
+  const [scrolls, setScrolls] = useState(false)
+
+  useEffect(() => {
+    const el = row.current
+    if (!el) return
+    const update = () => {
+      const edge = el.getBoundingClientRect().right
+      setMore([...el.children].filter((column) => column.getBoundingClientRect().right > edge + 1).length)
+      setScrolls(el.scrollWidth > el.clientWidth + 1)
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    observer?.observe(el)
+    return () => {
+      el.removeEventListener('scroll', update)
+      observer?.disconnect()
+    }
+  }, [children])
+
+  return (
+    <>
+      <div ref={row} className="worktree-board-columns">
+        {children}
+      </div>
+      {scrolls && (
+        <button
+          type="button"
+          className="worktree-board-more"
+          data-more={more > 0}
+          tabIndex={-1}
+          aria-hidden="true"
+          onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.8 })}
+        >
+          {more} more
+          <ChevronRight size={12} strokeWidth={1.75} />
+        </button>
+      )}
+    </>
   )
 }
 
@@ -137,6 +183,41 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
       <h3 className="worktree-column-name" title={worktree.path}>
         {name}
       </h3>
+      {!worktree.missing && (
+        <div className="worktree-column-actions">
+          {!worktree.current && (
+            <button
+              type="button"
+              aria-label={`Open ${name}`}
+              title="Open as a repository"
+              onClick={() => onOpen(worktree.path)}
+            >
+              <FolderOpen size={12} strokeWidth={1.75} aria-hidden="true" />
+              Open
+            </button>
+          )}
+          {onTerminal && (
+            <button
+              type="button"
+              aria-label={`Terminal in ${name}`}
+              title="Open a terminal here"
+              onClick={() => onTerminal(worktree.path)}
+            >
+              <SquareTerminal size={12} strokeWidth={1.75} aria-hidden="true" />
+              Terminal
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`Read through ${name}`}
+            title="Read through its changes"
+            onClick={() => readThrough({ path: worktree.path })}
+          >
+            <BookOpen size={12} strokeWidth={1.75} aria-hidden="true" />
+            Read
+          </button>
+        </div>
+      )}
       <div className="worktree-column-branch">
         {worktree.branch ? (
           <BranchPill name={worktree.branch} color={branchColor(worktree.branch, worktree.current)} />
@@ -162,7 +243,7 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
               {column.changed > 0 ? plural(column.changed, 'changed file') : 'No changes'}
               <DiffStat added={column.added} removed={column.removed} binary={false} />
             </p>
-            {base && (
+            {base && worktree.branch !== base && (
               <p className="worktree-column-facts" title={`Commits ahead of and behind ${base}`}>
                 <span className="worktree-column-counts">
                   ↑{column.ahead} ↓{column.behind}
@@ -185,17 +266,17 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
                 const others = colliding.get(path)
                 return (
                   <li key={path} className={others ? 'worktree-column-colliding' : undefined}>
-                    {status && <StatusBadge status={status} />}
+                    {status ? <StatusBadge status={status} /> : <span className="worktree-column-committed" />}
                     <PathText path={path} />
                     {others && (
-                      <TriangleAlert
-                        size={12}
-                        strokeWidth={1.75}
+                      <span
+                        className="worktree-column-warning"
                         role="img"
                         aria-label={`Collides with ${others.join(', ')}`}
+                        title={`Collides with ${others.join(', ')}`}
                       >
-                        <title>Collides with {others.join(', ')}</title>
-                      </TriangleAlert>
+                        <TriangleAlert size={12} strokeWidth={1.75} aria-hidden="true" />
+                      </span>
                     )}
                   </li>
                 )
@@ -204,30 +285,6 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
             </ul>
           </>
         )
-      )}
-      {!worktree.missing && (
-        <div className="worktree-column-actions">
-          {!worktree.current && (
-            <button type="button" aria-label={`Open ${name}`} onClick={() => onOpen(worktree.path)}>
-              <FolderOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-              Open
-            </button>
-          )}
-          {onTerminal && (
-            <button type="button" aria-label={`Terminal in ${name}`} onClick={() => onTerminal(worktree.path)}>
-              <SquareTerminal size={14} strokeWidth={1.75} aria-hidden="true" />
-              Terminal
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label={`Read through ${name}`}
-            onClick={() => readThrough({ path: worktree.path })}
-          >
-            <BookOpen size={14} strokeWidth={1.75} aria-hidden="true" />
-            Read through
-          </button>
-        </div>
       )}
     </section>
   )
@@ -246,7 +303,6 @@ function ColumnTask({ task, worktree, onRun, onStop }: ColumnTaskProps) {
   const label = running ? `Stop ${name} in ${worktree}` : `Run ${name} in ${worktree}`
   const act = running ? onStop : onRun
   const Icon = running ? Square : Play
-  const failed = result && !result.passed && !running
   return (
     <li>
       {act && (
@@ -257,12 +313,11 @@ function ColumnTask({ task, worktree, onRun, onStop }: ColumnTaskProps) {
       <span className="worktree-column-task-name" title={task.task.command}>
         {name}
       </span>
-      <span
-        className={clsx('worktree-column-result', failed && 'worktree-column-failed')}
-        title={result && !running ? explainResult(result) : undefined}
-      >
-        {running ? 'Running' : result ? describeResult(result) : 'Not run'}
-      </span>
+      {result && !running ? (
+        <TaskResultMark result={result} when />
+      ) : (
+        <span className="worktree-column-result">{running ? 'Running' : 'Not run'}</span>
+      )}
     </li>
   )
 }
@@ -287,26 +342,8 @@ function Collisions({ board, names }: { board: BoardInfo; names: string[] }) {
         cell={cell}
         selected={opened ? [a, b] : null}
         onSelect={(x, y) => setSelected([names[x], names[y]])}
+        opened={selected && opened && <OpenedPair names={selected} found={opened} clean="don’t collide." />}
       />
-      {selected && opened && (
-        <div role="region" aria-label="Opened pair">
-          <p className="dialog-message">
-            {selected[0]} and {selected[1]}
-            {opened === 'clean' && ' don’t collide.'}
-            {opened === 'unchecked' && ' aren’t checked yet.'}
-            {typeof opened !== 'string' && `: ${plural(opened.files.length, 'file')} would conflict.`}
-          </p>
-          {typeof opened !== 'string' && (
-            <ul className="worktree-column-files">
-              {opened.files.map((path) => (
-                <li key={path}>
-                  <PathText path={path} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
     </section>
   )
 }

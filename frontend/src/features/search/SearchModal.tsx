@@ -103,6 +103,7 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
     ))
 
   const groups = groupByPath(data?.matches ?? [])
+  const foundElsewhere = elsewhere.found.some(({ matches }) => matches.matches.length > 0)
 
   return (
     <Modal title="Search in files" onClose={onClose} className="search-panel">
@@ -149,7 +150,13 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
         ) : !data ? (
           <p className="search-hint">Searching…</p>
         ) : groups.length === 0 ? (
-          <p className="search-hint">{scope === 'open' ? `No matches in ${baseName(repoPath)}.` : 'No matches.'}</p>
+          <p className="search-hint">
+            {scope !== 'open'
+              ? 'No matches.'
+              : elsewhere.waiting === 0 && !foundElsewhere
+                ? `No matches in ${others.length + 1} open repositories.`
+                : `No matches in ${baseName(repoPath)}.`}
+          </p>
         ) : (
           <>
             <p className="search-summary" role="status">

@@ -99,3 +99,14 @@ it('goes to the nearest card that way', () => {
   expect(nextBox(boxes, 1, 'right')).toBe(3)
   expect(nextBox(boxes, 0, 'left')).toBe(0)
 })
+
+it('widens cards while they fit the room, and shares it between cards without a line', () => {
+  const nodes = [node('a'), node('b'), node('c'), node('d')]
+  const narrow = layoutStructure(nodes, [link(0, 1)])
+  const roomy = layoutStructure(nodes, [link(0, 1)], 1200)
+  expect(roomy.boxes[0].width).toBeGreaterThan(narrow.boxes[0].width)
+  expect(roomy.boxes[3].x + roomy.boxes[3].width).toBeLessThanOrEqual(1200.5)
+  expect(roomy.boxes[2].width).toBeGreaterThanOrEqual(220)
+  const tight = layoutStructure(nodes, [link(0, 1)], 500)
+  expect(tight.boxes[0].width).toBe(narrow.boxes[0].width)
+})

@@ -28,8 +28,8 @@ function SecondLook({ report, error, listed, onOpen }: SecondLookProps) {
         <p className="changed-files-browser-hint">None found.</p>
       ) : (
         rules.map(({ id, label, reason, findings, leftOut }) => (
-          <div key={id} className="second-look-rule">
-            <h4 className="second-look-label">
+          <div key={id}>
+            <h4 className="read-through-subgroup">
               {label} <span className="changed-files-browser-count">{findings.length + leftOut}</span>
               <span className="second-look-reason">{reason}</span>
             </h4>

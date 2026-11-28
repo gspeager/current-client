@@ -95,10 +95,19 @@
   &:hover:not(:disabled) {
     color: var(--on-surface);
   }
+}
 
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
+// The diff takes what's left of the pane under the file's header and notes.
+.read-through-reading {
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .diff-view-fill {
+    flex: 1 0 240px;
   }
 }
 
@@ -152,13 +161,14 @@
   white-space: pre-wrap;
 }
 
-.second-look-label {
+// A heading inside an overview section: a rule, "Read first", "By file".
+.read-through-subgroup {
   display: flex;
   align-items: baseline;
   gap: var(--space-sm);
-  margin: 0 0 var(--space-xs);
+  margin: var(--space-md) 0 var(--space-xs);
   color: var(--on-surface);
-  font: var(--ui-sm);
+  @include patterns.subgroup-label;
 }
 
 .read-through-again {

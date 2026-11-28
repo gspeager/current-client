@@ -2,6 +2,7 @@ import { useEffect, useRef, useMemo, useState, type FormEvent, type ReactNode } 
 import { restoreFocus } from '../../lib/panes'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
+import PathText from '../git/PathText'
 import { DialogContext, type ConfirmOptions, type Dialogs, type PromptOptions } from '../../lib/useDialogs'
 import type { SignIn, SignInOptions } from '../../lib/signIn'
 import Modal from './Modal'
@@ -33,6 +34,11 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
             </div>
             <div className="dialog-body">
               <AlertDialog.Description className="dialog-message">{options.message}</AlertDialog.Description>
+              {options.folder && (
+                <p className="dialog-message dialog-folder">
+                  In <PathText path={options.folder} className="dialog-result" />
+                </p>
+              )}
               <div className="dialog-actions">
                 {!options.noCancel && (
                   <AlertDialog.Cancel className="dialog-button">{options.cancelLabel ?? 'Cancel'}</AlertDialog.Cancel>

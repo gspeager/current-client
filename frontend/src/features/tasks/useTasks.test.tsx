@@ -67,7 +67,7 @@ describe('tasks', () => {
     await user.click(await screen.findByRole('button', { name: 'Run test' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Run this command?' })
     expect(within(dialog).getByText(/make test/)).toBeInTheDocument()
-    expect(within(dialog).getByText(/In \/repo/)).toBeInTheDocument()
+    expect(within(dialog).getByText('/repo')).toBeInTheDocument()
     expect(TaskService.Run).not.toHaveBeenCalled()
 
     await user.click(within(dialog).getByRole('button', { name: 'Run' }))
@@ -209,7 +209,7 @@ describe('tasks', () => {
     await user.click(screen.getByRole('button', { name: 'Run test' }))
     expect(screen.queryByText(/on this code/)).toBeNull()
     await finish(0)
-    expect(await screen.findByText('Passed, out of date')).toBeInTheDocument()
+    expect(await screen.findByText('Passed · out of date')).toBeInTheDocument()
   })
 
   it('never shows an earlier result for a run that has ended since', async () => {
@@ -254,7 +254,7 @@ describe('tasks', () => {
     vi.mocked(TaskService.List).mockResolvedValue(list({ tasks: [task({ approved: false, fingerprint: 'there' })] }))
     await user.click(screen.getByRole('button', { name: 'elsewhere' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Run this command?' })
-    expect(within(dialog).getByText(/In \/other/)).toBeInTheDocument()
+    expect(within(dialog).getByText('/other')).toBeInTheDocument()
     expect(TaskService.List).toHaveBeenLastCalledWith('/other')
     await user.click(within(dialog).getByRole('button', { name: 'Run' }))
     await vi.waitFor(() => expect(TaskService.Run).toHaveBeenCalledWith('/other', 'make:test', expect.any(String)))

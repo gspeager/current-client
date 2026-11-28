@@ -6,14 +6,44 @@
   font: var(--ui-xs);
 
   summary {
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
     width: fit-content;
+    list-style: none;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
 
     &:focus-visible {
-      outline: 1px solid var(--primary);
+      outline: 2px solid var(--primary);
       outline-offset: 2px;
     }
   }
+
+  &[open] .git-output-chevron {
+    transform: rotate(90deg);
+  }
+}
+
+.git-output-chevron {
+  flex-shrink: 0;
+  color: var(--outline);
+}
+
+.git-output .git-output-failed {
+  color: var(--error);
+}
+
+.git-output-message {
+  margin: var(--space-xs) 0;
+  color: var(--on-surface);
+  font: var(--ui-sm);
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .git-output-popover {
@@ -25,8 +55,8 @@
     top: 100%;
     right: 0;
     z-index: var(--z-menu);
-    width: 480px;
-    padding: var(--space-xs) var(--space-sm);
+    width: min(480px, 90vw);
+    padding: var(--space-xs) var(--space-sm) var(--space-sm);
     background: var(--surface-container);
     border: var(--border-structure);
     border-radius: var(--radius);
@@ -49,7 +79,11 @@
 }
 
 .git-output-copy {
-  padding: 0;
-  @include patterns.link-button;
-  color: var(--on-surface);
+  @include patterns.micro-button;
+  color: var(--on-surface-variant);
+
+  &:hover {
+    background: var(--surface-high);
+    color: var(--on-surface);
+  }
 }

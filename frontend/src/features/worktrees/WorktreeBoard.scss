@@ -1,30 +1,62 @@
 @use '../../styles/patterns';
 
+// As tall as its worktrees need, up to the window.
 .worktree-board-panel {
-  width: 1400px;
-  height: 100%;
+  width: min(1800px, 100%);
 }
 
+// Two regions, each with its own scroll: the columns, and the collisions under them.
 .worktree-board {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   min-height: 0;
   padding: var(--space-md);
-  overflow: auto;
+  overflow: hidden;
+
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .worktree-board-new {
   @include patterns.micro-button;
 }
 
-.worktree-board-columns {
+// Six columns at 1400px.
+.worktree-board > .worktree-board-columns {
+  flex: 0 1 auto;
   display: grid;
-  flex-shrink: 0;
-  grid-auto-columns: minmax(260px, 1fr);
+  grid-auto-columns: minmax(212px, 1fr);
   grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-sm);
+  min-height: calc(var(--h-row-double) * 3);
   overflow-x: auto;
+}
+
+.worktree-board-more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+  height: var(--h-micro);
+  margin: calc(var(--space-sm) * -1) 0;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--outline);
+  font: var(--ui-xs);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+  }
+
+  &[data-more='false'] {
+    visibility: hidden;
+  }
 }
 
 .worktree-column {
@@ -32,10 +64,16 @@
   flex-direction: column;
   gap: var(--space-xs);
   min-width: 0;
+  max-height: 100%;
   padding: var(--space-sm);
   background: var(--surface);
   border: var(--border-structure);
   border-radius: var(--radius);
+
+  // Only the file list gives way, and scrolls.
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .worktree-column-name {
@@ -85,7 +123,6 @@
 
   li {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
     min-height: var(--h-row-tree);
@@ -97,20 +134,21 @@
 }
 
 .worktree-column-task-name {
+  @include patterns.truncate;
+  flex: 1;
+  min-width: 0;
   color: var(--on-surface);
+  font: var(--data-sm);
 }
 
 .worktree-column-result {
-  color: var(--on-surface-variant);
+  flex-shrink: 0;
+  color: var(--outline);
 }
 
-.worktree-column-failed {
-  color: var(--error);
-}
-
-.worktree-column-files {
-  flex: 1;
-  max-height: 34vh;
+.worktree-column > .worktree-column-files {
+  flex: 0 1 auto;
+  min-height: var(--h-row-tree);
   @include patterns.list-reset;
   overflow-y: auto;
   color: var(--on-surface-variant);
@@ -124,29 +162,49 @@
   }
 }
 
+// The width of a status badge, so every path starts on one line.
+.worktree-column-committed {
+  flex-shrink: 0;
+  width: 20px;
+}
+
 .worktree-column-colliding {
   color: var(--error);
+}
 
-  svg {
-    flex-shrink: 0;
-  }
+.worktree-column-warning {
+  flex-shrink: 0;
+  display: inline-flex;
 }
 
 .worktree-column-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-xs);
 
   button {
-    @include patterns.micro-button;
+    @include patterns.micro-button(var(--h-chip));
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
+    color: var(--on-surface-variant);
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
   }
 }
 
-.worktree-board-collisions {
+.worktree-board > .worktree-board-collisions {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-sm);
+  max-height: 45vh;
+  padding-top: var(--space-md);
+  border-top: var(--border-structure);
+
+  > .conflict-grid {
+    flex-shrink: 1;
+  }
 }

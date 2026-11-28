@@ -1,11 +1,12 @@
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { BlameService, type BlameLineInfo } from '@current-client-bindings/app'
 import { ageIntensity } from './blameAge'
 import { relativeTime } from '../../lib/relativeTime'
 import { useClockTick } from '../../lib/useClockTick'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useCurrentUser } from '../../lib/useCurrentUser'
+import { useRovingRows } from '../../lib/useRovingRows'
 import { useOpenCommit } from '../../lib/openCommit'
 import { shortSha } from '../../lib/text'
 import Modal from '../../components/chrome/Modal'
@@ -39,6 +40,9 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
   const [copied, setCopied] = useState<string | null>(null)
   const currentUser = useCurrentUser(repoPath)
   const openCommit = useOpenCommit()
+  const rovingRows = useRovingRows('.blame-row')
+  // Set when the keyboard opens a line's card, whose first action then takes the focus.
+  const openedByKey = useRef(false)
 
   const stepBack = (l: BlameLineInfo) => {
     setSteps((prev) => [...prev, { rev: l.previous, path: l.previousPath, line: l.lineNo }])
@@ -70,7 +74,7 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
           )}
         </p>
       )}
-      <div className="blame-body">
+      <div ref={rovingRows} className="blame-body">
         {error ? (
           <p className="blame-hint">Could not load blame: {error}</p>
         ) : lines === null ? (
@@ -86,7 +90,22 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
               <div
                 key={l.lineNo}
                 className={clsx('blame-row', focused && 'blame-row-focused')}
+                role="button"
+                tabIndex={-1}
+                aria-expanded={focused}
+                aria-label={`Line ${l.lineNo}, ${l.authorName}, ${l.summary}`}
+                data-takes-escape={focused || undefined}
                 onClick={() => setFocusedLine(focused ? null : l.lineNo)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && focused) {
+                    setFocusedLine(null)
+                    e.currentTarget.focus()
+                  } else if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+                    e.preventDefault()
+                    openedByKey.current = !focused
+                    setFocusedLine(focused ? null : l.lineNo)
+                  }
+                }}
                 title={`${l.authorName} — ${l.summary}`}
               >
                 <span
@@ -98,7 +117,15 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
                 <span className="blame-row-lineno">{l.lineNo}</span>
                 <span className="blame-row-content">{l.content}</span>
                 {focused && (
-                  <div className="blame-row-detail" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="blame-row-detail"
+                    ref={(card) => {
+                      if (!card || !openedByKey.current) return
+                      openedByKey.current = false
+                      card.querySelector('button')?.focus()
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     {committed ? (
                       <>
                         <code className="blame-row-sha">{shortSha(l.sha)}</code>

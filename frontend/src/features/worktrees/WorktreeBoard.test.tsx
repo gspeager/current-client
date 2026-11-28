@@ -272,11 +272,12 @@ const withTasks = board({
 
 it('says whether a result is on the code as it is', async () => {
   await open(withTasks)
-  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent('testPassed 12m ago, on this code')
-  expect(screen.getByRole('region', { name: 'old' })).toHaveTextContent('testFailed 12m ago, out of date')
-  expect(screen.getByRole('region', { name: 'moved' })).toHaveTextContent('Passed 12m ago, files changed while it ran')
-  expect(col('moved').getByTitle(/^Changed while it ran: a.out, b.out, c.out and 1 more\./)).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'unsure' })).toHaveTextContent('Passed 12m ago, may be out of date')
+  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent(/testPassed · 12m$/)
+  expect(col('now').getByTitle(/^Passed 12m ago, on this code\. Compared by every file/)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'old' })).toHaveTextContent('testFailed · 12m · out of date')
+  expect(screen.getByRole('region', { name: 'moved' })).toHaveTextContent('Passed · 12m · files changed while it ran')
+  expect(col('moved').getByTitle(/\. Changed while it ran: a.out, b.out, c.out and 1 more\./)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'unsure' })).toHaveTextContent('Passed · 12m · may be out of date')
   expect(screen.getByRole('region', { name: 'never' })).toHaveTextContent('testNot run')
   expect(screen.getByRole('region', { name: 'busy' })).toHaveTextContent('testRunning')
 })
@@ -311,6 +312,18 @@ it('reads the board again when a run ends', async () => {
 
 it('shows results that exist where nothing can be run', async () => {
   await open(withTasks, false)
-  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent('Passed 12m ago, on this code')
+  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent('Passed · 12m')
   expect(screen.queryByRole('button', { name: /^(Run|Stop) test/ })).toBeNull()
+})
+
+it('leaves ahead and behind off the column of the branch they are counted from', async () => {
+  await open(board({ base: 'branch-main' }))
+  expect(screen.getByRole('region', { name: 'main' })).not.toHaveTextContent('↑')
+  expect(screen.getByRole('region', { name: 'one' })).toHaveTextContent('↑0 ↓0branch-main')
+})
+
+it('says a collision in a tooltip, and totals the grid', async () => {
+  await open(board({ collisions: [{ a: 1, b: 2, files: ['x.ts'] }] }))
+  expect(col('one').getByTitle('Collides with two')).toBeInTheDocument()
+  expect(screen.getByText('1 of 3 pairs would conflict')).toBeInTheDocument()
 })

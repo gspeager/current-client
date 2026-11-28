@@ -121,9 +121,9 @@ function WorktreesPanel({
       })
   }
 
-  // The main worktree is this repository; the count is the others.
-  const others = worktrees === null ? undefined : Math.max(0, worktrees.length - 1)
-  const hasOthers = (others ?? 0) > 0
+  // Alone, this repository isn't listed. With others, the count is every row.
+  const hasOthers = (worktrees?.length ?? 0) > 1
+  const count = worktrees === null ? undefined : hasOthers ? worktrees.length : 0
 
   const worktreeActions = (w: WorktreeInfo): RowAction[] => [
     ...(!w.missing
@@ -163,7 +163,7 @@ function WorktreesPanel({
     <div className="worktrees-panel">
       <SidebarSection
         label="Worktrees"
-        count={others}
+        count={count}
         open={sections.isOpen('worktrees', hasOthers)}
         onToggle={() => sections.toggle('worktrees', hasOthers)}
         actions={

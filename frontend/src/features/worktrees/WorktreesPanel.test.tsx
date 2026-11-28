@@ -57,6 +57,7 @@ const listed = [
 describe('WorktreesPanel', () => {
   it('lists worktrees with their branch and state, and opens one as a tab', async () => {
     const { onOpenRepository } = renderPanel(listed)
+    expect(await screen.findByRole('button', { name: `Worktrees, ${listed.length}` })).toBeInTheDocument()
 
     const review = (await screen.findByText('app-review')).closest('li')!
     expect(within(review).getByText('review')).toBeInTheDocument()
