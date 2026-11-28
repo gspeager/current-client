@@ -58,7 +58,7 @@ function ReviewNoteBlock({ note, onEdit }: ReviewNoteBlockProps) {
         <ReviewComposer
           placeholder={`Note on ${where}`}
           initial={note.text}
-          sendLabel="Save"
+          sendLabel="Save note"
           onSend={(text) => onEdit(note.id, text).then(() => setEditing(false))}
           onCancel={() => setEditing(false)}
         />

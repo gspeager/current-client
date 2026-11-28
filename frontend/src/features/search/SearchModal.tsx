@@ -9,7 +9,7 @@ import RefSelect, { useRefGroups } from '../../components/git/RefSelect'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { matchRanges, type SearchFlags } from './matchRanges'
+import { fromMatch, matchRanges, type SearchFlags } from './matchRanges'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { useSearchElsewhere } from '../../lib/useSearchElsewhere'
 import { baseName } from '../../lib/paths'
@@ -93,7 +93,7 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
               <button type="button" className="search-line" onClick={() => open(m, path)}>
                 <span className="search-line-number">{m.line}</span>
                 <span className="search-line-text">
-                  <Highlighted text={m.text} pattern={query} flags={flags} />
+                  <Highlighted text={fromMatch(m.text, query, flags)} pattern={query} flags={flags} />
                 </span>
               </button>
             </li>
@@ -103,9 +103,10 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
     ))
 
   const groups = groupByPath(data?.matches ?? [])
+  const foundElsewhere = elsewhere.found.some(({ matches }) => matches.matches.length > 0)
 
   return (
-    <Modal title="Search in files" onClose={onClose} className="search-panel">
+    <Modal title="Search in files" onClose={onClose} className="search-panel" placement="sheet">
       <div className="search-controls">
         <input
           className="search-input"
@@ -149,7 +150,13 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
         ) : !data ? (
           <p className="search-hint">Searching…</p>
         ) : groups.length === 0 ? (
-          <p className="search-hint">{scope === 'open' ? `No matches in ${baseName(repoPath)}.` : 'No matches.'}</p>
+          <p className="search-hint">
+            {scope !== 'open'
+              ? 'No matches.'
+              : elsewhere.waiting === 0 && !foundElsewhere
+                ? `No matches in ${elsewhere.found.length + 1} open repositories.`
+                : `No matches in ${baseName(repoPath)}.`}
+          </p>
         ) : (
           <>
             <p className="search-summary" role="status">

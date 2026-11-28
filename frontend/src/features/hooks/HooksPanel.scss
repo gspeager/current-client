@@ -1,7 +1,7 @@
 @use '../../styles/patterns';
 
 .hooks-panel {
-  width: 720px;
+  width: min(720px, 100%);
 }
 
 .hooks-body {
@@ -46,16 +46,16 @@
   height: var(--h-row-tree);
   padding: 0 var(--space-sm);
   border-radius: var(--radius);
-
-  &:hover {
-    background: var(--surface-container);
-  }
 }
 
 .hooks-row-event {
   flex-shrink: 0;
   width: 168px;
   font: var(--data-md);
+}
+
+.hooks-row-off .hooks-row-event {
+  color: var(--outline);
 }
 
 .hooks-row-source {

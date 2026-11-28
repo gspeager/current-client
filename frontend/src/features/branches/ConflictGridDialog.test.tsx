@@ -31,9 +31,9 @@ beforeEach(() => {
 it('opens a pair to its files, and compares them', async () => {
   open(grid())
   await userEvent.click(await cell(/one and main/))
-  const opened = screen.getByRole('region', { name: 'Opened pair' })
-  expect(opened).toHaveTextContent('one and main: 2 files would conflict.')
-  await userEvent.click(within(opened).getByRole('button', { name: 'src/b.ts' }))
+  const opened = within(screen.getByRole('list', { name: 'Pairs that would conflict' }))
+  expect(opened.getByRole('button', { name: /main ×\u00a0one/ })).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(opened.getByRole('button', { name: 'src/b.ts' }))
   expect(CompareService.GetChangedFiles).toHaveBeenCalledWith('/repo', 'one', 'main')
   expect(screen.getByRole('dialog', { name: 'Compare' })).toBeInTheDocument()
 })
@@ -95,12 +95,14 @@ it('says when Git is too old, or the clone is partial', async () => {
   unmount()
   open(new GridInfo({ supported: true, partial: true }))
   expect(await screen.findByText(/Not available in a partial clone/)).toBeInTheDocument()
-  expect(screen.queryByText('No two unmerged local branches.')).toBeNull()
+  expect(screen.queryByText('Fewer than two unmerged local branches.')).toBeNull()
 })
 
-it('says when there is nothing to compare', async () => {
+it('says when there is nothing to compare, in a dialog of the usual size', async () => {
   open(grid({ branches: [], conflicts: [] }))
-  expect(await screen.findByText('No two unmerged local branches.')).toBeInTheDocument()
+  expect(await screen.findByText('Fewer than two unmerged local branches.')).toBeInTheDocument()
+  expect(screen.getByRole('dialog')).not.toHaveClass('conflict-grid-panel')
+  expect(screen.queryByRole('button', { name: 'Close' })).toHaveClass('modal-close')
 })
 
 it('keeps the opened pair when branches change places', async () => {
@@ -113,7 +115,7 @@ it('keeps the opened pair when branches change places', async () => {
     }),
   )
   rerender(<ConflictGridDialog repoPath="/repo" refreshKey={1} onClose={() => {}} />)
-  await screen.findByText('1 file would conflict.', { exact: false })
+  await screen.findByText('1 of 3 pairs would conflict')
   expect(rows()).toEqual(['two', 'main', 'one'])
   expect(screen.getByRole('gridcell', { name: /main and one/ })).toHaveAttribute('aria-selected', 'true')
 })

@@ -16,7 +16,7 @@
 }
 
 .explore-select {
-  height: var(--h-chip);
+  height: var(--h-field);
   max-width: 240px;
   padding: 0 var(--space-sm);
   background: var(--surface);
@@ -34,6 +34,8 @@
 }
 
 .explore-save {
+  @include patterns.hit-target(1px);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -51,7 +53,7 @@
   }
 
   &:disabled {
-    opacity: 0.4;
+    color: var(--outline-variant);
     cursor: default;
   }
 }
@@ -183,5 +185,5 @@
 }
 
 .explore-letter-conflict {
-  color: var(--warning);
+  color: var(--error);
 }

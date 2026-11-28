@@ -160,6 +160,13 @@ describe('the code', () => {
     expect(legend.getByText('src')).toBeInTheDocument()
     expect(legend.getByText('docs')).toBeInTheDocument()
     expect(legend.getByText('None')).toBeInTheDocument()
+    expect(legend.getByText('Commits in 90 days')).toBeInTheDocument()
+    // Only the folders that are drawn.
+    await focusMap()
+    press('Enter', { shiftKey: true })
+    expect(legend.getByText('src')).toBeInTheDocument()
+    expect(legend.queryByText('docs')).toBeNull()
+    press('Backspace')
     await userEvent.click(screen.getByRole('button', { name: 'Age' }))
     expect(legend.getByText('Last 7 days')).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Period' })).toBeNull()

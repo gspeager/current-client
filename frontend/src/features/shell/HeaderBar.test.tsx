@@ -143,7 +143,7 @@ describe('HeaderBar sync cluster', () => {
     expect(items.style.left).toBe(`${540 - 40}px`)
   })
 
-  it('shows the Git output behind a failed fetch, closed', async () => {
+  it('says a fetch failed in two words, with the sentence and the Git output behind them', async () => {
     vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin' }] as never)
     vi.mocked(RemoteService.Fetch).mockRejectedValue(
       Object.assign(new Error('Can’t reach the remote host. Check the network connection.'), {
@@ -152,8 +152,9 @@ describe('HeaderBar sync cluster', () => {
     )
     renderHeader()
     await userEvent.click(screen.getByRole('button', { name: 'Fetch' }))
-    expect(await screen.findByText(/Could not fetch: Can’t reach the remote host/)).toBeInTheDocument()
-    expect(screen.getByText('Show Git output').closest('details')).not.toHaveAttribute('open')
+    const details = (await screen.findByText('Fetch failed')).closest('details')
+    expect(details).not.toHaveAttribute('open')
+    expect(details).toHaveTextContent('Can’t reach the remote host. Check the network connection.')
     expect(screen.getByText(/git fetch origin/, { selector: 'pre' })).toHaveTextContent('exit 128')
   })
 

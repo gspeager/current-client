@@ -97,6 +97,7 @@ it('shows a column for each worktree, with what it has', async () => {
   expect(one).toHaveTextContent('5 changed files+4-2')
   expect(one).toHaveTextContent('3 more files')
   expect(one).toHaveTextContent('↑3 ↓1origin/main')
+  expect(one).not.toHaveTextContent('Base branch')
   expect(one).toHaveTextContent('2 large untracked files not counted.')
   expect(screen.getByRole('region', { name: 'two' })).toHaveTextContent('detached abcdef1')
   expect(screen.getByRole('region', { name: 'two' })).toHaveTextContent('No changes')
@@ -185,15 +186,21 @@ it('marks a file that collides in each column, committed or not', async () => {
   expect(col('one').getByRole('img', { name: 'Collides with main' })).toBeInTheDocument()
   // Committed there, so it isn't one of its changed files.
   expect(screen.getByRole('region', { name: 'two' })).toHaveTextContent('No changes')
-  expect(col('two').getByRole('img', { name: 'Collides with main' }).closest('li')).toHaveTextContent('z.ts')
+  const committed = col('two').getByRole('img', { name: 'Committed' })
+  expect(committed.closest('li')).toHaveTextContent('z.ts')
+  expect(committed.closest('li')).toContainElement(col('two').getByRole('img', { name: 'Collides with main' }))
+  expect(col('one').queryByRole('img', { name: 'Committed' })).toBeNull()
 })
 
 it('opens a pair of the grid to its files', async () => {
   await open(board({ collisions: [{ a: 1, b: 2, files: ['x.ts'] }], unchecked: [[0, 1]] }))
+  const pair = within(screen.getByRole('list', { name: 'Pairs that would conflict' })).getByRole('button')
+  expect(pair).toHaveTextContent('one × two1 filex.ts')
+  expect(pair).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(screen.getByRole('gridcell', { name: 'two and one, 1 file would conflict' }))
-  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent(
-    'two and one: 1 file would conflict.x.ts',
-  )
+  expect(pair).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.click(screen.getByRole('gridcell', { name: 'main and two, no conflicts' }))
+  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('main and two don’t collide.')
   expect(screen.getByRole('gridcell', { name: 'main and one, not checked' })).toBeInTheDocument()
 })
 
@@ -215,6 +222,54 @@ it('opens a worktree, its terminal and its review, and makes a new one', async (
   expect(readThrough).toHaveBeenCalledWith({ path: '/work/two' })
   fireEvent.click(screen.getByRole('button', { name: 'New worktree' }))
   expect(onNewWorktree).toHaveBeenCalled()
+})
+
+it('lists as many files as the window has room for, and says how many more there are', async () => {
+  const resized: (() => void)[] = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized.push(callback)
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  const many = Array.from({ length: 14 }, (_, i) => `f${i}.ts`)
+  await open(board({ columns: [column('main', { files: edits(...many) }), column('one', { files: edits('a.ts') })] }))
+  expect(col('main').getAllByRole('listitem')).toHaveLength(14)
+  // Room for eight rows of 26px.
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(208)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 26))
+  act(() => resized.forEach((callback) => callback()))
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  const files = col('main').getAllByRole('listitem')
+  expect(files).toHaveLength(8)
+  expect(files[6]).toHaveTextContent('f6.ts')
+  expect(files[7]).toHaveTextContent('7 more files')
+  expect(col('one').getAllByRole('listitem')).toHaveLength(1)
+})
+
+it('keeps the actions as icons with a name and a tooltip', async () => {
+  await open(board())
+  const terminal = col('one').getByRole('button', { name: 'Terminal in one' })
+  expect(terminal).toHaveAttribute('title', 'Open a terminal here')
+  expect(terminal).toHaveTextContent('')
+  expect(terminal.closest('header')).toContainElement(col('one').getByRole('heading', { name: 'one' }))
+  expect(
+    col('one')
+      .getAllByRole('button')
+      .slice(0, 3)
+      .map((button) => button.getAttribute('aria-label')),
+  ).toEqual(['Read through one', 'Open one', 'Terminal in one'])
+})
+
+it('marks a running task', async () => {
+  await open(withTasks)
+  expect(col('busy').getByText('Running').querySelector('.ci-icon-running')).not.toBeNull()
+  expect(col('never').getByText('Not run').querySelector('svg')).toBeNull()
 })
 
 it('names two folders of one name by their paths', async () => {
@@ -272,11 +327,12 @@ const withTasks = board({
 
 it('says whether a result is on the code as it is', async () => {
   await open(withTasks)
-  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent('testPassed 12m ago, on this code')
-  expect(screen.getByRole('region', { name: 'old' })).toHaveTextContent('testFailed 12m ago, out of date')
-  expect(screen.getByRole('region', { name: 'moved' })).toHaveTextContent('Passed 12m ago, files changed while it ran')
-  expect(col('moved').getByTitle(/^Changed while it ran: a.out, b.out, c.out and 1 more\./)).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'unsure' })).toHaveTextContent('Passed 12m ago, may be out of date')
+  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent(/testPassed · 12m$/)
+  expect(col('now').getByTitle(/^Passed 12m ago, on this code\. Compared by every file/)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'old' })).toHaveTextContent('testFailed · 12m · out of date')
+  expect(screen.getByRole('region', { name: 'moved' })).toHaveTextContent('Passed · 12m · files changed while it ran')
+  expect(col('moved').getByTitle(/\. Changed while it ran: a.out, b.out, c.out and 1 more\./)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'unsure' })).toHaveTextContent('Passed · 12m · may be out of date')
   expect(screen.getByRole('region', { name: 'never' })).toHaveTextContent('testNot run')
   expect(screen.getByRole('region', { name: 'busy' })).toHaveTextContent('testRunning')
 })
@@ -311,6 +367,19 @@ it('reads the board again when a run ends', async () => {
 
 it('shows results that exist where nothing can be run', async () => {
   await open(withTasks, false)
-  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent('Passed 12m ago, on this code')
+  expect(screen.getByRole('region', { name: 'now' })).toHaveTextContent('Passed · 12m')
   expect(screen.queryByRole('button', { name: /^(Run|Stop) test/ })).toBeNull()
+})
+
+it('leaves ahead and behind off the column of the branch they are counted from', async () => {
+  await open(board({ base: 'branch-main' }))
+  expect(screen.getByRole('region', { name: 'main' })).not.toHaveTextContent('↑')
+  expect(screen.getByRole('region', { name: 'main' })).toHaveTextContent('Base branch')
+  expect(screen.getByRole('region', { name: 'one' })).toHaveTextContent('↑0 ↓0branch-main')
+})
+
+it('says a collision in a tooltip, and totals the grid', async () => {
+  await open(board({ collisions: [{ a: 1, b: 2, files: ['x.ts'] }] }))
+  expect(col('one').getByTitle('Collides with two')).toBeInTheDocument()
+  expect(screen.getByText('1 of 3 pairs would conflict')).toBeInTheDocument()
 })

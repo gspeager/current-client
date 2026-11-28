@@ -238,13 +238,10 @@
   padding: 0;
 }
 
+// Two words in the bar; the sentence and Git's output open under it.
 .header-bar-fetch-error {
   position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-sm);
-  color: var(--error);
-  font: var(--ui-xs);
+  flex-shrink: 0;
   white-space: nowrap;
 }
 

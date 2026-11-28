@@ -1,9 +1,9 @@
 @use '../../styles/patterns';
 
+// As tall as what's drawn: the view it's in scrolls, and it only scrolls sideways.
 .structure-graph {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  flex: none;
+  overflow: auto hidden;
 }
 
 .structure-sized {
@@ -80,6 +80,7 @@
   bottom: 0;
   left: 0;
   width: 3px;
+  background: var(--outline-variant);
 }
 
 .structure-card-name {
@@ -93,6 +94,10 @@
   font: var(--ui-xs);
 }
 
+.structure-card-count {
+  font: var(--data-sm);
+}
+
 .structure-card-state {
   position: absolute;
   right: var(--space-sm);
@@ -100,6 +105,20 @@
   font: var(--ui-xs);
 }
 
-.structure-dim {
-  opacity: 0.2;
+// Stepped back in ink, never in opacity, so a dimmed name still reads.
+.structure-card.structure-dim {
+  background: none;
+  color: var(--outline);
+
+  .structure-card-state {
+    color: var(--outline);
+  }
+}
+
+.structure-line.structure-dim {
+  stroke: var(--outline-variant);
+
+  .structure-mark {
+    fill: var(--outline);
+  }
 }

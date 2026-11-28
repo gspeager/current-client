@@ -317,7 +317,7 @@ function DiffViewer({
       <ReviewComposer
         key="composer"
         placeholder={`Note on ${noteWhere(composer)}`}
-        sendLabel="Add note"
+        sendLabel="Save note"
         onSend={(text) => notes.add(composer.line, composer.oldLine, text).then(() => setComposer(null))}
         onCancel={() => setComposer(null)}
       />,

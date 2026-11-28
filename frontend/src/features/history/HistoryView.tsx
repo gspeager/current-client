@@ -7,7 +7,7 @@ import CommitFileDiff from './CommitFileDiff'
 import CommitRow from './CommitRow'
 import WorkingChangesRow from './WorkingChangesRow'
 import HistoryToolbar from './HistoryToolbar'
-import { describeSince, typedText } from './typedFilters'
+import { FILTER_KEYS, describeSince, typedText } from './typedFilters'
 import { buildAsciiGraph } from './asciiGraph'
 import { ancestorShas } from './commitAncestry'
 import { identityKey } from './identityKey'
@@ -286,7 +286,11 @@ function HistoryView({
   if (error) {
     return <p className="history-empty-state history-empty-state-error">Could not load history: {error}</p>
   }
-  if (commits.length === 0 && !loading) {
+  // A filter that matches nothing keeps the toolbar, where it can be changed. The box
+  // counts as typed, and the filter as applied, which follows it after a pause.
+  const typedSearch = search.trim()
+  const filtered = typedSearch !== '' || FILTER_KEYS.some((key) => filter[key])
+  if (commits.length === 0 && !loading && !filtered) {
     return <p className="history-empty-state">No commits.</p>
   }
 
@@ -495,9 +499,17 @@ function HistoryView({
                 })}
               </div>
               {loading && <p className="history-loading">Loading…</p>}
-              {done && !loading && (
+              {typedSearch && rows.length === 0 && !loading && (
+                <p className="history-empty-state">
+                  No commits match <span className="history-empty-filter">{typedSearch}</span>.
+                  <button type="button" className="history-empty-clear" onClick={() => setSearch('')}>
+                    Clear
+                  </button>
+                </p>
+              )}
+              {done && !loading && rows.length > 0 && (
                 <p className="history-footer">
-                  {plural(commits.length, 'commit')}
+                  {plural(rows.length, 'commit')}
                   {filter.ref === ALL_BRANCHES && ' · stashes hidden'}
                 </p>
               )}

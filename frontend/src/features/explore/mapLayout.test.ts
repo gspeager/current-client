@@ -24,6 +24,16 @@ describe('layoutMap', () => {
     expect(area('empty.txt')).toBeGreaterThan(0)
   })
 
+  it('widens a strip of small files beside one large folder', () => {
+    const small = ['a', 'b', 'c', 'd', 'e'].map((name) => item(`app/${name}.json`, 10))
+    const layout = layoutMap([item('app/src/main.ts', 20000), ...small], '', 800, 600)
+    const strip = layout.tiles.filter((tile) => tile.name.endsWith('.json'))
+    expect(strip).toHaveLength(5)
+    for (const { x0, y0, x1, y1 } of strip) expect(Math.min(x1 - x0, y1 - y0)).toBeGreaterThan(8)
+    const main = layout.tiles.find((tile) => tile.name === 'main.ts')!
+    expect((main.x1 - main.x0) * (main.y1 - main.y0)).toBeGreaterThan(800 * 500)
+  })
+
   it('names folders, two in one when one holds only the other', () => {
     const { folders } = layoutMap(items, '', 800, 600)
     expect(folders.map(({ name, path, header, files }) => [name, path, header, files])).toEqual([
@@ -85,7 +95,8 @@ describe('drawMap', () => {
     name: 'name',
     muted: 'muted',
     onFolder: 'on',
-    warning: 'warning',
+    onQuiet: 'quiet',
+    conflict: 'conflict',
     steps: Array.from({ length: 9 }, (_, slot) => [1, 2, 3, 4].map((step) => `f${slot}-${step}`)),
   }
   const drawn = (list: MapItem[]) => {
@@ -113,17 +124,46 @@ describe('drawMap', () => {
     ])
   })
 
-  it('says what happened to a file without its color', () => {
-    const change = (status: string, over: Partial<MapItem> = {}) => drawn([item('x.ts', 10, { status, ...over })])
-    expect(change('A')).toEqual(['rect ground', 'rect f1-2', 'text A on', 'text x.ts on'])
-    expect(change('R')).toEqual(['rect ground', 'rect f1-2', 'frame on 1', 'text R on', 'text x.ts on'])
-    expect(change('D')).toEqual(['rect ground', 'frame f1-2 1', 'line f1-2', 'text D muted', 'text x.ts muted'])
+  it('names a tile on the quiet step in the ink for it', () => {
+    expect(drawn([item('src/a.ts', 10, { slot: 3, step: 1 })]).slice(-2)).toEqual(['rect f3-1', 'text a.ts quiet'])
+  })
+
+  it('says what happened to a file in a lettered tile, on a quiet fill its folder outlines', () => {
+    const change = (status: string, over: Partial<MapItem> = {}) =>
+      drawn([item('x.ts', 10, { status, step: 1, ...over })])
+    expect(change('A')).toEqual([
+      'rect ground',
+      'rect f1-1',
+      'frame f1-2 1',
+      'rect folder',
+      'text A name',
+      'text x.ts quiet',
+    ])
+    expect(change('R')).toEqual([
+      'rect ground',
+      'rect f1-1',
+      'frame f1-2 1',
+      'frame quiet 1',
+      'rect folder',
+      'text R name',
+      'text x.ts quiet',
+    ])
+    expect(change('D')).toEqual([
+      'rect ground',
+      'frame f1-2 1',
+      'line f1-2',
+      'rect folder',
+      'text D name',
+      'text x.ts muted',
+    ])
     expect(change('M', { conflict: true })).toEqual([
       'rect ground',
-      'rect f1-2',
-      'frame warning 3',
-      'text M! on',
-      'text x.ts on',
+      'rect f1-1',
+      'frame f1-2 1',
+      'frame conflict 3',
+      'rect folder',
+      'text M! name',
+      'text x.ts quiet',
     ])
   })
 })

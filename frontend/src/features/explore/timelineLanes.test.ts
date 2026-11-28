@@ -1,7 +1,8 @@
 import type { TimelineInfo } from '@current-client-bindings/app'
+import { textWidth } from '../../lib/picture'
 import { folderAreas, slotFinder } from './folderAreas'
 import { areaFinder, linesIn, MOST_LANES, spanStart, timelineLanes } from './timelineLanes'
-import { layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
+import { CUE, GAP_LABEL, LANE, layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
 
 const CODE = [
   { path: 'core/git/log.go', lines: 400 },
@@ -138,6 +139,67 @@ describe('bubble sizes', () => {
     const left = layout.gutter + MAX_RADIUS
     expect(layout.xs[0]).toBeCloseTo(left + (layout.now! - left) / 2)
     expect(layout.tags).toEqual([expect.objectContaining({ name: 'v1' })])
+    // In a taller view the lanes share its height, up to three times their own.
+    const range = { since, now: since + 2 * 3_600_000 }
+    const tall = layoutTimeline(lanes, entries, [], range, 800, layout.height + 60)
+    expect(tall.height).toBe(layout.height + 60)
+    expect(layoutTimeline(lanes, entries, [], range, 800, 4000).height).toBe(layout.height + 2 * LANE * lanes.length)
+    expect(tall.more).toBe(false)
+    // In a shorter one, the lane in view fills it down to the cue, so none is cut.
+    const short = layoutTimeline(lanes, entries, [], range, 800, layout.height - 30)
+    expect(short.more).toBe(true)
+    expect(short.lanes[1].y - short.lanes[0].y).toBe(2 * LANE - 30 - CUE)
+    // To the pixel, whatever is left over, so the next lane's bubble stays out of view.
+    const eleven = Array.from({ length: 11 }, () => lanes[0])
+    const cut = layoutTimeline(eleven, entries, [], range, 800, 475)
+    expect(cut.lanes[1].y - cut.lanes[0].y).toBeGreaterThanOrEqual(LANE)
+    const inView = cut.lanes.filter(({ y }) => y < 475 - 28 - CUE).length
+    expect(cut.lanes[inView].y - MAX_RADIUS).toBeGreaterThan(475 - 28 - CUE)
+  })
+})
+
+describe('the range drawn', () => {
+  const HOUR = 3_600_000
+  const DAY = 24 * HOUR
+  const now = new Date(2026, 10, 28, 18).getTime()
+  const commit = (sha: string, time: number) => ({
+    sha,
+    time: new Date(time).toISOString(),
+    subject: sha,
+    files: [file('app/a.go', 10)],
+  })
+  const laidOut = (over: Partial<TimelineInfo>, since: number | null) => {
+    const { lanes, entries } = timelineLanes(info({ now: true, ...over }), CODE, '', slotOf, all, now)
+    return layoutTimeline(lanes, entries, [], { since, now }, 1000)
+  }
+
+  it('is the day up to now when nothing is committed', () => {
+    const layout = laidOut({ working: [file('app/service.go', 8)] }, null)
+    expect(layout.xs).toEqual([layout.now])
+    expect(layout.gap).toBeNull()
+    expect(layout.ticks.length).toBeGreaterThan(4)
+    expect(layout.ticks[0].x).toBeLessThan(layout.gutter + 200)
+  })
+
+  it('leaves out a stretch with no commits that is most of it', () => {
+    const since = now - 12 * DAY
+    const layout = laidOut({ commits: [commit('b', now - 2 * DAY), commit('a', since)] }, since)
+    const left = layout.gutter + MAX_RADIUS
+    // As wide as its words need.
+    const wide = layout.gap!.x1 - left
+    expect(layout.gap).toEqual({ x0: left, x1: left + wide, label: '10 days without commits' })
+    expect(wide).toBeGreaterThan(textWidth('10 days without commits', GAP_LABEL))
+    expect(layout.xs[0]).toBe(left)
+    // The commit after it is a little way in, and the two days since take the rest.
+    expect(layout.xs[1]).toBeGreaterThan(left + wide)
+    expect(layout.xs[1]).toBeLessThan(left + wide + 100)
+    expect(layout.ticks.every(({ x }) => x >= left + wide)).toBe(true)
+  })
+
+  it('keeps the whole range while its commits are spread over it', () => {
+    const since = now - 12 * DAY
+    const commits = [commit('c', now - 2 * DAY), commit('b', now - 7 * DAY), commit('a', since)]
+    expect(laidOut({ commits }, since).gap).toBeNull()
   })
 })
 

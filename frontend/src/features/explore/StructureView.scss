@@ -6,6 +6,16 @@
   flex-direction: column;
   gap: var(--space-sm);
   min-height: 0;
+  overflow-y: auto;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .scroll-cue {
+    bottom: 0;
+    background: var(--surface);
+  }
 }
 
 .structure-all {
@@ -47,10 +57,7 @@
   flex-shrink: 0;
   color: var(--outline);
   font: var(--ui-sm);
-
-  summary {
-    cursor: pointer;
-  }
+  @include patterns.disclosure;
 
   ul {
     display: flex;

@@ -19,19 +19,24 @@
   font: var(--ui-xs);
 }
 
+// The count on the left and Mark all as read on the right, under the modes when there are any.
 .read-through-toolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-sm);
   margin-bottom: var(--space-sm);
 }
 
+.read-through-modes {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 .read-through-progress {
-  flex: 1;
+  @include patterns.truncate;
   color: var(--on-surface-variant);
   font: var(--data-sm);
-  white-space: nowrap;
 }
 
 .read-through-refresh {
@@ -72,11 +77,9 @@
   font: var(--data-sm);
 }
 
-.read-through-file {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  margin-bottom: var(--space-sm);
+.read-through-folder-top {
+  color: var(--outline);
+  font: var(--ui-sm);
 }
 
 .read-through-file-path {
@@ -95,15 +98,32 @@
   &:hover:not(:disabled) {
     color: var(--on-surface);
   }
+}
 
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
+// The diff takes what's left of the pane under the file's header and notes.
+.read-through-reading {
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .diff-view-fill {
+    flex: 1 0 240px;
   }
 }
 
+// Two columns where the pane has room for them, and a section stays in one. In one
+// column a section is as wide as the pane.
 .read-through-overview {
-  max-width: 720px;
+  max-width: calc(720px * 2 + var(--space-xl));
+  columns: 2 560px;
+  column-gap: var(--space-xl);
+
+  > * {
+    break-inside: avoid;
+  }
 }
 
 .read-through-wrapping {
@@ -111,7 +131,6 @@
 }
 
 .read-through-notes {
-  max-width: 720px;
   margin-top: var(--space-lg);
 }
 
@@ -152,13 +171,27 @@
   white-space: pre-wrap;
 }
 
-.second-look-label {
+// A heading inside an overview section: a rule, "Read first", "By file".
+// Beside a section's heading, in words of its own rather than the eyebrow's capitals.
+.read-through-heading {
   display: flex;
   align-items: baseline;
   gap: var(--space-sm);
-  margin: 0 0 var(--space-xs);
+}
+
+.read-through-scope {
+  font: var(--ui-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.read-through-subgroup {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 var(--space-xs);
   color: var(--on-surface);
-  font: var(--ui-sm);
+  @include patterns.subgroup-label;
 }
 
 .read-through-again {
@@ -168,10 +201,6 @@
   margin: 0 0 var(--space-sm);
   color: var(--on-surface-variant);
   font: var(--ui-xs);
-}
-
-.change-structure .structure-graph {
-  max-height: 50vh;
 }
 
 .read-through-area {

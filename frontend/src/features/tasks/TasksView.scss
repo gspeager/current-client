@@ -7,7 +7,7 @@
 }
 
 .tasks-list-pane {
-  flex: 0 0 48%;
+  flex: 0 0 min(48%, 560px);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -36,12 +36,14 @@
 }
 
 .tasks-icon {
+  @include patterns.hit-target;
+
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-micro);
-  height: var(--h-micro);
+  width: var(--h-chip);
+  height: var(--h-chip);
   padding: 0;
   background: none;
   border: none;
@@ -78,6 +80,32 @@
 
 .tasks-status {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+// One heading over each column of checkboxes.
+.tasks-heads {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  color: var(--outline);
+  @include patterns.subgroup-label;
+}
+
+.tasks-toggle {
+  flex: 0 0 64px;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.tasks-remove {
+  flex: 0 0 var(--h-chip);
+  display: flex;
 }
 
 .tasks-status-passed {

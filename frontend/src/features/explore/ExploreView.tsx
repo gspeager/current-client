@@ -9,6 +9,7 @@ import {
   type ExploreComparison,
   type MapChangeInfo,
 } from '@current-client-bindings/app'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import SaveImageDialog from '../../components/chrome/SaveImageDialog'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import Checkbox from '../../components/forms/Checkbox'
@@ -42,16 +43,16 @@ const PERIODS = [
   { label: 'All', words: '' },
 ]
 
-const STATUS: Record<string, { word: string; step: Step }> = {
-  A: { word: 'Added', step: 4 },
-  M: { word: 'Modified', step: 2 },
-  T: { word: 'Type changed', step: 2 },
-  R: { word: 'Renamed', step: 3 },
-  D: { word: 'Deleted', step: 2 },
+const STATUS: Record<string, string> = {
+  A: 'Added',
+  M: 'Modified',
+  T: 'Type changed',
+  R: 'Renamed',
+  D: 'Deleted',
 }
 
 const CHANGE_KEYS = [
-  ...['A', 'M', 'R', 'D'].map((letter) => ({ letter, label: STATUS[letter].word })),
+  ...['A', 'M', 'R', 'D'].map((letter) => ({ letter, label: STATUS[letter] })),
   { letter: '!', label: 'Predicted to conflict' },
 ]
 
@@ -148,7 +149,8 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
         path: f.path,
         size: f.added + f.removed,
         slot: slotOf(f.path),
-        step: STATUS[f.status]?.step ?? 2,
+        // The name, the letter and the outline say what changed, so the fill stays quiet.
+        step: 1,
         status: f.status,
         conflict: f.conflict,
       })),
@@ -210,7 +212,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
           ]
         : ['Changes', root, changes && comparisonName(changes.comparison, changes.target)]
     setSaving({
-      picture: mapPicture(layout.current, legendEntries(areas, legend, view === 'changes', colors), colors),
+      picture: mapPicture(layout.current, legendEntries(drawn, legend, view === 'changes', colors), colors),
       about: about.filter(Boolean).join(', '),
       colors: { ground: colors.ground, name: colors.name, muted: colors.muted },
     })
@@ -220,10 +222,16 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
     view === 'changes' ? [] : atRelease ? [] : coloring === 'commits' ? steps.legend : ageLegend
   const failure = view === 'code' ? (error ?? (atRelease ? thenError : null)) : changesError
   const loading = view === 'code' ? (atRelease ? !then : !now) : !changes
+  const mapShown = view === 'code' || view === 'changes'
   const total = within.reduce((sum, item) => sum + item.size, 0)
+  // The legend names the folders that are drawn, and no others.
+  const slots = new Set(within.map((item) => item.slot))
+  const drawn = { areas: areas.filter((area) => slots.has(area.slot) && area.slot > 0), others: slots.has(0) }
+  const stepsTitle =
+    legend.length === 0 ? '' : coloring === 'age' ? 'Last changed' : `Commits ${PERIODS[period].words || 'of all time'}`
 
   return (
-    <div className="explore-view" ref={box}>
+    <div className="explore-view" ref={box} aria-busy={mapShown && !failure && loading}>
       <h2 className="visually-hidden">Explore</h2>
       <div className="explore-toolbar">
         <SegmentedControl
@@ -310,7 +318,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
               aria-label="Save as image"
               title="Save as image"
             >
-              <ImageDown size={14} strokeWidth={1.75} />
+              <ImageDown size={16} strokeWidth={1.75} />
             </button>
           </>
         )}
@@ -352,6 +360,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
             </span>
             {view === 'code' && releases.length > 0 && (
               <label className="explore-release">
+                <span className="explore-key">Code at</span>
                 <span className="explore-release-name">{release?.name ?? 'Now'}</span>
                 <input
                   type="range"
@@ -377,7 +386,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
           {failure ? (
             <p className="explore-message explore-error">{failure}</p>
           ) : loading ? (
-            <p className="explore-message">Reading files…</p>
+            <LoadingLine className="explore-message">Reading files…</LoadingLine>
           ) : items.length === 0 ? (
             <p className="explore-message">
               {view === 'code'
@@ -415,7 +424,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
               </span>
             )}
           </div>
-          <Legend areas={areas} steps={legend} changes={view === 'changes'} />
+          <Legend folders={drawn} steps={legend} stepsTitle={stepsTitle} changes={view === 'changes'} />
         </>
       )}
       {tools.overlays}
@@ -447,7 +456,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
 }
 
 function describeChange({ path, origPath, status, added, removed, binary, conflict }: MapChangeInfo): string {
-  const what = STATUS[status]?.word ?? status
+  const what = STATUS[status] ?? status
   const from = origPath ? ` from ${origPath}` : ''
   const lines = binary ? 'binary' : `+${added} -${removed}`
   return `${path}, ${what.toLowerCase()}${from}, ${lines}${conflict ? ', predicted to conflict' : ''}`
@@ -461,11 +470,21 @@ function comparisonName({ kind, ref }: ExploreComparison, target?: string): stri
   return `since ${ref}`
 }
 
-function legendEntries(areas: FolderArea[], steps: StepLegend[], changes: boolean, colors: MapColors): LegendEntry[] {
-  const colored = areas.filter((area) => area.slot > 0)
+// The folders drawn, and whether any of the rest are.
+interface DrawnFolders {
+  areas: FolderArea[]
+  others: boolean
+}
+
+function legendEntries(
+  { areas, others }: DrawnFolders,
+  steps: StepLegend[],
+  changes: boolean,
+  colors: MapColors,
+): LegendEntry[] {
   return [
-    ...colored.map((area) => ({ label: areaName(area), color: colors.steps[area.slot][1] })),
-    ...(areas.length > colored.length ? [{ label: 'Other folders', color: colors.steps[0][1] }] : []),
+    ...areas.map((area) => ({ label: areaName(area), color: colors.steps[area.slot][1] })),
+    ...(others ? [{ label: 'Other folders', color: colors.steps[0][1] }] : []),
     ...steps.map(({ step, label }) => ({ label, color: colors.steps[0][step - 1] })),
     ...(changes ? CHANGE_KEYS : []),
   ]
@@ -473,23 +492,30 @@ function legendEntries(areas: FolderArea[], steps: StepLegend[], changes: boolea
 
 const areaName = (area: FolderArea) => area.path || 'Top folder'
 
-function Legend({ areas, steps, changes }: { areas: FolderArea[]; steps: StepLegend[]; changes: boolean }) {
-  const colored = areas.filter((area) => area.slot > 0)
+interface LegendProps {
+  folders: DrawnFolders
+  steps: StepLegend[]
+  stepsTitle: string
+  changes: boolean
+}
+
+function Legend({ folders, steps, stepsTitle, changes }: LegendProps) {
   return (
     <div className="explore-legend" aria-label="Legend">
-      {colored.map((area) => (
+      {folders.areas.map((area) => (
         <span key={`${area.path}-${area.own}`} className="explore-key">
           <span className={`explore-swatch explore-swatch-${area.slot}`} />
           {areaName(area)}
         </span>
       ))}
-      {areas.length > colored.length && (
+      {folders.others && (
         <span className="explore-key">
           <span className="explore-swatch explore-swatch-other" />
           Other folders
         </span>
       )}
       <span className="explore-legend-steps">
+        {stepsTitle && <span className="explore-key">{stepsTitle}</span>}
         {steps.map(({ step, label }) => (
           <span key={step} className="explore-key">
             <span className={`explore-step explore-step-${step}`} />

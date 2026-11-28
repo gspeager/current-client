@@ -50,7 +50,8 @@
 
 .app-inline-notice,
 .app-inline-error {
-  button {
+  // Not Git output's Copy, which keeps its own shape.
+  button:not(.git-output-copy) {
     margin-left: var(--space-xs);
     @include patterns.link-button;
     color: var(--on-surface);

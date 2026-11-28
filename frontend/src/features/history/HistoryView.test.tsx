@@ -411,7 +411,7 @@ describe('HistoryView', () => {
     expect(document.querySelector('.history-inspector')).not.toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'History' }))
-    expect(screen.getByPlaceholderText('Search commits…')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search commits, or author: type: since:')).toBeInTheDocument()
   })
 
   it("counts the branch's review threads on the commit's files, as they are at that commit", async () => {
@@ -465,6 +465,38 @@ describe('HistoryView', () => {
     expect(PlatformService.OpenWebPage).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/github.com\/o\/r\/commit\/[0-9a-f]+$/),
     )
+  })
+
+  it('keeps the toolbar when a typed filter matches nothing, and clears it', async () => {
+    vi.mocked(HistoryService.GetHistory).mockImplementation(
+      (_repo, _skip, _limit, filter) => Promise.resolve(filter.author ? [] : history) as never,
+    )
+    renderHistory()
+    await screen.findByRole('row', { name: /Initial commit/ })
+
+    await userEvent.type(screen.getByRole('searchbox'), 'author:nobody')
+    expect(await screen.findByText('author:nobody')).toBeInTheDocument()
+    expect(screen.getByText(/No commits match/)).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('author:nobody')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(await screen.findByRole('row', { name: /Initial commit/ })).toBeInTheDocument()
+  })
+
+  it('counts the rows a search leaves', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+    renderHistory()
+    await screen.findByRole('row', { name: /Initial commit/ })
+    await userEvent.type(screen.getByRole('searchbox'), 'login')
+    expect(await screen.findByText('1 commit · stashes hidden')).toBeInTheDocument()
+  })
+
+  it('says a repository has no commits, without a toolbar', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue([])
+    renderHistory()
+    expect(await screen.findByText('No commits.')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).toBeNull()
   })
 
   it('shows why history could not load', async () => {

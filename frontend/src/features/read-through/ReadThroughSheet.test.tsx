@@ -141,7 +141,10 @@ describe('the overview', () => {
   it('says when there is nothing to compare with', async () => {
     vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ target: '', files: [] }))
     render(open())
-    expect(await screen.findByText('This repository has no default branch to compare with.')).toBeInTheDocument()
+    const said = await screen.findByText('This repository has no default branch to compare with.')
+    expect(said.closest('.changed-files-browser-diff')).not.toBeNull()
+    expect(said.closest('.diff-sheet-compact')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull()
   })
 })
 
@@ -201,6 +204,15 @@ describe('since last read', () => {
     await waitFor(() => expect(ReadThroughService.FileDiff).toHaveBeenCalled())
     await userEvent.click(await screen.findByRole('button', { name: 'Show what changed since' }))
     expect(await screen.findByText('added since')).toBeInTheDocument()
+  })
+
+  it('says which sections of the overview still cover the whole change', async () => {
+    vi.mocked(ReadThroughService.Open).mockResolvedValue(mixed())
+    render(open())
+    const section = async () => within(await screen.findByRole('region', { name: 'Worth a second look' }))
+    expect((await section()).queryByText('Whole change')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Since last read' }))
+    expect((await section()).getByText('Whole change')).toBeInTheDocument()
   })
 
   it('shows a file the change no longer holds, and a base that did not merge', async () => {
@@ -407,8 +419,15 @@ describe('reading', () => {
       false,
       false,
     )
+    // The file's actions and the view's share a row.
+    expect(screen.getByRole('button', { name: 'Next unread' }).parentElement).toContainElement(
+      screen.getByRole('button', { name: 'Split' }),
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Next unread' }))
     await waitFor(() => expect(vi.mocked(ReadThroughService.FileDiff).mock.lastCall?.[2]).toBe('src/a.test.ts'))
+    // An added file has one side, so there's no split to choose.
+    await screen.findByRole('button', { name: 'Next unread' })
+    expect(screen.queryByRole('button', { name: 'Split' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Next unread' }))
     await waitFor(() => expect(vi.mocked(ReadThroughService.FileDiff).mock.lastCall?.[2]).toBe('src/a.ts'))
   })
@@ -476,6 +495,7 @@ describe('notes', () => {
     await readA()
     const add = screen.getByRole('button', { name: 'Add note' })
     await userEvent.click(add)
+    expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled()
     await userEvent.type(screen.getByRole('textbox', { name: 'Note on src/a.ts' }), 'x{Escape}')
     expect(screen.queryByRole('textbox', { name: 'Note on src/a.ts' })).toBeNull()
     expect(closed).not.toHaveBeenCalled()

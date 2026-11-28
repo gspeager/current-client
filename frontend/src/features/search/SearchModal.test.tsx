@@ -119,4 +119,24 @@ describe('SearchModal', () => {
     expect(PlatformService.OpenFileInEditor).toHaveBeenCalledWith('/repos/site', 'login.ts', 4)
     expect(SearchService.SearchContents).toHaveBeenCalledWith('/repos/site', expect.objectContaining({ rev: '' }))
   })
+
+  it('says when none of the open repositories has a match', async () => {
+    vi.mocked(SearchService.SearchContents).mockImplementation(() =>
+      cancellable(Promise.resolve({ matches: [], truncated: false })),
+    )
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([])
+    vi.mocked(BranchService.ListRemote).mockResolvedValue([])
+    vi.mocked(TagService.ListTags).mockResolvedValue([])
+    render(
+      <SearchModal
+        repoPath={REPO}
+        others={['/repos/site', '/repos/docs']}
+        onClose={vi.fn()}
+        onOpenFileHistory={vi.fn()}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Open repositories (3)' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search for' }), 'zzqq')
+    expect(await screen.findByText('No matches in 3 open repositories.')).toBeInTheDocument()
+  })
 })

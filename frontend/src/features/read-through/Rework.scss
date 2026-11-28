@@ -6,46 +6,59 @@
   font: var(--ui-sm);
 }
 
-.rework-label {
-  margin: var(--space-md) 0 var(--space-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
-  font-weight: 500;
-}
-
-// A commit with nothing rewritten keeps its place as a baseline.
+// One column a commit, oldest first: its count, its bar, its SHA.
 .rework-commits {
   @include patterns.list-reset;
   display: flex;
+  overflow-x: auto;
+}
+
+.rework-commit {
+  flex: 0 0 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--outline);
+  font: var(--data-sm);
+}
+
+// Empty where nothing was rewritten, and still a line tall.
+.rework-commit-count {
+  min-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+// A commit with nothing rewritten keeps its place as a baseline.
+.rework-commit-track {
+  display: flex;
   align-items: flex-end;
-  gap: var(--space-2xs);
+  justify-content: center;
+  width: 100%;
   height: var(--h-row-double);
   border-bottom: var(--border-structure);
 }
 
-.rework-commit {
-  display: flex;
-  align-items: flex-end;
-  flex: 1;
-  max-width: 14px;
-  height: 100%;
-}
-
 .rework-commit-bar {
-  width: 100%;
+  width: 14px;
   min-height: 1px;
   background: var(--warning);
   border-radius: var(--radius-xs) var(--radius-xs) 0 0;
 }
 
-.rework-file {
+// A file's row and the heads over the rows share their columns. The path takes most
+// of the room, since a bar reads as well when it's short.
+.rework-file,
+.rework-heads {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 200px) 40px 64px;
+  grid-template-columns: minmax(0, 3fr) minmax(80px, 1fr) 64px 64px;
   align-items: center;
   gap: var(--space-sm);
+  padding: 0 var(--space-sm);
+}
+
+.rework-file {
   width: 100%;
   height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
   background: none;
   border: none;
   border-top: var(--border-structure);
@@ -60,7 +73,10 @@
   }
 }
 
+// A whole number of characters wide, and a pixel for rounding, so a path cut at its
+// start begins where the others do.
 .rework-path {
+  width: calc(round(down, 100% - 1px, 1ch) + 1px);
   color: var(--on-surface);
   font: var(--data-sm);
 }
@@ -84,16 +100,24 @@
   text-align: right;
 }
 
-.rework-touches {
-  display: flex;
-  gap: var(--space-2xs);
+.rework-commit-total {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  text-align: right;
 }
 
-.rework-touch {
-  width: 6px;
-  height: 6px;
-  background: var(--outline);
-  border-radius: var(--radius-xs);
+.rework-heads {
+  margin: 0;
+  color: var(--outline);
+  font: var(--ui-xs);
+
+  :nth-child(n + 3) {
+    text-align: right;
+  }
+}
+
+.rework-uncounted {
+  margin-top: var(--space-sm);
 }
 
 .rework-left-out {

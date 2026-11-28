@@ -4,16 +4,19 @@
   margin-top: var(--space-xs);
   color: var(--on-surface-variant);
   font: var(--ui-xs);
+  @include patterns.disclosure;
+}
 
-  summary {
-    cursor: pointer;
-    width: fit-content;
+.git-output .git-output-failed {
+  color: var(--error);
+}
 
-    &:focus-visible {
-      outline: 1px solid var(--primary);
-      outline-offset: 2px;
-    }
-  }
+.git-output-message {
+  margin: var(--space-xs) 0;
+  color: var(--on-surface);
+  font: var(--ui-sm);
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .git-output-popover {
@@ -25,8 +28,8 @@
     top: 100%;
     right: 0;
     z-index: var(--z-menu);
-    width: 480px;
-    padding: var(--space-xs) var(--space-sm);
+    width: min(480px, 90vw);
+    padding: var(--space-xs) var(--space-sm) var(--space-sm);
     background: var(--surface-container);
     border: var(--border-structure);
     border-radius: var(--radius);
@@ -49,7 +52,11 @@
 }
 
 .git-output-copy {
-  padding: 0;
-  @include patterns.link-button;
-  color: var(--on-surface);
+  @include patterns.micro-button;
+  color: var(--on-surface-variant);
+
+  &:hover {
+    background: var(--surface-high);
+    color: var(--on-surface);
+  }
 }

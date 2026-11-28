@@ -1,8 +1,8 @@
 @use '../../styles/patterns';
 
 .search-panel {
-  width: 1000px;
-  height: 80vh;
+  width: min(1000px, 100%);
+  height: 100%;
 }
 
 .search-controls {

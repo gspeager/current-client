@@ -20,6 +20,13 @@
   white-space: pre-line;
 }
 
+.dialog-folder {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  white-space: nowrap;
+}
+
 .dialog-result {
   font: var(--data-md);
   color: var(--on-surface);
@@ -81,6 +88,9 @@
 
 .dialog-button-destructive {
   background: var(--error);
+
+  @include patterns.disabled-primary;
+
   border-color: transparent;
   color: var(--on-error);
   font-weight: 600;

@@ -6,6 +6,7 @@ import {
   type TagInfo,
   type TimelineFileInfo,
 } from '@current-client-bindings/app'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import { useOpenCommit } from '../../lib/openCommit'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
@@ -129,7 +130,7 @@ function TimelineView({
       {error ? (
         <p className="explore-message explore-error">{error}</p>
       ) : !data ? (
-        <p className="explore-message">Reading commits…</p>
+        <LoadingLine className="explore-message">Reading commits…</LoadingLine>
       ) : empty ? (
         <p className="explore-message">
           {data.comparison.kind === 'branch' && !data.info.target

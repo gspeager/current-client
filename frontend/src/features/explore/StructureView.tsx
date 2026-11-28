@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import {
   ExploreService,
   HistoryService,
@@ -6,6 +7,8 @@ import {
   type StructureInfo,
   type StructureWide,
 } from '@current-client-bindings/app'
+import ScrollCue from '../../components/chrome/ScrollCue'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import { counted } from './structureWords'
 import { relativeTime } from '../../lib/relativeTime'
 import { shortSha } from '../../lib/text'
@@ -65,7 +68,7 @@ function StructureView({
   }
 
   if (error) return <p className="explore-message explore-error">{error}</p>
-  if (!level) return <p className="explore-message">Reading what uses what…</p>
+  if (!level) return <LoadingLine className="explore-message">Reading what uses what…</LoadingLine>
   const above = level.crumbs.length > 1 ? level.crumbs[level.crumbs.length - 2].path : null
   const more = level.links.some((link) => !link.main)
   return (
@@ -114,7 +117,10 @@ function StructureView({
       )}
       {level.rest.length > 0 && (
         <details className="structure-rest">
-          <summary>{level.rest.length.toLocaleString()} more, less connected</summary>
+          <summary>
+            <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+            {level.rest.length.toLocaleString()} more, less connected
+          </summary>
           <ul>
             {level.rest.map(({ path, label, state }) => (
               <li key={path}>
@@ -138,6 +144,7 @@ function StructureView({
         />
       )}
       <p className="explore-hint">{whatIsRead(level)}</p>
+      <ScrollCue />
     </div>
   )
 }

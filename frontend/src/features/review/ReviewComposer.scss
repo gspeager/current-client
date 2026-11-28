@@ -56,7 +56,17 @@
   }
 }
 
-.review-composer-send:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
+// The one primary action, filled as a dialog's is.
+.review-composer-send {
+  background: var(--primary-container);
+  border-color: transparent;
+  color: var(--on-primary-container);
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    background: var(--primary-container);
+    box-shadow: var(--glow-action);
+  }
+
+  @include patterns.disabled-primary;
 }

@@ -22,7 +22,11 @@ interface ChangedFileDiffProps {
   notes?: LineNotes
   // A line to open at; a new object asks again.
   focusLine?: DiffFocus | null
+  // The start of the toolbar's row, before the view's own controls.
   toolbar?: ReactNode
+  children?: ReactNode
+  // Takes the height of a flex column pane.
+  fill?: boolean
 }
 
 // The half of a changed-files sheet that shows the selected file.
@@ -36,6 +40,8 @@ function ChangedFileDiff({
   notes,
   focusLine,
   toolbar,
+  children,
+  fill,
 }: ChangedFileDiffProps) {
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
@@ -47,32 +53,40 @@ function ChangedFileDiff({
     [file.path, force, ignoreWhitespace],
     { refreshKey: version },
   )
-  if (error) return <p className="changed-files-browser-error">Could not load diff: {error}</p>
-  if (!diff) return <p className="changed-files-browser-hint">Loading diff…</p>
+  // Split would leave one half of an added or deleted file empty.
+  const oneSided = /^[AD]/.test(file.status)
   return (
     <>
       <div className="changed-files-browser-toolbar">
         {toolbar}
-        <DiffViewModeToggle value={viewMode} onChange={setViewMode} />
+        {!oneSided && <DiffViewModeToggle value={viewMode} onChange={setViewMode} />}
         <DiffViewMenu ignoreWhitespace={ignoreWhitespace} onIgnoreWhitespaceChange={setIgnoreWhitespace} />
       </div>
-      <DiffViewer
-        diff={diff}
-        path={file.path}
-        viewMode={viewMode}
-        threads={reviewThreads?.byPath[file.path]}
-        outdatedThreads={reviewThreads?.outdatedByPath[file.path]}
-        review={
-          repoPath && reviewThreads?.number
-            ? { repoPath, number: reviewThreads.number, prefix: reviewThreads.prefix }
-            : undefined
-        }
-        images={images}
-        repoPath={repoPath}
-        notes={notes}
-        focusLine={focusLine}
-        onForceLoad={() => setForcedPath(file.path)}
-      />
+      {children}
+      {error ? (
+        <p className="changed-files-browser-error">Could not load diff: {error}</p>
+      ) : diff ? (
+        <DiffViewer
+          fill={fill}
+          diff={diff}
+          path={file.path}
+          viewMode={oneSided ? 'unified' : viewMode}
+          threads={reviewThreads?.byPath[file.path]}
+          outdatedThreads={reviewThreads?.outdatedByPath[file.path]}
+          review={
+            repoPath && reviewThreads?.number
+              ? { repoPath, number: reviewThreads.number, prefix: reviewThreads.prefix }
+              : undefined
+          }
+          images={images}
+          repoPath={repoPath}
+          notes={notes}
+          focusLine={focusLine}
+          onForceLoad={() => setForcedPath(file.path)}
+        />
+      ) : (
+        <p className="changed-files-browser-hint">Loading diff…</p>
+      )}
     </>
   )
 }

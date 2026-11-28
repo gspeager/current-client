@@ -1,19 +1,26 @@
 import { textWidth } from '../../lib/picture'
+import { plural } from '../../lib/plural'
 import type { Entry, Lane } from './timelineLanes'
 
 export const LANE = 52
+// The most a lane grows to fill a tall view.
+const MOST_LANE = LANE * 3
 export const MAX_RADIUS = 24
 export const MIN_RADIUS = 2.5
 const TAG_ROW = 22
 const MOST_TAG_ROWS = 2
 export const TICK_ROW = 28
 const AXIS = 28
+// The "More below" cue under the axis, while lanes are past the view's end.
+export const CUE = 20
 const GUTTER = { least: 120, most: 260 }
 const RIGHT = 16
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 // The fewest pixels between two times on the axis.
 const TICK_ROOM = 96
+// The room around the words a long stretch with no commits is drawn as.
+const BREAK_PAD = 12
 
 export interface PlacedBubble {
   entry: number
@@ -33,6 +40,8 @@ export interface PlacedTag {
 export interface TimelineLayout {
   width: number
   height: number
+  // Whether lanes are past the end of the view's height.
+  more: boolean
   gutter: number
   lanes: { lane: Lane; label: string; y: number }[]
   entries: Entry[]
@@ -41,6 +50,8 @@ export interface TimelineLayout {
   // The largest drawn first, so a smaller one over it can still be pointed at.
   bubbles: PlacedBubble[]
   ticks: { x: number; label: string }[]
+  // A stretch with no commits, left out of the axis so the rest has room.
+  gap: { x0: number; x1: number; label: string } | null
   tags: PlacedTag[]
   // Where the tick row and the lanes start and end.
   top: number
@@ -100,25 +111,65 @@ export function timeTicks(start: number, end: number, width: number): { time: nu
 export const laneName = (lane: Lane) => (lane.path === null ? 'Other folders' : lane.path || 'Top folder')
 
 const DATA = { face: 'data' } as const
+export const GAP_LABEL = { ...DATA, size: 11 }
+
+// The longest stretch with no commits, when it's more than half of the range. It ends
+// a little before the next commit, and leaves a day or more after it.
+function longGap(points: number[], start: number, end: number): { from: number; to: number } | null {
+  const sorted = [...points].sort((a, b) => a - b)
+  let from = start
+  let next = start
+  sorted.forEach((time, i) => {
+    if (i > 0 && time - sorted[i - 1] > next - from) [from, next] = [sorted[i - 1], time]
+  })
+  const to = Math.max(from, Math.min(next - (end - next) * 0.05, end - DAY))
+  return to - from > (end - start) / 2 ? { from, to } : null
+}
+
+const lasting = (time: number) =>
+  time >= 2 * DAY ? plural(Math.round(time / DAY), 'day') : plural(Math.max(1, Math.round(time / HOUR)), 'hour')
 
 // From since, or the first entry, to now when the range reaches it, or else the last.
+// With nothing committed and no since, the day up to now.
 export function layoutTimeline(
   lanes: Lane[],
   entries: Entry[],
   tags: { name: string; sha: string }[],
   { since, now }: { since: number | null; now: number | null },
   width: number,
+  // The view's height, which the lanes share when it's more than they need.
+  height = 0,
 ): TimelineLayout {
   const times = entries.map((entry) => entry.time)
   const end = now ?? Math.max(...times, since ?? 0)
-  const start = Math.min(since ?? Math.min(...times, end), end - HOUR)
+  const first = since ?? Math.min(...times, end)
+  const start = Math.min(first, end - (first < end || since !== null ? HOUR : DAY))
   const labels = lanes.map(laneName)
   const gutter = Math.round(
     Math.min(Math.max(GUTTER.least, ...labels.map((label) => textWidth(label, DATA) + 36)), GUTTER.most, width * 0.35),
   )
   const left = gutter + MAX_RADIUS
   const right = Math.max(left + 1, width - RIGHT - MAX_RADIUS)
-  const xOf = (time: number) => left + ((time - start) / (end - start)) * (right - left)
+  const gap = longGap([start, ...times, end], start, end)
+  // What's drawn of the range: all of it, or what's before the gap and what's after.
+  const spans = gap
+    ? [
+        { from: start, to: gap.from },
+        { from: gap.to, to: end },
+      ]
+    : [{ from: start, to: end }]
+  const shown = end - start - (gap ? gap.to - gap.from : 0)
+  const gapLabel = gap && `${lasting(gap.to - gap.from)} without commits`
+  const gapWidth = gapLabel ? Math.ceil(textWidth(gapLabel, GAP_LABEL)) + 2 * BREAK_PAD : 0
+  const scale = (right - left - gapWidth) / shown
+  const stretches = spans.map((span, i) => ({
+    ...span,
+    x: left + (i > 0 ? (spans[0].to - spans[0].from) * scale + gapWidth : 0),
+  }))
+  const xOf = (time: number) => {
+    const stretch = stretches[gap && time >= gap.to ? 1 : 0]
+    return stretch.x + (Math.min(time, stretch.to) - stretch.from) * scale
+  }
   const xs = entries.map((entry) => xOf(entry.time))
   const nowX = now === null ? null : xOf(now)
 
@@ -143,8 +194,16 @@ export function layoutTimeline(
   })
 
   const top = Math.max(1, rows.filter((row) => row.length > 0).length) * TAG_ROW
-  const first = top + TICK_ROW
-  const bottom = first + lanes.length * LANE
+  const lanesTop = top + TICK_ROW
+  const room = height - lanesTop - AXIS
+  const more = height > 0 && lanes.length * LANE > room
+  // With more lanes than fit, the view ends exactly on a whole lane, above the cue: a
+  // pixel left over would show the top of the next lane's bubble.
+  const inView = more ? Math.max(1, Math.floor((room - CUE) / LANE)) : Math.max(1, lanes.length)
+  const share = (room - (more ? CUE : 0)) / inView
+  const lane = Math.min(MOST_LANE, Math.max(LANE, more ? share : Math.floor(share)))
+  const laneY = (i: number) => Math.round(lanesTop + i * lane + lane / 2)
+  const bottom = Math.round(lanesTop + lanes.length * lane)
   const radius = radiusFinder(entries.flatMap((entry) => entry.bubbles.map((bubble) => bubble.lines)))
   const bubbles = entries
     .flatMap((entry, i) =>
@@ -152,7 +211,7 @@ export function layoutTimeline(
         entry: i,
         lane: bubble.lane,
         x: xs[i],
-        y: first + bubble.lane * LANE + LANE / 2,
+        y: laneY(bubble.lane),
         radius: radius(bubble.lines),
       })),
     )
@@ -160,12 +219,18 @@ export function layoutTimeline(
   return {
     width,
     height: bottom + AXIS,
+    more,
     gutter,
-    lanes: lanes.map((lane, i) => ({ lane, label: labels[i], y: first + i * LANE + LANE / 2 })),
+    lanes: lanes.map((folder, i) => ({ lane: folder, label: labels[i], y: laneY(i) })),
     entries,
     xs,
     bubbles,
-    ticks: timeTicks(start, end, right - left).map(({ time, label }) => ({ x: xOf(time), label })),
+    // A stretch too short for two times has none.
+    ticks: stretches
+      .filter(({ from, to }) => (to - from) * scale >= TICK_ROOM)
+      .flatMap(({ from, to }) => timeTicks(from, to, (to - from) * scale))
+      .map(({ time, label }) => ({ x: xOf(time), label })),
+    gap: gap && { x0: xOf(gap.from), x1: xOf(gap.to), label: gapLabel! },
     tags: placed,
     top,
     bottom,

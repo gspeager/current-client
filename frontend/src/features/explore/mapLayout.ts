@@ -1,4 +1,4 @@
-import { hierarchy, treemap, type HierarchyRectangularNode } from 'd3-hierarchy'
+import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import type { Step } from './mapSteps'
 
 export interface MapItem {
@@ -53,6 +53,12 @@ const ROOMY = 36
 // Square pixels per child. A folder more crowded than this gets 0.4px gaps, since
 // whole-pixel gaps would cover more of it than its tiles do.
 const CROWDED = 60
+// The narrowest a strip of small tiles down a folder's side is drawn.
+const SLIVER = 12
+
+const setValue = (node: { value?: number }, value: number) => {
+  node.value = value
+}
 
 export const inFolder = (path: string, folder: string) => folder === '' || path.startsWith(`${folder}/`)
 
@@ -95,6 +101,27 @@ const area = (node: HierarchyRectangularNode<Node>) => (node.x1 - node.x0) * (no
 const roomFor = (node: HierarchyRectangularNode<Node>) =>
   node.depth > 0 && node.x1 - node.x0 >= HEADER_MIN_WIDTH && node.y1 - node.y0 >= HEADER_MIN_HEIGHT
 
+// Small files beside one large folder come out as a strip a pixel or two wide down its
+// whole side, which reads as a divider. The strip gets SLIVER pixels, taken from the rest.
+function tile(node: HierarchyRectangularNode<Node>, x0: number, y0: number, x1: number, y1: number) {
+  treemapSquarify(node, x0, y0, x1, y1)
+  const children = node.children ?? []
+  const thin = children.filter((child) => Math.min(child.x1 - child.x0, child.y1 - child.y0) < SLIVER)
+  if (thin.length === 0 || thin.length === children.length) return
+  const wide = Math.max(...thin.map((child) => child.x1)) - Math.min(...thin.map((child) => child.x0))
+  const tall = Math.max(...thin.map((child) => child.y1)) - Math.min(...thin.map((child) => child.y0))
+  const strip = Math.min(wide, tall)
+  const along = wide < tall ? [tall, y1 - y0] : [wide, x1 - x0]
+  if (strip <= 0 || strip >= SLIVER || along[0] < along[1] - 1) return
+  const resized = [node, ...thin]
+  const values = resized.map((each) => each.value!)
+  const extra = SLIVER / strip - 1
+  setValue(node, node.value! + extra * thin.reduce((sum, child) => sum + child.value!, 0))
+  for (const child of thin) setValue(child, child.value! * (1 + extra))
+  treemapSquarify(node, x0, y0, x1, y1)
+  resized.forEach((each, i) => setValue(each, values[i]))
+}
+
 export function layoutMap(items: MapItem[], root: string, width: number, height: number): MapLayout {
   const layout: MapLayout = { width, height, tiles: [], folders: [] }
   if (width <= 0 || height <= 0) return layout
@@ -106,6 +133,7 @@ export function layoutMap(items: MapItem[], root: string, width: number, height:
     .sum((node) => (node.item ? Math.max(1, node.item.size) : 0))
     .sort((a, b) => b.value! - a.value! || a.data.name.localeCompare(b.data.name))
   const placed = treemap<Node>()
+    .tile(tile)
     .size([width, height])
     .paddingInner((node) => (area(node) / (node.children?.length ?? 1) < CROWDED ? 0.4 : 1))
     .paddingOuter((node) => (node.depth > 0 && node.x1 - node.x0 > ROOMY && node.y1 - node.y0 > ROOMY ? 2 : 0))

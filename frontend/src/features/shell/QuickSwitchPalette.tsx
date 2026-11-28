@@ -373,7 +373,9 @@ function QuickSwitchPalette({
     actionResults.length +
     changeResults.length +
     stashResults.length +
-    blameResults.length
+    blameResults.length +
+    noteResults.length +
+    elsewhereCount
 
   // The list fills in as searches return, so the first row can change after
   // it opens; the selection follows the top of the list until the arrows move it.
@@ -423,6 +425,31 @@ function QuickSwitchPalette({
     </Row>
   )
 
+  // An action the text starts the name of comes before the commits that mention it.
+  const actionsFirst = q !== '' && actionResults.some((a) => a.label.toLowerCase().startsWith(q))
+  const actionSections = PALETTE_SECTIONS.map((section) => (
+    <Section
+      key={section}
+      heading={section}
+      count={sectionActions(section).length + (section === 'Settings' ? settingsResults.length : 0)}
+    >
+      {sectionActions(section).map(actionRow)}
+      {section === 'Settings' &&
+        settingsResults.map((g) => (
+          <Row
+            key={`settings:${g}`}
+            value={`settings:${g}`}
+            label={`Settings: ${g}`}
+            icon={SettingsIcon}
+            onSelect={() => runAndClose(() => onOpenSettings(g))}
+          >
+            <span className="quick-switch-row-name">{highlight(g)}</span>
+            <span className="quick-switch-row-meta">{SETTINGS_HINTS[g]}</span>
+          </Row>
+        ))}
+    </Section>
+  ))
+
   return (
     <Modal title="Go to anything" onClose={onClose} className="quick-switch-palette" placement="top" hideHeader>
       <Command
@@ -469,7 +496,7 @@ function QuickSwitchPalette({
         {error && <p className="quick-switch-error">{error}</p>}
 
         <Command.List ref={resultsRef} className="quick-switch-results">
-          {q && resultCount === 0 && elsewhereCount === 0 && elsewhere.waiting === 0 && (
+          {q && resultCount === 0 && elsewhere.waiting === 0 && (
             <p className="quick-switch-empty">Nothing named “{query.trim()}”.</p>
           )}
 
@@ -599,6 +626,7 @@ function QuickSwitchPalette({
             ))}
           </Section>
 
+          {actionsFirst && actionSections}
           <Section heading="Commits" icon={GitCommitVertical} count={commits.length}>
             {commits.map((c) => (
               <Row
@@ -661,7 +689,7 @@ function QuickSwitchPalette({
                     onSelect={() => switchBranch(b)}
                   >
                     <span className="quick-switch-row-name">{highlight(b.name)}</span>
-                    <span className="quick-switch-row-meta">{b.current ? `current in ${name}` : name}</span>
+                    {b.current && <span className="quick-switch-row-meta">current</span>}
                   </Row>
                 ))}
                 {matches.files.map((file) => (
@@ -672,8 +700,8 @@ function QuickSwitchPalette({
                     icon={FileText}
                     onSelect={() => go({ kind: 'file', path: file })}
                   >
-                    <PathText path={file} className="quick-switch-row-name" />
-                    <span className="quick-switch-row-meta">{name}</span>
+                    <span className="quick-switch-row-name">{highlight(baseName(file))}</span>
+                    <PathText path={file} className="quick-switch-path" />
                   </Row>
                 ))}
                 {matches.commits.map((c) => (
@@ -687,7 +715,6 @@ function QuickSwitchPalette({
                     <span className="quick-switch-row-name">{highlight(c.subject)}</span>
                     <span className="quick-switch-row-meta">
                       <span className="quick-switch-commit-sha">{shortSha(c.sha)}</span>
-                      {name}
                     </span>
                   </Row>
                 ))}
@@ -700,7 +727,6 @@ function QuickSwitchPalette({
                     onSelect={() => go({ kind: 'note', note })}
                   >
                     <span className="quick-switch-row-name">{highlight(note.text)}</span>
-                    <span className="quick-switch-row-meta">{name}</span>
                   </Row>
                 ))}
               </Section>
@@ -730,28 +756,7 @@ function QuickSwitchPalette({
             ))}
           </Section>
 
-          {PALETTE_SECTIONS.map((section) => (
-            <Section
-              key={section}
-              heading={section}
-              count={sectionActions(section).length + (section === 'Settings' ? settingsResults.length : 0)}
-            >
-              {sectionActions(section).map(actionRow)}
-              {section === 'Settings' &&
-                settingsResults.map((g) => (
-                  <Row
-                    key={`settings:${g}`}
-                    value={`settings:${g}`}
-                    label={`Settings: ${g}`}
-                    icon={SettingsIcon}
-                    onSelect={() => runAndClose(() => onOpenSettings(g))}
-                  >
-                    <span className="quick-switch-row-name">{highlight(g)}</span>
-                    <span className="quick-switch-row-meta">{SETTINGS_HINTS[g]}</span>
-                  </Row>
-                ))}
-            </Section>
-          ))}
+          {!actionsFirst && actionSections}
         </Command.List>
 
         <div className="quick-switch-footer">

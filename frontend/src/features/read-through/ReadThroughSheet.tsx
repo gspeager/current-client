@@ -12,6 +12,8 @@ import {
 import type { Report as ReworkReport } from '@current-client-bindings/core/rework'
 import type { DiffFocus } from '../diff/DiffViewer'
 import DiffSheet from '../../components/chrome/DiffSheet'
+import LoadingLine from '../../components/chrome/LoadingLine'
+import ScrollCue from '../../components/chrome/ScrollCue'
 import { Fact, FactList } from '../../components/chrome/FactList'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import Checkbox from '../../components/forms/Checkbox'
@@ -208,9 +210,38 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
   const sinceDiff = loaded.current.since
   const unreadElsewhere = files.some((f) => !f.read && f.path !== path)
 
+  // Once there's a list, the keyboard starts on it and not on the header's select.
+  const overviewRow = useRef<HTMLButtonElement>(null)
+  const placed = useRef(false)
+  useEffect(() => {
+    if (placed.current || !overviewRow.current) return
+    placed.current = true
+    if (document.activeElement?.closest('.read-through-header')) overviewRow.current.focus()
+  })
+
+  // What's said in place of the list of files.
+  const nothing = error ? (
+    <p className="changed-files-browser-error">{error}</p>
+  ) : info === null ? (
+    <LoadingLine className="changed-files-browser-hint">Loading changed files…</LoadingLine>
+  ) : info.target === '' ? (
+    <p className="changed-files-browser-hint">This repository has no default branch to compare with.</p>
+  ) : since && files.length === 0 ? (
+    <p className="changed-files-browser-hint">Everything is read, and nothing has changed since.</p>
+  ) : files.length === 0 ? (
+    <p className="changed-files-browser-hint">
+      No changes against {info.target}
+      {info.uncommitted ? ', committed or not' : ''}.
+    </p>
+  ) : null
+  // With no list and no other way to see the change, the sentence takes the reading pane.
+  // A failed refresh keeps the sheet as it was, with the error in place of the list.
+  const bare = nothing !== null && !since && !(error && files.length > 0)
+
   return (
     <DiffSheet
       title="Read through"
+      compact={bare && (!!error || info !== null)}
       onClose={onClose}
       headerContent={
         <div className="read-through-header">
@@ -229,113 +260,142 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
             <Checkbox checked={uncommitted} onChange={setUncommitted} label="Uncommitted changes" />
           )}
           <button type="button" className="read-through-refresh" onClick={reload} aria-label="Refresh" title="Refresh">
-            <RefreshCw size={14} strokeWidth={1.75} />
+            <RefreshCw size={16} strokeWidth={1.75} />
           </button>
         </div>
       }
     >
-      <div className="changed-files-browser">
-        <div className="changed-files-browser-files read-through-files">
-          <div className="read-through-toolbar">
-            {!!info?.marked && (
-              <SegmentedControl
-                value={mode}
-                onChange={showMode}
-                options={[
-                  { value: 'whole', label: 'Whole change' },
-                  { value: 'since', label: 'Since last read' },
-                ]}
-              />
-            )}
-            <span className="read-through-progress" role="status">
-              {whole.length > 0 && progress}
-              {againCount > 0 && ` · ${againCount} changed again`}
-            </span>
-            <button
-              type="button"
-              className="read-through-button"
-              disabled={unread.length === 0}
-              onClick={() => setRead(unread, true)}
-            >
-              Mark all as read
-            </button>
-          </div>
-          {error ? (
-            <p className="changed-files-browser-error">{error}</p>
-          ) : info === null ? (
-            <p className="changed-files-browser-hint">Loading changed files…</p>
-          ) : info.target === '' ? (
-            <p className="changed-files-browser-hint">This repository has no default branch to compare with.</p>
-          ) : since && files.length === 0 ? (
-            <p className="changed-files-browser-hint">Everything is read, and nothing has changed since.</p>
-          ) : files.length === 0 ? (
-            <p className="changed-files-browser-hint">
-              No changes against {info.target}
-              {info.uncommitted ? ', committed or not' : ''}.
-            </p>
-          ) : (
-            <div ref={rows}>
-              {showingArea && (
-                <p className="read-through-area">
-                  Only {area || 'the top folder'}
-                  <button type="button" className="read-through-button" onClick={() => setArea(null)}>
-                    Show all
-                  </button>
-                </p>
+      <div className="changed-files-browser" aria-busy={!error && info === null}>
+        {!bare && (
+          <div className="changed-files-browser-files read-through-files">
+            <div className="read-through-toolbar">
+              {!!info?.marked && (
+                <div className="read-through-modes">
+                  <SegmentedControl
+                    value={mode}
+                    onChange={showMode}
+                    options={[
+                      { value: 'whole', label: 'Whole change' },
+                      { value: 'since', label: 'Since last read' },
+                    ]}
+                  />
+                </div>
               )}
-              <div className="read-through-row">
-                <button
-                  type="button"
-                  className={clsx('changed-file', path === null && 'changed-file-selected')}
-                  aria-pressed={path === null}
-                  onClick={() => openFile(null)}
-                >
-                  Overview
-                </button>
-              </div>
-              {groups.map((group) => (
-                <section key={group.folder} aria-label={group.folder || 'Top folder'}>
-                  <h3 className="read-through-folder">
-                    <PathText path={group.folder || 'Top folder'} className="read-through-folder-path" />
-                    <span className="changed-files-browser-count">{group.files.length}</span>
-                  </h3>
-                  <ul className="changed-file-list">
-                    {group.files.map((file) => (
-                      <ChangedFileRow
-                        key={file.path}
-                        file={since ? shownSince(file) : file}
-                        selected={file.path === path}
-                        onSelect={() => openFile(file.path)}
-                        relativeTo={group.folder}
-                        read={file.read}
-                        onRead={(read) => setRead([file], read)}
-                        again={file.again ? againText(file) : undefined}
-                        rewritten={rewrittenIn.get(file.path)}
-                      />
-                    ))}
-                  </ul>
-                </section>
-              ))}
+              <span className="read-through-progress" role="status">
+                {whole.length > 0 && progress}
+                {againCount > 0 && ` · ${againCount} changed again`}
+              </span>
+              <button
+                type="button"
+                className="read-through-button"
+                disabled={unread.length === 0}
+                onClick={() => setRead(unread, true)}
+              >
+                Mark all as read
+              </button>
             </div>
-          )}
-        </div>
-        <div className="changed-files-browser-diff">
-          {actionError && <p className="changed-files-browser-error">{actionError}</p>}
-          {range && selected ? (
-            <>
-              <div className="read-through-file">
-                <PathText
-                  path={selected.origPath ? `${selected.origPath} → ${selected.path}` : selected.path}
-                  className="read-through-file-path"
-                />
-                <button type="button" className="read-through-button" onClick={() => setNoting(true)}>
-                  Add note
-                </button>
-                <Checkbox checked={selected.read} onChange={(read) => setRead([selected], read)} label="Read" />
-                <button type="button" className="read-through-button" disabled={!unreadElsewhere} onClick={nextUnread}>
-                  Next unread
-                </button>
+            {nothing ?? (
+              <div ref={rows}>
+                {showingArea && (
+                  <p className="read-through-area">
+                    Only {area || 'the top folder'}
+                    <button type="button" className="read-through-button" onClick={() => setArea(null)}>
+                      Show all
+                    </button>
+                  </p>
+                )}
+                <div className="read-through-row">
+                  <button
+                    ref={overviewRow}
+                    type="button"
+                    className={clsx('changed-file', path === null && 'changed-file-selected')}
+                    aria-pressed={path === null}
+                    onClick={() => openFile(null)}
+                  >
+                    Overview
+                  </button>
+                </div>
+                {groups.map((group) => (
+                  <section key={group.folder} aria-label={group.folder || 'Top folder'}>
+                    <h3 className="read-through-folder">
+                      {group.folder ? (
+                        <PathText path={group.folder} className="read-through-folder-path" />
+                      ) : (
+                        <span className="read-through-folder-top">Top folder</span>
+                      )}
+                      <span className="changed-files-browser-count">{group.files.length}</span>
+                    </h3>
+                    <ul className="changed-file-list">
+                      {group.files.map((file) => (
+                        <ChangedFileRow
+                          key={file.path}
+                          file={since ? shownSince(file) : file}
+                          selected={file.path === path}
+                          onSelect={() => openFile(file.path)}
+                          relativeTo={group.folder}
+                          read={file.read}
+                          onRead={(read) => setRead([file], read)}
+                          again={file.again ? againText(file) : undefined}
+                          rewritten={rewrittenIn.get(file.path)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
               </div>
+            )}
+          </div>
+        )}
+        <div className={clsx('changed-files-browser-diff', range && selected && 'read-through-reading')}>
+          {actionError && <p className="changed-files-browser-error">{actionError}</p>}
+          {bare && nothing}
+          {range && selected ? (
+            <ChangedFileDiff
+              fill
+              file={selected}
+              version={diffVersion}
+              toolbar={
+                <>
+                  <PathText
+                    path={selected.origPath ? `${selected.origPath} → ${selected.path}` : selected.path}
+                    className="read-through-file-path"
+                  />
+                  <button type="button" className="read-through-button" onClick={() => setNoting(true)}>
+                    Add note
+                  </button>
+                  <Checkbox checked={selected.read} onChange={(read) => setRead([selected], read)} label="Read" />
+                  <button
+                    type="button"
+                    className="read-through-button"
+                    disabled={!unreadElsewhere}
+                    onClick={nextUnread}
+                  >
+                    Next unread
+                  </button>
+                </>
+              }
+              loadDiff={(file, force, ignoreWhitespace) =>
+                sinceDiff && selected.again
+                  ? ReadThroughService.SinceDiff(range, file.path, force, ignoreWhitespace)
+                  : ReadThroughService.FileDiff(range, file.origPath, file.path, force, ignoreWhitespace)
+              }
+              notes={{
+                items: fileNotes.filter((note) => note.line || (note.oldLine && !sinceDiff)),
+                newOnly: sinceDiff,
+                add: (line, oldLine, text) => addNote(selected, line, oldLine, text),
+                edit: editNote,
+              }}
+              focusLine={focusLine}
+              images={
+                sinceDiff
+                  ? undefined
+                  : {
+                      repoPath: range.path,
+                      before: { kind: 'commit', rev: range.base },
+                      after: range.uncommitted ? { kind: 'worktree', rev: '' } : { kind: 'commit', rev: range.head },
+                    }
+              }
+            >
               {selected.again && (
                 <p className="read-through-again">
                   {againText(selected)}{' '}
@@ -353,7 +413,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               {noting && (
                 <ReviewComposer
                   placeholder={`Note on ${selected.path}`}
-                  sendLabel="Add note"
+                  sendLabel="Save note"
                   onSend={(text) => addNote(selected, 0, 0, text).then(() => setNoting(false))}
                   onCancel={() => setNoting(false)}
                 />
@@ -363,66 +423,47 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                 .map((note) => (
                   <ReviewNoteBlock key={note.id} note={note} onEdit={editNote} />
                 ))}
-              <ChangedFileDiff
-                file={selected}
-                version={diffVersion}
-                loadDiff={(file, force, ignoreWhitespace) =>
-                  sinceDiff && selected.again
-                    ? ReadThroughService.SinceDiff(range, file.path, force, ignoreWhitespace)
-                    : ReadThroughService.FileDiff(range, file.origPath, file.path, force, ignoreWhitespace)
-                }
-                notes={{
-                  items: fileNotes.filter((note) => note.line || (note.oldLine && !sinceDiff)),
-                  newOnly: sinceDiff,
-                  add: (line, oldLine, text) => addNote(selected, line, oldLine, text),
-                  edit: editNote,
-                }}
-                focusLine={focusLine}
-                images={
-                  sinceDiff
-                    ? undefined
-                    : {
-                        repoPath: range.path,
-                        before: { kind: 'commit', rev: range.base },
-                        after: range.uncommitted ? { kind: 'worktree', rev: '' } : { kind: 'commit', rev: range.head },
-                      }
-                }
-              />
-            </>
+            </ChangedFileDiff>
           ) : (
             info &&
             files.length > 0 && (
               <>
-                <Overview info={info} files={since ? files.map(shownSince) : files} rework={rework} />
-                <Rework
-                  report={rework}
-                  error={reworkError}
-                  uncommitted={info.uncommitted}
-                  listed={(file) => whole.some((f) => f.path === file)}
-                  onOpen={(file) => openFile(file)}
-                />
-                <ChangeStructure
-                  shape={shape}
-                  error={shapeError}
-                  onArea={(folder) => {
-                    setArea(folder)
-                    const first = all.find((f) => !f.gone && dirName(f.path) === folder)
-                    if (first) openFile(first.path)
-                  }}
-                  onFile={(file) => openFile(file)}
-                />
-                <SecondLook
-                  report={report}
-                  error={reportError}
-                  listed={(file) => whole.some((f) => f.path === file)}
-                  onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
-                />
-                <NoteList
-                  notes={notes ?? []}
-                  onOpen={(note) =>
-                    note.outdated ? openFile(note.path) : openFile(note.path, note.line, note.oldLine)
-                  }
-                />
+                <div className="read-through-overview">
+                  <Overview info={info} files={since ? files.map(shownSince) : files} rework={rework} />
+                  <SecondLook
+                    report={report}
+                    error={reportError}
+                    whole={since}
+                    listed={(file) => whole.some((f) => f.path === file)}
+                    onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
+                  />
+                  <Rework
+                    report={rework}
+                    error={reworkError}
+                    whole={since}
+                    uncommitted={info.uncommitted}
+                    listed={(file) => whole.some((f) => f.path === file)}
+                    onOpen={(file) => openFile(file)}
+                  />
+                  <ChangeStructure
+                    shape={shape}
+                    error={shapeError}
+                    whole={since}
+                    onArea={(folder) => {
+                      setArea(folder)
+                      const first = all.find((f) => !f.gone && dirName(f.path) === folder)
+                      if (first) openFile(first.path)
+                    }}
+                    onFile={(file) => openFile(file)}
+                  />
+                  <NoteList
+                    notes={notes ?? []}
+                    onOpen={(note) =>
+                      note.outdated ? openFile(note.path) : openFile(note.path, note.line, note.oldLine)
+                    }
+                  />
+                </div>
+                <ScrollCue />
               </>
             )
           )}
@@ -444,7 +485,7 @@ function Overview({
   const sum = (count: (file: ReadThroughFile) => number) => files.reduce((total, file) => total + count(file), 0)
   const kinds = totalsByKind(files)
   return (
-    <div className="read-through-overview">
+    <div className="read-through-facts">
       <FactList>
         <Fact label="Files">{plural(files.length, 'file')}</Fact>
         <Fact label="Lines" className="fact-list-data">

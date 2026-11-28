@@ -1,5 +1,7 @@
+import clsx from 'clsx'
 import { useState } from 'react'
 import { HookService, type HookInfo, type HooksInfo } from '@current-client-bindings/app'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import Modal from '../../components/chrome/Modal'
 import Switch from '../../components/forms/Switch'
 import PathText from '../../components/git/PathText'
@@ -43,7 +45,7 @@ function HooksPanel({ repoPath, onClose }: HooksPanelProps) {
     <Modal title="Git hooks" onClose={onClose} className="hooks-panel">
       {(error ?? loadError) && <p className="hooks-error">{error ?? loadError}</p>}
       {hooks === null ? (
-        <p className="hooks-hint">Loading hooks…</p>
+        <LoadingLine className="hooks-hint">Loading hooks…</LoadingLine>
       ) : (
         <div className="hooks-body">
           <div className="hooks-about">
@@ -59,17 +61,23 @@ function HooksPanel({ repoPath, onClose }: HooksPanelProps) {
           ) : (
             <ul className="hooks-list" aria-label="Hooks">
               {hooks.hooks.map((hook) => (
-                <li key={`${hook.event}\0${hook.name}\0${hook.path}`} className="hooks-row">
+                <li
+                  key={`${hook.event}\0${hook.name}\0${hook.path}`}
+                  className={clsx('hooks-row', !hook.on && !hook.manager && 'hooks-row-off')}
+                >
                   <span className="hooks-row-event">{hook.event}</span>
                   <span className="hooks-row-source">{sourceOf(hook)}</span>
                   {hook.manager ? (
                     <span className="hooks-row-manager">Written by {hook.manager}</span>
                   ) : (
-                    <Switch
-                      checked={hook.on}
-                      onChange={(on) => void setOn(hook, on)}
-                      ariaLabel={`${hook.event}${hook.path ? '' : ` ${hook.name}`} on`}
-                    />
+                    <>
+                      {!hook.on && <span className="hooks-row-manager">Off</span>}
+                      <Switch
+                        checked={hook.on}
+                        onChange={(on) => void setOn(hook, on)}
+                        ariaLabel={`${hook.event}${hook.path ? '' : ` ${hook.name}`} on`}
+                      />
+                    </>
                   )}
                 </li>
               ))}

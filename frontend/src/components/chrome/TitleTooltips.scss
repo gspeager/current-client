@@ -13,9 +13,17 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
   pointer-events: none;
+}
+
+.title-tooltip-below {
   transform: translateX(-50%);
 }
 
 .title-tooltip-above {
   transform: translate(-50%, -100%);
+}
+
+.title-tooltip-left,
+.title-tooltip-right {
+  transform: translateY(-50%);
 }

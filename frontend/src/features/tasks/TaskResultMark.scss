@@ -1,0 +1,13 @@
+.task-result {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+  white-space: nowrap;
+}
+
+.task-result-failed {
+  color: var(--error);
+}

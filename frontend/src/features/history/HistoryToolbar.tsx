@@ -58,7 +58,7 @@ function HistoryToolbar({
         <input
           className="history-toolbar-search"
           type="search"
-          placeholder="Search commits…"
+          placeholder="Search commits, or author: type: since:"
           title="Search by subject, author or hash. Filter with author:, type:, since: and until:, such as author:maya since:7d"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}

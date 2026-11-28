@@ -53,6 +53,16 @@ describe('layoutStructure', () => {
     expect(lines.every((line) => line.length >= 2)).toBe(true)
   })
 
+  it('widens the cards with lines to the edge of the room it fills', () => {
+    const nodes = [node('a'), node('b'), node('c'), node('alone')]
+    const links = [link(0, 1), link(1, 2)]
+    const plain = layoutStructure(nodes, links, 1600)
+    expect(plain.linkedWidth).toBeLessThan(1600)
+    const filled = layoutStructure(nodes, links, 1600, true)
+    expect(filled.linkedWidth).toBeCloseTo(1600)
+    expect(filled.width).toBeCloseTo(1600)
+  })
+
   it('puts cards with no line below, in rows', () => {
     const nodes = [node('a'), node('b'), ...Array.from({ length: 6 }, (_, i) => node(`alone${i}`))]
     const { boxes, othersAt, height } = layoutStructure(nodes, [link(0, 1)])
@@ -98,4 +108,15 @@ it('goes to the nearest card that way', () => {
   expect(nextBox(boxes, 1, 'down')).toBe(2)
   expect(nextBox(boxes, 1, 'right')).toBe(3)
   expect(nextBox(boxes, 0, 'left')).toBe(0)
+})
+
+it('widens cards while they fit the room, and shares it between cards without a line', () => {
+  const nodes = [node('a'), node('b'), node('c'), node('d')]
+  const narrow = layoutStructure(nodes, [link(0, 1)])
+  const roomy = layoutStructure(nodes, [link(0, 1)], 1200)
+  expect(roomy.boxes[0].width).toBeGreaterThan(narrow.boxes[0].width)
+  expect(roomy.boxes[3].x + roomy.boxes[3].width).toBeLessThanOrEqual(1200.5)
+  expect(roomy.boxes[2].width).toBeGreaterThanOrEqual(220)
+  const tight = layoutStructure(nodes, [link(0, 1)], 500)
+  expect(tight.boxes[0].width).toBe(narrow.boxes[0].width)
 })

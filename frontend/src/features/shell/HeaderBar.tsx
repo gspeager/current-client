@@ -474,9 +474,8 @@ function HeaderBar({
           !!branchStatus && branchStatus.ahead > 0,
         )}
         {fetchAllOp.error && (
-          <div className="header-bar-fetch-error">
-            Could not fetch: {fetchAllOp.error}
-            <GitOutput message={fetchAllOp.error} popover />
+          <div className="header-bar-fetch-error" role="alert">
+            <GitOutput message={fetchAllOp.error} summary="Fetch failed" popover />
           </div>
         )}
       </div>

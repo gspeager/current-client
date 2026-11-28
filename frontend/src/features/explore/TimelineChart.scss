@@ -44,6 +44,37 @@
   pointer-events: none;
 }
 
+// Over the plot's last row, and at the bottom of the view while that row is below it.
+.timeline-axis {
+  position: sticky;
+  bottom: 0;
+  height: var(--h-row-table);
+  margin-top: calc(var(--h-row-table) * -1);
+  background: var(--surface);
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    top: 7px;
+    transform: translateX(-50%);
+    color: var(--on-surface-variant);
+    font: var(--data-sm);
+    white-space: nowrap;
+  }
+}
+
+// The cue takes the view's last row, under the axis.
+.timeline-chart-more {
+  .timeline-axis {
+    bottom: var(--h-micro);
+  }
+
+  > .scroll-cue {
+    bottom: 0;
+    background: var(--surface);
+  }
+}
+
 .timeline-lanes {
   @include patterns.list-reset;
 
