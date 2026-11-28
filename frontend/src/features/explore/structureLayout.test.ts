@@ -53,6 +53,16 @@ describe('layoutStructure', () => {
     expect(lines.every((line) => line.length >= 2)).toBe(true)
   })
 
+  it('widens the cards with lines to the edge of the room it fills', () => {
+    const nodes = [node('a'), node('b'), node('c'), node('alone')]
+    const links = [link(0, 1), link(1, 2)]
+    const plain = layoutStructure(nodes, links, 1600)
+    expect(plain.linkedWidth).toBeLessThan(1600)
+    const filled = layoutStructure(nodes, links, 1600, true)
+    expect(filled.linkedWidth).toBeCloseTo(1600)
+    expect(filled.width).toBeCloseTo(1600)
+  })
+
   it('puts cards with no line below, in rows', () => {
     const nodes = [node('a'), node('b'), ...Array.from({ length: 6 }, (_, i) => node(`alone${i}`))]
     const { boxes, othersAt, height } = layoutStructure(nodes, [link(0, 1)])

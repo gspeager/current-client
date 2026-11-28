@@ -54,6 +54,10 @@
   font: var(--data-md);
 }
 
+.hooks-row-off .hooks-row-event {
+  color: var(--outline);
+}
+
 .hooks-row-source {
   flex: 1;
   min-width: 0;

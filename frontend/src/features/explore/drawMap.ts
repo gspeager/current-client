@@ -64,8 +64,7 @@ function drawTile(painter: Painter, tile: Tile, colors: MapColors) {
     painter.rect(left, y0 + 4, badge, BADGE, colors.folder, 2)
     painter.text(left + badge / 2, baseline, mark, { color: colors.name, weight: 600, align: 'center' })
   }
-  // Cut in the middle, since files in a folder often share how their names start.
-  const name = cut(tile.name, mark ? room - badge - PAD / 2 : room, DATA, 'middle', SHORTEST)
+  const name = cut(tile.name, mark ? room - badge - PAD / 2 : room, DATA, 'right', SHORTEST)
   if (name) painter.text(x0 + PAD, baseline, name, { color: ink })
 }
 

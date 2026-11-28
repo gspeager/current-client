@@ -143,6 +143,7 @@ describe('the overview', () => {
     render(open())
     const said = await screen.findByText('This repository has no default branch to compare with.')
     expect(said.closest('.changed-files-browser-diff')).not.toBeNull()
+    expect(said.closest('.diff-sheet-compact')).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull()
   })
 })

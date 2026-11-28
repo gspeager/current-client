@@ -1,7 +1,7 @@
 import type { TimelineInfo } from '@current-client-bindings/app'
 import { folderAreas, slotFinder } from './folderAreas'
 import { areaFinder, linesIn, MOST_LANES, spanStart, timelineLanes } from './timelineLanes'
-import { LANE, layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
+import { CUE, LANE, layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
 
 const CODE = [
   { path: 'core/git/log.go', lines: 400 },
@@ -143,6 +143,11 @@ describe('bubble sizes', () => {
     const tall = layoutTimeline(lanes, entries, [], range, 800, layout.height + 60)
     expect(tall.height).toBe(layout.height + 60)
     expect(layoutTimeline(lanes, entries, [], range, 800, 4000).height).toBe(layout.height + 2 * LANE * lanes.length)
+    expect(tall.more).toBe(false)
+    // In a shorter one, the lane in view fills it down to the cue, so none is cut.
+    const short = layoutTimeline(lanes, entries, [], range, 800, layout.height - 30)
+    expect(short.more).toBe(true)
+    expect(short.lanes[1].y - short.lanes[0].y).toBe(2 * LANE - 30 - CUE)
   })
 })
 

@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import { HoverCardPanel } from '../../components/chrome/HoverCard'
+import ScrollCue from '../../components/chrome/ScrollCue'
 import PathText from '../../components/git/PathText'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { canvasPainter } from '../../lib/picture'
@@ -203,7 +204,7 @@ function TimelineChart({
   const placed = place()
 
   return (
-    <div ref={box} className="timeline-chart">
+    <div ref={box} className={clsx('timeline-chart', layout.more && 'timeline-chart-more')}>
       <div className="timeline-plot-box" style={{ height: layout.height }}>
         <div
           className={clsx('timeline-plot', pointed && active && 'timeline-plot-pointing')}
@@ -271,6 +272,7 @@ function TimelineChart({
           </span>
         ))}
       </div>
+      {layout.more && <ScrollCue />}
       {shown && placed && (
         <HoverCardPanel {...placed} root={themed}>
           {card(shown)}

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useMemo, useState } from 'react'
 import { OverlapService } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import Modal from '../../components/chrome/Modal'
 import Checkbox from '../../components/forms/Checkbox'
 import ConflictGrid, { type GridCell } from '../../components/git/ConflictGrid'
@@ -16,6 +17,9 @@ interface ConflictGridDialogProps {
   refreshKey?: unknown
   onClose: () => void
 }
+
+// More branches than this and the dialog is wider.
+const WIDE_FROM = 8
 
 const pairKey = (a: number, b: number) => `${Math.min(a, b)},${Math.max(a, b)}`
 
@@ -69,11 +73,15 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
       title="Conflict grid"
       onClose={onClose}
       placement="top"
-      className={clsx('dialog-panel', (grid ? hasGrid : loading) && 'conflict-grid-panel')}
+      className={clsx(
+        'dialog-panel',
+        (grid ? hasGrid : loading) && 'conflict-grid-panel',
+        names.length > WIDE_FROM && 'conflict-grid-panel-wide',
+      )}
     >
-      <div className="dialog-body conflict-grid-body">
+      <div className="dialog-body conflict-grid-body" aria-busy={!grid && loading}>
         <DialogError>{error}</DialogError>
-        {!grid && loading && <p className="dialog-message">Checking each pair of branches…</p>}
+        {!grid && loading && <LoadingLine className="dialog-message">Checking each pair of branches…</LoadingLine>}
         {grid && !grid.supported && <p className="dialog-message">Predicting conflicts needs Git 2.38 or newer.</p>}
         {grid?.partial && (
           <p className="dialog-message">Not available in a partial clone, where merging fetches what was left out.</p>

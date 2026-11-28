@@ -36,6 +36,8 @@
 }
 
 .tasks-icon {
+  @include patterns.hit-target;
+
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

@@ -117,7 +117,7 @@ it('bands the row and column of the pair under the pointer', async () => {
 
 it('lists every pair that would conflict, at rest', () => {
   view()
-  const row = pairs().getByRole('button', { name: /main × one/ })
+  const row = pairs().getByRole('button', { name: /main ×\u00a0one/ })
   expect(row).toHaveTextContent('main × one2 filesa.ts, b.ts')
   expect(row).toHaveAttribute('aria-expanded', 'false')
   expect(pairs().getAllByRole('button')).toHaveLength(1)
@@ -125,7 +125,7 @@ it('lists every pair that would conflict, at rest', () => {
 
 it('selects the cell from the list', async () => {
   view()
-  await userEvent.click(pairs().getByRole('button', { name: /main × one/ }))
+  await userEvent.click(pairs().getByRole('button', { name: /main ×\u00a0one/ }))
   expect(onSelect).toHaveBeenLastCalledWith(0, 1)
 })
 
@@ -135,7 +135,7 @@ it('opens the list row of the selected cell, and marks the cell and its mirror',
   expect(screen.getByRole('gridcell', { name: /^one and main/ })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByRole('gridcell', { name: /^main and one/ })).toHaveAttribute('aria-selected', 'true')
   expect(screen.getByRole('gridcell', { name: /^main and two/ })).toHaveAttribute('aria-selected', 'false')
-  expect(pairs().getByRole('button', { name: /main × one/ })).toHaveAttribute('aria-expanded', 'true')
+  expect(pairs().getByRole('button', { name: /main ×\u00a0one/ })).toHaveAttribute('aria-expanded', 'true')
   await userEvent.click(pairs().getByRole('button', { name: 'b.ts' }))
   expect(onCompare).toHaveBeenLastCalledWith(1, 0, 'b.ts')
   await userEvent.click(pairs().getByRole('button', { name: 'Compare' }))
@@ -145,10 +145,30 @@ it('opens the list row of the selected cell, and marks the cell and its mirror',
 it('says a clean or unchecked pair over the list', () => {
   const { unmount } = view(['main', 'one', 'two'], [0, 2])
   expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('main and two merge.')
-  expect(pairs().getByRole('button', { name: /main × one/ })).toHaveAttribute('aria-expanded', 'false')
+  expect(pairs().getByRole('button', { name: /main ×\u00a0one/ })).toHaveAttribute('aria-expanded', 'false')
   unmount()
   view(['main', 'one', 'two'], [1, 2])
   expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('one and two aren’t checked yet.')
+})
+
+it('starts the list at its top once the opened pair isn’t in it', () => {
+  const scrollTo = vi.fn()
+  const scrollIntoView = vi.fn()
+  Object.assign(Element.prototype, { scrollTo, scrollIntoView })
+  const { rerender } = view(['main', 'one', 'two'], [0, 1])
+  expect(scrollIntoView).toHaveBeenCalled()
+  expect(scrollTo).not.toHaveBeenCalled()
+  rerender(
+    <ConflictGrid
+      label="Conflicts"
+      names={['main', 'one', 'two']}
+      cell={cell}
+      selected={[0, 2]}
+      onSelect={onSelect}
+      clean="merge."
+    />,
+  )
+  expect(scrollTo).toHaveBeenLastCalledWith({ top: 0 })
 })
 
 it('says so in one sentence when no pair would conflict', () => {

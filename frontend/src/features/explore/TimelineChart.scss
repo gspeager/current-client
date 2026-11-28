@@ -59,8 +59,19 @@
     transform: translateX(-50%);
     color: var(--on-surface-variant);
     font: var(--data-sm);
-    font-size: 11px;
     white-space: nowrap;
+  }
+}
+
+// The cue takes the view's last row, under the axis.
+.timeline-chart-more {
+  .timeline-axis {
+    bottom: var(--h-micro);
+  }
+
+  > .scroll-cue {
+    bottom: 0;
+    background: var(--surface);
   }
 }
 

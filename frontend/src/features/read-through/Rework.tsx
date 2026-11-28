@@ -47,7 +47,7 @@ function Rework({ report, error, uncommitted, listed, onOpen }: ReworkProps) {
             title={c.subject}
             aria-label={`${shortSha(c.sha)}, ${plural(c.rewritten, 'line')} rewritten: ${c.subject}`}
           >
-            <span className="rework-commit-count">{c.rewritten}</span>
+            <span className="rework-commit-count">{c.rewritten || ''}</span>
             <span className="rework-commit-track">
               <span className="rework-commit-bar" style={{ height: `${(c.rewritten / most) * 100}%` }} />
             </span>

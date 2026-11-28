@@ -1,10 +1,9 @@
 @use '../../styles/patterns';
 
-// As tall as what's drawn, so what follows sits right under it.
+// As tall as what's drawn: the view it's in scrolls, and it only scrolls sideways.
 .structure-graph {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow: auto;
+  flex: none;
+  overflow: auto hidden;
 }
 
 .structure-sized {
@@ -93,6 +92,10 @@
   @include patterns.truncate;
   color: var(--outline);
   font: var(--ui-xs);
+}
+
+.structure-card-count {
+  font: var(--data-sm);
 }
 
 .structure-card-state {

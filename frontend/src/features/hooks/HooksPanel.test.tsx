@@ -17,11 +17,12 @@ it('lists the hooks and turns one off', async () => {
   show({
     hooks: [
       preCommit as never,
-      { event: 'pre-push', name: 'lint', command: 'make lint', scope: 'global', on: true } as never,
+      { event: 'pre-push', name: 'lint', command: 'make lint', scope: 'global', on: false } as never,
     ],
   })
   const list = within(await screen.findByRole('list', { name: 'Hooks' }))
   expect(list.getByText('lint · global config · make lint')).toBeInTheDocument()
+  expect(list.getAllByRole('listitem').map((row) => !!within(row).queryByText('Off'))).toEqual([false, true])
   await userEvent.click(list.getByRole('checkbox', { name: 'pre-commit on' }))
   expect(HookService.SetHookOn).toHaveBeenCalledWith(REPO, expect.objectContaining(preCommit), false)
   expect(HookService.Hooks).toHaveBeenCalledTimes(2)

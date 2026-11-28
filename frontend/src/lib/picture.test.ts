@@ -78,7 +78,6 @@ describe('cut', () => {
     expect(cut('12345678', room, {}, 'right')).toBe('12345678')
     expect(cut('1234567890', room, {}, 'right')).toBe('1234567…')
     expect(cut('1234567890', room, {}, 'left')).toBe('…4567890')
-    expect(cut('1234567890', room, {}, 'middle')).toBe('1234…890')
   })
 
   it('never splits a character', () => {

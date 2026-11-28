@@ -159,9 +159,8 @@
   text-align: center;
 }
 
-// As tall as the grid beside it, whatever it lists: a long list scrolls.
+// As tall as its list, up to the room the dialog has: a longer list scrolls.
 .conflict-grid-pair {
-  contain: size;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -175,7 +174,6 @@
   }
 
   @media (max-width: 900px) {
-    contain: none;
     max-height: 40vh;
     padding: var(--space-md) 0 0;
     border-top: var(--border-structure);
@@ -213,17 +211,23 @@
   height: var(--h-field);
 }
 
-// As many columns of pairs as the pane has room for.
-.conflict-grid-pair > .conflict-pairs {
-  @include patterns.list-reset;
+.conflict-grid-pair > .conflict-pairs-scroll {
   flex-shrink: 1;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  align-content: start;
-  align-items: start;
-  gap: var(--space-2xs) var(--space-sm);
   min-height: 0;
   overflow-y: auto;
+
+  > .scroll-cue {
+    bottom: 0;
+  }
+}
+
+// A second column of pairs only where both names of each fit on a line.
+.conflict-pairs {
+  @include patterns.list-reset;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-2xs) var(--space-sm);
 }
 
 .conflict-pair {

@@ -33,7 +33,7 @@ const show = (r: Report | null, uncommitted = false) =>
 it('lists files by lines rewritten and opens one', async () => {
   show(report())
   const commits = screen.getByRole('list', { name: 'Lines rewritten by each of 2 commits' }).children
-  expect([...commits].map((li) => li.textContent)).toEqual(['0aaaaaaa', '30bbbbbbb'])
+  expect([...commits].map((li) => li.textContent)).toEqual(['aaaaaaa', '30bbbbbbb'])
   expect(screen.getByText('Commits')).toBeInTheDocument()
   const file = screen.getByRole('button', { name: 'src/a.ts: 25 of 80 lines written rewritten, across 2 commits' })
   await userEvent.click(file)

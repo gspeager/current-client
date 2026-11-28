@@ -71,7 +71,7 @@ export function cut(
   text: string,
   room: number,
   style: Omit<TextStyle, 'color'>,
-  end: 'left' | 'right' | 'middle',
+  end: 'left' | 'right',
   least = 1,
 ): string {
   if (textWidth(text, style) <= room) return text
@@ -79,12 +79,7 @@ export function cut(
   let high = text.length
   const head = (length: number) => text.slice(0, length).replace(HALF_AFTER, '').trimEnd()
   const tail = (length: number) => (length > 0 ? text.slice(text.length - length).replace(HALF_BEFORE, '') : '')
-  const part = (length: number) =>
-    end === 'right'
-      ? `${head(length)}…`
-      : end === 'left'
-        ? `…${tail(length)}`
-        : `${head(Math.ceil(length / 2))}…${tail(Math.floor(length / 2))}`
+  const part = (length: number) => (end === 'right' ? `${head(length)}…` : `…${tail(length)}`)
   while (low < high) {
     const middle = Math.ceil((low + high) / 2)
     if (textWidth(part(middle), style) <= room) low = middle

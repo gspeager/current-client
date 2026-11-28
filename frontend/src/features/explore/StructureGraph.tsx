@@ -48,6 +48,18 @@ function facts(node: StructureNode, commits: number | undefined, compared: boole
   return [isNew && 'new', ...parts].filter(Boolean).join(' · ')
 }
 
+// The numbers in a card's facts are data, and its words aren't.
+const countsAsData = (facts: string) =>
+  facts.split(/(\d[\d,.]*)/).map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="structure-card-count">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  )
+
 // Cards and the lines between them. Everything a line says is in its cards' names for
 // a screen reader.
 function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp, describe }: StructureGraphProps) {
@@ -58,10 +70,10 @@ function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp
   const [focused, setFocused] = useState(0)
   const { layout, scale } = useMemo(() => {
     const plain = layoutStructure(nodes, links, room)
-    // Linked cards that leave room beside them are enlarged into it, and the cards
-    // under them share what that leaves.
+    // Linked cards that leave room beside them are enlarged into it, then widened to
+    // its edge, and the cards under them share the same width.
     const larger = plain.linkedWidth > 0 ? Math.min(LARGEST, room / plain.linkedWidth) : 1
-    if (larger > 1) return { layout: layoutStructure(nodes, links, room / larger), scale: larger }
+    if (larger > 1) return { layout: layoutStructure(nodes, links, room / larger, true), scale: larger }
     return { layout: plain, scale: room > 0 && plain.width > room ? Math.max(SMALLEST, room / plain.width) : 1 }
   }, [nodes, links, room])
   const at = Math.min(focused, Math.max(0, nodes.length - 1))
@@ -192,7 +204,7 @@ function StructureGraph({ label, nodes, links, commitsOf, compared, onOpen, onUp
                   <span className="structure-card-color" style={dim ? undefined : { background: colorOf(node) }} />
                 )}
                 <span className="structure-card-name">{name}</span>
-                {card && <span className="structure-card-facts">{factsOf(node)}</span>}
+                {card && <span className="structure-card-facts">{countsAsData(factsOf(node))}</span>}
                 {!card && node.state && (
                   <span className="structure-card-state">{node.state === 'added' ? 'new' : 'removed'}</span>
                 )}

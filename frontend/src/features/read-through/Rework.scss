@@ -22,7 +22,9 @@
   font: var(--data-sm);
 }
 
+// Empty where nothing was rewritten, and still a line tall.
 .rework-commit-count {
+  min-height: 16px;
   color: var(--on-surface-variant);
 }
 

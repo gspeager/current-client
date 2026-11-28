@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { BoardColumn, BoardInfo, BoardTask } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import Modal from '../../components/chrome/Modal'
 import BranchPill from '../../components/git/BranchPill'
 import { CIIcon } from '../../components/git/CIIcon'
@@ -92,9 +93,9 @@ function WorktreeBoard({
         </button>
       }
     >
-      <div className="worktree-board">
+      <div className="worktree-board" aria-busy={!board && !error}>
         <DialogError>{error ?? tasks?.error}</DialogError>
-        {!board && !error && <p className="dialog-message">Reading each worktree…</p>}
+        {!board && !error && <LoadingLine className="dialog-message">Reading each worktree…</LoadingLine>}
         {board && (
           <>
             <Columns>
@@ -284,17 +285,27 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
         !worktree.missing && (
           <>
             <p className="worktree-column-facts">
-              {column.changed > 0 ? plural(column.changed, 'changed file') : 'No changes'}
+              {column.changed > 0 ? (
+                <>
+                  <span className="worktree-column-counts">{column.changed}</span>{' '}
+                  {column.changed === 1 ? 'changed file' : 'changed files'}
+                </>
+              ) : (
+                'No changes'
+              )}
               <DiffStat added={column.added} removed={column.removed} binary={false} />
             </p>
-            {base && worktree.branch !== base && (
-              <p className="worktree-column-facts" title={`Commits ahead of and behind ${base}`}>
-                <span className="worktree-column-counts">
-                  ↑{column.ahead} ↓{column.behind}
-                </span>
-                {base}
-              </p>
-            )}
+            {base &&
+              (worktree.branch === base ? (
+                <p className="worktree-column-facts worktree-column-base">base</p>
+              ) : (
+                <p className="worktree-column-facts" title={`Commits ahead of and behind ${base}`}>
+                  <span className="worktree-column-counts">
+                    ↑{column.ahead} ↓{column.behind}
+                  </span>
+                  <span className="worktree-column-base-name">{base}</span>
+                </p>
+              ))}
             {column.skipped > 0 && (
               <p className="dialog-note">{plural(column.skipped, 'large untracked file')} not counted.</p>
             )}

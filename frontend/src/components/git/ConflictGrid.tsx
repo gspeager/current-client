@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import ScrollCue from '../chrome/ScrollCue'
 import { plural } from '../../lib/plural'
 import PathText from './PathText'
 import './ChangedFileRow.scss'
@@ -49,12 +50,14 @@ function pairsOf(names: string[], cell: ConflictGridProps['cell']) {
   return { conflicts, unchecked, pairs: (names.length * (names.length - 1)) / 2 }
 }
 
+const NBSP = '\u00a0'
+
 const lastSegment = (name: string) => name.slice(name.lastIndexOf('/') + 1)
 
 // Every name against every other. Both halves are filled, so a row can be read across.
 function ConflictGrid({ label, names, cell, selected, onSelect, clean, onCompare }: ConflictGridProps) {
   const table = useRef<HTMLTableElement>(null)
-  const list = useRef<HTMLUListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const [focused, setFocused] = useState<[number, number]>([0, 1])
   const [hovered, setHovered] = useState<[number, number] | null>(null)
   const [focusInside, setFocusInside] = useState(false)
@@ -71,9 +74,12 @@ function ConflictGrid({ label, names, cell, selected, onSelect, clean, onCompare
     </button>
   )
 
+  const namesKey = names.join('\0')
   useEffect(() => {
-    list.current?.querySelector('.conflict-pair-open')?.scrollIntoView?.({ block: 'nearest' })
-  }, [selectedKey])
+    const open = list.current?.querySelector('.conflict-pair-open')
+    if (open) open.scrollIntoView?.({ block: 'nearest' })
+    else list.current?.scrollTo?.({ top: 0 })
+  }, [selectedKey, namesKey])
 
   const onKeyDown = (e: KeyboardEvent) => {
     const step = STEPS[e.key]
@@ -196,52 +202,57 @@ function ConflictGrid({ label, names, cell, selected, onSelect, clean, onCompare
         {conflicts.length === 0 ? (
           <p className="conflict-grid-hint">No pairs would conflict.</p>
         ) : (
-          <ul ref={list} className="conflict-pairs" aria-label="Pairs that would conflict">
-            {conflicts.map(({ a, b, files }) => {
-              const open = isSelected(a, b)
-              return (
-                <li key={`${names[a]} ${names[b]}`} className={clsx('conflict-pair', open && 'conflict-pair-open')}>
-                  <button
-                    type="button"
-                    className="conflict-pair-row"
-                    aria-expanded={open}
-                    onClick={() => onSelect(a, b)}
-                  >
-                    <span className="conflict-pair-names">
-                      {names[a]} <span className="conflict-pair-times">×</span> {names[b]}
-                    </span>
-                    <span className="conflict-pair-count">{plural(files.length, 'file')}</span>
-                    {!open && <span className="conflict-pair-files">{files.join(', ')}</span>}
-                  </button>
-                  {open && (
-                    <div className="conflict-pair-detail">
-                      <ul className="changed-file-list">
-                        {files.map((path) => (
-                          <li key={path}>
-                            {onCompare ? (
-                              <button
-                                type="button"
-                                className="changed-file"
-                                title={path}
-                                onClick={() => selected && onCompare(...selected, path)}
-                              >
-                                <PathText path={path} className="changed-file-path" />
-                              </button>
-                            ) : (
-                              <span className="changed-file conflict-grid-file">
-                                <PathText path={path} className="changed-file-path" />
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                      {compare}
-                    </div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+          <div ref={list} className="conflict-pairs-scroll">
+            <ul className="conflict-pairs" aria-label="Pairs that would conflict">
+              {conflicts.map(({ a, b, files }) => {
+                const open = isSelected(a, b)
+                return (
+                  <li key={`${names[a]} ${names[b]}`} className={clsx('conflict-pair', open && 'conflict-pair-open')}>
+                    <button
+                      type="button"
+                      className="conflict-pair-row"
+                      aria-expanded={open}
+                      onClick={() => onSelect(a, b)}
+                    >
+                      <span className="conflict-pair-names">
+                        {names[a]} <span className="conflict-pair-times">×</span>
+                        {NBSP}
+                        {names[b]}
+                      </span>
+                      <span className="conflict-pair-count">{plural(files.length, 'file')}</span>
+                      {!open && <span className="conflict-pair-files">{files.join(', ')}</span>}
+                    </button>
+                    {open && (
+                      <div className="conflict-pair-detail">
+                        <ul className="changed-file-list">
+                          {files.map((path) => (
+                            <li key={path}>
+                              {onCompare ? (
+                                <button
+                                  type="button"
+                                  className="changed-file"
+                                  title={path}
+                                  onClick={() => selected && onCompare(...selected, path)}
+                                >
+                                  <PathText path={path} className="changed-file-path" />
+                                </button>
+                              ) : (
+                                <span className="changed-file conflict-grid-file">
+                                  <PathText path={path} className="changed-file-path" />
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                        {compare}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+            <ScrollCue />
+          </div>
         )}
       </div>
     </div>

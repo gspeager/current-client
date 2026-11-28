@@ -9,7 +9,7 @@ import RefSelect, { useRefGroups } from '../../components/git/RefSelect'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { matchRanges, type SearchFlags } from './matchRanges'
+import { fromMatch, matchRanges, type SearchFlags } from './matchRanges'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { useSearchElsewhere } from '../../lib/useSearchElsewhere'
 import { baseName } from '../../lib/paths'
@@ -93,7 +93,7 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
               <button type="button" className="search-line" onClick={() => open(m, path)}>
                 <span className="search-line-number">{m.line}</span>
                 <span className="search-line-text">
-                  <Highlighted text={m.text} pattern={query} flags={flags} />
+                  <Highlighted text={fromMatch(m.text, query, flags)} pattern={query} flags={flags} />
                 </span>
               </button>
             </li>

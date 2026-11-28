@@ -12,6 +12,8 @@ import {
 import type { Report as ReworkReport } from '@current-client-bindings/core/rework'
 import type { DiffFocus } from '../diff/DiffViewer'
 import DiffSheet from '../../components/chrome/DiffSheet'
+import LoadingLine from '../../components/chrome/LoadingLine'
+import ScrollCue from '../../components/chrome/ScrollCue'
 import { Fact, FactList } from '../../components/chrome/FactList'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import Checkbox from '../../components/forms/Checkbox'
@@ -221,7 +223,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
   const nothing = error ? (
     <p className="changed-files-browser-error">{error}</p>
   ) : info === null ? (
-    <p className="changed-files-browser-hint">Loading changed files…</p>
+    <LoadingLine className="changed-files-browser-hint">Loading changed files…</LoadingLine>
   ) : info.target === '' ? (
     <p className="changed-files-browser-hint">This repository has no default branch to compare with.</p>
   ) : since && files.length === 0 ? (
@@ -238,6 +240,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
   return (
     <DiffSheet
       title="Read through"
+      compact={bare && (!!error || info !== null)}
       onClose={onClose}
       headerContent={
         <div className="read-through-header">
@@ -261,7 +264,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
         </div>
       }
     >
-      <div className="changed-files-browser">
+      <div className="changed-files-browser" aria-busy={!error && info === null}>
         {!bare && (
           <div className="changed-files-browser-files read-through-files">
             <div className="read-through-toolbar">
@@ -423,38 +426,41 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
           ) : (
             info &&
             files.length > 0 && (
-              <div className="read-through-overview">
-                <Overview info={info} files={since ? files.map(shownSince) : files} rework={rework} />
-                <SecondLook
-                  report={report}
-                  error={reportError}
-                  listed={(file) => whole.some((f) => f.path === file)}
-                  onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
-                />
-                <Rework
-                  report={rework}
-                  error={reworkError}
-                  uncommitted={info.uncommitted}
-                  listed={(file) => whole.some((f) => f.path === file)}
-                  onOpen={(file) => openFile(file)}
-                />
-                <ChangeStructure
-                  shape={shape}
-                  error={shapeError}
-                  onArea={(folder) => {
-                    setArea(folder)
-                    const first = all.find((f) => !f.gone && dirName(f.path) === folder)
-                    if (first) openFile(first.path)
-                  }}
-                  onFile={(file) => openFile(file)}
-                />
-                <NoteList
-                  notes={notes ?? []}
-                  onOpen={(note) =>
-                    note.outdated ? openFile(note.path) : openFile(note.path, note.line, note.oldLine)
-                  }
-                />
-              </div>
+              <>
+                <div className="read-through-overview">
+                  <Overview info={info} files={since ? files.map(shownSince) : files} rework={rework} />
+                  <SecondLook
+                    report={report}
+                    error={reportError}
+                    listed={(file) => whole.some((f) => f.path === file)}
+                    onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
+                  />
+                  <Rework
+                    report={rework}
+                    error={reworkError}
+                    uncommitted={info.uncommitted}
+                    listed={(file) => whole.some((f) => f.path === file)}
+                    onOpen={(file) => openFile(file)}
+                  />
+                  <ChangeStructure
+                    shape={shape}
+                    error={shapeError}
+                    onArea={(folder) => {
+                      setArea(folder)
+                      const first = all.find((f) => !f.gone && dirName(f.path) === folder)
+                      if (first) openFile(first.path)
+                    }}
+                    onFile={(file) => openFile(file)}
+                  />
+                  <NoteList
+                    notes={notes ?? []}
+                    onOpen={(note) =>
+                      note.outdated ? openFile(note.path) : openFile(note.path, note.line, note.oldLine)
+                    }
+                  />
+                </div>
+                <ScrollCue />
+              </>
             )
           )}
         </div>

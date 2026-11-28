@@ -32,7 +32,7 @@ it('opens a pair to its files, and compares them', async () => {
   open(grid())
   await userEvent.click(await cell(/one and main/))
   const opened = within(screen.getByRole('list', { name: 'Pairs that would conflict' }))
-  expect(opened.getByRole('button', { name: /main × one/ })).toHaveAttribute('aria-expanded', 'true')
+  expect(opened.getByRole('button', { name: /main ×\u00a0one/ })).toHaveAttribute('aria-expanded', 'true')
   await userEvent.click(opened.getByRole('button', { name: 'src/b.ts' }))
   expect(CompareService.GetChangedFiles).toHaveBeenCalledWith('/repo', 'one', 'main')
   expect(screen.getByRole('dialog', { name: 'Compare' })).toBeInTheDocument()

@@ -700,7 +700,8 @@ function QuickSwitchPalette({
                     icon={FileText}
                     onSelect={() => go({ kind: 'file', path: file })}
                   >
-                    <PathText path={file} className="quick-switch-row-name" />
+                    <span className="quick-switch-row-name">{highlight(baseName(file))}</span>
+                    <PathText path={file} className="quick-switch-path" />
                   </Row>
                 ))}
                 {matches.commits.map((c) => (

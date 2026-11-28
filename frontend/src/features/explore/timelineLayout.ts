@@ -10,6 +10,8 @@ const TAG_ROW = 22
 const MOST_TAG_ROWS = 2
 export const TICK_ROW = 28
 const AXIS = 28
+// The "More below" cue under the axis, while lanes are past the view's end.
+export const CUE = 20
 const GUTTER = { least: 120, most: 260 }
 const RIGHT = 16
 const HOUR = 3_600_000
@@ -35,6 +37,8 @@ export interface PlacedTag {
 export interface TimelineLayout {
   width: number
   height: number
+  // Whether lanes are past the end of the view's height.
+  more: boolean
   gutter: number
   lanes: { lane: Lane; label: string; y: number }[]
   entries: Entry[]
@@ -148,7 +152,11 @@ export function layoutTimeline(
 
   const top = Math.max(1, rows.filter((row) => row.length > 0).length) * TAG_ROW
   const first = top + TICK_ROW
-  const lane = Math.min(MOST_LANE, Math.max(LANE, Math.floor((height - first - AXIS) / Math.max(1, lanes.length))))
+  const room = height - first - AXIS
+  const more = height > 0 && lanes.length * LANE > room
+  // With more lanes than fit, the view ends on a whole lane, above the cue.
+  const inView = more ? Math.max(1, Math.floor((room - CUE) / LANE)) : Math.max(1, lanes.length)
+  const lane = Math.min(MOST_LANE, Math.max(LANE, Math.floor((room - (more ? CUE : 0)) / inView)))
   const bottom = first + lanes.length * lane
   const radius = radiusFinder(entries.flatMap((entry) => entry.bubbles.map((bubble) => bubble.lines)))
   const bubbles = entries
@@ -165,6 +173,7 @@ export function layoutTimeline(
   return {
     width,
     height: bottom + AXIS,
+    more,
     gutter,
     lanes: lanes.map((folder, i) => ({ lane: folder, label: labels[i], y: first + i * lane + lane / 2 })),
     entries,

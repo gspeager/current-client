@@ -7,6 +7,7 @@ import type {
   StructureLink,
   StructureNode,
 } from '@current-client-bindings/app'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import StructureGraph from '../explore/StructureGraph'
 import { counted } from '../explore/structureWords'
 import './ChangeStructure.scss'
@@ -46,7 +47,7 @@ function why({ why, folder, count }: ChangeReason): string {
 function ChangeStructure({ shape, error, onArea, onFile }: ChangeStructureProps) {
   const drawn = useMemo(() => (shape ? drawing(shape) : null), [shape])
   if (error) return <p className="changed-files-browser-error">{error}</p>
-  if (!shape) return <p className="changed-files-browser-hint">Reading what uses what…</p>
+  if (!shape) return <LoadingLine className="changed-files-browser-hint">Reading what uses what…</LoadingLine>
   const large = shape.links.length > MOST_DRAWN.links || (drawn?.nodes.length ?? 0) > MOST_DRAWN.areas
   const added = shape.areas.filter((a) => a.state === 'added').length
   const removed = shape.areas.filter((a) => a.state === 'removed').length

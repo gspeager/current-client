@@ -7,6 +7,8 @@ import {
   type StructureInfo,
   type StructureWide,
 } from '@current-client-bindings/app'
+import ScrollCue from '../../components/chrome/ScrollCue'
+import LoadingLine from '../../components/chrome/LoadingLine'
 import { counted } from './structureWords'
 import { relativeTime } from '../../lib/relativeTime'
 import { shortSha } from '../../lib/text'
@@ -66,7 +68,7 @@ function StructureView({
   }
 
   if (error) return <p className="explore-message explore-error">{error}</p>
-  if (!level) return <p className="explore-message">Reading what uses what…</p>
+  if (!level) return <LoadingLine className="explore-message">Reading what uses what…</LoadingLine>
   const above = level.crumbs.length > 1 ? level.crumbs[level.crumbs.length - 2].path : null
   const more = level.links.some((link) => !link.main)
   return (
@@ -142,6 +144,7 @@ function StructureView({
         />
       )}
       <p className="explore-hint">{whatIsRead(level)}</p>
+      <ScrollCue />
     </div>
   )
 }

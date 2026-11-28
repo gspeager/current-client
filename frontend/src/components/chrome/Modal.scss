@@ -28,7 +28,9 @@
   box-shadow: var(--elev-modal);
   color: var(--on-surface);
 
-  &:focus {
+  // Above the ring every element with a tabindex gets: a dialog is its own frame.
+  &:focus,
+  &[role='dialog']:focus-visible {
     outline: none;
   }
 }

@@ -100,11 +100,19 @@ function rankCards(nodes: StructureNode[]) {
 
 // Cards in dependency order from the left, with lines that go around them. With the
 // room's width, cards are wider where they still fit it, and cards without a line
-// share it.
-export function layoutStructure(nodes: StructureNode[], links: StructureLink[], room = 0): StructureLayout {
+// share it. To fill it, the cards with lines are widened to its right edge as well.
+export function layoutStructure(
+  nodes: StructureNode[],
+  links: StructureLink[],
+  room = 0,
+  fill = false,
+): StructureLayout {
   const wide = room > 0 ? place(nodes, links, room, WIDER) : null
   // Half a pixel over is rounding, where cards share the room.
-  return wide && wide.width <= room + 0.5 ? wide : place(nodes, links, room, 0)
+  if (!wide || wide.width > room + 0.5) return place(nodes, links, room, 0)
+  const columns = new Set(links.flatMap(({ from, to }) => [wide.boxes[from].x, wide.boxes[to].x])).size
+  const spare = room - wide.linkedWidth
+  return fill && columns > 0 && spare >= 1 ? place(nodes, links, room, WIDER + spare / columns) : wide
 }
 
 function place(nodes: StructureNode[], links: StructureLink[], room: number, wider: number): StructureLayout {
