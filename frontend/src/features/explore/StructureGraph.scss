@@ -1,7 +1,8 @@
 @use '../../styles/patterns';
 
+// As tall as what's drawn, so what follows sits right under it.
 .structure-graph {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   overflow: auto;
 }

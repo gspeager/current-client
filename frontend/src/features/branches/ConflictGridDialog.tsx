@@ -1,9 +1,10 @@
+import clsx from 'clsx'
 import { useMemo, useState } from 'react'
 import { OverlapService } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
 import Modal from '../../components/chrome/Modal'
 import Checkbox from '../../components/forms/Checkbox'
-import ConflictGrid, { OpenedPair, type GridCell } from '../../components/git/ConflictGrid'
+import ConflictGrid, { type GridCell } from '../../components/git/ConflictGrid'
 import { plural } from '../../lib/plural'
 import { useAsyncData } from '../../lib/useAsyncData'
 import CompareModal from '../history/CompareModal'
@@ -47,6 +48,8 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
   const [from, to] = (selected ?? []).map((name) => shown.findIndex((i) => names[i] === name))
   const opened = selected && from >= 0 && to >= 0 ? cellAt(shown[from], shown[to]) : null
 
+  const hasGrid = !!grid?.supported && names.length >= 2
+
   const leftOut = grid
     ? [
         grid.older > 0 && `${plural(grid.older, 'older branch', 'older branches')}`,
@@ -62,7 +65,12 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
     : []
 
   return (
-    <Modal title="Conflict grid" onClose={onClose} className="dialog-panel conflict-grid-panel">
+    <Modal
+      title="Conflict grid"
+      onClose={onClose}
+      placement="top"
+      className={clsx('dialog-panel', (grid ? hasGrid : loading) && 'conflict-grid-panel')}
+    >
       <div className="dialog-body conflict-grid-body">
         <DialogError>{error}</DialogError>
         {!grid && loading && <p className="dialog-message">Checking each pair of branches…</p>}
@@ -73,9 +81,15 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
         {grid?.supported && !grid.partial && names.length < 2 && (
           <p className="dialog-message">No two unmerged local branches.</p>
         )}
-        {grid?.supported && names.length >= 2 && (
+        {hasGrid && (
           <>
-            <Checkbox checked={conflictsOnly} onChange={setConflictsOnly} label="Only branches with a conflict" />
+            <div className="conflict-grid-options">
+              <Checkbox checked={conflictsOnly} onChange={setConflictsOnly} label="Only branches with a conflict" />
+              <p className="dialog-note">
+                Committed work only, newest first, without merged branches.
+                {leftOut.length > 0 && ` Left out: ${leftOut.join('; ')}.`}
+              </p>
+            </div>
             {shown.length < 2 ? (
               <p className="dialog-message">No branches would conflict.</p>
             ) : (
@@ -85,31 +99,10 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
                 cell={(a, b) => cellAt(shown[a], shown[b])}
                 selected={opened ? [from, to] : null}
                 onSelect={(a, b) => setSelected([names[shown[a]], names[shown[b]]])}
-                opened={
-                  selected &&
-                  opened && (
-                    <OpenedPair
-                      names={selected}
-                      found={opened}
-                      clean="merge without conflicts."
-                      onOpenFile={(path) => setComparing({ from: selected[0], to: selected[1], path })}
-                    >
-                      <button
-                        type="button"
-                        className="conflict-grid-compare"
-                        onClick={() => setComparing({ from: selected[0], to: selected[1] })}
-                      >
-                        Compare
-                      </button>
-                    </OpenedPair>
-                  )
-                }
+                clean="merge without conflicts."
+                onCompare={(a, b, path) => setComparing({ from: names[shown[a]], to: names[shown[b]], path })}
               />
             )}
-            <p className="dialog-note">
-              Committed work only, newest first, without merged branches.
-              {leftOut.length > 0 && ` Left out: ${leftOut.join('; ')}.`}
-            </p>
             {late.length > 0 && (
               <p className="dialog-note" role="status">
                 {late.join(', ')} not checked in time.{' '}
@@ -125,11 +118,6 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
             )}
           </>
         )}
-        <div className="dialog-actions">
-          <button type="button" className="dialog-button" onClick={onClose}>
-            Close
-          </button>
-        </div>
       </div>
       {comparing && (
         <CompareModal

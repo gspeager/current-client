@@ -1,10 +1,10 @@
 import type { Report } from '@current-client-bindings/core/rework'
 import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
+import { shortSha } from '../../lib/text'
 import './Rework.scss'
 
 const MOST_FILES = 20
-const MOST_COMMIT_SQUARES = 8
 
 interface ReworkProps {
   report: Report | null
@@ -44,13 +44,24 @@ function Rework({ report, error, uncommitted, listed, onOpen }: ReworkProps) {
           <li
             key={c.sha}
             className="rework-commit"
-            title={`${c.subject}\n${c.sha.slice(0, 7)} · ${plural(c.rewritten, 'line')} rewritten`}
+            title={c.subject}
+            aria-label={`${shortSha(c.sha)}, ${plural(c.rewritten, 'line')} rewritten: ${c.subject}`}
           >
-            <span className="rework-commit-bar" style={{ height: `${(c.rewritten / most) * 100}%` }} />
+            <span className="rework-commit-count">{c.rewritten}</span>
+            <span className="rework-commit-track">
+              <span className="rework-commit-bar" style={{ height: `${(c.rewritten / most) * 100}%` }} />
+            </span>
+            <span className="rework-commit-sha">{shortSha(c.sha)}</span>
           </li>
         ))}
       </ol>
       <h4 className="read-through-subgroup">By file</h4>
+      <p className="rework-heads" aria-hidden="true">
+        <span>File</span>
+        <span>Kept and rewritten</span>
+        <span>Rewritten</span>
+        <span>Commits</span>
+      </p>
       <ul className="read-through-note-list">
         {files.map((f) => {
           const kept = Math.max(f.written - f.rewritten, 0)
@@ -69,11 +80,7 @@ function Rework({ report, error, uncommitted, listed, onOpen }: ReworkProps) {
                   <span className="rework-rewritten" style={{ width: `${(f.rewritten / widest) * 100}%` }} />
                 </span>
                 <span className="rework-count">{f.rewritten}</span>
-                <span className="rework-touches" aria-hidden="true">
-                  {Array.from({ length: Math.min(f.commits, MOST_COMMIT_SQUARES) }, (_, i) => (
-                    <span key={i} className="rework-touch" />
-                  ))}
-                </span>
+                <span className="rework-commit-total">{f.commits}</span>
               </button>
             </li>
           )

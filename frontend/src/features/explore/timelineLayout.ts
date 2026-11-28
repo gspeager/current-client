@@ -2,6 +2,8 @@ import { textWidth } from '../../lib/picture'
 import type { Entry, Lane } from './timelineLanes'
 
 export const LANE = 52
+// The most a lane grows to fill a tall view.
+const MOST_LANE = LANE * 3
 export const MAX_RADIUS = 24
 export const MIN_RADIUS = 2.5
 const TAG_ROW = 22
@@ -108,6 +110,8 @@ export function layoutTimeline(
   tags: { name: string; sha: string }[],
   { since, now }: { since: number | null; now: number | null },
   width: number,
+  // The view's height, which the lanes share when it's more than they need.
+  height = 0,
 ): TimelineLayout {
   const times = entries.map((entry) => entry.time)
   const end = now ?? Math.max(...times, since ?? 0)
@@ -144,7 +148,8 @@ export function layoutTimeline(
 
   const top = Math.max(1, rows.filter((row) => row.length > 0).length) * TAG_ROW
   const first = top + TICK_ROW
-  const bottom = first + lanes.length * LANE
+  const lane = Math.min(MOST_LANE, Math.max(LANE, Math.floor((height - first - AXIS) / Math.max(1, lanes.length))))
+  const bottom = first + lanes.length * lane
   const radius = radiusFinder(entries.flatMap((entry) => entry.bubbles.map((bubble) => bubble.lines)))
   const bubbles = entries
     .flatMap((entry, i) =>
@@ -152,7 +157,7 @@ export function layoutTimeline(
         entry: i,
         lane: bubble.lane,
         x: xs[i],
-        y: first + bubble.lane * LANE + LANE / 2,
+        y: first + bubble.lane * lane + lane / 2,
         radius: radius(bubble.lines),
       })),
     )
@@ -161,7 +166,7 @@ export function layoutTimeline(
     width,
     height: bottom + AXIS,
     gutter,
-    lanes: lanes.map((lane, i) => ({ lane, label: labels[i], y: first + i * LANE + LANE / 2 })),
+    lanes: lanes.map((folder, i) => ({ lane: folder, label: labels[i], y: first + i * lane + lane / 2 })),
     entries,
     xs,
     bubbles,

@@ -16,6 +16,8 @@ export interface Point {
 export interface StructureLayout {
   width: number
   height: number
+  // The width of the cards with lines, without those below them that share the room.
+  linkedWidth: number
   // One per node, in the same order.
   boxes: Box[]
   // One per link, drawn from the user to what it uses.
@@ -152,7 +154,7 @@ function place(nodes: StructureNode[], links: StructureLink[], room: number, wid
   }
 
   const others = boxes.filter((_, i) => !linked.has(i))
-  if (others.length === 0) return { width, height, boxes, lines, othersAt: null }
+  if (others.length === 0) return { width, height, linkedWidth: width, boxes, lines, othersAt: null }
   const othersAt = linked.size > 0 ? height + OTHERS : 0
   const span = Math.max(room, width)
   const across =
@@ -168,6 +170,7 @@ function place(nodes: StructureNode[], links: StructureLink[], room: number, wid
   return {
     width: Math.max(width, ...others.map((box) => box.x + box.width)),
     height: Math.max(height, ...others.map((box) => box.y + box.height)),
+    linkedWidth: width,
     boxes,
     lines,
     othersAt,

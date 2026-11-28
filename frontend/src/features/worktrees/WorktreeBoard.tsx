@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, ChevronRight, FolderOpen, Play, Square, SquareTerminal, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FolderOpen,
+  Play,
+  Square,
+  SquareTerminal,
+  TriangleAlert,
+} from 'lucide-react'
 import type { BoardColumn, BoardInfo, BoardTask } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
 import Modal from '../../components/chrome/Modal'
 import BranchPill from '../../components/git/BranchPill'
-import ConflictGrid, { OpenedPair, type GridCell } from '../../components/git/ConflictGrid'
+import { CIIcon } from '../../components/git/CIIcon'
+import ConflictGrid, { type GridCell } from '../../components/git/ConflictGrid'
 import DiffStat from '../../components/git/DiffStat'
 import PathText from '../../components/git/PathText'
 import StatusBadge from '../../components/git/StatusBadge'
@@ -23,6 +33,10 @@ const UNPREDICTED: Record<string, string> = {
   git: 'Predicting collisions needs Git 2.38 or newer.',
   partial: 'Collisions aren’t predicted in a partial clone, where merging fetches what was left out.',
 }
+
+// A longer list of files ends with how many more there are, so one worktree
+// with a lot of work doesn't push the collisions down.
+const MAX_FILE_ROWS = 8
 
 interface WorktreeBoardProps {
   repoPath: string
@@ -111,10 +125,11 @@ function WorktreeBoard({
   )
 }
 
-// The row of columns, and how many are past its right edge. The cue keeps its place
-// once the last column is reached, so nothing moves under the pointer.
+// The row of columns, and how many are past each edge. The cues keep their place
+// at either end, so nothing moves under the pointer.
 function Columns({ children }: { children: ReactNode }) {
   const row = useRef<HTMLDivElement>(null)
+  const [before, setBefore] = useState(0)
   const [more, setMore] = useState(0)
   const [scrolls, setScrolls] = useState(false)
 
@@ -122,8 +137,10 @@ function Columns({ children }: { children: ReactNode }) {
     const el = row.current
     if (!el) return
     const update = () => {
-      const edge = el.getBoundingClientRect().right
-      setMore([...el.children].filter((column) => column.getBoundingClientRect().right > edge + 1).length)
+      const { left, right } = el.getBoundingClientRect()
+      const boxes = [...el.children].map((column) => column.getBoundingClientRect())
+      setBefore(boxes.filter((box) => box.left < left - 1).length)
+      setMore(boxes.filter((box) => box.right > right + 1).length)
       setScrolls(el.scrollWidth > el.clientWidth + 1)
     }
     update()
@@ -136,26 +153,47 @@ function Columns({ children }: { children: ReactNode }) {
     }
   }, [children])
 
+  const scroll = (pages: number) => row.current?.scrollBy({ left: row.current.clientWidth * 0.8 * pages })
+
   return (
     <>
       <div ref={row} className="worktree-board-columns">
         {children}
       </div>
       {scrolls && (
-        <button
-          type="button"
-          className="worktree-board-more"
-          data-more={more > 0}
-          tabIndex={-1}
-          aria-hidden="true"
-          onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.8 })}
-        >
-          {more} more
-          <ChevronRight size={12} strokeWidth={1.75} />
-        </button>
+        <div className="worktree-board-cues" aria-hidden="true">
+          <button type="button" data-shown={before > 0} tabIndex={-1} onClick={() => scroll(-1)}>
+            <ChevronLeft size={12} strokeWidth={1.75} />
+            {before} before
+          </button>
+          <button type="button" data-shown={more > 0} tabIndex={-1} onClick={() => scroll(1)}>
+            {more} more
+            <ChevronRight size={12} strokeWidth={1.75} />
+          </button>
+        </div>
       )}
     </>
   )
+}
+
+// How many of a list's rows are in view. The list keeps the height of the rows it
+// wants as its basis, so cutting it to fewer doesn't change the room it's given.
+function useRowsInView(wanted: number) {
+  const list = useRef<HTMLUListElement>(null)
+  const [inView, setInView] = useState(wanted)
+
+  useEffect(() => {
+    const el = list.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      const row = el.firstElementChild?.getBoundingClientRect().height
+      if (row) setInView(Math.floor((el.clientHeight + 1) / row))
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return [list, Math.max(1, Math.min(inView, wanted))] as const
 }
 
 interface ColumnProps {
@@ -177,47 +215,53 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
   // Colliding files committed on the branch, which the uncommitted list doesn't hold.
   const committed = [...colliding.keys()].filter((path) => !changed.has(path))
   const listed = [...committed.map((path) => ({ path, status: '' })), ...files]
-  const more = column.changed - files.length
+  const total = committed.length + column.changed
+  const wanted = Math.min(listed.length + (total > listed.length ? 1 : 0), MAX_FILE_ROWS)
+  const [fileList, rows] = useRowsInView(wanted)
+  const shown = total <= rows ? listed : listed.slice(0, rows - 1)
+  const more = total - shown.length
   return (
     <section className="worktree-column" aria-label={name}>
-      <h3 className="worktree-column-name" title={worktree.path}>
-        {name}
-      </h3>
-      {!worktree.missing && (
-        <div className="worktree-column-actions">
-          {!worktree.current && (
+      <header className="worktree-column-head">
+        <h3 className="worktree-column-name" title={worktree.path}>
+          {name}
+        </h3>
+        {!worktree.missing && (
+          <div className="worktree-column-actions">
+            {!worktree.current && (
+              <button
+                type="button"
+                aria-label={`Open ${name}`}
+                title="Open as a repository"
+                data-tooltip-place="above"
+                onClick={() => onOpen(worktree.path)}
+              >
+                <FolderOpen size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+            {onTerminal && (
+              <button
+                type="button"
+                aria-label={`Terminal in ${name}`}
+                title="Open a terminal here"
+                data-tooltip-place="above"
+                onClick={() => onTerminal(worktree.path)}
+              >
+                <SquareTerminal size={16} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
-              aria-label={`Open ${name}`}
-              title="Open as a repository"
-              onClick={() => onOpen(worktree.path)}
+              aria-label={`Read through ${name}`}
+              title="Read through its changes"
+              data-tooltip-place="above"
+              onClick={() => readThrough({ path: worktree.path })}
             >
-              <FolderOpen size={12} strokeWidth={1.75} aria-hidden="true" />
-              Open
+              <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
-          )}
-          {onTerminal && (
-            <button
-              type="button"
-              aria-label={`Terminal in ${name}`}
-              title="Open a terminal here"
-              onClick={() => onTerminal(worktree.path)}
-            >
-              <SquareTerminal size={12} strokeWidth={1.75} aria-hidden="true" />
-              Terminal
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label={`Read through ${name}`}
-            title="Read through its changes"
-            onClick={() => readThrough({ path: worktree.path })}
-          >
-            <BookOpen size={12} strokeWidth={1.75} aria-hidden="true" />
-            Read
-          </button>
-        </div>
-      )}
+          </div>
+        )}
+      </header>
       <div className="worktree-column-branch">
         {worktree.branch ? (
           <BranchPill name={worktree.branch} color={branchColor(worktree.branch, worktree.current)} />
@@ -261,8 +305,8 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
                 ))}
               </ul>
             )}
-            <ul className="worktree-column-files">
-              {listed.map(({ path, status }) => {
+            <ul ref={fileList} className="worktree-column-files" style={{ '--rows': wanted } as CSSProperties}>
+              {shown.map(({ path, status }) => {
                 const others = colliding.get(path)
                 return (
                   <li key={path} className={others ? 'worktree-column-colliding' : undefined}>
@@ -274,6 +318,7 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
                         role="img"
                         aria-label={`Collides with ${others.join(', ')}`}
                         title={`Collides with ${others.join(', ')}`}
+                        data-tooltip-place="right"
                       >
                         <TriangleAlert size={12} strokeWidth={1.75} aria-hidden="true" />
                       </span>
@@ -306,7 +351,7 @@ function ColumnTask({ task, worktree, onRun, onStop }: ColumnTaskProps) {
   return (
     <li>
       {act && (
-        <button type="button" aria-label={label} title={label} onClick={() => act(task)}>
+        <button type="button" aria-label={label} title={label} data-tooltip-place="left" onClick={() => act(task)}>
           <Icon size={12} strokeWidth={1.75} />
         </button>
       )}
@@ -316,7 +361,10 @@ function ColumnTask({ task, worktree, onRun, onStop }: ColumnTaskProps) {
       {result && !running ? (
         <TaskResultMark result={result} when />
       ) : (
-        <span className="worktree-column-result">{running ? 'Running' : 'Not run'}</span>
+        <span className="worktree-column-result">
+          {running && <CIIcon status="running" size={12} />}
+          {running ? 'Running' : 'Not run'}
+        </span>
       )}
     </li>
   )
@@ -332,7 +380,6 @@ function Collisions({ board, names }: { board: BoardInfo; names: string[] }) {
     return board.unchecked.some(([x, y]) => same(x, y)) ? 'unchecked' : 'clean'
   }
   const [a, b] = (selected ?? []).map((name) => names.indexOf(name))
-  const opened = selected && a >= 0 && b >= 0 ? cell(a, b) : null
   return (
     <section className="worktree-board-collisions" aria-label="Collisions">
       <h3 className="worktree-column-name">Collisions</h3>
@@ -340,9 +387,9 @@ function Collisions({ board, names }: { board: BoardInfo; names: string[] }) {
         label="Collisions between worktrees, uncommitted work included"
         names={names}
         cell={cell}
-        selected={opened ? [a, b] : null}
+        selected={selected && a >= 0 && b >= 0 ? [a, b] : null}
         onSelect={(x, y) => setSelected([names[x], names[y]])}
-        opened={selected && opened && <OpenedPair names={selected} found={opened} clean="don’t collide." />}
+        clean="don’t collide."
       />
     </section>
   )

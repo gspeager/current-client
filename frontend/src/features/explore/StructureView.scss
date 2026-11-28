@@ -47,10 +47,7 @@
   flex-shrink: 0;
   color: var(--outline);
   font: var(--ui-sm);
-
-  summary {
-    cursor: pointer;
-  }
+  @include patterns.disclosure;
 
   ul {
     display: flex;

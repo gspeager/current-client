@@ -33,6 +33,7 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
               <AlertDialog.Title className="modal-title">{options.title}</AlertDialog.Title>
             </div>
             <div className="dialog-body">
+              {options.command && <p className="dialog-message dialog-result">{options.command}</p>}
               <AlertDialog.Description className="dialog-message">{options.message}</AlertDialog.Description>
               {options.folder && (
                 <p className="dialog-message dialog-folder">

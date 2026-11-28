@@ -4,6 +4,8 @@ import type { SignIn, SignInOptions } from './signIn'
 export interface ConfirmOptions {
   title: string
   message: string
+  // A command the message is about, shown over it in mono.
+  command?: string
   // A folder the message is about, shown under it as a path.
   folder?: string
   confirmLabel: string

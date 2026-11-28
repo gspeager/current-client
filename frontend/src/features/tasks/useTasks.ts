@@ -139,8 +139,8 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     if (!task.approved) {
       const confirmed = await confirm({
         title: 'Run this command?',
+        command: task.command,
         message: [
-          task.command,
           task.file ? `From ${task.file}, which hasn't been approved as it is now.` : 'Not approved yet.',
           task.note,
         ]

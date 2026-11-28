@@ -190,10 +190,13 @@ it('marks a file that collides in each column, committed or not', async () => {
 
 it('opens a pair of the grid to its files', async () => {
   await open(board({ collisions: [{ a: 1, b: 2, files: ['x.ts'] }], unchecked: [[0, 1]] }))
+  const pair = within(screen.getByRole('list', { name: 'Pairs that would conflict' })).getByRole('button')
+  expect(pair).toHaveTextContent('one × two1 filex.ts')
+  expect(pair).toHaveAttribute('aria-expanded', 'false')
   fireEvent.click(screen.getByRole('gridcell', { name: 'two and one, 1 file would conflict' }))
-  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent(
-    'two and one: 1 file would conflict.x.ts',
-  )
+  expect(pair).toHaveAttribute('aria-expanded', 'true')
+  fireEvent.click(screen.getByRole('gridcell', { name: 'main and two, no conflicts' }))
+  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('main and two don’t collide.')
   expect(screen.getByRole('gridcell', { name: 'main and one, not checked' })).toBeInTheDocument()
 })
 
@@ -215,6 +218,30 @@ it('opens a worktree, its terminal and its review, and makes a new one', async (
   expect(readThrough).toHaveBeenCalledWith({ path: '/work/two' })
   fireEvent.click(screen.getByRole('button', { name: 'New worktree' }))
   expect(onNewWorktree).toHaveBeenCalled()
+})
+
+it('cuts a long list of files, and says how many more there are', async () => {
+  const many = Array.from({ length: 14 }, (_, i) => `f${i}.ts`)
+  await open(board({ columns: [column('main', { files: edits(...many) }), column('one', { files: edits('a.ts') })] }))
+  const files = col('main').getAllByRole('listitem')
+  expect(files).toHaveLength(8)
+  expect(files[6]).toHaveTextContent('f6.ts')
+  expect(files[7]).toHaveTextContent('7 more files')
+  expect(col('one').getAllByRole('listitem')).toHaveLength(1)
+})
+
+it('keeps the actions as icons with a name and a tooltip', async () => {
+  await open(board())
+  const terminal = col('one').getByRole('button', { name: 'Terminal in one' })
+  expect(terminal).toHaveAttribute('title', 'Open a terminal here')
+  expect(terminal).toHaveTextContent('')
+  expect(terminal.closest('header')).toContainElement(col('one').getByRole('heading', { name: 'one' }))
+})
+
+it('marks a running task', async () => {
+  await open(withTasks)
+  expect(col('busy').getByText('Running').querySelector('.ci-icon-running')).not.toBeNull()
+  expect(col('never').getByText('Not run').querySelector('svg')).toBeNull()
 })
 
 it('names two folders of one name by their paths', async () => {

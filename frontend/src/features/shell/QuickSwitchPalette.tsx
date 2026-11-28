@@ -689,7 +689,7 @@ function QuickSwitchPalette({
                     onSelect={() => switchBranch(b)}
                   >
                     <span className="quick-switch-row-name">{highlight(b.name)}</span>
-                    <span className="quick-switch-row-meta">{b.current ? `current in ${name}` : name}</span>
+                    {b.current && <span className="quick-switch-row-meta">current</span>}
                   </Row>
                 ))}
                 {matches.files.map((file) => (
@@ -701,7 +701,6 @@ function QuickSwitchPalette({
                     onSelect={() => go({ kind: 'file', path: file })}
                   >
                     <PathText path={file} className="quick-switch-row-name" />
-                    <span className="quick-switch-row-meta">{name}</span>
                   </Row>
                 ))}
                 {matches.commits.map((c) => (
@@ -715,7 +714,6 @@ function QuickSwitchPalette({
                     <span className="quick-switch-row-name">{highlight(c.subject)}</span>
                     <span className="quick-switch-row-meta">
                       <span className="quick-switch-commit-sha">{shortSha(c.sha)}</span>
-                      {name}
                     </span>
                   </Row>
                 ))}
@@ -728,7 +726,6 @@ function QuickSwitchPalette({
                     onSelect={() => go({ kind: 'note', note })}
                   >
                     <span className="quick-switch-row-name">{highlight(note.text)}</span>
-                    <span className="quick-switch-row-meta">{name}</span>
                   </Row>
                 ))}
               </Section>

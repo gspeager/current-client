@@ -1,6 +1,6 @@
 @use '../../styles/patterns';
 
-// The grid on the left, the opened pair on the right.
+// The grid on the left, the pairs that would conflict on the right.
 .conflict-grid {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(280px, 1fr);
@@ -67,6 +67,11 @@
     z-index: var(--z-sticky);
   }
 
+  thead th {
+    padding: var(--space-xs);
+    vertical-align: top;
+  }
+
   tbody th {
     max-width: 260px;
     color: var(--on-surface-variant);
@@ -82,12 +87,18 @@
     color: var(--outline);
     cursor: pointer;
 
-    &:hover {
+    &.conflict-grid-band {
       background: var(--surface-container);
     }
 
+    &:hover,
+    &:focus-visible {
+      background: var(--surface-high);
+    }
+
     &[aria-selected='true'] {
-      @include patterns.selected-row;
+      background: var(--surface-high);
+      box-shadow: inset 0 0 0 2px var(--on-surface-variant);
     }
 
     &:focus-visible {
@@ -108,9 +119,19 @@
   color: var(--outline);
 }
 
-// Nothing to compare: the ground shows through.
+// The last part of a column's name, under its number, on up to two lines.
+.conflict-grid-column-name {
+  display: -webkit-box;
+  width: 12ch;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+// Nothing to compare: a step back from the ground, in both themes.
 .conflict-grid-self {
-  background: var(--surface);
+  background: var(--surface-lowest);
 }
 
 .conflict-grid-total,
@@ -138,17 +159,24 @@
   text-align: center;
 }
 
+// As tall as the grid beside it, whatever it lists: a long list scrolls.
 .conflict-grid-pair {
+  contain: size;
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
   min-width: 0;
-  min-height: 0;
+  min-height: calc(var(--h-row-double) * 4);
   padding-left: var(--space-lg);
-  overflow-y: auto;
   border-left: var(--border-structure);
 
+  > * {
+    flex-shrink: 0;
+  }
+
   @media (max-width: 900px) {
+    contain: none;
+    max-height: 40vh;
     padding: var(--space-md) 0 0;
     border-top: var(--border-structure);
     border-left: none;
@@ -166,10 +194,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-sm);
-
-  .changed-file-list {
-    align-self: stretch;
-  }
 }
 
 .conflict-grid-sentence {
@@ -182,6 +206,90 @@
 .conflict-grid-ref {
   color: var(--on-surface);
   font: var(--data-sm);
+}
+
+.conflict-grid-compare {
+  @include patterns.secondary-button;
+  height: var(--h-field);
+}
+
+// As many columns of pairs as the pane has room for.
+.conflict-grid-pair > .conflict-pairs {
+  @include patterns.list-reset;
+  flex-shrink: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  align-content: start;
+  align-items: start;
+  gap: var(--space-2xs) var(--space-sm);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.conflict-pair {
+  min-width: 0;
+  border-radius: var(--radius);
+}
+
+.conflict-pair-open {
+  @include patterns.selected-row;
+}
+
+.conflict-pair-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-sm);
+  width: 100%;
+  min-height: var(--h-row-table);
+  padding: var(--space-xs) var(--space-sm);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-container);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.conflict-pair-names {
+  color: var(--on-surface);
+  font: var(--data-sm);
+  overflow-wrap: anywhere;
+}
+
+.conflict-pair-times {
+  color: var(--outline);
+}
+
+.conflict-pair-count {
+  color: var(--outline);
+  font: var(--ui-xs);
+  white-space: nowrap;
+}
+
+.conflict-pair-files {
+  @include patterns.truncate;
+  grid-column: 1 / -1;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.conflict-pair-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: 0 var(--space-sm) var(--space-sm);
+
+  .changed-file-list {
+    align-self: stretch;
+  }
 }
 
 .conflict-grid-file {

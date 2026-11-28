@@ -63,7 +63,7 @@ function TimelineChart({
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const { element: themed } = useCurrentClientRoot()
-  const [width, setWidth] = useState(0)
+  const [room, setRoom] = useState({ width: 0, height: 0 })
   const [active, setActive] = useState<Active | null>(null)
   const [focused, setFocused] = useState(false)
   const [pointed, setPointed] = useState(false)
@@ -71,7 +71,8 @@ function TimelineChart({
   useLayoutEffect(() => {
     const el = box.current!
     const measure = () => {
-      if (el.clientWidth > 0) setWidth(el.clientWidth)
+      const { clientWidth: width, clientHeight: height } = el
+      if (width > 0) setRoom((was) => (was.width === width && was.height === height ? was : { width, height }))
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -80,7 +81,10 @@ function TimelineChart({
     return () => observer.disconnect()
   }, [])
 
-  const layout = useMemo(() => layoutTimeline(lanes, entries, tags, range, width), [lanes, entries, tags, range, width])
+  const layout = useMemo(
+    () => layoutTimeline(lanes, entries, tags, range, room.width, room.height),
+    [lanes, entries, tags, range, room],
+  )
   const index = active ? entries.findIndex((entry) => keyOf(entry) === active.key) : -1
   const shown = focused || pointed ? entries[index] : undefined
   const bubble =

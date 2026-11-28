@@ -113,16 +113,31 @@ describe('drawMap', () => {
     ])
   })
 
-  it('says what happened to a file without its color', () => {
+  it('says what happened to a file without its color, in a lettered tile', () => {
     const change = (status: string, over: Partial<MapItem> = {}) => drawn([item('x.ts', 10, { status, ...over })])
-    expect(change('A')).toEqual(['rect ground', 'rect f1-2', 'text A on', 'text x.ts on'])
-    expect(change('R')).toEqual(['rect ground', 'rect f1-2', 'frame on 1', 'text R on', 'text x.ts on'])
-    expect(change('D')).toEqual(['rect ground', 'frame f1-2 1', 'line f1-2', 'text D muted', 'text x.ts muted'])
+    expect(change('A')).toEqual(['rect ground', 'rect f1-2', 'rect folder', 'text A name', 'text x.ts on'])
+    expect(change('R')).toEqual([
+      'rect ground',
+      'rect f1-2',
+      'frame on 1',
+      'rect folder',
+      'text R name',
+      'text x.ts on',
+    ])
+    expect(change('D')).toEqual([
+      'rect ground',
+      'frame f1-2 1',
+      'line f1-2',
+      'rect folder',
+      'text D name',
+      'text x.ts muted',
+    ])
     expect(change('M', { conflict: true })).toEqual([
       'rect ground',
       'rect f1-2',
       'frame warning 3',
-      'text M! on',
+      'rect folder',
+      'text M! name',
       'text x.ts on',
     ])
   })

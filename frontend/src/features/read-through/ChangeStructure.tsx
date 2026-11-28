@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useMemo } from 'react'
 import type {
   ChangeArea,
@@ -129,14 +130,25 @@ function drawing(shape: ChangeStructureInfo) {
   return { nodes, links, facts }
 }
 
+// A path in mono. The top folder has no path, so it's said in words.
+function Place({ path, folder, onOpen }: { path: string; folder: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className={clsx('change-structure-place', path === '' && 'change-structure-place-words')}
+      onClick={onOpen}
+    >
+      {folder ? folderName(path) : path}
+    </button>
+  )
+}
+
 function AreaList({ areas, onArea }: { areas: ChangeArea[]; onArea: (path: string) => void }) {
   return (
     <ul className="read-through-note-list change-structure-list">
       {areas.map((area) => (
         <li key={area.path}>
-          <button type="button" className="change-structure-place" onClick={() => onArea(area.path)}>
-            {folderName(area.path)}
-          </button>
+          <Place path={area.path} folder onOpen={() => onArea(area.path)} />
           <span className="change-structure-facts">
             {counted(area.files.length, 'file')} · {grown(area)}
             {area.state && ` · ${area.state === 'added' ? 'new' : 'gone'}`}
@@ -158,13 +170,9 @@ function Restructure({ shape, onArea }: { shape: ChangeStructureInfo; onArea: (p
           {listed.map(({ from, to, count, state }) => (
             <li key={`${from}>${to}`}>
               <span className="change-structure-mark">{state === 'added' ? '+' : '−'}</span>
-              <button type="button" className="change-structure-place" onClick={() => onArea(from)}>
-                {folderName(from)}
-              </button>
+              <Place path={from} folder onOpen={() => onArea(from)} />
               uses
-              <button type="button" className="change-structure-place" onClick={() => onArea(to)}>
-                {folderName(to)}
-              </button>
+              <Place path={to} folder onOpen={() => onArea(to)} />
               <span className="change-structure-facts">
                 {counted(count, 'link')} {state === 'added' ? 'new' : 'gone'}
               </span>
@@ -196,10 +204,8 @@ function Reasons({
       <ul className="read-through-note-list change-structure-list" aria-label={title}>
         {reasons.map((reason) => (
           <li key={`${reason.why}:${reason.path}`}>
-            <button type="button" className="change-structure-place" onClick={() => open(reason)}>
-              {reason.folder ? folderName(reason.path) : reason.path}
-            </button>
-            <span className="change-structure-facts">{why(reason)}</span>
+            <Place path={reason.path} folder={reason.folder} onOpen={() => open(reason)} />
+            <span className="change-structure-reason">{why(reason)}</span>
           </li>
         ))}
       </ul>

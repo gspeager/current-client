@@ -1,6 +1,6 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ConflictGrid, { OpenedPair, type GridCell } from './ConflictGrid'
+import ConflictGrid, { type GridCell } from './ConflictGrid'
 
 const onSelect = vi.fn()
 const cell = (a: number, b: number): GridCell => {
@@ -8,8 +8,19 @@ const cell = (a: number, b: number): GridCell => {
   if (pair === '0,1') return { files: ['a.ts', 'b.ts'] }
   return pair === '1,2' ? 'unchecked' : 'clean'
 }
-const view = (names = ['main', 'one', 'two']) =>
-  render(<ConflictGrid label="Conflicts" names={names} cell={cell} selected={null} onSelect={onSelect} />)
+const view = (names = ['main', 'one', 'two'], selected: [number, number] | null = null, onCompare?: () => void) =>
+  render(
+    <ConflictGrid
+      label="Conflicts"
+      names={names}
+      cell={cell}
+      selected={selected}
+      onSelect={onSelect}
+      clean="merge."
+      onCompare={onCompare}
+    />,
+  )
+const pairs = () => within(screen.getByRole('list', { name: 'Pairs that would conflict' }))
 const focused = () => document.activeElement?.getAttribute('aria-label')
 const start = () => act(() => document.querySelector<HTMLElement>('[tabindex="0"]')!.focus())
 
@@ -46,7 +57,16 @@ it('keeps a tab stop when there are fewer names', async () => {
   const { rerender } = view()
   start()
   await userEvent.keyboard('{ArrowDown}')
-  rerender(<ConflictGrid label="Conflicts" names={['main', 'one']} cell={cell} selected={null} onSelect={onSelect} />)
+  rerender(
+    <ConflictGrid
+      label="Conflicts"
+      names={['main', 'one']}
+      cell={cell}
+      selected={null}
+      onSelect={onSelect}
+      clean="merge."
+    />,
+  )
   expect(document.querySelectorAll('[tabindex="0"]')).toHaveLength(1)
 })
 
@@ -55,19 +75,26 @@ it('counts the pairs that would conflict, and says what each mark means', () => 
   expect(screen.getByText('1 of 3 pairs would conflict')).toBeInTheDocument()
   expect(screen.getByText('merges cleanly').parentElement).toHaveTextContent('· merges cleanly')
   expect(screen.getByText('not checked').parentElement).toHaveTextContent('? not checked')
-  expect(screen.getByText('Open a pair to list its files.')).toBeInTheDocument()
+  expect(screen.getByText('files would conflict').parentElement).toHaveTextContent('n files would conflict')
 })
 
 it('leaves the unchecked mark out of the legend when every pair is checked', () => {
-  render(<ConflictGrid label="Conflicts" names={['main', 'one']} cell={cell} selected={null} onSelect={onSelect} />)
+  render(
+    <ConflictGrid
+      label="Conflicts"
+      names={['main', 'one']}
+      cell={cell}
+      selected={null}
+      onSelect={onSelect}
+      clean="merge."
+    />,
+  )
   expect(screen.getByText('1 of 1 pair would conflict')).toBeInTheDocument()
   expect(screen.queryByText('not checked')).toBeNull()
 })
 
 it('lights the names of the pair under the pointer or the keyboard, else the open one', async () => {
-  render(
-    <ConflictGrid label="Conflicts" names={['main', 'one', 'two']} cell={cell} selected={[0, 2]} onSelect={onSelect} />,
-  )
+  view(['main', 'one', 'two'], [0, 2])
   const lit = () => [...document.querySelectorAll('th.conflict-grid-traced')].map((th) => th.getAttribute('aria-label'))
   expect(lit()).toEqual(['two', 'main', 'two'])
   await userEvent.hover(screen.getByRole('gridcell', { name: /^one and main/ }))
@@ -77,17 +104,72 @@ it('lights the names of the pair under the pointer or the keyboard, else the ope
   expect(lit()).toEqual(['one', 'main', 'one'])
 })
 
-it('draws the open pair beside the grid', () => {
+it('bands the row and column of the pair under the pointer', async () => {
+  view()
+  await userEvent.hover(screen.getByRole('gridcell', { name: /^one and two/ }))
+  const banded = [...document.querySelectorAll('.conflict-grid-band')].map((td) => td.getAttribute('aria-label'))
+  expect(banded).toEqual([
+    'main and two, no conflicts',
+    'one and main, 2 files would conflict',
+    'one and two, not checked',
+  ])
+})
+
+it('lists every pair that would conflict, at rest', () => {
+  view()
+  const row = pairs().getByRole('button', { name: /main × one/ })
+  expect(row).toHaveTextContent('main × one2 filesa.ts, b.ts')
+  expect(row).toHaveAttribute('aria-expanded', 'false')
+  expect(pairs().getAllByRole('button')).toHaveLength(1)
+})
+
+it('selects the cell from the list', async () => {
+  view()
+  await userEvent.click(pairs().getByRole('button', { name: /main × one/ }))
+  expect(onSelect).toHaveBeenLastCalledWith(0, 1)
+})
+
+it('opens the list row of the selected cell, and marks the cell and its mirror', async () => {
+  const onCompare = vi.fn()
+  view(['main', 'one', 'two'], [1, 0], onCompare)
+  expect(screen.getByRole('gridcell', { name: /^one and main/ })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('gridcell', { name: /^main and one/ })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('gridcell', { name: /^main and two/ })).toHaveAttribute('aria-selected', 'false')
+  expect(pairs().getByRole('button', { name: /main × one/ })).toHaveAttribute('aria-expanded', 'true')
+  await userEvent.click(pairs().getByRole('button', { name: 'b.ts' }))
+  expect(onCompare).toHaveBeenLastCalledWith(1, 0, 'b.ts')
+  await userEvent.click(pairs().getByRole('button', { name: 'Compare' }))
+  expect(onCompare).toHaveBeenLastCalledWith(1, 0)
+})
+
+it('says a clean or unchecked pair over the list', () => {
+  const { unmount } = view(['main', 'one', 'two'], [0, 2])
+  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('main and two merge.')
+  expect(pairs().getByRole('button', { name: /main × one/ })).toHaveAttribute('aria-expanded', 'false')
+  unmount()
+  view(['main', 'one', 'two'], [1, 2])
+  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('one and two aren’t checked yet.')
+})
+
+it('says so in one sentence when no pair would conflict', () => {
   render(
     <ConflictGrid
       label="Conflicts"
-      names={['main', 'one']}
-      cell={cell}
-      selected={[0, 1]}
+      names={['one', 'two']}
+      cell={() => 'clean'}
+      selected={null}
       onSelect={onSelect}
-      opened={<OpenedPair names={['main', 'one']} found={cell(0, 1)} clean="merge without conflicts." />}
+      clean="merge."
     />,
   )
-  expect(screen.getByRole('region', { name: 'Opened pair' })).toHaveTextContent('main and one: 2 files would conflict.')
-  expect(screen.queryByText('Open a pair to list its files.')).toBeNull()
+  expect(screen.getByText('No pairs would conflict.')).toBeInTheDocument()
+  expect(screen.queryByRole('list', { name: 'Pairs that would conflict' })).toBeNull()
+})
+
+it('names the columns by the last part of each name, up to eight', () => {
+  const { unmount } = view(['main', 'agent/one', 'two'])
+  expect(screen.getByRole('columnheader', { name: 'agent/one' })).toHaveTextContent('2one')
+  unmount()
+  view(Array.from({ length: 9 }, (_, i) => `b${i}`))
+  expect(screen.getByRole('columnheader', { name: 'b1' })).toHaveTextContent(/^2$/)
 })

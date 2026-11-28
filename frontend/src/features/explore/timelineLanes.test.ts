@@ -1,7 +1,7 @@
 import type { TimelineInfo } from '@current-client-bindings/app'
 import { folderAreas, slotFinder } from './folderAreas'
 import { areaFinder, linesIn, MOST_LANES, spanStart, timelineLanes } from './timelineLanes'
-import { layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
+import { LANE, layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
 
 const CODE = [
   { path: 'core/git/log.go', lines: 400 },
@@ -138,6 +138,11 @@ describe('bubble sizes', () => {
     const left = layout.gutter + MAX_RADIUS
     expect(layout.xs[0]).toBeCloseTo(left + (layout.now! - left) / 2)
     expect(layout.tags).toEqual([expect.objectContaining({ name: 'v1' })])
+    // In a taller view the lanes share its height, up to three times their own.
+    const range = { since, now: since + 2 * 3_600_000 }
+    const tall = layoutTimeline(lanes, entries, [], range, 800, layout.height + 60)
+    expect(tall.height).toBe(layout.height + 60)
+    expect(layoutTimeline(lanes, entries, [], range, 800, 4000).height).toBe(layout.height + 2 * LANE * lanes.length)
   })
 })
 

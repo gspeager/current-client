@@ -14,8 +14,12 @@ export interface MapColors {
 
 const DATA = { face: 'data' } as const
 const PAD = 6
+// A status letter's tile, as lists draw it.
+const BADGE = 14
 // A tile's name cut to fewer characters than this isn't drawn.
 const SHORTEST = 8
+// A folder's, which is often one short word.
+const SHORTEST_FOLDER = 4
 
 export function readMapColors(element: Element): MapColors {
   const style = getComputedStyle(element)
@@ -54,8 +58,14 @@ function drawTile(painter: Painter, tile: Tile, colors: MapColors) {
   const mark = item.status ? `${item.status}${item.conflict ? '!' : ''}` : ''
   const baseline = y0 + TEXT_SIZE + 3
   const room = width - 2 * PAD
-  if (mark && textWidth(mark, DATA) <= room) painter.text(tile.x1 - PAD, baseline, mark, { color: ink, align: 'right' })
-  const name = cut(tile.name, mark ? room - textWidth(`${mark} `, DATA) : room, DATA, 'right', SHORTEST)
+  const badge = mark ? BADGE + textWidth(mark.slice(1), DATA) : 0
+  if (mark && badge <= room) {
+    const left = tile.x1 - PAD / 2 - badge
+    painter.rect(left, y0 + 4, badge, BADGE, colors.folder, 2)
+    painter.text(left + badge / 2, baseline, mark, { color: colors.name, weight: 600, align: 'center' })
+  }
+  // Cut in the middle, since files in a folder often share how their names start.
+  const name = cut(tile.name, mark ? room - badge - PAD / 2 : room, DATA, 'middle', SHORTEST)
   if (name) painter.text(x0 + PAD, baseline, name, { color: ink })
 }
 
@@ -64,7 +74,7 @@ export function drawMap(painter: Painter, layout: MapLayout, colors: MapColors) 
   for (const folder of layout.folders) {
     if (!folder.header) continue
     painter.rect(folder.x0, folder.y0, folder.x1 - folder.x0, folder.y1 - folder.y0, colors.folder)
-    const name = cut(folder.name, folder.x1 - folder.x0 - 2 * PAD, DATA, 'left')
+    const name = cut(folder.name, folder.x1 - folder.x0 - 2 * PAD, DATA, 'right', SHORTEST_FOLDER)
     if (name) painter.text(folder.x0 + PAD, folder.y0 + HEADER - 6, name, { color: colors.name })
   }
   for (const tile of layout.tiles) drawTile(painter, tile, colors)

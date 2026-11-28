@@ -54,6 +54,7 @@ function TaskStatus({ run, result }: { run: Run; result?: TaskResultInfo }) {
     <span className={`tasks-status tasks-status-${run.status}`}>
       {run.status === 'passed' && <CIIcon status="success" size={12} />}
       {run.status === 'failed' && <CIIcon status="failed" size={12} />}
+      {run.status === 'running' && <CIIcon status="running" size={12} />}
       {STATUS_LABEL[run.status]}
     </span>
   )
@@ -125,6 +126,7 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                     className="tasks-icon"
                     aria-label={`Stop ${task.name}`}
                     title="Stop"
+                    data-tooltip-place="left"
                     onClick={() => tasks.stop(task.id)}
                   >
                     <Square size={12} strokeWidth={1.75} />
@@ -135,6 +137,7 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                     className="tasks-icon"
                     aria-label={`Run ${task.name}`}
                     title="Run"
+                    data-tooltip-place="left"
                     onClick={() => {
                       setSelected(task.id)
                       void tasks.run(task)
@@ -176,6 +179,7 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                       className="tasks-icon"
                       aria-label={`Remove ${task.name}`}
                       title="Remove"
+                      data-tooltip-place="right"
                       onClick={() => removeCommand(task)}
                     >
                       <X size={12} strokeWidth={1.75} />

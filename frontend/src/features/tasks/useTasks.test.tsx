@@ -66,7 +66,7 @@ describe('tasks', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Run test' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Run this command?' })
-    expect(within(dialog).getByText(/make test/)).toBeInTheDocument()
+    expect(within(dialog).getByText('make test')).toHaveClass('dialog-result')
     expect(within(dialog).getByText('/repo')).toBeInTheDocument()
     expect(TaskService.Run).not.toHaveBeenCalled()
 
@@ -90,7 +90,7 @@ describe('tasks', () => {
     const user = userEvent.setup()
     renderTasks()
     await user.click(await screen.findByRole('button', { name: 'Run test' }))
-    expect(await screen.findByText('Running')).toBeInTheDocument()
+    expect((await screen.findByText('Running')).querySelector('.ci-icon-running')).not.toBeNull()
 
     await act(async () => handlers['task:output']({ data: { runId: runId(), data: btoa('\x1b[31mok\x1b[0m\r\n') } }))
     expect(screen.getByLabelText('Output of test').textContent).toBe('ok\n')

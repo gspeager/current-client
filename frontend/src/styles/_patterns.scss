@@ -229,6 +229,38 @@
   cursor: pointer;
 }
 
+// A <details> summary that opens with the app's chevron, its first child, in place
+// of the browser's triangle.
+@mixin disclosure {
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    width: fit-content;
+    list-style: none;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    > svg:first-child {
+      flex-shrink: 0;
+      color: var(--outline);
+    }
+  }
+
+  &[open] > summary > svg:first-child {
+    transform: rotate(90deg);
+  }
+}
+
 // Leaves room on the left for a 14px search icon, which the caller positions.
 @mixin search-field {
   width: 100%;

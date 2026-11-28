@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { plural } from '../../lib/plural'
 import PathText from './PathText'
 import './ChangedFileRow.scss'
@@ -13,9 +13,14 @@ interface ConflictGridProps {
   cell: (a: number, b: number) => GridCell
   selected: [number, number] | null
   onSelect: (a: number, b: number) => void
-  // The pair that's open, drawn beside the grid.
-  opened?: ReactNode
+  // How a clean pair is said, after the two names.
+  clean: string
+  // Given where two names can be compared, as a whole or at one file.
+  onCompare?: (a: number, b: number, path?: string) => void
 }
+
+// Past this many, a column is headed by its number alone.
+const NAMED_COLUMNS = 8
 
 const STEPS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],
@@ -31,69 +36,44 @@ function inWords(cell: GridCell): string {
 
 const MARK = { clean: '·', unchecked: '?' }
 
-function count(names: string[], cell: ConflictGridProps['cell']) {
-  let conflicts = 0
+function pairsOf(names: string[], cell: ConflictGridProps['cell']) {
+  const conflicts: { a: number; b: number; files: string[] }[] = []
   let unchecked = 0
   for (let a = 0; a < names.length; a++) {
     for (let b = a + 1; b < names.length; b++) {
       const found = cell(a, b)
       if (found === 'unchecked') unchecked++
-      else if (found !== 'clean') conflicts++
+      else if (found !== 'clean') conflicts.push({ a, b, files: found.files })
     }
   }
   return { conflicts, unchecked, pairs: (names.length * (names.length - 1)) / 2 }
 }
 
-interface OpenedPairProps {
-  names: [string, string]
-  found: GridCell
-  // How a clean pair is said, after the two names.
-  clean: string
-  onOpenFile?: (path: string) => void
-  children?: ReactNode
-}
-
-export function OpenedPair({ names, found, clean, onOpenFile, children }: OpenedPairProps) {
-  return (
-    <section className="conflict-grid-opened" aria-label="Opened pair">
-      <p className="conflict-grid-sentence">
-        <span className="conflict-grid-ref">{names[0]}</span> and <span className="conflict-grid-ref">{names[1]}</span>
-        {found === 'clean' && ` ${clean}`}
-        {found === 'unchecked' && ' aren’t checked yet.'}
-        {typeof found !== 'string' && `: ${plural(found.files.length, 'file')} would conflict.`}
-      </p>
-      {typeof found !== 'string' && (
-        <ul className="changed-file-list">
-          {found.files.map((path) => (
-            <li key={path}>
-              {onOpenFile ? (
-                <button type="button" className="changed-file" title={path} onClick={() => onOpenFile(path)}>
-                  <PathText path={path} className="changed-file-path" />
-                </button>
-              ) : (
-                <span className="changed-file conflict-grid-file">
-                  <PathText path={path} className="changed-file-path" />
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {children}
-    </section>
-  )
-}
+const lastSegment = (name: string) => name.slice(name.lastIndexOf('/') + 1)
 
 // Every name against every other. Both halves are filled, so a row can be read across.
-function ConflictGrid({ label, names, cell, selected, onSelect, opened }: ConflictGridProps) {
+function ConflictGrid({ label, names, cell, selected, onSelect, clean, onCompare }: ConflictGridProps) {
   const table = useRef<HTMLTableElement>(null)
+  const list = useRef<HTMLUListElement>(null)
   const [focused, setFocused] = useState<[number, number]>([0, 1])
   const [hovered, setHovered] = useState<[number, number] | null>(null)
   const [focusInside, setFocusInside] = useState(false)
   const at: [number, number] = focused.every((i) => i < names.length) ? focused : [0, 1]
   // The pair whose names are lit: under the pointer, else under the keyboard, else the open one.
   const traced = hovered ?? (focusInside ? at : selected)
-  const { conflicts, unchecked, pairs } = count(names, cell)
+  const { conflicts, unchecked, pairs } = pairsOf(names, cell)
+  const isSelected = (a: number, b: number) => !!selected && a !== b && selected.includes(a) && selected.includes(b)
+  const opened = selected && cell(...selected)
+  const selectedKey = selected?.join()
+  const compare = selected && onCompare && (
+    <button type="button" className="conflict-grid-compare" onClick={() => onCompare(...selected)}>
+      Compare
+    </button>
+  )
+
+  useEffect(() => {
+    list.current?.querySelector('.conflict-pair-open')?.scrollIntoView?.({ block: 'nearest' })
+  }, [selectedKey])
 
   const onKeyDown = (e: KeyboardEvent) => {
     const step = STEPS[e.key]
@@ -117,7 +97,7 @@ function ConflictGrid({ label, names, cell, selected, onSelect, opened }: Confli
     <div className="conflict-grid">
       <div className="conflict-grid-main">
         <p className="conflict-grid-total">
-          {conflicts} of {plural(pairs, 'pair')} would conflict
+          {conflicts.length} of {plural(pairs, 'pair')} would conflict
         </p>
         <div className="conflict-grid-table">
           <table
@@ -141,6 +121,9 @@ function ConflictGrid({ label, names, cell, selected, onSelect, opened }: Confli
                     className={clsx(traced?.[1] === i && 'conflict-grid-traced')}
                   >
                     {i + 1}
+                    {names.length <= NAMED_COLUMNS && (
+                      <span className="conflict-grid-column-name">{lastSegment(name)}</span>
+                    )}
                   </th>
                 ))}
               </tr>
@@ -160,16 +143,18 @@ function ConflictGrid({ label, names, cell, selected, onSelect, opened }: Confli
                   {names.map((other, b) => {
                     if (a === b) return <td key={other} className="conflict-grid-self" aria-hidden="true" />
                     const found = cell(a, b)
-                    const isSelected = selected?.[0] === a && selected[1] === b
                     return (
                       <td
                         key={other}
                         role="gridcell"
                         data-cell={`${a},${b}`}
                         tabIndex={at[0] === a && at[1] === b ? 0 : -1}
-                        aria-selected={isSelected}
+                        aria-selected={isSelected(a, b)}
                         aria-label={`${name} and ${other}, ${inWords(found)}`}
-                        className={typeof found === 'string' ? undefined : 'conflict-grid-conflict'}
+                        className={clsx(
+                          typeof found !== 'string' && 'conflict-grid-conflict',
+                          traced && (traced[0] === a || traced[1] === b) && 'conflict-grid-band',
+                        )}
                         onFocus={() => setFocused([a, b])}
                         onMouseEnter={() => setHovered([a, b])}
                         onClick={() => onSelect(a, b)}
@@ -188,7 +173,7 @@ function ConflictGrid({ label, names, cell, selected, onSelect, opened }: Confli
             <span className="conflict-grid-mark">{MARK.clean}</span> merges cleanly
           </span>
           <span>
-            <span className="conflict-grid-mark conflict-grid-conflict">2</span> files would conflict
+            <span className="conflict-grid-mark conflict-grid-conflict">n</span> files would conflict
           </span>
           {unchecked > 0 && (
             <span>
@@ -198,7 +183,66 @@ function ConflictGrid({ label, names, cell, selected, onSelect, opened }: Confli
         </p>
       </div>
       <div className="conflict-grid-pair">
-        {opened ?? <p className="conflict-grid-hint">Open a pair to list its files.</p>}
+        {selected && typeof opened === 'string' && (
+          <section className="conflict-grid-opened" aria-label="Opened pair">
+            <p className="conflict-grid-sentence">
+              <span className="conflict-grid-ref">{names[selected[0]]}</span> and{' '}
+              <span className="conflict-grid-ref">{names[selected[1]]}</span>{' '}
+              {opened === 'clean' ? clean : 'aren’t checked yet.'}
+            </p>
+            {compare}
+          </section>
+        )}
+        {conflicts.length === 0 ? (
+          <p className="conflict-grid-hint">No pairs would conflict.</p>
+        ) : (
+          <ul ref={list} className="conflict-pairs" aria-label="Pairs that would conflict">
+            {conflicts.map(({ a, b, files }) => {
+              const open = isSelected(a, b)
+              return (
+                <li key={`${names[a]} ${names[b]}`} className={clsx('conflict-pair', open && 'conflict-pair-open')}>
+                  <button
+                    type="button"
+                    className="conflict-pair-row"
+                    aria-expanded={open}
+                    onClick={() => onSelect(a, b)}
+                  >
+                    <span className="conflict-pair-names">
+                      {names[a]} <span className="conflict-pair-times">×</span> {names[b]}
+                    </span>
+                    <span className="conflict-pair-count">{plural(files.length, 'file')}</span>
+                    {!open && <span className="conflict-pair-files">{files.join(', ')}</span>}
+                  </button>
+                  {open && (
+                    <div className="conflict-pair-detail">
+                      <ul className="changed-file-list">
+                        {files.map((path) => (
+                          <li key={path}>
+                            {onCompare ? (
+                              <button
+                                type="button"
+                                className="changed-file"
+                                title={path}
+                                onClick={() => selected && onCompare(...selected, path)}
+                              >
+                                <PathText path={path} className="changed-file-path" />
+                              </button>
+                            ) : (
+                              <span className="changed-file conflict-grid-file">
+                                <PathText path={path} className="changed-file-path" />
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                      {compare}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import {
   ExploreService,
   HistoryService,
@@ -114,7 +115,10 @@ function StructureView({
       )}
       {level.rest.length > 0 && (
         <details className="structure-rest">
-          <summary>{level.rest.length.toLocaleString()} more, less connected</summary>
+          <summary>
+            <ChevronRight size={14} strokeWidth={1.5} aria-hidden="true" />
+            {level.rest.length.toLocaleString()} more, less connected
+          </summary>
           <ul>
             {level.rest.map(({ path, label, state }) => (
               <li key={path}>
