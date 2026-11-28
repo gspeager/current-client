@@ -230,8 +230,10 @@
   gap: var(--space-2xs) var(--space-sm);
 }
 
+// No wider than keeps a pair's count near its names.
 .conflict-pair {
   min-width: 0;
+  max-width: 720px;
   border-radius: var(--radius);
 }
 

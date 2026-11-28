@@ -34,7 +34,15 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
     painter.line(x, top, x, bottom, colors.grid)
     if (labels) painter.text(x, bottom + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
   }
-  for (const { y } of layout.lanes) painter.line(gutter, y, width - 8, y, colors.rule)
+  // A lane's rule stops for the stretch that's left out.
+  const ruled = layout.gap ? [gutter, layout.gap.x0 + 8, layout.gap.x1 - 8, width - 8] : [gutter, width - 8]
+  for (const { y } of layout.lanes) {
+    for (let i = 0; i < ruled.length; i += 2) painter.line(ruled[i], y, ruled[i + 1], y, colors.rule)
+  }
+  if (layout.gap) {
+    const { x0, x1, label } = layout.gap
+    painter.text((x0 + x1) / 2, top + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
+  }
 
   const committed = entries.filter((entry) => entry.sha !== null).length
   painter.text(12, top + 18, plural(committed, 'commit'), { ...DATA, color: colors.muted })

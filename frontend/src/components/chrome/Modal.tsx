@@ -10,7 +10,8 @@ interface ModalProps {
   title: string
   onClose: () => void
   className: string
-  placement?: 'center' | 'top'
+  // A sheet fills the window from one offset, whichever sheet it is.
+  placement?: 'center' | 'top' | 'sheet'
   headerContent?: ReactNode
   hideHeader?: boolean
   children: ReactNode

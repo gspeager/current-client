@@ -206,6 +206,15 @@ describe('since last read', () => {
     expect(await screen.findByText('added since')).toBeInTheDocument()
   })
 
+  it('says which sections of the overview still cover the whole change', async () => {
+    vi.mocked(ReadThroughService.Open).mockResolvedValue(mixed())
+    render(open())
+    const section = async () => within(await screen.findByRole('region', { name: 'Worth a second look' }))
+    expect((await section()).queryByText('Whole change')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Since last read' }))
+    expect((await section()).getByText('Whole change')).toBeInTheDocument()
+  })
+
   it('shows a file the change no longer holds, and a base that did not merge', async () => {
     await inSince()
     await userEvent.click(screen.getByRole('button', { name: /^old\.txt/ }))

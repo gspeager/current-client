@@ -43,16 +43,16 @@ const PERIODS = [
   { label: 'All', words: '' },
 ]
 
-const STATUS: Record<string, { word: string; step: Step }> = {
-  A: { word: 'Added', step: 4 },
-  M: { word: 'Modified', step: 2 },
-  T: { word: 'Type changed', step: 2 },
-  R: { word: 'Renamed', step: 3 },
-  D: { word: 'Deleted', step: 2 },
+const STATUS: Record<string, string> = {
+  A: 'Added',
+  M: 'Modified',
+  T: 'Type changed',
+  R: 'Renamed',
+  D: 'Deleted',
 }
 
 const CHANGE_KEYS = [
-  ...['A', 'M', 'R', 'D'].map((letter) => ({ letter, label: STATUS[letter].word })),
+  ...['A', 'M', 'R', 'D'].map((letter) => ({ letter, label: STATUS[letter] })),
   { letter: '!', label: 'Predicted to conflict' },
 ]
 
@@ -149,7 +149,8 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
         path: f.path,
         size: f.added + f.removed,
         slot: slotOf(f.path),
-        step: STATUS[f.status]?.step ?? 2,
+        // The name, the letter and the outline say what changed, so the fill stays quiet.
+        step: 1,
         status: f.status,
         conflict: f.conflict,
       })),
@@ -455,7 +456,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
 }
 
 function describeChange({ path, origPath, status, added, removed, binary, conflict }: MapChangeInfo): string {
-  const what = STATUS[status]?.word ?? status
+  const what = STATUS[status] ?? status
   const from = origPath ? ` from ${origPath}` : ''
   const lines = binary ? 'binary' : `+${added} -${removed}`
   return `${path}, ${what.toLowerCase()}${from}, ${lines}${conflict ? ', predicted to conflict' : ''}`

@@ -1,17 +1,19 @@
 import type { RiskFindingInfo, RiskReportInfo } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
+import OverviewHeading from './OverviewHeading'
 import { RISK_RULES } from '../../lib/riskRules'
 import './SecondLook.scss'
 
 interface SecondLookProps {
   report: RiskReportInfo | null
   error: string | null
+  whole?: boolean
   listed: (path: string) => boolean
   onOpen: (finding: RiskFindingInfo) => void
 }
 
 // Facts about the change, by rule, each with why it's here.
-function SecondLook({ report, error, listed, onOpen }: SecondLookProps) {
+function SecondLook({ report, error, whole, listed, onOpen }: SecondLookProps) {
   const rules = RISK_RULES.map((rule) => ({
     ...rule,
     findings: report?.findings.filter((finding) => finding.rule === rule.id) ?? [],
@@ -19,7 +21,7 @@ function SecondLook({ report, error, listed, onOpen }: SecondLookProps) {
   })).filter(({ findings }) => findings.length > 0)
   return (
     <section className="read-through-notes" aria-label="Worth a second look">
-      <h3 className="changed-files-browser-label">Worth a second look</h3>
+      <OverviewHeading whole={whole}>Worth a second look</OverviewHeading>
       {error ? (
         <p className="changed-files-browser-error">{error}</p>
       ) : !report ? (

@@ -176,6 +176,19 @@
 }
 
 // A heading inside an overview section: a rule, "Read first", "By file".
+// Beside a section's heading, in words of its own rather than the eyebrow's capitals.
+.read-through-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.read-through-scope {
+  font: var(--ui-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .read-through-subgroup {
   display: flex;
   align-items: baseline;

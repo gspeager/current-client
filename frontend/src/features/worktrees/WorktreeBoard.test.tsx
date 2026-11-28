@@ -221,9 +221,27 @@ it('opens a worktree, its terminal and its review, and makes a new one', async (
   expect(onNewWorktree).toHaveBeenCalled()
 })
 
-it('cuts a long list of files, and says how many more there are', async () => {
+it('lists as many files as the window has room for, and says how many more there are', async () => {
+  const resized: (() => void)[] = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized.push(callback)
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
   const many = Array.from({ length: 14 }, (_, i) => `f${i}.ts`)
   await open(board({ columns: [column('main', { files: edits(...many) }), column('one', { files: edits('a.ts') })] }))
+  expect(col('main').getAllByRole('listitem')).toHaveLength(14)
+  // Room for eight rows of 26px.
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(208)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 200, 26))
+  act(() => resized.forEach((callback) => callback()))
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   const files = col('main').getAllByRole('listitem')
   expect(files).toHaveLength(8)
   expect(files[6]).toHaveTextContent('f6.ts')

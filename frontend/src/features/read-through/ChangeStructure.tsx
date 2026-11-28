@@ -10,6 +10,7 @@ import type {
 import LoadingLine from '../../components/chrome/LoadingLine'
 import StructureGraph from '../explore/StructureGraph'
 import { counted } from '../explore/structureWords'
+import OverviewHeading from './OverviewHeading'
 import './ChangeStructure.scss'
 
 // More than this many links between folders, or folders to draw, and a change is a
@@ -20,6 +21,7 @@ const MOST_LISTED = 30
 interface ChangeStructureProps {
   shape: ChangeStructureInfo | null
   error: string | null
+  whole?: boolean
   onArea: (path: string) => void
   onFile: (path: string) => void
 }
@@ -44,7 +46,7 @@ function why({ why, folder, count }: ChangeReason): string {
 
 // The areas a change touches, the links between folders it adds or removes, what to
 // read first and what to skim.
-function ChangeStructure({ shape, error, onArea, onFile }: ChangeStructureProps) {
+function ChangeStructure({ shape, error, whole, onArea, onFile }: ChangeStructureProps) {
   const drawn = useMemo(() => (shape ? drawing(shape) : null), [shape])
   if (error) return <p className="changed-files-browser-error">{error}</p>
   if (!shape) return <LoadingLine className="changed-files-browser-hint">Reading what uses what…</LoadingLine>
@@ -54,7 +56,7 @@ function ChangeStructure({ shape, error, onArea, onFile }: ChangeStructureProps)
   const open = (reason: ChangeReason) => (reason.folder ? onArea(reason.path) : onFile(reason.path))
   return (
     <section className="read-through-notes change-structure" aria-label="Structure">
-      <h3 className="changed-files-browser-label">Structure</h3>
+      <OverviewHeading whole={whole}>Structure</OverviewHeading>
       <p className="change-structure-summary">
         {[
           counted(shape.areas.length, 'folder'),

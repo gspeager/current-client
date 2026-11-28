@@ -151,6 +151,48 @@ describe('bubble sizes', () => {
   })
 })
 
+describe('the range drawn', () => {
+  const HOUR = 3_600_000
+  const DAY = 24 * HOUR
+  const now = new Date(2026, 10, 28, 18).getTime()
+  const commit = (sha: string, time: number) => ({
+    sha,
+    time: new Date(time).toISOString(),
+    subject: sha,
+    files: [file('app/a.go', 10)],
+  })
+  const laidOut = (over: Partial<TimelineInfo>, since: number | null) => {
+    const { lanes, entries } = timelineLanes(info({ now: true, ...over }), CODE, '', slotOf, all, now)
+    return layoutTimeline(lanes, entries, [], { since, now }, 1000)
+  }
+
+  it('is the day up to now when nothing is committed', () => {
+    const layout = laidOut({ working: [file('app/service.go', 8)] }, null)
+    expect(layout.xs).toEqual([layout.now])
+    expect(layout.gap).toBeNull()
+    expect(layout.ticks.length).toBeGreaterThan(4)
+    expect(layout.ticks[0].x).toBeLessThan(layout.gutter + 200)
+  })
+
+  it('leaves out a stretch with no commits that is most of it', () => {
+    const since = now - 12 * DAY
+    const layout = laidOut({ commits: [commit('b', now - 2 * DAY), commit('a', since)] }, since)
+    const left = layout.gutter + MAX_RADIUS
+    expect(layout.gap).toEqual({ x0: left, x1: left + 72, label: '10 days' })
+    expect(layout.xs[0]).toBe(left)
+    // The commit after it is a little way in, and the two days since take the rest.
+    expect(layout.xs[1]).toBeGreaterThan(left + 72)
+    expect(layout.xs[1]).toBeLessThan(left + 72 + 100)
+    expect(layout.ticks.every(({ x }) => x >= left + 72)).toBe(true)
+  })
+
+  it('keeps the whole range while its commits are spread over it', () => {
+    const since = now - 12 * DAY
+    const commits = [commit('c', now - 2 * DAY), commit('b', now - 7 * DAY), commit('a', since)]
+    expect(laidOut({ commits }, since).gap).toBeNull()
+  })
+})
+
 describe('timeTicks', () => {
   it('steps by hours within a day and by days over a week', () => {
     const start = new Date(2026, 10, 26, 9, 20).getTime()

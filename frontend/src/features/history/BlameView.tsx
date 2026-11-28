@@ -59,6 +59,7 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
       title="Blame"
       onClose={onClose}
       className="blame-view"
+      placement="sheet"
       headerContent={<PathText path={at?.path ?? path} className="modal-subtitle" />}
     >
       {at && (

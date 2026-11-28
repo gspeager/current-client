@@ -72,7 +72,10 @@
   }
 }
 
+// A whole number of characters wide, and a pixel for rounding, so a path cut at its
+// start begins where the others do.
 .rework-path {
+  width: calc(round(down, 100% - 1px, 1ch) + 1px);
   color: var(--on-surface);
   font: var(--data-sm);
 }
@@ -110,6 +113,10 @@
   :nth-child(n + 3) {
     text-align: right;
   }
+}
+
+.rework-uncounted {
+  margin-top: var(--space-sm);
 }
 
 .rework-left-out {

@@ -106,7 +106,7 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
   const foundElsewhere = elsewhere.found.some(({ matches }) => matches.matches.length > 0)
 
   return (
-    <Modal title="Search in files" onClose={onClose} className="search-panel">
+    <Modal title="Search in files" onClose={onClose} className="search-panel" placement="sheet">
       <div className="search-controls">
         <input
           className="search-input"

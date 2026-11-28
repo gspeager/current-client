@@ -85,6 +85,7 @@ describe('drawMap', () => {
     name: 'name',
     muted: 'muted',
     onFolder: 'on',
+    onQuiet: 'quiet',
     warning: 'warning',
     steps: Array.from({ length: 9 }, (_, slot) => [1, 2, 3, 4].map((step) => `f${slot}-${step}`)),
   }
@@ -113,16 +114,29 @@ describe('drawMap', () => {
     ])
   })
 
-  it('says what happened to a file without its color, in a lettered tile', () => {
-    const change = (status: string, over: Partial<MapItem> = {}) => drawn([item('x.ts', 10, { status, ...over })])
-    expect(change('A')).toEqual(['rect ground', 'rect f1-2', 'rect folder', 'text A name', 'text x.ts on'])
+  it('names a tile on the quiet step in the ink for it', () => {
+    expect(drawn([item('src/a.ts', 10, { slot: 3, step: 1 })]).slice(-2)).toEqual(['rect f3-1', 'text a.ts quiet'])
+  })
+
+  it('says what happened to a file in a lettered tile, on a quiet fill its folder outlines', () => {
+    const change = (status: string, over: Partial<MapItem> = {}) =>
+      drawn([item('x.ts', 10, { status, step: 1, ...over })])
+    expect(change('A')).toEqual([
+      'rect ground',
+      'rect f1-1',
+      'frame f1-2 1',
+      'rect folder',
+      'text A name',
+      'text x.ts quiet',
+    ])
     expect(change('R')).toEqual([
       'rect ground',
-      'rect f1-2',
-      'frame on 1',
+      'rect f1-1',
+      'frame f1-2 1',
+      'frame quiet 1',
       'rect folder',
       'text R name',
-      'text x.ts on',
+      'text x.ts quiet',
     ])
     expect(change('D')).toEqual([
       'rect ground',
@@ -134,11 +148,12 @@ describe('drawMap', () => {
     ])
     expect(change('M', { conflict: true })).toEqual([
       'rect ground',
-      'rect f1-2',
+      'rect f1-1',
+      'frame f1-2 1',
       'frame warning 3',
       'rect folder',
       'text M! name',
-      'text x.ts on',
+      'text x.ts quiet',
     ])
   })
 })

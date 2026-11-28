@@ -7,6 +7,8 @@ export interface MapColors {
   name: string
   muted: string
   onFolder: string
+  // On step 1, which is too near the ground for onFolder.
+  onQuiet: string
   warning: string
   // Indexed by slot (0 for other folders), then by step - 1.
   steps: string[][]
@@ -31,6 +33,7 @@ export function readMapColors(element: Element): MapColors {
     name: token('--on-surface'),
     muted: token('--on-surface-variant'),
     onFolder: token('--on-folder'),
+    onQuiet: token('--on-folder-1'),
     warning: token('--warning'),
     steps: [steps('other'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => steps(String(slot)))],
   }
@@ -41,20 +44,19 @@ function drawTile(painter: Painter, tile: Tile, colors: MapColors) {
   const width = tile.x1 - x0
   const height = tile.y1 - y0
   if (width <= 0 || height <= 0) return
-  const color = colors.steps[item.slot][item.step - 1]
+  const steps = colors.steps[item.slot]
+  const onTile = item.step === 1 ? colors.onQuiet : colors.onFolder
   const deleted = item.status === 'D'
-  if (deleted) {
-    painter.frame(x0, y0, width, height, color, 1)
-    if (width > 6 && height > 6) painter.line(x0, tile.y1, tile.x1, y0, color)
-  } else {
-    painter.rect(x0, y0, width, height, color)
-  }
+  if (!deleted) painter.rect(x0, y0, width, height, steps[item.step - 1])
+  // A changed file is filled quietly, so its outline carries the folder's color.
+  if (item.status) painter.frame(x0, y0, width, height, steps[1], 1)
+  if (deleted && width > 6 && height > 6) painter.line(x0, tile.y1, tile.x1, y0, steps[1])
   if (item.status === 'R' && width > 10 && height > 10) {
-    painter.frame(x0 + 2, y0 + 2, width - 4, height - 4, colors.onFolder, 1)
+    painter.frame(x0 + 2, y0 + 2, width - 4, height - 4, onTile, 1)
   }
   if (item.conflict && width > 4 && height > 4) painter.frame(x0, y0, width, height, colors.warning, 3)
   if (height < TEXT_SIZE + 6 || width < 24) return
-  const ink = deleted ? colors.muted : colors.onFolder
+  const ink = deleted ? colors.muted : onTile
   const mark = item.status ? `${item.status}${item.conflict ? '!' : ''}` : ''
   const baseline = y0 + TEXT_SIZE + 3
   const room = width - 2 * PAD

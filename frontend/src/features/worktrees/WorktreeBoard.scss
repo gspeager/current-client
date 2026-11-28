@@ -104,11 +104,21 @@
   font-weight: 600;
 }
 
+// One line: a badge with no room beside the whole branch name wraps out of sight,
+// before the name is cut.
 .worktree-column-branch {
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
   gap: var(--space-xs);
   min-width: 0;
+  height: var(--h-chip);
+  overflow: hidden;
+
+  > * {
+    max-width: 100%;
+  }
 }
 
 .worktree-column-detached {

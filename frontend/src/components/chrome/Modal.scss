@@ -16,6 +16,13 @@
   padding-top: 15vh;
 }
 
+// Over the title bar's controls and down to the status bar, so no line of either is cut through.
+.modal-overlay-sheet {
+  align-items: flex-start;
+  padding-top: var(--space-sm);
+  padding-bottom: var(--h-status-bar);
+}
+
 .modal-panel {
   display: flex;
   flex-direction: column;

@@ -16,6 +16,8 @@ interface Tip {
   place: Place
   // The owner's other edge, where a tooltip beside it goes when it has no room.
   flipTo: number
+  // The left edge of the owner's pane, which a tooltip beside it doesn't cross.
+  least: number
 }
 
 // Draws every `title` as the app's own tooltip, on hover and on keyboard focus.
@@ -56,7 +58,15 @@ function TitleTooltips({ root }: { root: HTMLElement }) {
         if (place === 'left' || place === 'right') {
           const [left, right] = [box.left - GAP, box.right + GAP]
           const y = box.top + box.height / 2
-          setTip({ text: value, x: place === 'left' ? left : right, y, place, flipTo: place === 'left' ? right : left })
+          const least = Math.max(8, el.closest('[data-pane]')?.getBoundingClientRect().left ?? 0)
+          setTip({
+            text: value,
+            x: place === 'left' ? left : right,
+            y,
+            place,
+            flipTo: place === 'left' ? right : left,
+            least,
+          })
           return
         }
         setTip({
@@ -65,6 +75,7 @@ function TitleTooltips({ root }: { root: HTMLElement }) {
           y: place === 'above' ? box.top - GAP : box.bottom + GAP,
           place,
           flipTo: 0,
+          least: 8,
         })
       }, SHOW_DELAY_MS)
     }
@@ -109,7 +120,7 @@ function TitleTooltips({ root }: { root: HTMLElement }) {
     const width = el.offsetWidth
     const centered = Math.min(Math.max(tip.x, width / 2 + 8), window.innerWidth - width / 2 - 8)
     const leftward = (edge: number) => edge - width
-    const fits = (left: number) => left >= 8 && left + width + 8 <= window.innerWidth
+    const fits = (left: number) => left >= tip.least && left + width + 8 <= window.innerWidth
     const beside = tip.place === 'left' ? [leftward(tip.x), tip.flipTo] : [tip.x, leftward(tip.flipTo)]
     const x = tip.place === 'left' || tip.place === 'right' ? (fits(beside[0]) ? beside[0] : beside[1]) : centered
     el.style.left = `${x}px`

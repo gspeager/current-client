@@ -19,7 +19,7 @@ function DiffSheet({ title, headerContent, compact = false, onClose, children }:
       title={title}
       onClose={onClose}
       className={clsx('diff-sheet', compact && 'diff-sheet-compact')}
-      placement={compact ? 'top' : 'center'}
+      placement={compact ? 'top' : 'sheet'}
       headerContent={headerContent}
     >
       {children}

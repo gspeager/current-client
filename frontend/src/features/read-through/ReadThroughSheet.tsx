@@ -432,12 +432,14 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                   <SecondLook
                     report={report}
                     error={reportError}
+                    whole={since}
                     listed={(file) => whole.some((f) => f.path === file)}
                     onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
                   />
                   <Rework
                     report={rework}
                     error={reworkError}
+                    whole={since}
                     uncommitted={info.uncommitted}
                     listed={(file) => whole.some((f) => f.path === file)}
                     onOpen={(file) => openFile(file)}
@@ -445,6 +447,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                   <ChangeStructure
                     shape={shape}
                     error={shapeError}
+                    whole={since}
                     onArea={(folder) => {
                       setArea(folder)
                       const first = all.find((f) => !f.gone && dirName(f.path) === folder)

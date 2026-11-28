@@ -88,6 +88,9 @@
 
 .dialog-button-destructive {
   background: var(--error);
+
+  @include patterns.disabled-primary;
+
   border-color: transparent;
   color: var(--on-error);
   font-weight: 600;

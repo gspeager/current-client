@@ -2,6 +2,7 @@ import type { Report } from '@current-client-bindings/core/rework'
 import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
+import OverviewHeading from './OverviewHeading'
 import './Rework.scss'
 
 const MOST_FILES = 20
@@ -9,6 +10,7 @@ const MOST_FILES = 20
 interface ReworkProps {
   report: Report | null
   error: string | null
+  whole?: boolean
   uncommitted: boolean
   listed: (path: string) => boolean
   onOpen: (path: string) => void
@@ -16,11 +18,11 @@ interface ReworkProps {
 
 // Lines the range wrote and then changed again before its end: where it most
 // needs a careful read.
-function Rework({ report, error, uncommitted, listed, onOpen }: ReworkProps) {
+function Rework({ report, error, whole, uncommitted, listed, onOpen }: ReworkProps) {
   if (error) {
     return (
       <section className="read-through-notes" aria-label="Rewritten along the way">
-        <h3 className="changed-files-browser-label">Rewritten along the way</h3>
+        <OverviewHeading whole={whole}>Rewritten along the way</OverviewHeading>
         <p className="changed-files-browser-error">{error}</p>
       </section>
     )
@@ -31,7 +33,7 @@ function Rework({ report, error, uncommitted, listed, onOpen }: ReworkProps) {
   const most = Math.max(...report.commits.map((c) => c.rewritten))
   return (
     <section className="read-through-notes" aria-label="Rewritten along the way">
-      <h3 className="changed-files-browser-label">Rewritten along the way</h3>
+      <OverviewHeading whole={whole}>Rewritten along the way</OverviewHeading>
       <p className="rework-about">
         Lines one commit wrote and a later commit in this range changed or removed. Moved lines don't count.
       </p>
@@ -92,7 +94,9 @@ function Rework({ report, error, uncommitted, listed, onOpen }: ReworkProps) {
       {report.capped && (
         <p className="changed-files-browser-hint">Only the newest {report.commits.length} commits were read.</p>
       )}
-      {uncommitted && <p className="changed-files-browser-hint">Uncommitted changes aren't counted.</p>}
+      {uncommitted && (
+        <p className="changed-files-browser-hint rework-uncounted">Uncommitted changes aren't counted.</p>
+      )}
     </section>
   )
 }

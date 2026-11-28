@@ -35,10 +35,6 @@ const UNPREDICTED: Record<string, string> = {
   partial: 'Collisions aren’t predicted in a partial clone, where merging fetches what was left out.',
 }
 
-// A longer list of files ends with how many more there are, so one worktree
-// with a lot of work doesn't push the collisions down.
-const MAX_FILE_ROWS = 8
-
 interface WorktreeBoardProps {
   repoPath: string
   onOpenRepository: (path: string) => void
@@ -87,6 +83,7 @@ function WorktreeBoard({
       title="Worktree board"
       onClose={onClose}
       className="worktree-board-panel"
+      placement="sheet"
       headerContent={
         <button type="button" className="worktree-board-new" onClick={onNewWorktree}>
           New worktree
@@ -179,6 +176,7 @@ function Columns({ children }: { children: ReactNode }) {
 
 // How many of a list's rows are in view. The list keeps the height of the rows it
 // wants as its basis, so cutting it to fewer doesn't change the room it's given.
+// A list longer than the window has room for ends with how many more there are.
 function useRowsInView(wanted: number) {
   const list = useRef<HTMLUListElement>(null)
   const [inView, setInView] = useState(wanted)
@@ -217,7 +215,7 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
   const committed = [...colliding.keys()].filter((path) => !changed.has(path))
   const listed = [...committed.map((path) => ({ path, status: '' })), ...files]
   const total = committed.length + column.changed
-  const wanted = Math.min(listed.length + (total > listed.length ? 1 : 0), MAX_FILE_ROWS)
+  const wanted = listed.length + (total > listed.length ? 1 : 0)
   const [fileList, rows] = useRowsInView(wanted)
   const shown = total <= rows ? listed : listed.slice(0, rows - 1)
   const more = total - shown.length
