@@ -154,7 +154,7 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
             {scope !== 'open'
               ? 'No matches.'
               : elsewhere.waiting === 0 && !foundElsewhere
-                ? `No matches in ${others.length + 1} open repositories.`
+                ? `No matches in ${elsewhere.found.length + 1} open repositories.`
                 : `No matches in ${baseName(repoPath)}.`}
           </p>
         ) : (

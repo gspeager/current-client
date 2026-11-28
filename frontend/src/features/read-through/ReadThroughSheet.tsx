@@ -235,7 +235,8 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
     </p>
   ) : null
   // With no list and no other way to see the change, the sentence takes the reading pane.
-  const bare = nothing !== null && !since
+  // A failed refresh keeps the sheet as it was, with the error in place of the list.
+  const bare = nothing !== null && !since && !(error && files.length > 0)
 
   return (
     <DiffSheet

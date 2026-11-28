@@ -160,7 +160,7 @@ describe('the code', () => {
     expect(legend.getByText('src')).toBeInTheDocument()
     expect(legend.getByText('docs')).toBeInTheDocument()
     expect(legend.getByText('None')).toBeInTheDocument()
-    expect(legend.getByText('Commits, 90 days')).toBeInTheDocument()
+    expect(legend.getByText('Commits in 90 days')).toBeInTheDocument()
     // Only the folders that are drawn.
     await focusMap()
     press('Enter', { shiftKey: true })

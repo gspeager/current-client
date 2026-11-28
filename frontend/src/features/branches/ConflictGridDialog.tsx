@@ -18,7 +18,6 @@ interface ConflictGridDialogProps {
   onClose: () => void
 }
 
-// More branches than this and the dialog is wider.
 const WIDE_FROM = 8
 
 const pairKey = (a: number, b: number) => `${Math.min(a, b)},${Math.max(a, b)}`

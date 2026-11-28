@@ -24,7 +24,6 @@ interface ChangedFileDiffProps {
   focusLine?: DiffFocus | null
   // The start of the toolbar's row, before the view's own controls.
   toolbar?: ReactNode
-  // Between the toolbar and the diff.
   children?: ReactNode
   // Takes the height of a flex column pane.
   fill?: boolean

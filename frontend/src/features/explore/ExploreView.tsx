@@ -228,7 +228,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
   const slots = new Set(within.map((item) => item.slot))
   const drawn = { areas: areas.filter((area) => slots.has(area.slot) && area.slot > 0), others: slots.has(0) }
   const stepsTitle =
-    legend.length === 0 ? '' : coloring === 'age' ? 'Last changed' : `Commits, ${PERIODS[period].label.toLowerCase()}`
+    legend.length === 0 ? '' : coloring === 'age' ? 'Last changed' : `Commits ${PERIODS[period].words || 'of all time'}`
 
   return (
     <div className="explore-view" ref={box} aria-busy={mapShown && !failure && loading}>

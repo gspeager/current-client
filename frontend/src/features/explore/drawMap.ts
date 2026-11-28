@@ -16,7 +16,6 @@ export interface MapColors {
 
 const DATA = { face: 'data' } as const
 const PAD = 6
-// A status letter's tile, as lists draw it.
 const BADGE = 14
 // A tile's name cut to fewer characters than this isn't drawn.
 const SHORTEST = 8

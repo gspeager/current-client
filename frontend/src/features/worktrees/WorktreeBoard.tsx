@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Children, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   BookOpen,
   ChevronLeft,
@@ -130,6 +130,7 @@ function Columns({ children }: { children: ReactNode }) {
   const [before, setBefore] = useState(0)
   const [more, setMore] = useState(0)
   const [scrolls, setScrolls] = useState(false)
+  const count = Children.count(children)
 
   useEffect(() => {
     const el = row.current
@@ -149,7 +150,7 @@ function Columns({ children }: { children: ReactNode }) {
       el.removeEventListener('scroll', update)
       observer?.disconnect()
     }
-  }, [children])
+  }, [count])
 
   const scroll = (pages: number) => row.current?.scrollBy({ left: row.current.clientWidth * 0.8 * pages })
 
