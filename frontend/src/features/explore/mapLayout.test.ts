@@ -24,6 +24,16 @@ describe('layoutMap', () => {
     expect(area('empty.txt')).toBeGreaterThan(0)
   })
 
+  it('widens a strip of small files beside one large folder', () => {
+    const small = ['a', 'b', 'c', 'd', 'e'].map((name) => item(`app/${name}.json`, 10))
+    const layout = layoutMap([item('app/src/main.ts', 20000), ...small], '', 800, 600)
+    const strip = layout.tiles.filter((tile) => tile.name.endsWith('.json'))
+    expect(strip).toHaveLength(5)
+    for (const { x0, y0, x1, y1 } of strip) expect(Math.min(x1 - x0, y1 - y0)).toBeGreaterThan(8)
+    const main = layout.tiles.find((tile) => tile.name === 'main.ts')!
+    expect((main.x1 - main.x0) * (main.y1 - main.y0)).toBeGreaterThan(800 * 500)
+  })
+
   it('names folders, two in one when one holds only the other', () => {
     const { folders } = layoutMap(items, '', 800, 600)
     expect(folders.map(({ name, path, header, files }) => [name, path, header, files])).toEqual([
@@ -86,7 +96,7 @@ describe('drawMap', () => {
     muted: 'muted',
     onFolder: 'on',
     onQuiet: 'quiet',
-    warning: 'warning',
+    conflict: 'conflict',
     steps: Array.from({ length: 9 }, (_, slot) => [1, 2, 3, 4].map((step) => `f${slot}-${step}`)),
   }
   const drawn = (list: MapItem[]) => {
@@ -150,7 +160,7 @@ describe('drawMap', () => {
       'rect ground',
       'rect f1-1',
       'frame f1-2 1',
-      'frame warning 3',
+      'frame conflict 3',
       'rect folder',
       'text M! name',
       'text x.ts quiet',

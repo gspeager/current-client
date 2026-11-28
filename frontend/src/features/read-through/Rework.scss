@@ -45,11 +45,12 @@
   border-radius: var(--radius-xs) var(--radius-xs) 0 0;
 }
 
-// A file's row and the heads over the rows share their columns.
+// A file's row and the heads over the rows share their columns. The path takes most
+// of the room, since a bar reads as well when it's short.
 .rework-file,
 .rework-heads {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, 200px) 64px 64px;
+  grid-template-columns: minmax(0, 3fr) minmax(80px, 1fr) 64px 64px;
   align-items: center;
   gap: var(--space-sm);
   padding: 0 var(--space-sm);

@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import ConflictGrid, { type GridCell } from './ConflictGrid'
+import ConflictGrid, { columnLines, type GridCell } from './ConflictGrid'
 
 const onSelect = vi.fn()
 const cell = (a: number, b: number): GridCell => {
@@ -192,4 +192,12 @@ it('names the columns by the last part of each name, up to eight', () => {
   unmount()
   view(Array.from({ length: 9 }, (_, i) => `b${i}`))
   expect(screen.getByRole('columnheader', { name: 'b1' })).toHaveTextContent(/^2$/)
+})
+
+it('breaks a column name after a hyphen only where both halves fit', () => {
+  expect(columnLines('docs-refresh')).toEqual(['docs-refresh'])
+  expect(columnLines('auth-sessions')).toEqual(['auth-', 'sessions'])
+  expect(columnLines('billing-proration')).toEqual(['billing-', 'proration'])
+  expect(columnLines('search-typeahead-experiment')).toEqual(['search-typeahead-experiment'])
+  expect(columnLines('averyverylongname')).toEqual(['averyverylongname'])
 })

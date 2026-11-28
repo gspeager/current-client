@@ -87,7 +87,7 @@ function ConflictGridDialog({ repoPath, refreshKey, onClose }: ConflictGridDialo
           <p className="dialog-message">Not available in a partial clone, where merging fetches what was left out.</p>
         )}
         {grid?.supported && !grid.partial && names.length < 2 && (
-          <p className="dialog-message">No two unmerged local branches.</p>
+          <p className="dialog-message">Fewer than two unmerged local branches.</p>
         )}
         {hasGrid && (
           <>

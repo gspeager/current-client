@@ -114,7 +114,8 @@
   }
 }
 
-// Two columns where the pane has room for them, and a section stays in one.
+// Two columns where the pane has room for them, and a section stays in one. In one
+// column a section is as wide as the pane.
 .read-through-overview {
   max-width: calc(720px * 2 + var(--space-xl));
   columns: 2 560px;
@@ -125,16 +126,11 @@
   }
 }
 
-.read-through-facts {
-  max-width: 720px;
-}
-
 .read-through-wrapping {
   white-space: normal;
 }
 
 .read-through-notes {
-  max-width: 720px;
   margin-top: var(--space-lg);
 }
 

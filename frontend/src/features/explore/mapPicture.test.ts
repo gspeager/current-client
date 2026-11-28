@@ -51,7 +51,7 @@ describe.each(Object.entries(themeTokens()))('the saved map, %s theme', (_theme,
     expect(fills).toContain('#123456')
     // Deleted is outlined and crossed, and a conflict framed.
     expect(svg.querySelector('line')?.getAttribute('stroke')).toBe(tokens.get('--folder-1-2'))
-    expect(svg.querySelector('rect[stroke-width="3"]')?.getAttribute('stroke')).toBe(tokens.get('--warning'))
+    expect(svg.querySelector('rect[stroke-width="3"]')?.getAttribute('stroke')).toBe(tokens.get('--error'))
     expect(svg.documentElement.outerHTML).not.toMatch(/var\(|undefined|""/)
   })
 

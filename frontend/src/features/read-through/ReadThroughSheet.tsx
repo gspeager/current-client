@@ -259,7 +259,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
             <Checkbox checked={uncommitted} onChange={setUncommitted} label="Uncommitted changes" />
           )}
           <button type="button" className="read-through-refresh" onClick={reload} aria-label="Refresh" title="Refresh">
-            <RefreshCw size={14} strokeWidth={1.75} />
+            <RefreshCw size={16} strokeWidth={1.75} />
           </button>
         </div>
       }
@@ -412,7 +412,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               {noting && (
                 <ReviewComposer
                   placeholder={`Note on ${selected.path}`}
-                  sendLabel="Add note"
+                  sendLabel="Save note"
                   onSend={(text) => addNote(selected, 0, 0, text).then(() => setNoting(false))}
                   onCancel={() => setNoting(false)}
                 />

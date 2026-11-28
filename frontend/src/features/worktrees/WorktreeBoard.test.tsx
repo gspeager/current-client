@@ -97,7 +97,7 @@ it('shows a column for each worktree, with what it has', async () => {
   expect(one).toHaveTextContent('5 changed files+4-2')
   expect(one).toHaveTextContent('3 more files')
   expect(one).toHaveTextContent('↑3 ↓1origin/main')
-  expect(one).not.toHaveTextContent('base')
+  expect(one).not.toHaveTextContent('Base branch')
   expect(one).toHaveTextContent('2 large untracked files not counted.')
   expect(screen.getByRole('region', { name: 'two' })).toHaveTextContent('detached abcdef1')
   expect(screen.getByRole('region', { name: 'two' })).toHaveTextContent('No changes')
@@ -186,7 +186,10 @@ it('marks a file that collides in each column, committed or not', async () => {
   expect(col('one').getByRole('img', { name: 'Collides with main' })).toBeInTheDocument()
   // Committed there, so it isn't one of its changed files.
   expect(screen.getByRole('region', { name: 'two' })).toHaveTextContent('No changes')
-  expect(col('two').getByRole('img', { name: 'Collides with main' }).closest('li')).toHaveTextContent('z.ts')
+  const committed = col('two').getByRole('img', { name: 'Committed' })
+  expect(committed.closest('li')).toHaveTextContent('z.ts')
+  expect(committed.closest('li')).toContainElement(col('two').getByRole('img', { name: 'Collides with main' }))
+  expect(col('one').queryByRole('img', { name: 'Committed' })).toBeNull()
 })
 
 it('opens a pair of the grid to its files', async () => {
@@ -255,6 +258,12 @@ it('keeps the actions as icons with a name and a tooltip', async () => {
   expect(terminal).toHaveAttribute('title', 'Open a terminal here')
   expect(terminal).toHaveTextContent('')
   expect(terminal.closest('header')).toContainElement(col('one').getByRole('heading', { name: 'one' }))
+  expect(
+    col('one')
+      .getAllByRole('button')
+      .slice(0, 3)
+      .map((button) => button.getAttribute('aria-label')),
+  ).toEqual(['Read through one', 'Open one', 'Terminal in one'])
 })
 
 it('marks a running task', async () => {
@@ -365,7 +374,7 @@ it('shows results that exist where nothing can be run', async () => {
 it('leaves ahead and behind off the column of the branch they are counted from', async () => {
   await open(board({ base: 'branch-main' }))
   expect(screen.getByRole('region', { name: 'main' })).not.toHaveTextContent('↑')
-  expect(screen.getByRole('region', { name: 'main' })).toHaveTextContent('base')
+  expect(screen.getByRole('region', { name: 'main' })).toHaveTextContent('Base branch')
   expect(screen.getByRole('region', { name: 'one' })).toHaveTextContent('↑0 ↓0branch-main')
 })
 

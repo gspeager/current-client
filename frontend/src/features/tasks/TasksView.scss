@@ -42,8 +42,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-micro);
-  height: var(--h-micro);
+  width: var(--h-chip);
+  height: var(--h-chip);
   padding: 0;
   background: none;
   border: none;
@@ -104,7 +104,7 @@
 }
 
 .tasks-remove {
-  flex: 0 0 var(--h-micro);
+  flex: 0 0 var(--h-chip);
   display: flex;
 }
 

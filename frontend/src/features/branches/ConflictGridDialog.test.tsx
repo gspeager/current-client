@@ -95,12 +95,12 @@ it('says when Git is too old, or the clone is partial', async () => {
   unmount()
   open(new GridInfo({ supported: true, partial: true }))
   expect(await screen.findByText(/Not available in a partial clone/)).toBeInTheDocument()
-  expect(screen.queryByText('No two unmerged local branches.')).toBeNull()
+  expect(screen.queryByText('Fewer than two unmerged local branches.')).toBeNull()
 })
 
 it('says when there is nothing to compare, in a dialog of the usual size', async () => {
   open(grid({ branches: [], conflicts: [] }))
-  expect(await screen.findByText('No two unmerged local branches.')).toBeInTheDocument()
+  expect(await screen.findByText('Fewer than two unmerged local branches.')).toBeInTheDocument()
   expect(screen.getByRole('dialog')).not.toHaveClass('conflict-grid-panel')
   expect(screen.queryByRole('button', { name: 'Close' })).toHaveClass('modal-close')
 })

@@ -1,14 +1,16 @@
 @use '../../styles/patterns';
 
-// As wide as the window, and as tall as its worktrees need.
+// As wide and as tall as the window, whatever its worktrees need.
 .worktree-board-panel {
   width: 100%;
+  height: 100%;
 }
 
 // Two regions, each with its own scroll: the columns, and the collisions under them.
 .worktree-board {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: var(--space-md);
   min-height: 0;
   padding: var(--space-md);
@@ -30,9 +32,9 @@
   }
 }
 
-// Six columns at 1400px, all of one height.
+// Six columns at 1400px, all of one height, which is the height the rest leaves.
 .worktree-board > .worktree-board-columns {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   display: grid;
   grid-auto-columns: minmax(212px, 1fr);
   grid-auto-flow: column;
@@ -205,10 +207,21 @@
   }
 }
 
-// The width of a status badge, so every path starts on one line.
+// The width of a status badge, so every path starts on one line. A dot stands for
+// work that's committed, which has no status letter.
 .worktree-column-committed {
   flex-shrink: 0;
+  display: inline-flex;
+  justify-content: center;
   width: 20px;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--outline);
+  }
 }
 
 .worktree-column-colliding {

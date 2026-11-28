@@ -318,7 +318,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
               aria-label="Save as image"
               title="Save as image"
             >
-              <ImageDown size={14} strokeWidth={1.75} />
+              <ImageDown size={16} strokeWidth={1.75} />
             </button>
           </>
         )}

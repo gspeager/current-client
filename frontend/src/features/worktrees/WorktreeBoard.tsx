@@ -227,6 +227,15 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
         </h3>
         {!worktree.missing && (
           <div className="worktree-column-actions">
+            <button
+              type="button"
+              aria-label={`Read through ${name}`}
+              title="Read through its changes"
+              data-tooltip-place="above"
+              onClick={() => readThrough({ path: worktree.path })}
+            >
+              <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
             {!worktree.current && (
               <button
                 type="button"
@@ -249,15 +258,6 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
                 <SquareTerminal size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
             )}
-            <button
-              type="button"
-              aria-label={`Read through ${name}`}
-              title="Read through its changes"
-              data-tooltip-place="above"
-              onClick={() => readThrough({ path: worktree.path })}
-            >
-              <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
-            </button>
           </div>
         )}
       </header>
@@ -295,7 +295,7 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
             </p>
             {base &&
               (worktree.branch === base ? (
-                <p className="worktree-column-facts worktree-column-base">base</p>
+                <p className="worktree-column-facts worktree-column-base">Base branch</p>
               ) : (
                 <p className="worktree-column-facts" title={`Commits ahead of and behind ${base}`}>
                   <span className="worktree-column-counts">
@@ -319,7 +319,11 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
                 const others = colliding.get(path)
                 return (
                   <li key={path} className={others ? 'worktree-column-colliding' : undefined}>
-                    {status ? <StatusBadge status={status} /> : <span className="worktree-column-committed" />}
+                    {status ? (
+                      <StatusBadge status={status} />
+                    ) : (
+                      <span className="worktree-column-committed" role="img" aria-label="Committed" title="Committed" />
+                    )}
                     <PathText path={path} />
                     {others && (
                       <span
@@ -361,7 +365,7 @@ function ColumnTask({ task, worktree, onRun, onStop }: ColumnTaskProps) {
     <li>
       {act && (
         <button type="button" aria-label={label} title={label} data-tooltip-place="left" onClick={() => act(task)}>
-          <Icon size={12} strokeWidth={1.75} />
+          <Icon size={16} strokeWidth={1.75} />
         </button>
       )}
       <span className="worktree-column-task-name" title={task.task.command}>

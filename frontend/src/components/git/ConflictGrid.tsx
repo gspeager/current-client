@@ -54,6 +54,17 @@ const NBSP = '\u00a0'
 
 const lastSegment = (name: string) => name.slice(name.lastIndexOf('/') + 1)
 
+// The characters on a line of a column's name.
+const COLUMN_WIDTH = 12
+
+// A name too long for one line is broken after a hyphen where both halves fit, and
+// is cut on one line where they don't.
+export function columnLines(name: string): string[] {
+  if (name.length <= COLUMN_WIDTH) return [name]
+  const cut = name.lastIndexOf('-', COLUMN_WIDTH - 1) + 1
+  return cut > 0 && name.length - cut <= COLUMN_WIDTH ? [name.slice(0, cut), name.slice(cut)] : [name]
+}
+
 // Every name against every other. Both halves are filled, so a row can be read across.
 function ConflictGrid({ label, names, cell, selected, onSelect, clean, onCompare }: ConflictGridProps) {
   const table = useRef<HTMLTableElement>(null)
@@ -127,9 +138,12 @@ function ConflictGrid({ label, names, cell, selected, onSelect, clean, onCompare
                     className={clsx(traced?.[1] === i && 'conflict-grid-traced')}
                   >
                     {i + 1}
-                    {names.length <= NAMED_COLUMNS && (
-                      <span className="conflict-grid-column-name">{lastSegment(name)}</span>
-                    )}
+                    {names.length <= NAMED_COLUMNS &&
+                      columnLines(lastSegment(name)).map((line) => (
+                        <span key={line} className="conflict-grid-column-name">
+                          {line}
+                        </span>
+                      ))}
                   </th>
                 ))}
               </tr>

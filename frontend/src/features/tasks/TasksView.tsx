@@ -129,7 +129,7 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                     data-tooltip-place="left"
                     onClick={() => tasks.stop(task.id)}
                   >
-                    <Square size={12} strokeWidth={1.75} />
+                    <Square size={16} strokeWidth={1.75} />
                   </button>
                 ) : (
                   <button
@@ -143,7 +143,7 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                       void tasks.run(task)
                     }}
                   >
-                    <Play size={12} strokeWidth={1.75} />
+                    <Play size={16} strokeWidth={1.75} />
                   </button>
                 )}
                 <button type="button" className="tasks-name" title={task.command} onClick={() => setSelected(task.id)}>
@@ -182,7 +182,7 @@ function TasksView({ repoPath, tasks, refreshKey }: TasksViewProps) {
                       data-tooltip-place="right"
                       onClick={() => removeCommand(task)}
                     >
-                      <X size={12} strokeWidth={1.75} />
+                      <X size={16} strokeWidth={1.75} />
                     </button>
                   )}
                 </span>

@@ -1,7 +1,7 @@
 import { cut, type Painter, type Picture } from '../../lib/picture'
 import { plural } from '../../lib/plural'
 import { readMapColors, type MapColors } from './drawMap'
-import type { TimelineLayout } from './timelineLayout'
+import { GAP_LABEL, type TimelineLayout } from './timelineLayout'
 
 export interface TimelineColors extends MapColors {
   now: string
@@ -41,7 +41,7 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
   }
   if (layout.gap) {
     const { x0, x1, label } = layout.gap
-    painter.text((x0 + x1) / 2, top + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
+    painter.text((x0 + x1) / 2, top + 18, label, { ...GAP_LABEL, color: colors.muted, align: 'center' })
   }
 
   const committed = entries.filter((entry) => entry.sha !== null).length

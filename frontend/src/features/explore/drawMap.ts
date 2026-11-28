@@ -9,7 +9,7 @@ export interface MapColors {
   onFolder: string
   // On step 1, which is too near the ground for onFolder.
   onQuiet: string
-  warning: string
+  conflict: string
   // Indexed by slot (0 for other folders), then by step - 1.
   steps: string[][]
 }
@@ -34,7 +34,7 @@ export function readMapColors(element: Element): MapColors {
     muted: token('--on-surface-variant'),
     onFolder: token('--on-folder'),
     onQuiet: token('--on-folder-1'),
-    warning: token('--warning'),
+    conflict: token('--error'),
     steps: [steps('other'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => steps(String(slot)))],
   }
 }
@@ -54,7 +54,7 @@ function drawTile(painter: Painter, tile: Tile, colors: MapColors) {
   if (item.status === 'R' && width > 10 && height > 10) {
     painter.frame(x0 + 2, y0 + 2, width - 4, height - 4, onTile, 1)
   }
-  if (item.conflict && width > 4 && height > 4) painter.frame(x0, y0, width, height, colors.warning, 3)
+  if (item.conflict && width > 4 && height > 4) painter.frame(x0, y0, width, height, colors.conflict, 3)
   if (height < TEXT_SIZE + 6 || width < 24) return
   const ink = deleted ? colors.muted : onTile
   const mark = item.status ? `${item.status}${item.conflict ? '!' : ''}` : ''

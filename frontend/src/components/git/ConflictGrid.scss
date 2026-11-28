@@ -119,14 +119,11 @@
   color: var(--outline);
 }
 
-// The last part of a column's name, under its number, on up to two lines.
+// A line of the last part of a column's name, under its number: columnLines makes up to two.
 .conflict-grid-column-name {
-  display: -webkit-box;
+  display: block;
   width: 12ch;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow-wrap: anywhere;
+  @include patterns.truncate;
 }
 
 // Nothing to compare: a step back from the ground, in both themes.

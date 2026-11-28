@@ -495,6 +495,7 @@ describe('notes', () => {
     await readA()
     const add = screen.getByRole('button', { name: 'Add note' })
     await userEvent.click(add)
+    expect(screen.getByRole('button', { name: 'Save note' })).toBeDisabled()
     await userEvent.type(screen.getByRole('textbox', { name: 'Note on src/a.ts' }), 'x{Escape}')
     expect(screen.queryByRole('textbox', { name: 'Note on src/a.ts' })).toBeNull()
     expect(closed).not.toHaveBeenCalled()
