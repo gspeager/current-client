@@ -23,6 +23,11 @@
   padding-bottom: var(--h-status-bar);
 }
 
+// The macOS window buttons are drawn over everything, so nothing reaches their row.
+.current-client[data-platform='mac'] :is(.modal-overlay-center, .modal-overlay-sheet) {
+  padding-top: var(--h-title-bar);
+}
+
 .modal-panel {
   display: flex;
   flex-direction: column;
