@@ -100,20 +100,6 @@
   }
 }
 
-// The diff takes what's left of the pane under the file's header and notes.
-.read-through-reading {
-  display: flex;
-  flex-direction: column;
-
-  > * {
-    flex-shrink: 0;
-  }
-
-  > .diff-view-fill {
-    flex: 1 0 240px;
-  }
-}
-
 // Two columns where the pane has room for them, and a section stays in one. In one
 // column a section is as wide as the pane.
 .read-through-overview {

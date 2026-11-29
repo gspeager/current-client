@@ -40,6 +40,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ### Fixed
 
+- **The diff in Compare and Stash fills the sheet's height,** and scrolls only when it's taller, instead of stopping at 60% of the window. ([#529](https://github.com/gspeager/current-client/issues/529))
 - **On macOS, a sheet or a dialog starts below the window buttons,** instead of under them: Compare, Stash and Read through, and any dialog tall enough to reach the top. ([#528](https://github.com/gspeager/current-client/issues/528))
 - **Checkboxes and switches show keyboard focus.** ([#524](https://github.com/gspeager/current-client/issues/524))
 - **The sidebar's Worktrees count includes every worktree,** this one too. ([#524](https://github.com/gspeager/current-client/issues/524))

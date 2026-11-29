@@ -346,7 +346,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
             )}
           </div>
         )}
-        <div className={clsx('changed-files-browser-diff', range && selected && 'read-through-reading')}>
+        <div className={clsx('changed-files-browser-diff', range && selected && 'changed-files-browser-reading')}>
           {actionError && <p className="changed-files-browser-error">{actionError}</p>}
           {bare && nothing}
           {range && selected ? (

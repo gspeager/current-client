@@ -41,6 +41,20 @@
   overflow: auto;
 }
 
+// The diff takes what's left of the pane under the file's toolbar.
+.changed-files-browser-reading {
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .diff-view-fill {
+    flex: 1 0 240px;
+  }
+}
+
 .changed-files-browser-hint {
   @include patterns.panel-hint;
 }

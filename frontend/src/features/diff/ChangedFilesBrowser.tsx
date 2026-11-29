@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import type { ChangedFile, FileDiff } from '@current-client-bindings/app'
 import ChangedFileRow from '../../components/git/ChangedFileRow'
@@ -67,11 +68,12 @@ function ChangedFilesBrowser({
         )}
       </div>
 
-      <div className="changed-files-browser-diff">
+      <div className={clsx('changed-files-browser-diff', selected && 'changed-files-browser-reading')}>
         {!selected ? (
           <p className="changed-files-browser-hint">Select a file to view its diff.</p>
         ) : (
           <ChangedFileDiff
+            fill
             file={selected}
             loadDiff={loadDiff}
             images={images?.(selected)}
