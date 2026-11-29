@@ -20,6 +20,30 @@ describe('ChangedFilesBrowser', () => {
     await vi.waitFor(() => expect(loadDiff).toHaveBeenLastCalledWith(files[1], false, false))
   })
 
+  it('lets the diff fill the pane under its toolbar', async () => {
+    const line = {
+      kind: 'added',
+      oldLine: 0,
+      newLine: 1,
+      content: 'run()',
+      moved: false,
+      inOurs: false,
+      inTheirs: false,
+    }
+    const diff = new FileDiff({ newPath: 'src/app.ts', hunks: [{ header: '@@ -0,0 +1 @@', raw: '', lines: [line] }] })
+    const { container } = render(
+      <ChangedFilesBrowser
+        files={files}
+        error={null}
+        emptyHint="Nothing here."
+        loadDiff={() => Promise.resolve(diff)}
+      />,
+    )
+
+    await screen.findByText('run()')
+    expect(container.querySelector('.changed-files-browser-reading > .diff-view-fill')).not.toBeNull()
+  })
+
   it('shows the empty hint when nothing changed', () => {
     render(<ChangedFilesBrowser files={[]} error={null} emptyHint="Nothing here." loadDiff={vi.fn()} />)
 
