@@ -58,8 +58,6 @@ interface ChangeDetailProps {
   onReviewed?: () => void
 }
 
-const NO_CHANGES = {}
-
 const FACT_ICONS: Record<string, LucideIcon> = {
   ok: CircleCheck,
   warn: TriangleAlert,
@@ -78,7 +76,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
   const authorIdentity = useNameIdentities([change.author.name], repoPath).get(change.author.name)
   const HostIcon = hostLogo(hostLinks?.style)
   const closes = useMemo(() => details?.closes ?? [], [details?.closes])
-  const closesCards = useReferenceCards(repoPath, closes, NO_CHANGES)
+  const closesCards = useReferenceCards(repoPath, closes)
   const { data: forecast } = useAsyncData(() => HostService.Forecast(repoPath), [repoPath])
   const { data: marks } = useAsyncData(
     () => (change.headSha ? HostService.CIStatus(repoPath, [change.headSha]) : null),

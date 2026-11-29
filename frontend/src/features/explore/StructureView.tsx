@@ -13,6 +13,9 @@ import { counted } from './structureWords'
 import { relativeTime } from '../../lib/relativeTime'
 import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
+import { useHostLinks } from '../../lib/useHostLinks'
+import { useReferenceCards } from '../../lib/useReferenceCards'
+import CommitSubject from '../../components/git/CommitSubject'
 import StructureGraph from './StructureGraph'
 import { drawnOf } from './structureLayout'
 import './StructureView.scss'
@@ -26,6 +29,7 @@ interface StructureViewProps {
   comparison: ExploreComparison | null
   // Changes with what the code is, and with uncommitted edits.
   version: unknown
+  conventional?: boolean
   commitsOf: (path: string) => number | undefined
   onHistory: (path: string) => void
   onBlame: (path: string) => void
@@ -40,6 +44,7 @@ function StructureView({
   onFolder,
   comparison,
   version,
+  conventional = false,
   commitsOf,
   onHistory,
   onBlame,
@@ -138,6 +143,7 @@ function StructureView({
           repoPath={repoPath}
           path={level.path}
           version={version}
+          conventional={conventional}
           onHistory={onHistory}
           onBlame={onBlame}
           onDiff={level.compared && level.count.changed > 0 ? onDiff : undefined}
@@ -193,17 +199,21 @@ interface FileEndProps {
   repoPath: string
   path: string
   version: unknown
+  conventional: boolean
   onHistory: (path: string) => void
   onBlame: (path: string) => void
   onDiff?: (path: string) => void
 }
 
-function FileEnd({ repoPath, path, version, onHistory, onBlame, onDiff }: FileEndProps) {
+function FileEnd({ repoPath, path, version, conventional, onHistory, onBlame, onDiff }: FileEndProps) {
   const { data: commits, error } = useAsyncData(
     () => HistoryService.GetFileHistory(repoPath, path, LATEST, 0),
     [repoPath, path],
     { refreshKey: version },
   )
+  const links = useHostLinks(repoPath)
+  const subjects = useMemo(() => commits?.map((c) => c.subject) ?? [], [commits])
+  const cards = useReferenceCards(repoPath, subjects)
   return (
     <section className="structure-file" aria-label="Latest commits">
       <div className="explore-toolbar">
@@ -226,7 +236,9 @@ function FileEnd({ repoPath, path, version, onHistory, onBlame, onDiff }: FileEn
         {commits?.map(({ sha, subject, authorName, date }) => (
           <li key={sha}>
             <span className="structure-sha">{shortSha(sha)}</span>
-            <span className="structure-subject">{subject}</span>
+            <span className="structure-subject">
+              <CommitSubject subject={subject} conventional={conventional} links={links} cards={cards} />
+            </span>
             <span className="explore-note">
               {authorName}, {relativeTime(new Date(date))}
             </span>

@@ -3,7 +3,6 @@ import { NoteMark } from '../notes/notes'
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { Ellipsis } from 'lucide-react'
 import { rowKeyDown } from '../../components/controls/ContextMenu'
-import { parsePrefix } from '../../lib/conventionalCommit'
 import { highlightMatch } from '../../lib/highlightMatch'
 import { useLaneColors } from '../../lib/laneColor'
 import { relativeTime } from '../../lib/relativeTime'
@@ -22,7 +21,7 @@ import type { ReferenceCards } from '../../lib/useReferenceCards'
 import CommitGraph from './CommitGraph'
 import { withoutRemote, type RowLaneColors } from './laneOwners'
 import IdentityBadge from '../../components/git/IdentityBadge'
-import ReferenceText from '../../components/git/ReferenceText'
+import CommitSubject from '../../components/git/CommitSubject'
 import CIMark from '../host-changes/CIMark'
 import RefBadge from './RefBadge'
 import { EnvironmentMarker } from '../../components/git/EnvironmentMarker'
@@ -97,7 +96,6 @@ function CommitRow({
 }: CommitRowProps) {
   useClockTick()
   const { branchColor } = useLaneColors()
-  const prefix = (conventional && parsePrefix(commit.subject)?.prefix) || ''
   const pills = refs ? pairUpstreams(refs, upstreams) : []
 
   return (
@@ -148,9 +146,9 @@ function CommitRow({
           </span>
         )}
         <span className="commit-row-subject">
-          {prefix && <span className="commit-row-type">{highlightMatch(prefix, searchQuery, 'search-match')}</span>}
-          <ReferenceText
-            text={commit.subject.slice(prefix.length)}
+          <CommitSubject
+            subject={commit.subject}
+            conventional={conventional}
             links={hostLinks}
             cards={referenceCards}
             render={(segment) => highlightMatch(segment, searchQuery, 'search-match')}

@@ -824,6 +824,7 @@ function App({
                     currentBranch={currentBranch ?? null}
                     repoVersion={repoVersion}
                     workingVersion={readThroughVersion}
+                    conventional={conventional ?? false}
                     onOpenWorkingFile={openWorkingFile}
                   />
                 </KeepAlive>

@@ -15,8 +15,6 @@ interface CurrentIssueSectionProps {
   refreshKey: unknown
 }
 
-const NO_CHANGES = {}
-
 // The issue the checked-out branch is named after, as its merge request
 // shows above it: title and state from the same titles the hover cards use.
 function CurrentIssueSection({ repoPath, refreshKey }: CurrentIssueSectionProps) {
@@ -28,7 +26,7 @@ function CurrentIssueSection({ repoPath, refreshKey }: CurrentIssueSectionProps)
   const issue = status?.current ? branchIssue(status.current, hostLinks) : null
   const text = issue ? `#${issue.text}` : ''
   const texts = useMemo(() => (text ? [text] : []), [text])
-  const cards = useReferenceCards(repoPath, texts, NO_CHANGES)
+  const cards = useReferenceCards(repoPath, texts)
   const openIssue = useOpenIssue()
   const card = text ? cards[text] : undefined
   const IssueHostIcon = hostLogo(issue?.provider)
