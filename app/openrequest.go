@@ -149,15 +149,25 @@ func SingleInstance() *application.SingleInstanceOptions {
 	if err != nil {
 		settings = "default"
 	}
-	sum := sha256.Sum256([]byte(settings))
 	return &application.SingleInstanceOptions{
-		UniqueID: "io.github.gspeager.current-client." + hex.EncodeToString(sum[:8]),
+		UniqueID: singleInstanceID(settings, devBuild),
 		OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 			if len(data.Args) > 1 {
 				QueueOpenArgs(data.Args[1:], data.WorkingDir)
 			}
 		},
 	}
+}
+
+// singleInstanceID keeps a dev build apart from an installed release: otherwise
+// `wails3 dev` hands its launch to the release and exits at once.
+func singleInstanceID(settings string, dev bool) string {
+	sum := sha256.Sum256([]byte(settings))
+	id := "io.github.gspeager.current-client." + hex.EncodeToString(sum[:8])
+	if dev {
+		id += ".dev"
+	}
+	return id
 }
 
 // ListenForOpenRequests covers what the OS delivers to a running app rather than
