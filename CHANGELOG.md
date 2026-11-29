@@ -40,6 +40,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ### Fixed
 
+- **On macOS, a sheet or a dialog starts below the window buttons,** instead of under them: Compare, Stash and Read through, and any dialog tall enough to reach the top. ([#528](https://github.com/gspeager/current-client/issues/528))
 - **Checkboxes and switches show keyboard focus.** ([#524](https://github.com/gspeager/current-client/issues/524))
 - **The sidebar's Worktrees count includes every worktree,** this one too. ([#524](https://github.com/gspeager/current-client/issues/524))
 - **A History filter that matches nothing keeps the toolbar,** so the filter can be changed, with **Clear** for what's typed in the box, and the count matches the rows shown. ([#524](https://github.com/gspeager/current-client/issues/524))
