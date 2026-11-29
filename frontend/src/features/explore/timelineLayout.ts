@@ -108,9 +108,22 @@ export function timeTicks(start: number, end: number, width: number): { time: nu
   })
 }
 
-export const laneName = (lane: Lane) => (lane.path === null ? 'Other folders' : lane.path || 'Top folder')
+export const authorName = ({ name, email }: { name: string; email: string }) => name || email || 'Unknown author'
+
+export const laneName = (lane: Lane) =>
+  lane.author !== undefined
+    ? lane.author
+      ? authorName(lane.author)
+      : 'Other authors'
+    : lane.path === null
+      ? 'Other folders'
+      : lane.path || 'Top folder'
 
 const DATA = { face: 'data' } as const
+// An author's name is a name, not data; its badge is wider than a folder's dot.
+export const AUTHOR_LABEL = { face: 'ui', size: 12 } as const
+const labelWidth = (lane: Lane, label: string) =>
+  lane.author !== undefined ? textWidth(label, AUTHOR_LABEL) + 44 : textWidth(label, DATA) + 36
 export const GAP_LABEL = { ...DATA, size: 11 }
 
 // The longest stretch with no commits, when it's more than half of the range. It ends
@@ -146,7 +159,11 @@ export function layoutTimeline(
   const start = Math.min(first, end - (first < end || since !== null ? HOUR : DAY))
   const labels = lanes.map(laneName)
   const gutter = Math.round(
-    Math.min(Math.max(GUTTER.least, ...labels.map((label) => textWidth(label, DATA) + 36)), GUTTER.most, width * 0.35),
+    Math.min(
+      Math.max(GUTTER.least, ...labels.map((label, i) => labelWidth(lanes[i], label))),
+      GUTTER.most,
+      width * 0.35,
+    ),
   )
   const left = gutter + MAX_RADIUS
   const right = Math.max(left + 1, width - RIGHT - MAX_RADIUS)

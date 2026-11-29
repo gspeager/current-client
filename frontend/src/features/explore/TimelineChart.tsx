@@ -12,6 +12,7 @@ import {
 import { useEventCallback } from 'usehooks-ts'
 import { HoverCardPanel } from '../../components/chrome/HoverCard'
 import ScrollCue from '../../components/chrome/ScrollCue'
+import IdentityBadge from '../../components/git/IdentityBadge'
 import PathText from '../../components/git/PathText'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { canvasPainter } from '../../lib/picture'
@@ -86,6 +87,7 @@ function TimelineChart({
     () => layoutTimeline(lanes, entries, tags, range, room.width, room.height),
     [lanes, entries, tags, range, room],
   )
+  const byAuthor = lanes.some((lane) => lane.author !== undefined)
   const index = active ? entries.findIndex((entry) => keyOf(entry) === active.key) : -1
   const shown = focused || pointed ? entries[index] : undefined
   const bubble =
@@ -249,18 +251,32 @@ function TimelineChart({
             />
           )}
         </div>
-        <ul className="timeline-lanes" aria-label="Folders">
+        <ul className="timeline-lanes" aria-label={byAuthor ? 'Authors' : 'Folders'}>
           {layout.lanes.map(({ lane, label, y }) => (
-            <li key={lane.path ?? '\0'} style={{ top: y - 11, width: layout.gutter - 8 }}>
-              <button
-                type="button"
-                className="timeline-lane"
-                disabled={lane.path === null || lane.path === folder}
-                onClick={() => lane.path !== null && onFolder(lane.path)}
-              >
-                <span className={`timeline-dot timeline-dot-${lane.slot || 'other'}`} />
-                <PathText path={label} />
-              </button>
+            <li
+              key={lane.author ? `${lane.author.name}\0${lane.author.email}` : (lane.path ?? '\0')}
+              style={{ top: y - 11, width: layout.gutter - 8 }}
+            >
+              {lane.author !== undefined ? (
+                <span className="timeline-lane timeline-lane-author">
+                  {lane.author ? (
+                    <IdentityBadge identity={lane.author} name={label} email={lane.author.email} size={16} />
+                  ) : (
+                    <span className="timeline-dot timeline-dot-author" />
+                  )}
+                  <span className="timeline-lane-name">{label}</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="timeline-lane"
+                  disabled={lane.path === null || lane.path === folder}
+                  onClick={() => lane.path !== null && onFolder(lane.path)}
+                >
+                  <span className={`timeline-dot timeline-dot-${lane.slot || 'other'}`} />
+                  <PathText path={label} />
+                </button>
+              )}
             </li>
           ))}
         </ul>

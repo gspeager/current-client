@@ -1,10 +1,12 @@
-import type { TimelineFileInfo, TimelineInfo } from '@current-client-bindings/app'
+import type { TimelineAuthorInfo, TimelineFileInfo, TimelineInfo } from '@current-client-bindings/app'
 import { dirName } from '../../lib/paths'
 import { standupSince } from '../../lib/standup'
 import { folderAreas, type FolderArea } from './folderAreas'
 import { inFolder } from './mapLayout'
 
 export type Span = 'today' | 'week'
+
+export type LanesBy = 'folders' | 'authors'
 
 export const MOST_LANES = 10
 
@@ -13,9 +15,11 @@ export function spanStart(span: Span, now = new Date()): Date {
 }
 
 export interface Lane {
-  // null for the lane of every other folder.
+  // null for the lane of every other folder, and for an author's.
   path: string | null
   slot: number
+  // An author's lane, null for every other author's; absent for a folder's.
+  author?: TimelineAuthorInfo | null
 }
 
 export interface Bubble {
@@ -30,6 +34,7 @@ export interface Entry {
   sha: string | null
   time: number
   subject: string
+  author: TimelineAuthorInfo | null
   lines: number
   // The folders it changed, the most lines first.
   folders: { path: string; lines: number }[]
@@ -60,8 +65,62 @@ interface Sums {
   folders: Map<string, number>
 }
 
-// Lanes are the folder's areas that the range changed, in the map's order and
-// colors, with those past the tenth and any folder gone from the code in one more.
+interface Change extends Sums {
+  sha: string | null
+  time: number
+  subject: string
+  // An index into the timeline's authors.
+  author: number
+}
+
+interface Lanes {
+  lanes: Lane[]
+  bubblesOf: (change: Change) => Bubble[]
+}
+
+// The folder's areas that the range changed, in the map's order and colors, with
+// those past the tenth and any folder gone from the code in one more.
+function folderLanes(changes: Change[], areas: FolderArea[], slotOf: (path: string) => number): Lanes {
+  const touched = new Set(changes.flatMap((change) => [...change.byArea.keys()]))
+  const own = areas.map((_, i) => i).filter((i) => touched.has(i))
+  const named = own.slice(0, MOST_LANES)
+  const rest = own.length > named.length || touched.has(-1)
+  const lanes: Lane[] = named.map((i) => ({ path: areas[i].path, slot: slotOf(`${areas[i].path}/-`) }))
+  if (rest) lanes.push({ path: null, slot: 0 })
+  const laneOf = new Map(named.map((area, lane) => [area, lane]))
+  const bubblesOf = ({ byArea }: Change) => {
+    const bubbles = new Map<number, Bubble & { most: number }>()
+    for (const [area, at] of byArea) {
+      const lane = laneOf.get(area) ?? lanes.length - 1
+      const bubble = bubbles.get(lane)
+      if (!bubble) bubbles.set(lane, { lane, ...at })
+      else {
+        bubble.lines += at.lines
+        if (at.most > bubble.most) Object.assign(bubble, { path: at.path, most: at.most })
+      }
+    }
+    return [...bubbles.values()]
+  }
+  return { lanes, bubblesOf }
+}
+
+// The authors with the most lines changed first, those past the tenth in one more,
+// and one bubble for each commit.
+function authorLanes(changes: Change[], authors: TimelineAuthorInfo[]): Lanes {
+  const totals = new Map<number, number>()
+  for (const change of changes) totals.set(change.author, (totals.get(change.author) ?? 0) + change.lines)
+  const ranked = [...totals].sort((a, b) => b[1] - a[1]).map(([author]) => author)
+  const named = ranked.slice(0, MOST_LANES)
+  const lanes: Lane[] = named.map((i) => ({ path: null, slot: 0, author: authors[i] ?? null }))
+  if (ranked.length > named.length) lanes.push({ path: null, slot: 0, author: null })
+  const laneOf = new Map(named.map((author, lane) => [author, lane]))
+  const bubblesOf = ({ author, lines, byArea }: Change) => {
+    const most = [...byArea.values()].reduce((a, b) => (b.most > a.most ? b : a))
+    return [{ lane: laneOf.get(author) ?? lanes.length - 1, lines, path: most.path }]
+  }
+  return { lanes, bubblesOf }
+}
+
 export function timelineLanes(
   info: TimelineInfo,
   code: { path: string; lines: number }[],
@@ -69,6 +128,7 @@ export function timelineLanes(
   slotOf: (path: string) => number,
   listed: (file: TimelineFileInfo) => boolean,
   now = Date.now(),
+  by: LanesBy = 'folders',
 ): { lanes: Lane[]; entries: Entry[] } {
   const areas = folderAreas(code.filter((f) => inFolder(f.path, folder)))
   const areaOf = areaFinder(areas)
@@ -87,45 +147,31 @@ export function timelineLanes(
     }
     return sums
   }
-  const changes = [
+  const changes: Change[] = [
     ...info.commits.map((c) => ({
       sha: c.sha as string | null,
       time: Date.parse(c.time),
       subject: c.subject,
+      author: c.author,
       ...sum(c.files),
     })),
-    ...(info.now ? [{ sha: null, time: now, subject: 'Uncommitted changes', ...sum(info.working) }] : []),
+    ...(info.now
+      ? [{ sha: null, time: now, subject: 'Uncommitted changes', author: info.user, ...sum(info.working) }]
+      : []),
   ].filter((change) => change.lines > 0)
 
-  const touched = new Set(changes.flatMap((change) => [...change.byArea.keys()]))
-  const own = areas.map((_, i) => i).filter((i) => touched.has(i))
-  const named = own.slice(0, MOST_LANES)
-  const rest = own.length > named.length || touched.has(-1)
-  const lanes: Lane[] = named.map((i) => ({ path: areas[i].path, slot: slotOf(`${areas[i].path}/-`) }))
-  if (rest) lanes.push({ path: null, slot: 0 })
-  const laneOf = new Map(named.map((area, lane) => [area, lane]))
-
+  const { lanes, bubblesOf } =
+    by === 'authors' ? authorLanes(changes, info.authors) : folderLanes(changes, areas, slotOf)
   const entries = changes
-    .map(({ sha, time, subject, lines, byArea, folders }): Entry => {
-      const bubbles = new Map<number, Bubble & { most: number }>()
-      for (const [area, at] of byArea) {
-        const lane = laneOf.get(area) ?? lanes.length - 1
-        const bubble = bubbles.get(lane)
-        if (!bubble) bubbles.set(lane, { lane, ...at })
-        else {
-          bubble.lines += at.lines
-          if (at.most > bubble.most) Object.assign(bubble, { path: at.path, most: at.most })
-        }
-      }
-      return {
-        sha,
-        time,
-        subject,
-        lines,
-        folders: [...folders].map(([path, lines]) => ({ path, lines })).sort((a, b) => b.lines - a.lines),
-        bubbles: [...bubbles.values()],
-      }
-    })
+    .map((change): Entry => ({
+      sha: change.sha,
+      time: change.time,
+      subject: change.subject,
+      author: info.authors[change.author] ?? null,
+      lines: change.lines,
+      folders: [...change.folders].map(([path, lines]) => ({ path, lines })).sort((a, b) => b.lines - a.lines),
+      bubbles: bubblesOf(change),
+    }))
     .sort((a, b) => a.time - b.time)
   return { lanes, entries }
 }

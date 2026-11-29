@@ -1,7 +1,8 @@
 import { cut, type Painter, type Picture } from '../../lib/picture'
 import { plural } from '../../lib/plural'
 import { readMapColors, type MapColors } from './drawMap'
-import { GAP_LABEL, type TimelineLayout } from './timelineLayout'
+import type { Lane } from './timelineLanes'
+import { AUTHOR_LABEL, GAP_LABEL, type TimelineLayout } from './timelineLayout'
 
 export interface TimelineColors extends MapColors {
   now: string
@@ -12,6 +13,16 @@ export interface TimelineColors extends MapColors {
 
 const DATA = { face: 'data' } as const
 const FILL_OPACITY = 0.38
+// As IdentityBadge.scss has it, which doesn't follow the theme.
+const BADGE_INK = '#0a0e16'
+
+// A folder's lane in its folder's colors, an author's in theirs, and every other
+// author's in neither.
+function laneColors(lane: Lane, colors: TimelineColors): { fill: string; stroke: string } {
+  if (lane.author === undefined) return { fill: colors.steps[lane.slot][1], stroke: colors.steps[lane.slot][2] }
+  const color = lane.author?.color ?? colors.outline
+  return { fill: color, stroke: color }
+}
 
 export function readTimelineColors(element: Element): TimelineColors {
   const style = getComputedStyle(element)
@@ -29,7 +40,7 @@ export function readTimelineColors(element: Element): TimelineColors {
 // names are buttons, and the dates stay in view however tall the lanes are.
 export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: TimelineColors, labels: boolean) {
   const { width, gutter, top, bottom, entries, xs, bubbles } = layout
-  const slotOf = (lane: number) => layout.lanes[lane].lane.slot
+  const tones = layout.lanes.map(({ lane }) => laneColors(lane, colors))
   for (const { x, label } of layout.ticks) {
     painter.line(x, top, x, bottom, colors.grid)
     if (labels) painter.text(x, bottom + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
@@ -59,13 +70,13 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
   painter.within(0, 0, FILL_OPACITY, () => {
     for (const bubble of bubbles) {
       if (entries[bubble.entry].sha !== null) {
-        painter.circle(bubble.x, bubble.y, bubble.radius, { fill: colors.steps[slotOf(bubble.lane)][1] })
+        painter.circle(bubble.x, bubble.y, bubble.radius, { fill: tones[bubble.lane].fill })
       }
     }
   })
   for (const bubble of bubbles) {
     const dash = entries[bubble.entry].sha === null ? 3 : undefined
-    painter.circle(bubble.x, bubble.y, bubble.radius, { stroke: colors.steps[slotOf(bubble.lane)][2], dash })
+    painter.circle(bubble.x, bubble.y, bubble.radius, { stroke: tones[bubble.lane].stroke, dash })
   }
 
   if (layout.now !== null) {
@@ -74,10 +85,23 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
   }
 
   if (!labels) return
-  for (const { lane, label, y } of layout.lanes) {
-    painter.circle(16, y, 4, { fill: colors.steps[lane.slot][1] })
-    painter.text(28, y + 4, cut(label, gutter - 36, DATA, 'left'), { ...DATA, color: colors.name })
-  }
+  layout.lanes.forEach(({ lane, label, y }, i) => {
+    if (lane.author === undefined) {
+      painter.circle(16, y, 4, { fill: tones[i].fill })
+      painter.text(28, y + 4, cut(label, gutter - 36, DATA, 'left'), { ...DATA, color: colors.name })
+      return
+    }
+    painter.circle(20, y, 8, { fill: tones[i].fill })
+    if (lane.author)
+      painter.text(20, y + 3, lane.author.initials, {
+        ...DATA,
+        size: 8,
+        weight: 600,
+        align: 'center',
+        color: BADGE_INK,
+      })
+    painter.text(36, y + 4, cut(label, gutter - 44, AUTHOR_LABEL, 'right'), { ...AUTHOR_LABEL, color: colors.name })
+  })
 }
 
 export function timelinePicture(layout: TimelineLayout, colors: TimelineColors): Picture {

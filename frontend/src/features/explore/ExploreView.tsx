@@ -31,7 +31,7 @@ import { readMapColors, type MapColors } from './drawMap'
 import { inFolder, type MapItem, type MapLayout } from './mapLayout'
 import { mapPicture, type LegendEntry } from './mapPicture'
 import { readTimelineColors, timelinePicture } from './drawTimeline'
-import type { Span } from './timelineLanes'
+import type { LanesBy, Span } from './timelineLanes'
 import type { TimelineLayout } from './timelineLayout'
 import { ageLegend, ageStep, commitSteps, type Step, type StepLegend } from './mapSteps'
 import './ExploreView.scss'
@@ -82,6 +82,7 @@ function ExploreView({
   // Today or this week, which only Timeline offers, in place of the comparison.
   const [span, setSpan] = useState<Span | null>(null)
   const [timeline, setTimeline] = useState<TimelineLayout | null>(null)
+  const [lanesBy, setLanesBy] = useState<LanesBy>('folders')
   const [coloring, setColoring] = useState<'commits' | 'age'>('commits')
   const [period, setPeriod] = useState(1)
   const [shown, setShown] = useState({ test: true, generated: true, lockfile: false, binary: false })
@@ -200,7 +201,13 @@ function ExploreView({
       const colors = readTimelineColors(box.current)
       setSaving({
         picture: timelinePicture(timeline, colors),
-        about: ['Timeline', folder, span ? SPANS[span] : comparisonName(comparison)].filter(Boolean).join(', '),
+        about: [
+          lanesBy === 'authors' ? 'Timeline by author' : 'Timeline',
+          folder,
+          span ? SPANS[span] : comparisonName(comparison),
+        ]
+          .filter(Boolean)
+          .join(', '),
         colors: { ground: colors.ground, name: colors.name, muted: colors.muted },
       })
       return
@@ -300,6 +307,16 @@ function ExploreView({
             }}
           />
         )}
+        {view === 'timeline' && (
+          <SegmentedControl
+            value={lanesBy}
+            onChange={setLanesBy}
+            options={[
+              { value: 'folders', label: 'Folders' },
+              { value: 'authors', label: 'Authors' },
+            ]}
+          />
+        )}
         {view !== 'structure' && (
           <>
             <div className="explore-shown" role="group" aria-label="Show">
@@ -349,6 +366,7 @@ function ExploreView({
           repoPath={repoPath}
           comparison={comparison}
           span={span}
+          by={lanesBy}
           version={workingVersion}
           code={code}
           slotOf={slotOf}
