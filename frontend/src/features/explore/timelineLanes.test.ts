@@ -17,6 +17,8 @@ const info = (over: Partial<TimelineInfo> = {}): TimelineInfo => ({
   commits: [],
   now: false,
   working: [],
+  authors: [],
+  user: -1,
   limit: 0,
   target: '',
   ...over,
@@ -28,9 +30,16 @@ describe('timelineLanes', () => {
       sha: 'b'.repeat(40),
       time: '2026-11-26T10:00:00Z',
       subject: 'later',
+      author: 0,
       files: [file('core/git/log.go', 30), file('app/service.go', 5), file('gone/old.go', 4)],
     },
-    { sha: 'a'.repeat(40), time: '2026-11-26T09:00:00Z', subject: 'earlier', files: [file('core/diff/diff.go', 12)] },
+    {
+      sha: 'a'.repeat(40),
+      time: '2026-11-26T09:00:00Z',
+      subject: 'earlier',
+      author: 0,
+      files: [file('core/diff/diff.go', 12)],
+    },
   ]
 
   it("makes the folder's changed areas lanes, in the map's order and colors", () => {
@@ -45,6 +54,58 @@ describe('timelineLanes', () => {
     ])
     expect(linesIn(entries[1])).toBe('39 lines in 3 folders, most in core/git')
     expect(linesIn(entries[0])).toBe('12 lines in core/diff')
+  })
+
+  it('makes a lane for each author, the most lines first, with one bubble a commit', () => {
+    const ada = { name: 'Ada', email: 'ada@example.com', initials: 'A', color: '#aaaaaa' }
+    const bo = { name: 'Bo', email: 'bo@example.com', initials: 'B', color: '#bbbbbb' }
+    const { lanes, entries } = timelineLanes(
+      info({
+        commits: [commits[0], { ...commits[1], author: 1 }],
+        authors: [bo, ada],
+        now: true,
+        user: 1,
+        working: [file('README.md', 3)],
+      }),
+      CODE,
+      '',
+      slotOf,
+      all,
+      Date.parse('2026-11-26T11:00:00Z'),
+      'authors',
+    )
+    expect(lanes).toEqual([
+      { path: null, slot: 0, author: bo },
+      { path: null, slot: 0, author: ada },
+    ])
+    expect(entries.map((entry) => [entry.subject, entry.author?.name, entry.bubbles])).toEqual([
+      ['earlier', 'Ada', [{ lane: 1, lines: 12, path: 'core/diff/diff.go' }]],
+      ['later', 'Bo', [{ lane: 0, lines: 39, path: 'core/git/log.go' }]],
+      ['Uncommitted changes', 'Ada', [{ lane: 1, lines: 3, path: 'README.md' }]],
+    ])
+  })
+
+  it('puts the authors past the tenth in one lane', () => {
+    const authors = Array.from({ length: 12 }, (_, i) => ({
+      name: `A${i}`,
+      email: '',
+      initials: `A${i}`,
+      color: '#cccccc',
+    }))
+    const many = authors.map((_, i) => ({
+      sha: String(i),
+      time: '2026-11-26T09:00:00Z',
+      subject: String(i),
+      author: i,
+      files: [file('app/service.go', 20 - i)],
+    }))
+    const { lanes, entries } = timelineLanes(info({ commits: many, authors }), CODE, '', slotOf, all, 0, 'authors')
+    expect(lanes).toHaveLength(MOST_LANES + 1)
+    expect(lanes[MOST_LANES].author).toBeNull()
+    expect(entries.filter((entry) => entry.bubbles[0].lane === MOST_LANES).map((entry) => entry.subject)).toEqual([
+      '10',
+      '11',
+    ])
   })
 
   it('keeps to the chosen folder and what is shown', () => {
@@ -62,7 +123,9 @@ describe('timelineLanes', () => {
 
   it('puts lanes past the tenth in one for the rest', () => {
     const code = Array.from({ length: 14 }, (_, i) => ({ path: `f${i}/x.go`, lines: 100 - i }))
-    const many = [{ sha: 'c', time: '2026-11-26T09:00:00Z', subject: 'all', files: code.map((f) => file(f.path, 1)) }]
+    const many = [
+      { sha: 'c', time: '2026-11-26T09:00:00Z', subject: 'all', author: 0, files: code.map((f) => file(f.path, 1)) },
+    ]
     const { lanes, entries } = timelineLanes(info({ commits: many }), code, '', slotFinder(folderAreas(code)), all)
     expect(lanes).toHaveLength(MOST_LANES + 1)
     expect(lanes[MOST_LANES]).toEqual({ path: null, slot: 0 })
@@ -116,6 +179,7 @@ describe('bubble sizes', () => {
             sha: 'a',
             time: '2026-11-26T09:00:00Z',
             subject: 's',
+            author: 0,
             files: [file('app/a.go', 10), file('core/git/b.go', 40)],
           },
         ],
@@ -166,6 +230,7 @@ describe('the range drawn', () => {
     sha,
     time: new Date(time).toISOString(),
     subject: sha,
+    author: 0,
     files: [file('app/a.go', 10)],
   })
   const laidOut = (over: Partial<TimelineInfo>, since: number | null) => {

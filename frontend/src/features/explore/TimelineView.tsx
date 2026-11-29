@@ -13,14 +13,24 @@ import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import FolderPath from './FolderPath'
 import TimelineChart from './TimelineChart'
-import { linesIn, spanStart, timelineLanes, when, type Bubble, type Entry, type Span } from './timelineLanes'
-import type { TimelineLayout } from './timelineLayout'
+import {
+  linesIn,
+  spanStart,
+  timelineLanes,
+  when,
+  type Bubble,
+  type Entry,
+  type LanesBy,
+  type Span,
+} from './timelineLanes'
+import { authorName, type TimelineLayout } from './timelineLayout'
 
 interface TimelineViewProps {
   repoPath: string
   comparison: ExploreComparison
   // Today or this week in place of the comparison, from its start when read.
   span: Span | null
+  by: LanesBy
   // Changes with uncommitted edits.
   version: unknown
   // The code at HEAD, which its folder areas come from.
@@ -41,6 +51,7 @@ function TimelineView({
   repoPath,
   comparison,
   span,
+  by,
   version,
   code,
   slotOf,
@@ -62,8 +73,8 @@ function TimelineView({
     { refreshKey: version, keepData: true },
   )
   const { lanes, entries } = useMemo(
-    () => (data ? timelineLanes(data.info, code, folder, slotOf, listed, data.at) : { lanes: [], entries: [] }),
-    [data, code, folder, slotOf, listed],
+    () => (data ? timelineLanes(data.info, code, folder, slotOf, listed, data.at, by) : { lanes: [], entries: [] }),
+    [data, code, folder, slotOf, listed, by],
   )
   const range = useMemo(
     () => ({
@@ -80,10 +91,12 @@ function TimelineView({
   }, [empty, report])
   useEffect(() => () => report(null), [report])
 
-  const describe = (entry: Entry) =>
-    entry.sha
-      ? `${entry.subject}, ${shortSha(entry.sha)} at ${when(entry.time)}, ${linesIn(entry)}`
+  const describe = (entry: Entry) => {
+    const by = entry.sha && entry.author ? ` by ${authorName(entry.author)}` : ''
+    return entry.sha
+      ? `${entry.subject}, ${shortSha(entry.sha)}${by} at ${when(entry.time)}, ${linesIn(entry)}`
       : `Uncommitted changes, ${linesIn(entry)}`
+  }
 
   const card = (entry: Entry) => (
     <>
@@ -91,6 +104,7 @@ function TimelineView({
       <p className="hover-card-line hover-card-data">
         {entry.sha ? `${shortSha(entry.sha)} · ${when(entry.time)}` : 'Not committed'}
       </p>
+      {entry.author && <p className="hover-card-line">{authorName(entry.author)}</p>}
       <p className="hover-card-line">{linesIn(entry)}</p>
       {entry.sha && tagged.has(entry.sha) && (
         <p className="hover-card-line">
@@ -113,7 +127,9 @@ function TimelineView({
   const committed = entries.filter((entry) => entry.sha !== null)
   const lines = entries.reduce((sum, entry) => sum + entry.lines, 0)
   const hint = [
-    'A bubble is a commit’s lines in a folder, dashed when not committed. A folder’s name opens it.',
+    by === 'authors'
+      ? 'A bubble is a commit in its author’s lane, sized by its lines, dashed when not committed.'
+      : 'A bubble is a commit’s lines in a folder, dashed when not committed. A folder’s name opens it.',
     data?.info.limit && `Only the latest ${data.info.limit.toLocaleString()} commits are shown.`,
   ]
     .filter(Boolean)

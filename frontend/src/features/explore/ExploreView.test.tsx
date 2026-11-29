@@ -383,6 +383,7 @@ describe('the timeline', () => {
     sha: sha.repeat(40),
     time: hoursAgo(hours),
     subject,
+    author: 0,
     files: files.map(([path, lines]) => ({ path, lines, kind: '' })),
   })
   const openCommit = vi.fn()
@@ -419,6 +420,35 @@ describe('the timeline', () => {
         working: [{ path: 'docs/x.md', lines: 2, kind: '' }],
       }),
     )
+  })
+
+  it('has a lane for each author with Authors, and names them on a bubble', async () => {
+    vi.mocked(ExploreService.Timeline).mockResolvedValue(
+      new TimelineInfo({
+        commits: [
+          commit('b', 1, 'Second', [['src/a.ts', 30]]),
+          { ...commit('a', 3, 'First', [['src/b.ts', 50]]), author: 1 },
+        ],
+        authors: [
+          { name: 'Maya Chen', email: 'maya@example.com', initials: 'MC', color: '#7fb5ff' },
+          { name: 'Ravi Patel', email: 'ravi@example.com', initials: 'RP', color: '#ffb57f' },
+        ],
+        user: -1,
+      }),
+    )
+    timelineView()
+    const chart = await toTimeline()
+    await userEvent.click(screen.getByRole('button', { name: 'Authors' }))
+    const lanes = within(screen.getByRole('list', { name: 'Authors' })).getAllByRole('listitem')
+    expect(lanes.map((lane) => lane.textContent)).toEqual(['RPRavi Patel', 'MCMaya Chen'])
+    expect(screen.queryByRole('list', { name: 'Folders' })).toBeNull()
+    act(() => chart.focus())
+    expect(active()).toMatch(/^Second, bbbbbbb by Maya Chen at /)
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Maya Chen')
+    const { svg } = await save()
+    expect(svg).toContain('>Timeline by author, uncommitted</text>')
+    expect(svg).toContain('>RP</text>')
+    expect(svg).toContain('>Ravi Patel</text>')
   })
 
   it('has a lane for each folder area that changed, its name opening it', async () => {

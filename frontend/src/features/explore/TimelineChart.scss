@@ -100,7 +100,7 @@
   font: var(--data-sm);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:enabled:hover {
     color: var(--on-surface);
     text-decoration: underline;
   }
@@ -108,6 +108,17 @@
   &:disabled {
     cursor: default;
   }
+}
+
+.timeline-lane-author {
+  font: var(--ui-xs);
+  cursor: default;
+}
+
+.timeline-lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .timeline-dot {
@@ -125,4 +136,10 @@
 
 .timeline-dot-other {
   background: var(--folder-other-2);
+}
+
+// Every author past the tenth: no one's color.
+.timeline-dot-author {
+  margin: 0 var(--space-xs);
+  background: var(--outline);
 }
