@@ -201,18 +201,30 @@ type TimelineFileInfo struct {
 }
 
 type TimelineCommitInfo struct {
-	SHA     string             `json:"sha"`
-	Time    string             `json:"time"`
-	Subject string             `json:"subject"`
-	Files   []TimelineFileInfo `json:"files"`
+	SHA     string `json:"sha"`
+	Time    string `json:"time"`
+	Subject string `json:"subject"`
+	// An index into TimelineInfo.Authors.
+	Author int                `json:"author"`
+	Files  []TimelineFileInfo `json:"files"`
+}
+
+type TimelineAuthorInfo struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Initials string `json:"initials"`
+	Color    string `json:"color"`
 }
 
 type TimelineInfo struct {
 	// Newest first.
 	Commits []TimelineCommitInfo `json:"commits"`
 	// Now is whether the range ends at HEAD, and so at its uncommitted changes, Working.
-	Now     bool               `json:"now"`
-	Working []TimelineFileInfo `json:"working"`
+	Now     bool                 `json:"now"`
+	Working []TimelineFileInfo   `json:"working"`
+	Authors []TimelineAuthorInfo `json:"authors"`
+	// User is the configured user, Working's author, an index into Authors; -1 without Now.
+	User int `json:"user"`
 	// Limit is the commits read when the range goes further back; 0 when it doesn't.
 	Limit  int    `json:"limit"`
 	Target string `json:"target"`
@@ -224,45 +236,65 @@ type timelineHistory struct {
 	mu      sync.Mutex
 	key     string
 	commits []TimelineCommitInfo
+	authors []IdentityRef
 	limit   int
 }
 
-func (h *timelineHistory) read(ctx context.Context, repoPath string, r readthrough.Range, since time.Time) ([]TimelineCommitInfo, int, error) {
+func (h *timelineHistory) read(ctx context.Context, repoPath string, r readthrough.Range, since time.Time) ([]TimelineCommitInfo, []IdentityRef, int, error) {
 	key := strings.Join([]string{repoPath, r.Base, r.Head, strconv.FormatInt(since.Unix(), 10)}, "\x00")
 	h.mu.Lock()
-	commits, limit, found := h.commits, h.limit, h.key == key
+	commits, authors, limit, found := h.commits, h.authors, h.limit, h.key == key
 	h.mu.Unlock()
 	if found {
-		return commits, limit, nil
+		return commits, authors, limit, nil
 	}
 	read, more, err := git.RangeCommitLines(ctx, repoPath, r.Base, r.Head, since, mostTimelineCommits)
-	commits, limit = []TimelineCommitInfo{}, 0
+	commits, authors, limit = []TimelineCommitInfo{}, nil, 0
 	if err != nil {
-		return commits, 0, err
+		return commits, nil, 0, err
 	}
 	if more {
 		limit = mostTimelineCommits
 	}
+	index := map[IdentityRef]int{}
 	for _, c := range read {
+		author := IdentityRef{Name: c.AuthorName, Email: c.AuthorEmail}
+		at, known := index[author]
+		if !known {
+			at = len(authors)
+			index[author] = at
+			authors = append(authors, author)
+		}
 		commits = append(commits, TimelineCommitInfo{
 			SHA:     c.SHA,
 			Time:    c.Time.Format(time.RFC3339),
 			Subject: c.Subject,
+			Author:  at,
 			Files: mapSlice(c.Files, func(f git.NumstatEntry) TimelineFileInfo {
 				return TimelineFileInfo{Path: f.Path, Lines: f.Added + f.Removed, Kind: string(filekind.Of(f.Path))}
 			}),
 		})
 	}
 	h.mu.Lock()
-	h.key, h.commits, h.limit = key, commits, limit
+	h.key, h.commits, h.authors, h.limit = key, commits, authors, limit
 	h.mu.Unlock()
-	return commits, limit, nil
+	return commits, authors, limit, nil
+}
+
+func timelineAuthors(refs []IdentityRef) []TimelineAuthorInfo {
+	authors := mapSlice(identitiesOf(refs), func(i IdentityInfo) TimelineAuthorInfo {
+		return TimelineAuthorInfo{Initials: i.Initials, Color: i.Color}
+	})
+	for i, r := range refs {
+		authors[i].Name, authors[i].Email = r.Name, r.Email
+	}
+	return authors
 }
 
 // Timeline is the comparison's commits with each file's lines changed. Only it
 // takes a comparison of Kind "since", HEAD's commits since Ref, an RFC 3339 time.
 func (s *ExploreService) Timeline(ctx context.Context, repoPath string, comparison ExploreComparison) (TimelineInfo, error) {
-	timeline := TimelineInfo{Commits: []TimelineCommitInfo{}, Working: []TimelineFileInfo{}}
+	timeline := TimelineInfo{Commits: []TimelineCommitInfo{}, Working: []TimelineFileInfo{}, Authors: []TimelineAuthorInfo{}, User: -1}
 	head, err := git.ResolveCommit(ctx, repoPath, "HEAD")
 	// Before the first commit there's nothing to show.
 	if err != nil {
@@ -277,12 +309,14 @@ func (s *ExploreService) Timeline(ctx context.Context, repoPath string, comparis
 	} else if r, timeline.Target, err = comparedFrom(ctx, repoPath, head, comparison); err != nil || (comparison.Kind == "branch" && timeline.Target == "") {
 		return timeline, err
 	}
+	var authors []IdentityRef
 	if comparison.Kind != "working" {
-		if timeline.Commits, timeline.Limit, err = s.history.read(ctx, repoPath, r, since); err != nil {
+		if timeline.Commits, authors, timeline.Limit, err = s.history.read(ctx, repoPath, r, since); err != nil {
 			return timeline, err
 		}
 	}
 	if r.Head != head {
+		timeline.Authors = timelineAuthors(authors)
 		return timeline, nil
 	}
 	files, _, err := readthrough.Files(ctx, repoPath, readthrough.Range{Base: head, Head: head, Uncommitted: true})
@@ -290,6 +324,13 @@ func (s *ExploreService) Timeline(ctx context.Context, repoPath string, comparis
 		return timeline, err
 	}
 	timeline.Now = true
+	user := git.CurrentUser(ctx, repoPath)
+	me := IdentityRef{Name: user.Name, Email: user.Email}
+	if timeline.User = slices.Index(authors, me); timeline.User < 0 {
+		timeline.User = len(authors)
+		authors = append(slices.Clip(authors), me)
+	}
+	timeline.Authors = timelineAuthors(authors)
 	timeline.Working = mapSlice(files, func(f readthrough.File) TimelineFileInfo {
 		return TimelineFileInfo{Path: f.Path, Lines: f.Added + f.Removed, Kind: string(f.Kind)}
 	})

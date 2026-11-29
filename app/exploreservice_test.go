@@ -164,8 +164,11 @@ func TestExploreTimelineOfABranch(t *testing.T) {
 	if got := describeTimeline(timeline); !slices.Equal(got, want) || timeline.Target != "main" || timeline.Limit != 0 {
 		t.Errorf("timeline = %v, %+v", got, timeline)
 	}
-	if timeline.Now || len(timeline.Working) != 0 {
+	if timeline.Now || len(timeline.Working) != 0 || timeline.User != -1 {
 		t.Errorf("a branch that isn't checked out has no uncommitted changes: %+v", timeline.Working)
+	}
+	if len(timeline.Authors) != 1 || timeline.Authors[timeline.Commits[0].Author].Name != "T" || timeline.Authors[0].Initials == "" {
+		t.Errorf("authors = %+v", timeline.Authors)
 	}
 }
 
@@ -191,8 +194,12 @@ func TestExploreTimelineToNow(t *testing.T) {
 	if later := timelineOf(t, repo, "since", time.Now().Add(time.Hour).Format(time.RFC3339)); len(later.Commits) != 0 || len(later.Working) != 2 {
 		t.Errorf("a range with no commits = %+v", later)
 	}
-	if only := timelineOf(t, repo, "working", ""); len(only.Commits) != 0 || !only.Now || len(only.Working) != 2 {
+	if only := timelineOf(t, repo, "working", ""); len(only.Commits) != 0 || !only.Now || len(only.Working) != 2 ||
+		len(only.Authors) != 1 || only.Authors[only.User].Email != "t@example.com" {
 		t.Errorf("uncommitted alone = %+v", only)
+	}
+	if release.User != release.Commits[0].Author {
+		t.Errorf("the user's commits and uncommitted changes share an author: %+v", release.Authors)
 	}
 	if _, err := new(ExploreService).Timeline(context.Background(), repo, ExploreComparison{Kind: "since", Ref: "today"}); err == nil {
 		t.Error("a time that isn't one should be refused")

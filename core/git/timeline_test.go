@@ -25,7 +25,7 @@ func TestRangeCommitLines(t *testing.T) {
 	gittest.WriteFile(t, dir, "a.txt", "one\nTWO\nthree\n")
 	gittest.WriteFile(t, dir, "b.go", "package b\n")
 	gittest.Run(t, dir, "add", "-A")
-	gittest.Run(t, dir, "commit", "-q", "-m", "edit and add: a | b")
+	gittest.Run(t, dir, "commit", "-q", "--author", "Ada Lovelace <ada@example.com>", "-m", "edit and add: a | b")
 	gittest.Run(t, dir, "commit", "-q", "--allow-empty", "-m", "empty")
 
 	commits, more := rangeLines(t, dir, base, "HEAD", time.Time{}, 10)
@@ -36,7 +36,8 @@ func TestRangeCommitLines(t *testing.T) {
 		t.Errorf("newest = %+v", commits[0])
 	}
 	edit := commits[1]
-	if edit.Subject != "edit and add: a | b" || len(edit.SHA) != 40 || time.Since(edit.Time) > time.Hour {
+	if edit.Subject != "edit and add: a | b" || len(edit.SHA) != 40 || time.Since(edit.Time) > time.Hour ||
+		edit.AuthorName != "Ada Lovelace" || edit.AuthorEmail != "ada@example.com" {
 		t.Errorf("edit = %+v", edit)
 	}
 	got := map[string]NumstatEntry{}
