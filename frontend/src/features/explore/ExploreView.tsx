@@ -62,11 +62,19 @@ interface ExploreViewProps {
   repoVersion: number
   // Changes with uncommitted edits as well.
   workingVersion: unknown
+  conventional?: boolean
   onOpenWorkingFile: (path: string) => void
 }
 
 // Explore's modes share what's being compared and the folder that fills the view.
-function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onOpenWorkingFile }: ExploreViewProps) {
+function ExploreView({
+  repoPath,
+  currentBranch,
+  repoVersion,
+  workingVersion,
+  conventional = false,
+  onOpenWorkingFile,
+}: ExploreViewProps) {
   const [view, setView] = useState<'code' | 'changes' | 'structure' | 'timeline'>('code')
   const [structureCompared, setStructureCompared] = useState(false)
   const [folder, setFolder] = useState('')
@@ -330,6 +338,7 @@ function ExploreView({ repoPath, currentBranch, repoVersion, workingVersion, onO
           onFolder={setFolder}
           comparison={structureCompared ? comparison : null}
           version={workingVersion}
+          conventional={conventional}
           commitsOf={(path) => activity?.files[path]?.commits?.[PERIODS.length - 1]}
           onHistory={tools.openHistory}
           onBlame={tools.openBlame}

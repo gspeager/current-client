@@ -71,7 +71,9 @@ function useTitlesOnce<K extends string | number>(
   return titles
 }
 
-export function useReferenceCards(repoPath: string, texts: string[], changes: BranchChanges): ReferenceCards {
+const NO_CHANGES: BranchChanges = {}
+
+export function useReferenceCards(repoPath: string, texts: string[], changes = NO_CHANGES): ReferenceCards {
   const numbers = useMemo(() => issueNumbersIn(texts), [texts])
   // A tracker's keys get cards only while its integration is on.
   const tracker = useTracker()

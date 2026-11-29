@@ -512,7 +512,7 @@ describe('HistoryView', () => {
       vi.mocked(HistoryService.GetHistory).mockResolvedValue(typed)
       renderHistory({ conventional: true })
 
-      const prefix = await screen.findByText('feat(history):', { exact: false, selector: '.commit-row-type' })
+      const prefix = await screen.findByText('feat(history):', { exact: false, selector: '.commit-subject-type' })
       expect(prefix.parentElement).toHaveTextContent('feat(history): filter by type')
 
       await userEvent.click(screen.getByText('Filters'))
@@ -531,7 +531,7 @@ describe('HistoryView', () => {
       renderHistory()
 
       await screen.findByText('feat(history): filter by type')
-      expect(document.querySelector('.commit-row-type')).toBeNull()
+      expect(document.querySelector('.commit-subject-type')).toBeNull()
       await userEvent.click(screen.getByText('Filters'))
       expect(screen.queryByRole('combobox', { name: 'Type filter' })).toBeNull()
       expect(screen.getByRole('combobox', { name: 'Date filter' })).toBeInTheDocument()

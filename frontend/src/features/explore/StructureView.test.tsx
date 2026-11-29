@@ -4,11 +4,13 @@ import { useState } from 'react'
 import {
   ExploreService,
   HistoryService,
+  RemoteService,
   StructureInfo,
   type ExploreComparison,
   type StructureLink,
   type StructureNode,
 } from '@current-client-bindings/app'
+import { Links } from '@current-client-bindings/core/hostlink'
 import StructureView from './StructureView'
 
 const node = (path: string, over: Partial<StructureNode> = {}): StructureNode => ({
@@ -66,7 +68,13 @@ const onHistory = vi.fn()
 const onBlame = vi.fn()
 const onDiff = vi.fn()
 
-function Harness({ comparison = null }: { comparison?: ExploreComparison | null }) {
+function Harness({
+  comparison = null,
+  conventional = false,
+}: {
+  comparison?: ExploreComparison | null
+  conventional?: boolean
+}) {
   const [folder, setFolder] = useState('')
   return (
     <StructureView
@@ -75,6 +83,7 @@ function Harness({ comparison = null }: { comparison?: ExploreComparison | null 
       onFolder={setFolder}
       comparison={comparison}
       version={0}
+      conventional={conventional}
       commitsOf={(path) => (path === 'app/run.go' ? 7 : undefined)}
       onHistory={onHistory}
       onBlame={onBlame}
@@ -207,6 +216,33 @@ it('ends at a file, with its commits, history, blame and diff', async () => {
   await userEvent.click(end.getByRole('button', { name: 'Blame' }))
   await userEvent.click(end.getByRole('button', { name: 'Diff' }))
   for (const called of [onHistory, onBlame, onDiff]) expect(called).toHaveBeenCalledWith('app/run.go')
+})
+
+it("draws a commit's subject as History does: the type dimmed and its references linked", async () => {
+  vi.mocked(HistoryService.GetFileHistory).mockResolvedValue([
+    {
+      sha: 'abcdef123456',
+      subject: 'feat(app): run it (#12)',
+      authorName: 'Ada',
+      date: new Date().toISOString(),
+    } as never,
+  ])
+  vi.mocked(RemoteService.HostLinks).mockResolvedValue(
+    new Links({ issue: 'https://github.com/o/r/issues/', root: 'https://github.com/', issuePath: '/issues/' }),
+  )
+  levels({
+    '': new StructureInfo({
+      path: 'app/run.go',
+      crumbs: [{ path: '', label: '' }],
+      count: { files: 1, lines: 9, changed: 0 },
+      nodes: [node('app/run.go', { label: 'run.go', folder: false })],
+      cards: 1,
+    }),
+  })
+  render(<Harness conventional />)
+  const end = within(await screen.findByRole('region', { name: 'Latest commits' }))
+  expect(await end.findByRole('link', { name: '#12' })).toHaveAttribute('href', 'https://github.com/o/r/issues/12')
+  expect(end.getByText('feat(app):', { exact: false, selector: '.commit-subject-type' })).toBeInTheDocument()
 })
 
 it('says when nothing is read, when a clone is partial, and what went wrong', async () => {
