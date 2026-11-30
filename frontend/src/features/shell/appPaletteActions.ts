@@ -122,19 +122,6 @@ export function appPaletteActions({
           },
         ]
       : []),
-    ...(changesLabel
-      ? [
-          {
-            id: 'view-host-changes',
-            shortcut: viewShortcut('changes'),
-            label: changesLabel,
-            section: 'Views' as const,
-            icon: GitPullRequest,
-            keywords: ['pr', 'mr', 'pull requests', 'merge requests', 'review'],
-            run: () => changeTab('changes'),
-          },
-        ]
-      : []),
     ...(issuesOn
       ? [
           {
@@ -145,6 +132,19 @@ export function appPaletteActions({
             icon: CircleDot,
             keywords: ['assigned', 'my issues', 'jira', 'tickets'],
             run: () => changeTab('issues'),
+          },
+        ]
+      : []),
+    ...(changesLabel
+      ? [
+          {
+            id: 'view-host-changes',
+            shortcut: viewShortcut('changes'),
+            label: changesLabel,
+            section: 'Views' as const,
+            icon: GitPullRequest,
+            keywords: ['pr', 'mr', 'pull requests', 'merge requests', 'review'],
+            run: () => changeTab('changes'),
           },
         ]
       : []),

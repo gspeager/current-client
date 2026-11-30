@@ -376,12 +376,12 @@ function App({
   const viewTabs: AppTab[] = [
     'working-copy',
     'history',
-    ...(changesLabel ? (['changes'] as const) : []),
     ...(issuesOn ? (['issues'] as const) : []),
+    ...(changesLabel ? (['changes'] as const) : []),
     'activity',
-    'changelog',
     ...(hideExplore ? [] : (['explore'] as const)),
     'compare',
+    'changelog',
   ]
   const laneSlots = useMemo(() => assignLaneSlots((localBranches ?? []).map((b) => b.name)), [localBranches])
   const activeTab =

@@ -12,6 +12,22 @@ describe('TabBar', () => {
     expect(tab.querySelector('.tab-count-conflict')).toHaveTextContent('1')
   })
 
+  it('orders the views Issues before the host changes, and Releases last', () => {
+    render(<TabBar active="working-copy" onChange={vi.fn()} changesLabel="Pull requests" issueCount={0} />)
+    const tabs = screen.getAllByRole('button').map((tab) => tab.textContent?.replace(/\d+$/, ''))
+    expect(tabs).toEqual([
+      'Changes',
+      'History',
+      'Issues',
+      'Pull requests',
+      'Activity',
+      'Explore',
+      'Compare',
+      'Releases',
+    ])
+    expect(screen.getByRole('button', { name: 'Releases' }).title).toMatch(/8$/)
+  })
+
   it("labels an off host's tabs off, and opens its settings on click", async () => {
     const onOffHost = vi.fn()
     render(
