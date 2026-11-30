@@ -88,8 +88,11 @@
   height: var(--h-chip);
 }
 
-// What a dialog holds, drawn in a view that fills the window.
+// What a dialog holds, drawn in a view that fills the window. Positioned, as a
+// dialog's panel is, so what's placed absolutely inside stays inside, such as a
+// row's hidden label scrolled out of a list.
 .modal-in-place {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
