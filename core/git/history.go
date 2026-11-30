@@ -19,8 +19,11 @@ type HistoryEntry struct {
 	Date        time.Time
 	Subject     string
 	Body        string
-	Signature   SignatureStatus
-	Trailers    []Trailer
+	// Signature is left empty by History, SearchHistory and FileHistory:
+	// checking it starts gpg or ssh-keygen for every signed commit, seconds a
+	// page on Windows. Use CommitSignature for one commit.
+	Signature SignatureStatus
+	Trailers  []Trailer
 }
 
 // SignatureStatus collapses git's %G? codes: anything short of a good,
@@ -44,8 +47,19 @@ func parseSignatureStatus(code string) SignatureStatus {
 	}
 }
 
-// %aN/%aE apply .mailmap, matching shortlog and blame.
-const historyFormat = "%H\x1f%P\x1f%aN\x1f%aE\x1f%at\x1f%s\x1f%b\x1f%G?"
+// CommitSignature checks one commit's signature, which runs gpg or ssh-keygen
+// when the commit is signed.
+func CommitSignature(ctx context.Context, repoPath, sha string) (SignatureStatus, error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "show", "-s", "--format=%G?", sha, "--")
+	if err != nil {
+		return SignatureNone, err
+	}
+	return parseSignatureStatus(strings.TrimSpace(result.Stdout)), nil
+}
+
+// %aN/%aE apply .mailmap, matching shortlog and blame. No %G?: see
+// HistoryEntry.Signature.
+const historyFormat = "%H\x1f%P\x1f%aN\x1f%aE\x1f%at\x1f%s\x1f%b"
 
 type HistoryFilter struct {
 	// "" for HEAD, "--all" for every ref, or a branch name.
@@ -170,7 +184,7 @@ func splitRecords(output string, n int, what string) ([][]string, error) {
 }
 
 func parseHistory(output string) ([]HistoryEntry, error) {
-	records, err := splitRecords(output, 8, "commit")
+	records, err := splitRecords(output, 7, "commit")
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +206,6 @@ func parseHistory(output string) ([]HistoryEntry, error) {
 			Date:        time.Unix(ts, 0),
 			Subject:     fields[5],
 			Body:        strings.TrimRight(fields[6], "\n"),
-			Signature:   parseSignatureStatus(fields[7]),
 			Trailers:    ParseTrailers(fields[6]),
 		})
 	}

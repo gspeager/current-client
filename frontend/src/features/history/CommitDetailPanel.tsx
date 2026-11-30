@@ -96,6 +96,12 @@ function CommitDetailPanel({
     () => HistoryService.BranchesContaining(repoPath, commit.sha),
     [repoPath, commit.sha],
   )
+  // Checked here for the one commit shown, not in History's list, where it
+  // would run gpg or ssh-keygen for every signed commit.
+  const { data: signature } = useAsyncData(
+    () => HistoryService.CommitSignature(repoPath, commit.sha).catch(() => null),
+    [repoPath, commit.sha],
+  )
 
   const runMore = (run: () => void) => {
     if (moreRef.current) moreRef.current.open = false
@@ -184,12 +190,12 @@ function CommitDetailPanel({
           <div className="commit-detail-author-info">
             <span className="commit-detail-author-name">
               {commit.authorName}
-              {commit.signature === 'verified' && (
+              {signature === 'verified' && (
                 <span className="commit-detail-signature commit-detail-signature-verified">
                   <ShieldCheck size={12} strokeWidth={1.75} /> Verified
                 </span>
               )}
-              {commit.signature === 'unverified' && (
+              {signature === 'unverified' && (
                 <span className="commit-detail-signature commit-detail-signature-unverified">
                   <ShieldAlert size={12} strokeWidth={1.75} /> Unverified
                 </span>

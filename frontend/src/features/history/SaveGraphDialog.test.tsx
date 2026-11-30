@@ -15,7 +15,6 @@ const row = (_: unknown, i: number) => ({
     date: '2026-01-10T12:00:00Z',
     subject: `Commit ${i};`,
     body: '',
-    signature: 'none',
     coAuthors: [],
   },
 })
