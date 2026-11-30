@@ -13,6 +13,7 @@ import {
 import type { Report as ReworkReport } from '@current-client-bindings/core/rework'
 import type { DiffFocus } from '../diff/DiffViewer'
 import DiffSheet from '../../components/chrome/DiffSheet'
+import { useModalInPlace } from '../../components/chrome/Modal'
 import LoadingLine from '../../components/chrome/LoadingLine'
 import ScrollCue from '../../components/chrome/ScrollCue'
 import { Fact, FactList } from '../../components/chrome/FactList'
@@ -79,6 +80,8 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
     { refreshKey, keepData: true },
   )
   const refGroups = useRefGroups(repoPath)
+  // In a view that names the change and its target itself.
+  const inPlace = useModalInPlace()
   const { error: actionError, setError: setActionError, fail } = useAction()
   // Null is the overview.
   const [path, setPath] = useState<string | null>(opening.at?.path ?? null)
@@ -266,17 +269,21 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
       onClose={onClose}
       headerContent={
         <div className="read-through-header">
-          <span className="read-through-name" title={opening.name ?? info?.name}>
-            {opening.name ?? info?.name}
-          </span>
-          <span className="read-through-against">against</span>
-          <RefSelect
-            groups={refGroups}
-            value={info?.target ?? target}
-            onChange={setTarget}
-            label="Compare with"
-            extraOptions={info?.target ? [] : [{ value: '', label: 'Choose a branch' }]}
-          />
+          {!inPlace && (
+            <>
+              <span className="read-through-name" title={opening.name ?? info?.name}>
+                {opening.name ?? info?.name}
+              </span>
+              <span className="read-through-against">against</span>
+              <RefSelect
+                groups={refGroups}
+                value={info?.target ?? target}
+                onChange={setTarget}
+                label="Compare with"
+                extraOptions={info?.target ? [] : [{ value: '', label: 'Choose a branch' }]}
+              />
+            </>
+          )}
           {(info?.checkedOut || error) && (
             <Checkbox checked={uncommitted} onChange={setUncommitted} label="Uncommitted changes" />
           )}

@@ -1,10 +1,20 @@
-import { ChartColumn, CircleDot, FileDiff, GitCommitVertical, GitPullRequest, Map, Tag } from 'lucide-react'
+import {
+  ChartColumn,
+  CircleDot,
+  FileDiff,
+  GitCommitVertical,
+  GitCompareArrows,
+  GitPullRequest,
+  Map,
+  Tag,
+} from 'lucide-react'
 import Tab from '../../components/controls/Tab'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { plural } from '../../lib/plural'
 import './TabBar.scss'
 
-export type AppTab = 'working-copy' | 'history' | 'activity' | 'changelog' | 'changes' | 'issues' | 'explore'
+export type AppTab =
+  'working-copy' | 'history' | 'activity' | 'changelog' | 'changes' | 'issues' | 'explore' | 'compare'
 
 interface TabBarProps {
   active: AppTab
@@ -112,6 +122,14 @@ function TabBar({
           Explore
         </Tab>
       )}
+      <Tab
+        active={active === 'compare'}
+        onClick={() => onChange('compare')}
+        shortcut={`mod+${(hideExplore ? 5 : 6) + hostTabs}`}
+      >
+        <GitCompareArrows size={14} strokeWidth={1.75} aria-hidden="true" />
+        Compare
+      </Tab>
     </nav>
   )
 }

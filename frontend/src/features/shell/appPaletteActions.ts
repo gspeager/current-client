@@ -10,6 +10,7 @@ import {
   FileDiff,
   FolderGit2,
   GitBranchPlus,
+  GitCompareArrows,
   GitCommitVertical,
   GitPullRequest,
   Grid3x3,
@@ -169,6 +170,15 @@ export function appPaletteActions({
             run: () => changeTab('explore'),
           },
         ]),
+    {
+      id: 'view-compare',
+      shortcut: viewShortcut('compare'),
+      label: 'Compare',
+      section: 'Views' as const,
+      icon: GitCompareArrows,
+      keywords: ['branch', 'against', 'develop', 'summary', 'read through', 'worktrees', 'conflicts', 'agents'],
+      run: () => changeTab('compare'),
+    },
     {
       id: 'view-releases',
       shortcut: viewShortcut('changelog'),

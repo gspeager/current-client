@@ -86,7 +86,7 @@ describe('CurrentClientApp embedding', () => {
     const workingCopy = await screen.findByRole('button', { name: /^Changes/ })
 
     const views = [...document.querySelectorAll('.tab-bar button')].map((b) => b.textContent)
-    expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Releases', 'Explore'])
+    expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Releases', 'Explore', 'Compare'])
     expect(workingCopy).toHaveClass('tab-active')
   })
 

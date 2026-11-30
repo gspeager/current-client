@@ -64,6 +64,9 @@ interface ExploreViewProps {
   workingVersion: unknown
   conventional?: boolean
   onOpenWorkingFile: (path: string) => void
+  // One view with its comparison set by the caller, such as Compare, without the
+  // choice of either. The comparison must keep its identity between renders.
+  fixed?: { view: 'changes' | 'structure'; comparison: ExploreComparison }
 }
 
 // Explore's modes share what's being compared and the folder that fills the view.
@@ -74,11 +77,15 @@ function ExploreView({
   workingVersion,
   conventional = false,
   onOpenWorkingFile,
+  fixed,
 }: ExploreViewProps) {
-  const [view, setView] = useState<'code' | 'changes' | 'structure' | 'timeline'>('code')
-  const [structureCompared, setStructureCompared] = useState(false)
+  const [chosenView, setView] = useState<'code' | 'changes' | 'structure' | 'timeline'>('code')
+  const [chosenCompared, setStructureCompared] = useState(false)
   const [folder, setFolder] = useState('')
-  const [comparison, setComparison] = useState<ExploreComparison>({ kind: 'working', ref: '' })
+  const [chosenComparison, setComparison] = useState<ExploreComparison>({ kind: 'working', ref: '' })
+  const view = fixed?.view ?? chosenView
+  const structureCompared = !!fixed || chosenCompared
+  const comparison = fixed?.comparison ?? chosenComparison
   // Today or this week, which only Timeline offers, in place of the comparison.
   const [span, setSpan] = useState<Span | null>(null)
   const [timeline, setTimeline] = useState<TimelineLayout | null>(null)
@@ -249,16 +256,18 @@ function ExploreView({
     <div className="explore-view" ref={box} aria-busy={mapShown && !failure && loading}>
       <h2 className="visually-hidden">Explore</h2>
       <div className="explore-toolbar">
-        <SegmentedControl
-          value={view}
-          onChange={setView}
-          options={[
-            { value: 'code', label: 'Code' },
-            { value: 'changes', label: 'Changes' },
-            { value: 'structure', label: 'Structure' },
-            { value: 'timeline', label: 'Timeline' },
-          ]}
-        />
+        {!fixed && (
+          <SegmentedControl
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'code', label: 'Code' },
+              { value: 'changes', label: 'Changes' },
+              { value: 'structure', label: 'Structure' },
+              { value: 'timeline', label: 'Timeline' },
+            ]}
+          />
+        )}
         {view === 'code' ? (
           <>
             <SegmentedControl
@@ -285,27 +294,29 @@ function ExploreView({
             )}
           </>
         ) : (
-          <ComparisonSelect
-            value={
-              view === 'structure' && !structureCompared
-                ? null
-                : view === 'timeline' && span
-                  ? { kind: span, ref: '' }
-                  : comparison
-            }
-            none={view === 'structure' ? 'Not compared' : undefined}
-            spans={view === 'timeline'}
-            branches={branches ?? []}
-            releases={[...releases].reverse()}
-            currentBranch={currentBranch}
-            onChange={(next) => {
-              const picked = next && next.kind in SPANS ? (next.kind as Span) : null
-              setSpan(picked)
-              if (picked) return
-              setStructureCompared(!!next)
-              if (next) setComparison(next)
-            }}
-          />
+          !fixed && (
+            <ComparisonSelect
+              value={
+                view === 'structure' && !structureCompared
+                  ? null
+                  : view === 'timeline' && span
+                    ? { kind: span, ref: '' }
+                    : comparison
+              }
+              none={view === 'structure' ? 'Not compared' : undefined}
+              spans={view === 'timeline'}
+              branches={branches ?? []}
+              releases={[...releases].reverse()}
+              currentBranch={currentBranch}
+              onChange={(next) => {
+                const picked = next && next.kind in SPANS ? (next.kind as Span) : null
+                setSpan(picked)
+                if (picked) return
+                setStructureCompared(!!next)
+                if (next) setComparison(next)
+              }}
+            />
+          )
         )}
         {view === 'timeline' && (
           <SegmentedControl
