@@ -228,6 +228,7 @@ function CompareView({
             </p>
           ) : (
             <CompareSummary
+              repoPath={repoPath}
               info={info}
               scope={scope}
               standing={standing}

@@ -4,6 +4,7 @@ import {
   BoardInfo,
   BranchService,
   ChangeStructureInfo,
+  ExploreService,
   ReadThroughConflicts,
   ReadThroughFile,
   ReadThroughInfo,
@@ -69,9 +70,10 @@ beforeEach(() => {
   vi.mocked(ReadThroughService.Rework).mockResolvedValue({
     written: 100,
     rewritten: 4,
-    commits: [],
+    commits: [{ sha: 'abc1234def', subject: 'Add b', written: 100, rewritten: 4 }],
     files: [],
   } as never)
+  vi.mocked(ExploreService.Files).mockResolvedValue([])
   vi.mocked(ReadThroughService.Structure).mockResolvedValue(
     new ChangeStructureInfo({
       areas: [{ path: 'src/', state: '', files: [], added: 7, removed: 1 }],
@@ -81,28 +83,34 @@ beforeEach(() => {
   )
 })
 
-const tile = (label: string) =>
-  screen.findByText(label, { selector: '.compare-tile-label' }).then((el) => el.parentElement!)
+const panel = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
+const check = async (label: string) =>
+  (await panel('Checks')).findByText(label, { selector: '.compare-check-label' }).then((el) => el.parentElement!)
 
-it('says where the current branch stands against its target, a tile for each thing', async () => {
+it('sums up where the current branch stands, where it changed, how it was built and its checks', async () => {
   render(view())
   expect(await screen.findByText('↑3 ↓1', { selector: '.compare-standing' })).toBeInTheDocument()
-  expect(await tile('Read')).toHaveTextContent('1 of 2 files')
-  expect(await tile('Merge')).toHaveTextContent('1 file would conflictWith origin/develop')
-  expect(await tile('Worth a second look')).toHaveTextContent('1tests skipped 1')
-  expect(await tile('Rewritten')).toHaveTextContent('4 lines4% of what was written')
-  expect(await tile('Structure')).toHaveTextContent('Read src/ first')
-  expect(screen.queryByText('Uncommitted', { selector: '.compare-tile-label' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  expect(await screen.findByText('2 files changed')).toBeInTheDocument()
+  expect(await screen.findByText(/3 commits ahead, 1 behind origin\/develop/)).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: '1 of 2 read' })).toBeInTheDocument()
+  const where = await panel('Where it changed')
+  expect(await where.findByText('0/0 read')).toBeInTheDocument()
+  expect(where.getByText(/^Read/, { selector: 'p' })).toHaveTextContent('Read src/ first')
+  expect(
+    await (await panel('How it was built')).findByRole('img', { name: '1 commit, oldest first' }),
+  ).toBeInTheDocument()
+  expect(await check('Merge')).toHaveTextContent('1 file would conflict with origin/develop')
+  expect(await check('Second look')).toHaveTextContent('1 thingtests skipped 1')
+  expect(screen.queryByText('Uncommitted', { selector: '.compare-check-label' })).not.toBeInTheDocument()
   expect(vi.mocked(ReadThroughService.Open).mock.calls[0][1]).toMatchObject({
     ref: 'refs/heads/feat',
     uncommitted: true,
   })
 })
 
-it('opens the view a tile is about', async () => {
+it('opens Files from how much is read', async () => {
   render(view())
-  await userEvent.click(await tile('Read'))
+  await userEvent.click(await screen.findByRole('button', { name: '1 of 2 read' }))
   const files = await screen.findByRole('region', { name: 'Read through' })
   expect(await within(files).findByRole('button', { name: 'Overview' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -111,7 +119,7 @@ it('opens the view a tile is about', async () => {
 it('shows only what is uncommitted, against the last commit, where the branch is checked out', async () => {
   vi.mocked(ReadThroughService.Progress).mockResolvedValue(new ReadThroughProgress({ checkedOut: true, files: 1 }))
   render(view())
-  await userEvent.click(await tile('Uncommitted'))
+  await userEvent.click(await check('Uncommitted'))
   expect(await screen.findByText('since the last commit')).toBeInTheDocument()
   expect(screen.queryByRole('combobox', { name: 'Compare with' })).not.toBeInTheDocument()
   const opened = () => vi.mocked(ReadThroughService.Open).mock.lastCall![1]
