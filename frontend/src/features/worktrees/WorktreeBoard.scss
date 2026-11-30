@@ -258,3 +258,26 @@
     flex-shrink: 1;
   }
 }
+
+.worktree-column-conflicts {
+  color: var(--error);
+}
+
+.worktree-column-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  align-self: flex-start;
+  min-height: var(--h-micro);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+    text-decoration: underline;
+  }
+}

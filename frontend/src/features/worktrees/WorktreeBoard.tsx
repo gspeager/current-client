@@ -26,6 +26,7 @@ import { shortSha } from '../../lib/text'
 import TaskResultMark from '../tasks/TaskResultMark'
 import type { useTasks } from '../tasks/useTasks'
 import { useOpenReadThrough } from '../../lib/readThrough'
+import { readingText, useReadingProgress } from '../../lib/useReadingProgress'
 import { useBoard } from './useBoard'
 import '../../components/chrome/dialog.scss'
 import './WorktreeBoard.scss'
@@ -43,6 +44,8 @@ interface WorktreeBoardProps {
   // Not given when nothing can be run. Results that exist are shown all the same.
   tasks?: Pick<ReturnType<typeof useTasks>, 'run' | 'stop' | 'error' | 'ended'>
   onNewWorktree: () => void
+  // Changes when a Read through closes, so what was read since is counted.
+  readingKey?: unknown
   onClose: () => void
 }
 
@@ -52,17 +55,19 @@ function namesOf(columns: BoardColumn[]): string[] {
   return names.map((name, i) => (names.indexOf(name) === names.lastIndexOf(name) ? name : columns[i].worktree.path))
 }
 
-// For each column, its colliding files and the names of the columns they collide with.
+// For each column, its colliding files and the names of the columns they collide
+// with, the base among them.
 function collidingFiles(board: BoardInfo, names: string[]): Map<string, string[]>[] {
   const byColumn = names.map(() => new Map<string, string[]>())
-  const add = (column: number, file: string, other: number) =>
-    byColumn[column].set(file, [...(byColumn[column].get(file) ?? []), names[other]])
+  const add = (column: number, file: string, other: string) =>
+    byColumn[column].set(file, [...(byColumn[column].get(file) ?? []), other])
   for (const { a, b, files } of board.collisions) {
     for (const file of files) {
-      add(a, file, b)
-      add(b, file, a)
+      add(a, file, names[b])
+      add(b, file, names[a])
     }
   }
+  board.columns.forEach((column, i) => column.baseConflicts.forEach((file) => add(i, file, board.base)))
   return byColumn
 }
 
@@ -72,6 +77,7 @@ function WorktreeBoard({
   onOpenTerminal,
   tasks,
   onNewWorktree,
+  readingKey,
   onClose,
 }: WorktreeBoardProps) {
   const { board, error, refresh } = useBoard(repoPath, tasks?.ended)
@@ -99,6 +105,8 @@ function WorktreeBoard({
               {board.columns.map((column, i) => (
                 <Column
                   key={column.worktree.path}
+                  repoPath={repoPath}
+                  readingKey={readingKey}
                   name={names[i]}
                   column={column}
                   base={board.base}
@@ -197,6 +205,8 @@ function useRowsInView(wanted: number) {
 }
 
 interface ColumnProps {
+  repoPath: string
+  readingKey: unknown
   name: string
   column: BoardColumn
   base: string
@@ -207,10 +217,24 @@ interface ColumnProps {
   onStop?: (task: BoardTask) => void
 }
 
-function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onStop }: ColumnProps) {
+function Column({
+  repoPath,
+  readingKey,
+  name,
+  column,
+  base,
+  colliding,
+  onOpen,
+  onTerminal,
+  onRun,
+  onStop,
+}: ColumnProps) {
   const { branchColor } = useLaneColors()
   const readThrough = useOpenReadThrough()
   const { worktree, files } = column
+  // Read again when the work changes, not on every read of the board.
+  const readingAt = useMemo(() => ({}), [worktree.head, column.tree, readingKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const reading = useReadingProgress(repoPath, worktree.missing ? null : { path: worktree.path }, readingAt)
   const changed = new Set(files.map((file) => file.path))
   // Colliding files committed on the branch, which the uncommitted list doesn't hold.
   const committed = [...colliding.keys()].filter((path) => !changed.has(path))
@@ -305,6 +329,28 @@ function Column({ name, column, base, colliding, onOpen, onTerminal, onRun, onSt
                   <span className="worktree-column-base-name">{base}</span>
                 </p>
               ))}
+            {column.baseConflicts.length > 0 && (
+              <p
+                className="worktree-column-facts worktree-column-conflicts"
+                title={column.baseConflicts.join('\n')}
+                data-tooltip-place="below"
+              >
+                <TriangleAlert size={12} strokeWidth={1.75} aria-hidden="true" />
+                Would conflict with {base} in {plural(column.baseConflicts.length, 'file')}
+              </p>
+            )}
+            {reading && (
+              <button
+                type="button"
+                className="worktree-column-reading"
+                title={`Read through against ${reading.target}`}
+                data-tooltip-place="below"
+                onClick={() => readThrough({ path: worktree.path })}
+              >
+                <BookOpen size={12} strokeWidth={1.75} aria-hidden="true" />
+                {readingText(reading)}
+              </button>
+            )}
             {column.skipped > 0 && (
               <p className="dialog-note">{plural(column.skipped, 'large untracked file')} not counted.</p>
             )}

@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import {
   BoardColumn,
   BoardInfo,
+  ReadThroughProgress,
+  ReadThroughService,
   WorktreeService,
   type BoardTask,
   type TaskResultInfo,
@@ -382,4 +384,26 @@ it('says a collision in a tooltip, and totals the grid', async () => {
   await open(board({ collisions: [{ a: 1, b: 2, files: ['x.ts'] }] }))
   expect(col('one').getByTitle('Collides with two')).toBeInTheDocument()
   expect(screen.getByText('1 of 3 pairs would conflict')).toBeInTheDocument()
+})
+
+it('says what would conflict with the base, and marks those files', async () => {
+  await open(board({ columns: [column('main'), column('one', { baseConflicts: ['src/a.ts'], ahead: 1 })] }))
+  expect(col('one').getByText('Would conflict with origin/main in 1 file')).toBeInTheDocument()
+  expect(col('one').getByRole('img', { name: 'Collides with origin/main' })).toBeInTheDocument()
+  expect(col('main').queryByText(/Would conflict/)).not.toBeInTheDocument()
+})
+
+it('says how much of each worktree has been read, and opens its Read through', async () => {
+  vi.mocked(ReadThroughService.Progress).mockImplementation((_repo, request) =>
+    Promise.resolve(
+      new ReadThroughProgress(
+        request.path === '/work/one' ? { target: 'main', committed: true, files: 4, read: 1, again: 2 } : { files: 0 },
+      ),
+    ),
+  )
+  await open(board())
+  const reading = col('one').getByRole('button', { name: '1 of 4 read · 2 again' })
+  expect(col('two').queryByText(/ read/)).not.toBeInTheDocument()
+  fireEvent.click(reading)
+  expect(readThrough).toHaveBeenCalledWith({ path: '/work/one' })
 })

@@ -652,6 +652,7 @@ function App({
               // Once closing has put the focus back, so the form can take it.
               requestAnimationFrame(() => requestSidebar('new-worktree'))
             }}
+            readingKey={readThrough}
             onClose={() => setBoardOpen(false)}
           />
         )}
