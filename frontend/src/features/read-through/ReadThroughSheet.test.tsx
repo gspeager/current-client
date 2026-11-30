@@ -9,9 +9,12 @@ import {
   ReadThroughInfo,
   ReadThroughNote,
   ChangeStructureInfo,
+  ReadThroughConflicts,
   ReadThroughService,
   RiskReportInfo,
   TagService,
+  TaskListInfo,
+  TaskService,
 } from '@current-client-bindings/app'
 import ReadThroughSheet from './ReadThroughSheet'
 
@@ -72,6 +75,7 @@ beforeEach(() => {
   vi.mocked(ReadThroughService.Notes).mockResolvedValue([])
   vi.mocked(ReadThroughService.Findings).mockResolvedValue(report())
   vi.mocked(ReadThroughService.Structure).mockResolvedValue(new ChangeStructureInfo({ read: true, languages: ['Go'] }))
+  vi.mocked(ReadThroughService.Conflicts).mockResolvedValue(new ReadThroughConflicts({ supported: true }))
   vi.mocked(ReadThroughService.AddNote).mockResolvedValue(undefined)
   vi.mocked(NotesService.EditReview).mockResolvedValue(undefined)
   vi.mocked(ReadThroughService.SetRead).mockResolvedValue(undefined)
@@ -373,6 +377,63 @@ describe('worth a second look', () => {
     rerender(open(2))
     await waitFor(() => expect(ReadThroughService.Rework).toHaveBeenCalledTimes(2))
     expect(vi.mocked(ReadThroughService.Rework).mock.lastCall?.[0]).toMatchObject({ base: 'base', head: 'head2' })
+  })
+})
+
+describe('before it goes', () => {
+  it('lists the files that would conflict with the target and with other branches', async () => {
+    vi.mocked(ReadThroughService.Conflicts).mockResolvedValue(
+      new ReadThroughConflicts({
+        supported: true,
+        target: ['src/a.ts'],
+        branches: [{ branch: 'other', remote: false, files: ['go.sum'] }],
+      }),
+    )
+    await opened()
+    const section = await screen.findByRole('region', { name: 'Would conflict' })
+    expect(within(section).getByText('With main')).toBeInTheDocument()
+    expect(within(section).getByText('With other')).toBeInTheDocument()
+    await userEvent.click(within(section).getAllByRole('button')[0])
+    expect(await screen.findByText('old')).toBeInTheDocument()
+  })
+
+  it('says when the change merges cleanly, and hides where Git cannot tell', async () => {
+    const { unmount } = await opened()
+    expect(await screen.findByText('Merges into main cleanly.')).toBeInTheDocument()
+    unmount()
+    vi.mocked(ReadThroughService.Conflicts).mockResolvedValue(new ReadThroughConflicts({ supported: false }))
+    await opened()
+    await waitFor(() => expect(ReadThroughService.Conflicts).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('region', { name: 'Would conflict' })).not.toBeInTheDocument()
+  })
+
+  it('shows task results where the change is checked out, and the checklist not run', async () => {
+    vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ checkedOut: true }))
+    vi.mocked(TaskService.List).mockResolvedValue(
+      new TaskListInfo({
+        tasks: [
+          { id: 'test', name: 'test', command: 'go test ./...' },
+          { id: 'lint', name: 'lint', command: 'lint' },
+          { id: 'dev', name: 'dev', command: 'vite' },
+        ] as TaskListInfo['tasks'],
+        beforePush: ['test', 'lint'],
+      }),
+    )
+    vi.mocked(TaskService.Results).mockResolvedValue({
+      test: { passed: false, at: new Date().toISOString(), durationMs: 10, state: 'outdated', changed: [] },
+    } as unknown as Awaited<ReturnType<typeof TaskService.Results>>)
+    await opened()
+    const section = await screen.findByRole('region', { name: 'Tasks' })
+    expect(within(section).getByText(/Failed/)).toHaveTextContent('out of date')
+    expect(within(section).getByText('lint').parentElement).toHaveTextContent('Not run here')
+    expect(within(section).queryByText('dev')).not.toBeInTheDocument()
+  })
+
+  it('has no tasks where the change is not checked out', async () => {
+    await opened()
+    await screen.findByText('Merges into main cleanly.')
+    expect(TaskService.List).not.toHaveBeenCalled()
+    expect(screen.queryByRole('region', { name: 'Tasks' })).not.toBeInTheDocument()
   })
 })
 

@@ -196,3 +196,23 @@
   color: var(--on-surface-variant);
   font: var(--ui-sm);
 }
+
+.read-through-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: var(--h-row-table);
+  padding: 0 var(--space-sm);
+  border-top: var(--border-structure);
+}
+
+.read-through-task-name {
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.read-through-task-not-run {
+  color: var(--outline);
+  font: var(--ui-xs);
+}

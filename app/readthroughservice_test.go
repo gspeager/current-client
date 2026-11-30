@@ -338,3 +338,35 @@ func TestReadThroughSinceLastRead(t *testing.T) {
 		t.Errorf("read again, info = %+v", info)
 	}
 }
+
+func TestReadThroughProgressAndConflicts(t *testing.T) {
+	repo := readThroughRepo(t)
+	s := new(ReadThroughService)
+	ctx := context.Background()
+	side := ReadThroughRequest{Ref: "refs/heads/side", Uncommitted: true}
+	progress, err := s.Progress(ctx, repo, side)
+	if err != nil || progress != (ReadThroughProgress{Name: "side", Target: "main", Committed: true, Files: 1}) {
+		t.Fatalf("progress = %+v, %v", progress, err)
+	}
+	info := openReadThrough(t, repo, side)
+	if err := s.SetRead(info, info.Files, true); err != nil {
+		t.Fatal(err)
+	}
+	if progress, _ := s.Progress(ctx, repo, side); progress.Read != 1 {
+		t.Errorf("read = %+v", progress)
+	}
+	if progress, _ := s.Progress(ctx, repo, ReadThroughRequest{Ref: "refs/heads/main", Uncommitted: true}); progress.Committed {
+		t.Errorf("the default branch = %+v", progress)
+	}
+
+	writeIn(t, repo, "b.txt", "main's b\n")
+	gittest.Run(t, repo, "add", "b.txt")
+	gittest.Run(t, repo, "commit", "-q", "-m", "main's b")
+	conflicts, err := s.Conflicts(ctx, openReadThrough(t, repo, side))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conflicts.Supported && !slices.Equal(conflicts.Target, []string{"b.txt"}) {
+		t.Errorf("conflicts = %+v", conflicts)
+	}
+}

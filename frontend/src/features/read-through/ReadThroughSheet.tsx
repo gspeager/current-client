@@ -7,6 +7,7 @@ import {
   ReadThroughNote,
   ReadThroughRequest,
   ReadThroughService,
+  TaskService,
   type ReadThroughFile,
 } from '@current-client-bindings/app'
 import type { Report as ReworkReport } from '@current-client-bindings/core/rework'
@@ -29,8 +30,10 @@ import { useAction } from '../../lib/useAction'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useRovingRows } from '../../lib/useRovingRows'
 import ChangeStructure from './ChangeStructure'
+import Conflicts from './Conflicts'
 import Rework from './Rework'
 import SecondLook from './SecondLook'
+import TaskChecks from './TaskChecks'
 import { groupFiles, totalsByKind, totalsByStatus, totalsByType, type Total } from './groupFiles'
 import { notesText } from './notesText'
 import type { ReadThroughOpening } from '../../lib/readThrough'
@@ -160,6 +163,24 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
     () => (range && range.base ? ReadThroughService.Rework(range) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- commits only, so nothing else in a new info changes it
     [info?.path, info?.base, info?.head],
+    { keepData: true },
+  )
+  const { data: conflicts, error: conflictsError } = useAsyncData(
+    () => (range && range.base ? ReadThroughService.Conflicts(range) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new info re-reads it only through findingsOf
+    [info?.key, info?.base],
+    { refreshKey: findingsOf.current, keepData: true },
+  )
+  // Results are kept per worktree, so only where the change is checked out.
+  const { data: tasks } = useAsyncData(
+    () =>
+      info?.checkedOut
+        ? Promise.all([TaskService.List(info.path), TaskService.Results(info.path)]).then(([list, results]) => ({
+            list,
+            results,
+          }))
+        : null,
+    [info],
     { keepData: true },
   )
   const rewrittenIn = useMemo(() => new Map(rework?.files.map((f) => [f.path, f.rewritten])), [rework])
@@ -437,6 +458,15 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                     listed={(file) => whole.some((f) => f.path === file)}
                     onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
                   />
+                  <Conflicts
+                    conflicts={conflicts}
+                    error={conflictsError}
+                    target={info.target}
+                    whole={since}
+                    listed={(file) => whole.some((f) => f.path === file)}
+                    onOpen={(file) => openFile(file)}
+                  />
+                  {tasks && <TaskChecks list={tasks.list} results={tasks.results} />}
                   <Rework
                     report={rework}
                     error={reworkError}

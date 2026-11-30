@@ -73,7 +73,9 @@ type BoardColumn struct {
 	Skipped int         `json:"skipped"`
 	Ahead   int         `json:"ahead"`
 	Behind  int         `json:"behind"`
-	Problem string      `json:"problem"`
+	// Tree is the worktree's files, committed or not: when it changes, so does the work.
+	Tree    string `json:"tree"`
+	Problem string `json:"problem"`
 	// Running is whether something is running in the worktree's terminal.
 	Running bool `json:"running"`
 	// Tasks is the tasks chosen for the board that this worktree has.
@@ -136,6 +138,7 @@ const mostBoardFiles = 100
 func boardColumn(c board.Column, colliding map[string]bool) BoardColumn {
 	column := BoardColumn{
 		Worktree: WorktreeInfo(c.Worktree),
+		Tree:     c.Tree,
 		Skipped:  c.Skipped,
 		Ahead:    c.Ahead,
 		Behind:   c.Behind,
