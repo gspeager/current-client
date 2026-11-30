@@ -11,7 +11,6 @@ const commit = (sha: string, subject: string): CommitInfo => ({
   date: '2026-01-10T12:00:00Z',
   subject,
   body: '',
-  signature: 'none',
   coAuthors: [],
 })
 

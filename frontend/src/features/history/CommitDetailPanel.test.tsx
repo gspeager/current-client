@@ -38,6 +38,22 @@ function renderPanel() {
 }
 
 describe('CommitDetailPanel', () => {
+  it("checks the shown commit's signature itself", async () => {
+    vi.mocked(HistoryService.CommitSignature).mockResolvedValue('verified')
+    renderPanel()
+
+    expect(await screen.findByText('Verified')).toBeInTheDocument()
+    expect(HistoryService.CommitSignature).toHaveBeenCalledWith(REPO, commit.sha)
+  })
+
+  it('shows no badge for an unsigned commit', async () => {
+    vi.mocked(HistoryService.CommitSignature).mockResolvedValue('none')
+    renderPanel()
+
+    await vi.waitFor(() => expect(HistoryService.CommitSignature).toHaveBeenCalled())
+    expect(screen.queryByText('Verified')).toBeNull()
+    expect(screen.queryByText('Unverified')).toBeNull()
+  })
   it('shows the first two actions as buttons and the rest under More, in order', async () => {
     renderPanel()
 
