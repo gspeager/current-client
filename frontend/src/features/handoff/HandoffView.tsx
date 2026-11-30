@@ -36,7 +36,7 @@ export interface HandoffRequest {
 
 interface HandoffViewProps {
   repoPath: string
-  // Hidden, it reads nothing.
+  // Hidden, it keeps what it read and reads nothing new.
   active: boolean
   currentBranch: string | null
   repoVersion: number
@@ -98,6 +98,11 @@ function HandoffView({
     }
   }
   const head: ReadThroughOpening = chosen ?? (currentBranch ? { ref: `refs/heads/${currentBranch}` } : {})
+  // Nothing is read until it's first shown, and edits made while it's hidden are read on return.
+  const [shown, setShown] = useState(active)
+  const [seenVersion, setSeenVersion] = useState(workingVersion)
+  if (active && !shown) setShown(true)
+  if (active && seenVersion !== workingVersion) setSeenVersion(workingVersion)
 
   const { data: branches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath], {
     refreshKey: repoVersion,
@@ -110,14 +115,14 @@ function HandoffView({
   const lastCommit = head.ref ?? (worktrees ?? []).find((w) => w.path === head.path)?.head ?? ''
   const { data: checkedOut } = useAsyncData(
     () =>
-      active && (head.ref || head.path)
+      shown && (head.ref || head.path)
         ? ReadThroughService.Progress(
             repoPath,
             new ReadThroughRequest({ ref: head.ref, path: head.path, target: lastCommit, uncommitted: true }),
           ).catch(() => null)
         : null,
-    [repoPath, active, head.ref, head.path, lastCommit],
-    { refreshKey: workingVersion, keepData: true },
+    [repoPath, shown, head.ref, head.path, lastCommit],
+    { refreshKey: seenVersion, keepData: true },
   )
   // Only where the branch is checked out has it anything uncommitted.
   const scope = checkedOut?.checkedOut ? chosenScope : 'branch'
@@ -125,21 +130,22 @@ function HandoffView({
   const withUncommitted = scope !== 'committed'
   const { data: info, error } = useAsyncData(
     () =>
-      active && (head.ref || head.path)
+      shown && (head.ref || head.path)
         ? ReadThroughService.Open(
             repoPath,
             new ReadThroughRequest({ ref: head.ref, path: head.path, target: against, uncommitted: withUncommitted }),
           )
         : null,
-    [repoPath, active, head.ref, head.path, against, withUncommitted],
-    { refreshKey: workingVersion },
+    [repoPath, shown, head.ref, head.path, against, withUncommitted],
+    { refreshKey: seenVersion },
   )
   const range = useMemo(() => info && new ReadThroughInfo({ ...info, files: [] }), [info])
   const { data: standing } = useAsyncData(() => (range?.base ? ReadThroughService.Standing(range) : null), [range], {
     keepData: true,
   })
   const branch = info?.key.startsWith('refs/heads/') ? info.key.slice('refs/heads/'.length) : null
-  const here = !!currentBranch && head.ref === `refs/heads/${currentBranch}`
+  // A branch is checked out in one place, so a worktree on the current branch is this one.
+  const here = !!currentBranch && (head.ref ?? info?.key) === `refs/heads/${currentBranch}`
   const comparison = useMemo(
     () =>
       scope === 'uncommitted'
@@ -147,7 +153,7 @@ function HandoffView({
           ? { kind: 'working', ref: '' }
           : null
         : branch && info?.target
-          ? { kind: 'branch', ref: branch, target: info.target }
+          ? { kind: 'branch', ref: branch, target: info.target, uncommitted: scope === 'branch' }
           : null,
     [scope, here, branch, info?.target],
   )
@@ -243,13 +249,15 @@ function HandoffView({
               key={`${valueOf(head)}:${scope}:${against}:${at?.path ?? ''}`}
               repoPath={repoPath}
               opening={{ ...head, target: against, uncommitted: withUncommitted, at }}
-              refreshKey={workingVersion}
+              refreshKey={seenVersion}
               onNotesChanged={onNotesChanged}
               onClose={() => setView('summary')}
             />
           )}
-          {view === 'worktrees' && <WorktreeBoard repoPath={repoPath} {...board} onClose={() => setView('summary')} />}
-          {view === 'conflicts' && (
+          {view === 'worktrees' && active && (
+            <WorktreeBoard repoPath={repoPath} {...board} onClose={() => setView('summary')} />
+          )}
+          {view === 'conflicts' && active && (
             <ConflictGridDialog repoPath={repoPath} refreshKey={repoVersion} onClose={() => setView('summary')} />
           )}
         </ModalInPlace.Provider>
@@ -260,7 +268,7 @@ function HandoffView({
               repoPath={repoPath}
               currentBranch={currentBranch}
               repoVersion={repoVersion}
-              workingVersion={workingVersion}
+              workingVersion={seenVersion}
               conventional={conventional}
               onOpenWorkingFile={onOpenWorkingFile}
               fixed={{ view: view === 'map' ? 'changes' : 'structure', comparison }}

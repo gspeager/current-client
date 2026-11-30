@@ -140,6 +140,8 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
 
   // The info without its files, which every call would otherwise send back.
   const range = useMemo(() => info && new ReadThroughInfo({ ...info, files: [] }), [info])
+  // Against its own last commit, only uncommitted work is read, which merges into nothing.
+  const againstItself = !!info && (info.target === info.key || info.target === info.head)
   const { data: notes, reload: reloadNotes } = useAsyncData(
     () => (range ? ReadThroughService.Notes(range) : null),
     [range],
@@ -475,23 +477,27 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                     listed={(file) => whole.some((f) => f.path === file)}
                     onOpen={(finding) => openFile(finding.path, finding.line, finding.oldLine)}
                   />
-                  <Conflicts
-                    conflicts={conflicts}
-                    error={conflictsError}
-                    target={info.target}
-                    whole={since}
-                    listed={(file) => whole.some((f) => f.path === file)}
-                    onOpen={(file) => openFile(file)}
-                  />
+                  {!againstItself && (
+                    <Conflicts
+                      conflicts={conflicts}
+                      error={conflictsError}
+                      target={info.target}
+                      whole={since}
+                      listed={(file) => whole.some((f) => f.path === file)}
+                      onOpen={(file) => openFile(file)}
+                    />
+                  )}
                   {tasks && <TaskChecks list={tasks.list} results={tasks.results} />}
-                  <Rework
-                    report={rework}
-                    error={reworkError}
-                    whole={since}
-                    uncommitted={info.uncommitted}
-                    listed={(file) => whole.some((f) => f.path === file)}
-                    onOpen={(file) => openFile(file)}
-                  />
+                  {!againstItself && (
+                    <Rework
+                      report={rework}
+                      error={reworkError}
+                      whole={since}
+                      uncommitted={info.uncommitted}
+                      listed={(file) => whole.some((f) => f.path === file)}
+                      onOpen={(file) => openFile(file)}
+                    />
+                  )}
                   <NoteList
                     notes={notes ?? []}
                     onOpen={(note) =>

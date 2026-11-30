@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 
-// Which sections were opened or closed by hand, until the app closes.
-const chosen = new Map<string, boolean>()
+// Which sections were opened or closed by hand, until the app closes, and whether
+// they asked to be open then: one that comes to need a look opens again.
+const chosen = new Map<string, { open: boolean; asked: boolean }>()
 
 interface OverviewSectionProps {
   title: string
@@ -19,7 +20,8 @@ interface OverviewSectionProps {
 
 function OverviewSection({ title, summary, whole, open, children }: OverviewSectionProps) {
   const [, rerender] = useState(0)
-  const isOpen = chosen.get(title) ?? open
+  const choice = chosen.get(title)
+  const isOpen = choice?.asked === open ? choice.open : open
   const head = (
     <>
       {children && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />}
@@ -35,7 +37,7 @@ function OverviewSection({ title, summary, whole, open, children }: OverviewSect
           open={isOpen}
           onToggle={(e) => {
             if (e.currentTarget.open === isOpen) return
-            chosen.set(title, e.currentTarget.open)
+            chosen.set(title, { open: e.currentTarget.open, asked: open })
             rerender((n) => n + 1)
           }}
         >

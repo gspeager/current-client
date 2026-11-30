@@ -230,11 +230,17 @@ func (s *ReadThroughService) Conflicts(ctx context.Context, info ReadThroughInfo
 	}
 	overlaps, err := overlap.Predict(ctx, info.Path)
 	for _, o := range overlaps {
-		if o.Branch != info.Target && !strings.HasSuffix(o.Branch, "/"+info.Target) {
+		if !sameBranch(o.Branch, info.Target) {
 			conflicts.Branches = append(conflicts.Branches, OverlapInfo(o))
 		}
 	}
 	return conflicts, err
+}
+
+// sameBranch is whether a and b name one branch, local or remote-tracking.
+func sameBranch(a, b string) bool {
+	a, b = strings.TrimPrefix(a, "refs/heads/"), strings.TrimPrefix(b, "refs/heads/")
+	return a == b || strings.HasSuffix(a, "/"+b) || strings.HasSuffix(b, "/"+a)
 }
 
 // OfChange turns a pull request into a request for the local ref at its head,

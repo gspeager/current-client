@@ -410,6 +410,14 @@ describe('before it goes', () => {
     expect(screen.queryByRole('region', { name: 'Would conflict' })).not.toBeInTheDocument()
   })
 
+  it('leaves merging and rework out against its own last commit', async () => {
+    vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ target: 'refs/heads/feat', base: 'head' }))
+    await opened()
+    expect(screen.getByRole('region', { name: 'Worth a second look' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Would conflict' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Rewritten along the way' })).not.toBeInTheDocument()
+  })
+
   it('shows task results where the change is checked out, and the checklist not run', async () => {
     vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ checkedOut: true }))
     vi.mocked(TaskService.List).mockResolvedValue(

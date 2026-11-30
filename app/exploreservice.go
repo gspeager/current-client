@@ -95,6 +95,8 @@ type ExploreComparison struct {
 	Ref string `json:"ref"`
 	// Target is what a branch is compared with, "" for its parent or the default branch.
 	Target string `json:"target,omitempty"`
+	// Uncommitted adds a branch's uncommitted work where it's checked out in repoPath.
+	Uncommitted bool `json:"uncommitted,omitempty"`
 }
 
 type MapChangeInfo struct {
@@ -181,6 +183,10 @@ func comparedFrom(ctx context.Context, repoPath, head string, comparison Explore
 		}
 		if err := info.settleBase(ctx, repoPath); err != nil || info.Target == "" {
 			return r, "", err
+		}
+		if comparison.Uncommitted {
+			current, _ := git.HeadBranch(ctx, repoPath)
+			info.Uncommitted = current == comparison.Ref
 		}
 		return info.changes(), info.Target, nil
 	case "release":

@@ -59,8 +59,10 @@ function namesOf(columns: BoardColumn[]): string[] {
 // with, the base among them.
 function collidingFiles(board: BoardInfo, names: string[]): Map<string, string[]>[] {
   const byColumn = names.map(() => new Map<string, string[]>())
-  const add = (column: number, file: string, other: string) =>
-    byColumn[column].set(file, [...(byColumn[column].get(file) ?? []), other])
+  const add = (column: number, file: string, other: string) => {
+    const others = byColumn[column].get(file) ?? []
+    if (!others.includes(other)) byColumn[column].set(file, [...others, other])
+  }
   for (const { a, b, files } of board.collisions) {
     for (const file of files) {
       add(a, file, names[b])
