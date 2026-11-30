@@ -394,16 +394,22 @@ it('says what would conflict with the base, and marks those files', async () => 
 })
 
 it('says how much of each worktree has been read, and opens its Read through', async () => {
-  vi.mocked(ReadThroughService.Progress).mockImplementation((_repo, request) =>
-    Promise.resolve(
-      new ReadThroughProgress(
-        request.path === '/work/one' ? { target: 'main', committed: true, files: 4, read: 1, again: 2 } : { files: 0 },
-      ),
-    ) as never,
+  vi.mocked(ReadThroughService.Progress).mockImplementation(
+    (_repo, request) =>
+      Promise.resolve(
+        new ReadThroughProgress(
+          request.path === '/work/one'
+            ? { target: 'main', committed: true, files: 4, read: 1, again: 2 }
+            : request.path === '/work/main'
+              ? { target: 'origin/branch-main', files: 2 }
+              : { files: 0 },
+        ),
+      ) as never,
   )
   await open(board())
   const reading = col('one').getByRole('button', { name: '1 of 4 read · 2 again' })
   expect(col('two').queryByText(/ read/)).not.toBeInTheDocument()
+  expect(col('main').queryByText(/ read/)).not.toBeInTheDocument()
   fireEvent.click(reading)
   expect(readThrough).toHaveBeenCalledWith({ path: '/work/one' })
 })

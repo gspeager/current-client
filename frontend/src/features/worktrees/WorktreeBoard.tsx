@@ -235,6 +235,11 @@ function Column({
   // Read again when the work changes, not on every read of the board.
   const readingAt = useMemo(() => ({}), [worktree.head, column.tree, readingKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const reading = useReadingProgress(repoPath, worktree.missing ? null : { path: worktree.path }, readingAt)
+  // The base against itself has only its uncommitted work, which isn't a change to read.
+  const ownTarget =
+    !!reading &&
+    !!worktree.branch &&
+    (reading.target === worktree.branch || reading.target.endsWith(`/${worktree.branch}`))
   const changed = new Set(files.map((file) => file.path))
   // Colliding files committed on the branch, which the uncommitted list doesn't hold.
   const committed = [...colliding.keys()].filter((path) => !changed.has(path))
@@ -339,7 +344,7 @@ function Column({
                 Would conflict with {base} in {plural(column.baseConflicts.length, 'file')}
               </p>
             )}
-            {reading && (
+            {reading && !ownTarget && (
               <button
                 type="button"
                 className="worktree-column-reading"
