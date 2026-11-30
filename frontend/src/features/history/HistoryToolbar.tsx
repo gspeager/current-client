@@ -23,7 +23,7 @@ interface HistoryToolbarProps {
   onCopyAsciiGraph: () => void
   // Not given while there's nothing to save.
   onSaveImage?: () => void
-  // The branch shown, to read through. Not given for all branches or a detached HEAD.
+  // The branch shown, or the current one for all branches. Not given on a detached HEAD.
   readThrough?: { branch: string; open: () => void }
   copied: boolean
 }

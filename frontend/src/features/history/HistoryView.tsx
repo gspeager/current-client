@@ -106,7 +106,8 @@ function HistoryView({
     onRefChange,
     onFirstParentChange,
   })
-  const shownBranch = filter.ref === ALL_BRANCHES ? '' : filter.ref || currentBranch
+  // All branches reads through the current one, as the status bar counts it.
+  const shownBranch = filter.ref === ALL_BRANCHES ? currentBranch : filter.ref || currentBranch
   const { commits, loading, done, error, loadMore, loadThrough } = useCommitHistory(
     repoPath,
     filter,
