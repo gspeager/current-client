@@ -19,24 +19,24 @@ import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { folderAreas, slotFinder } from '../explore/folderAreas'
 import { STATE_LABEL } from '../tasks/taskResult'
-import type { CompareScope, CompareTabView } from './CompareView'
+import type { HandoffScope, HandoffTabView } from './HandoffView'
 
 const MOST_FOLDERS = 7
 
-interface CompareSummaryProps {
+interface HandoffSummaryProps {
   repoPath: string
   info: ReadThroughInfo
-  scope: CompareScope
+  scope: HandoffScope
   standing: ReadThroughStanding | null
   // Files not committed yet, for a checked-out branch seen whole.
   uncommitted: number
-  onView: (view: CompareTabView) => void
+  onView: (view: HandoffTabView) => void
   onUncommitted: () => void
 }
 
 // Where the change stands: a line that sums it up, where it changed and how it was
 // built, drawn from the change, and the checks beside them.
-function CompareSummary({ repoPath, info, scope, standing, uncommitted, onView, onUncommitted }: CompareSummaryProps) {
+function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, onUncommitted }: HandoffSummaryProps) {
   // Read again only when what's compared changes, not on every reload of the same change.
   const at = `${info.key}:${info.target}:${info.base}:${info.head}:${info.files.map((f) => f.newBlob).join()}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new info counts only when at changes
@@ -85,13 +85,13 @@ function CompareSummary({ repoPath, info, scope, standing, uncommitted, onView, 
   const readPaths = new Set(listed.filter((f) => f.read).map((f) => f.path))
 
   return (
-    <div className="compare-summary">
-      <header className="compare-headline">
-        <div className="compare-headline-change">
-          <span className="compare-headline-files">{plural(listed.length, 'file')} changed</span>
-          <span className="compare-headline-facts">
-            <span className="compare-added">+{added.toLocaleString()}</span>{' '}
-            <span className="compare-removed">−{removed.toLocaleString()}</span>
+    <div className="handoff-summary">
+      <header className="handoff-headline">
+        <div className="handoff-headline-change">
+          <span className="handoff-headline-files">{plural(listed.length, 'file')} changed</span>
+          <span className="handoff-headline-facts">
+            <span className="handoff-added">+{added.toLocaleString()}</span>{' '}
+            <span className="handoff-removed">−{removed.toLocaleString()}</span>
             {standing && merging && (
               <>
                 {' · '}
@@ -101,24 +101,24 @@ function CompareSummary({ repoPath, info, scope, standing, uncommitted, onView, 
             {scope === 'uncommitted' && ' · since the last commit'}
           </span>
         </div>
-        <button type="button" className="compare-reading" onClick={() => onView('files')}>
-          <span className="compare-reading-label">
+        <button type="button" className="handoff-reading" onClick={() => onView('files')}>
+          <span className="handoff-reading-label">
             {read} of {listed.length} read{again > 0 && ` · ${again} changed again`}
           </span>
-          <span className="compare-meter" aria-hidden="true">
+          <span className="handoff-meter" aria-hidden="true">
             <span style={{ width: `${listed.length ? Math.round((read / listed.length) * 100) : 0}%` }} />
           </span>
         </button>
       </header>
 
-      <div className="compare-dashboard">
-        <div className="compare-dashboard-main">
+      <div className="handoff-dashboard">
+        <div className="handoff-dashboard-main">
           {shape && shape.areas.length > 0 && (
             <Panel title="Where it changed" onOpen={() => onView('structure')} open="Structure">
               <Folders areas={shape.areas} slotOf={slotOf} readPaths={readPaths} />
               {shape.readFirst.length > 0 && (
-                <p className="compare-panel-note">
-                  Read <span className="compare-data">{shape.readFirst[0].path}</span> first
+                <p className="handoff-panel-note">
+                  Read <span className="handoff-data">{shape.readFirst[0].path}</span> first
                 </p>
               )}
             </Panel>
@@ -126,7 +126,7 @@ function CompareSummary({ repoPath, info, scope, standing, uncommitted, onView, 
           {rework && rework.commits.length > 0 && (
             <Panel title="How it was built" onOpen={() => onView('files')} open="Files">
               <Commits commits={rework.commits} />
-              <p className="compare-panel-note">
+              <p className="handoff-panel-note">
                 {plural(rework.commits.length, 'commit')}
                 {rework.rewritten > 0 &&
                   ` · ${plural(rework.rewritten, 'line')} rewritten along the way, ${Math.round((rework.rewritten / rework.written) * 100)}% of what was written`}
@@ -137,7 +137,7 @@ function CompareSummary({ repoPath, info, scope, standing, uncommitted, onView, 
         </div>
 
         <Panel title="Checks">
-          <ul className="compare-checks">
+          <ul className="handoff-checks">
             {uncommitted > 0 && (
               <Check label="Uncommitted" value={plural(uncommitted, 'file')} onOpen={onUncommitted} />
             )}
@@ -180,11 +180,11 @@ interface PanelProps {
 
 function Panel({ title, onOpen, open, children }: PanelProps) {
   return (
-    <section className="compare-panel" aria-label={title}>
-      <h3 className="compare-panel-title">
+    <section className="handoff-panel" aria-label={title}>
+      <h3 className="handoff-panel-title">
         {title}
         {onOpen && (
-          <button type="button" className="compare-panel-open" onClick={onOpen}>
+          <button type="button" className="handoff-panel-open" onClick={onOpen}>
             {open}
             <ChevronRight size={12} strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -211,30 +211,30 @@ function Folders({
   const most = Math.max(1, ...shown.map((a) => a.added + a.removed))
   const more = ranked.length - shown.length
   return (
-    <ul className="compare-folders">
+    <ul className="handoff-folders">
       {shown.map((area) => {
         const slot = slotOf(area.files[0] ?? `${area.path}/`)
         const lines = area.added + area.removed
         return (
           <li key={area.path}>
-            <PathText path={area.path || 'Top folder'} className="compare-folder-name" />
-            <span className="compare-folder-bar" aria-hidden="true">
+            <PathText path={area.path || 'Top folder'} className="handoff-folder-name" />
+            <span className="handoff-folder-bar" aria-hidden="true">
               <span
-                className={`compare-folder-fill compare-folder-${slot || 'other'}`}
+                className={`handoff-folder-fill handoff-folder-${slot || 'other'}`}
                 style={{ width: `${Math.max(2, (lines / most) * 100)}%` }}
               />
             </span>
-            <span className="compare-folder-lines">
-              <span className="compare-added">+{area.added}</span>{' '}
-              <span className="compare-removed">−{area.removed}</span>
+            <span className="handoff-folder-lines">
+              <span className="handoff-added">+{area.added}</span>{' '}
+              <span className="handoff-removed">−{area.removed}</span>
             </span>
-            <span className="compare-folder-read">
+            <span className="handoff-folder-read">
               {area.files.filter((path) => readPaths.has(path)).length}/{area.files.length} read
             </span>
           </li>
         )
       })}
-      {more > 0 && <li className="compare-folders-more">{plural(more, 'more folder')}</li>}
+      {more > 0 && <li className="handoff-folders-more">{plural(more, 'more folder')}</li>}
     </ul>
   )
 }
@@ -244,17 +244,17 @@ function Folders({
 function Commits({ commits }: { commits: Commit[] }) {
   const most = Math.max(1, ...commits.map((c) => c.written + c.rewritten))
   return (
-    <div className="compare-commits" role="img" aria-label={`${plural(commits.length, 'commit')}, oldest first`}>
+    <div className="handoff-commits" role="img" aria-label={`${plural(commits.length, 'commit')}, oldest first`}>
       {commits.map((c) => (
         <span
           key={c.sha}
-          className="compare-commit"
+          className="handoff-commit"
           title={`${shortSha(c.sha)} ${c.subject}\n${plural(c.written, 'line')} written${c.rewritten ? `, ${c.rewritten} rewritten` : ''}`}
           data-tooltip-place="above"
         >
-          <span className="compare-commit-written" style={{ height: `${(c.written / most) * 100}%` }} />
+          <span className="handoff-commit-written" style={{ height: `${(c.written / most) * 100}%` }} />
           {c.rewritten > 0 && (
-            <span className="compare-commit-rewritten" style={{ height: `${(c.rewritten / most) * 100}%` }} />
+            <span className="handoff-commit-rewritten" style={{ height: `${(c.rewritten / most) * 100}%` }} />
           )}
         </span>
       ))}
@@ -275,16 +275,16 @@ function Check({ label, value, detail, attention = false, ok = false, onOpen }: 
   const Icon = attention ? TriangleAlert : ok ? CircleCheck : null
   const content = (
     <>
-      <span className="compare-check-label">{label}</span>
-      <span className="compare-check-value">
+      <span className="handoff-check-label">{label}</span>
+      <span className="handoff-check-value">
         {Icon && <Icon size={14} strokeWidth={1.75} aria-hidden="true" />}
         {value}
       </span>
-      {detail && <span className="compare-check-detail">{detail}</span>}
-      {onOpen && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="compare-check-go" />}
+      {detail && <span className="handoff-check-detail">{detail}</span>}
+      {onOpen && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="handoff-check-go" />}
     </>
   )
-  const className = clsx('compare-check', attention && 'compare-check-attention')
+  const className = clsx('handoff-check', attention && 'handoff-check-attention')
   return (
     <li>
       {onOpen ? (
@@ -368,4 +368,4 @@ function WorktreeCheck({ board, path, onOpen }: { board: BoardInfo; path: string
   )
 }
 
-export default CompareSummary
+export default HandoffSummary

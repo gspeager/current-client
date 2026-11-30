@@ -1,20 +1,11 @@
-import {
-  ChartColumn,
-  CircleDot,
-  FileDiff,
-  GitCommitVertical,
-  GitCompareArrows,
-  GitPullRequest,
-  Map,
-  Tag,
-} from 'lucide-react'
+import { ChartColumn, CircleDot, FileDiff, GitCommitVertical, Handshake, GitPullRequest, Map, Tag } from 'lucide-react'
 import Tab from '../../components/controls/Tab'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { plural } from '../../lib/plural'
 import './TabBar.scss'
 
 export type AppTab =
-  'working-copy' | 'history' | 'activity' | 'changelog' | 'changes' | 'issues' | 'explore' | 'compare'
+  'working-copy' | 'history' | 'activity' | 'changelog' | 'changes' | 'issues' | 'explore' | 'handoff'
 
 interface TabBarProps {
   active: AppTab
@@ -48,7 +39,7 @@ function TabBar({
 }: TabBarProps) {
   const rovingTabs = useRovingRows('.tab', { horizontal: true })
   const hostTabs = (changesLabel ? 1 : 0) + (issueCount === null ? 0 : 1)
-  const compareKey = (hideExplore ? 4 : 5) + hostTabs
+  const handoffKey = (hideExplore ? 4 : 5) + hostTabs
   const offTitle = offHost ? `${offHost.hostname} is off · Integration settings` : undefined
   return (
     <nav ref={rovingTabs} className="tab-bar" aria-label="Views" data-pane="views">
@@ -121,11 +112,11 @@ function TabBar({
           Explore
         </Tab>
       )}
-      <Tab active={active === 'compare'} onClick={() => onChange('compare')} shortcut={`mod+${compareKey}`}>
-        <GitCompareArrows size={14} strokeWidth={1.75} aria-hidden="true" />
-        Compare
+      <Tab active={active === 'handoff'} onClick={() => onChange('handoff')} shortcut={`mod+${handoffKey}`}>
+        <Handshake size={14} strokeWidth={1.75} aria-hidden="true" />
+        Handoff
       </Tab>
-      <Tab active={active === 'changelog'} onClick={() => onChange('changelog')} shortcut={`mod+${compareKey + 1}`}>
+      <Tab active={active === 'changelog'} onClick={() => onChange('changelog')} shortcut={`mod+${handoffKey + 1}`}>
         <Tag size={14} strokeWidth={1.75} aria-hidden="true" />
         Releases
       </Tab>

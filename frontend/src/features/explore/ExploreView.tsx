@@ -64,7 +64,7 @@ interface ExploreViewProps {
   workingVersion: unknown
   conventional?: boolean
   onOpenWorkingFile: (path: string) => void
-  // One view with its comparison set by the caller, such as Compare, without the
+  // One view with its comparison set by the caller, such as Handoff, without the
   // choice of either. The comparison must keep its identity between renders.
   fixed?: { view: 'changes' | 'structure'; comparison: ExploreComparison }
 }

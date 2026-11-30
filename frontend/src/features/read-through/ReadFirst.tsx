@@ -27,7 +27,7 @@ function why({ why, folder, count }: ChangeReason): string {
 }
 
 // Where to start reading, what the rest of the change uses, and what to skim. The
-// folders and their links are Structure's, in Compare.
+// folders and their links are Structure's, in Handoff.
 function ReadFirst({ shape, error, whole, onArea, onFile }: ReadFirstProps) {
   if (error) {
     return (

@@ -22,7 +22,7 @@ describe('TabBar', () => {
       'Pull requests',
       'Activity',
       'Explore',
-      'Compare',
+      'Handoff',
       'Releases',
     ])
     expect(screen.getByRole('button', { name: 'Releases' }).title).toMatch(/8$/)

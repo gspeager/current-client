@@ -69,7 +69,7 @@ import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
 import HistoryView from './features/history/HistoryView'
 import ExploreView from './features/explore/ExploreView'
-import CompareView, { type CompareRequest, type CompareTabView } from './features/compare/CompareView'
+import HandoffView, { type HandoffRequest, type HandoffTabView } from './features/handoff/HandoffView'
 import { openingOf, type ReadThroughOpening } from './lib/readThrough'
 import { useCurrentClientRoot } from './lib/currentClientRoot'
 import NotesDialogs from './features/notes/NotesDialogs'
@@ -148,7 +148,7 @@ function App({
   const [actionResult, setActionResult] = usePerRepository<ActionResult | null>(repo.repoPath, null)
   const [openIssueKey, setOpenIssueKey] = usePerRepository<string | null>(repo.repoPath, null)
   const [newIssueDraft, setNewIssueDraft] = usePerRepository<IssueDraft | null>(repo.repoPath, null)
-  const [compareRequest, setCompareRequest] = usePerRepository<CompareRequest | null>(repo.repoPath, null)
+  const [handoffRequest, setHandoffRequest] = usePerRepository<HandoffRequest | null>(repo.repoPath, null)
   const [issueFocus, setIssueFocus] = usePerRepository<string | null>(repo.repoPath, null)
 
   const onFetched = () => {
@@ -214,12 +214,12 @@ function App({
     },
   })
   const { changeTab, openCommit, openRevision, openWorkingFile, openChange } = nav
-  // Read through, the worktree board and the rest open in Compare.
-  const openCompare = (view: CompareTabView, opening?: ReadThroughOpening) => {
-    setCompareRequest((prev) => ({ opening, view, count: (prev?.count ?? 0) + 1 }))
-    changeTab('compare')
+  // Read through, the worktree board and the rest open in Handoff.
+  const openHandoff = (view: HandoffTabView, opening?: ReadThroughOpening) => {
+    setHandoffRequest((prev) => ({ opening, view, count: (prev?.count ?? 0) + 1 }))
+    changeTab('handoff')
   }
-  const openReadThrough = (opening: ReadThroughOpening) => openCompare('files', opening)
+  const openReadThrough = (opening: ReadThroughOpening) => openHandoff('files', opening)
 
   const onBranchChanged = () => {
     bumpRepoVersion()
@@ -359,7 +359,7 @@ function App({
     () => ({ repoVersion, files: workingTree.files }),
     [repoVersion, workingTree.files],
   )
-  // Reading progress is counted again after Compare, where files are ticked.
+  // Reading progress is counted again after Handoff, where files are ticked.
   const readingKey = useMemo(() => ({}), [readThroughVersion, rememberedTab]) // eslint-disable-line react-hooks/exhaustive-deps
   const { hostOn, canWriteIssues, tracker } = host
   const issueActions = useMemo(
@@ -380,7 +380,7 @@ function App({
     ...(changesLabel ? (['changes'] as const) : []),
     'activity',
     ...(hideExplore ? [] : (['explore'] as const)),
-    'compare',
+    'handoff',
     'changelog',
   ]
   const laneSlots = useMemo(() => assignLaneSlots((localBranches ?? []).map((b) => b.name)), [localBranches])
@@ -557,7 +557,7 @@ function App({
     openStandup: () => setStandupOpen(true),
     openTasks,
     openNotes: () => notesState.context.openList(),
-    openWorktreeBoard: () => openCompare('worktrees'),
+    openWorktreeBoard: () => openHandoff('worktrees'),
   })
 
   return (
@@ -699,7 +699,7 @@ function App({
             onOpenFile={openWorkingFile}
             onCreateChange={requestCreateChange}
             onOpenRepository={repo.openRecent}
-            onOpenWorktreeBoard={() => openCompare('worktrees')}
+            onOpenWorktreeBoard={() => openHandoff('worktrees')}
             width={navWidth.width}
             collapsed={navCollapsed}
             onCollapsedChange={setNavCollapsed}
@@ -812,16 +812,16 @@ function App({
                   />
                 </KeepAlive>
               )}
-              <KeepAlive active={activeTab === 'compare'}>
-                <CompareView
+              <KeepAlive active={activeTab === 'handoff'}>
+                <HandoffView
                   key={repo.repoPath}
                   repoPath={repo.repoPath}
-                  active={activeTab === 'compare'}
+                  active={activeTab === 'handoff'}
                   currentBranch={currentBranch ?? null}
                   repoVersion={repoVersion}
                   workingVersion={readThroughVersion}
                   conventional={conventional ?? false}
-                  request={compareRequest}
+                  request={handoffRequest}
                   onOpenWorkingFile={openWorkingFile}
                   onNotesChanged={notesState.reload}
                   board={{

@@ -1,6 +1,6 @@
 @use '../../styles/patterns';
 
-.compare-view {
+.handoff-view {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -8,7 +8,7 @@
   min-height: 0;
 }
 
-.compare-toolbar {
+.handoff-toolbar {
   flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
@@ -22,7 +22,7 @@
   }
 }
 
-.compare-select {
+.handoff-select {
   height: var(--h-field);
   max-width: 280px;
   padding: 0 var(--space-sm);
@@ -33,17 +33,17 @@
   font: var(--data-sm);
 }
 
-.compare-against {
+.handoff-against {
   color: var(--outline);
   font: var(--ui-sm);
 }
 
-.compare-standing {
+.handoff-standing {
   color: var(--on-surface-variant);
   font: var(--data-sm);
 }
 
-.compare-body {
+.handoff-body {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -55,19 +55,19 @@
   }
 }
 
-.compare-message {
+.handoff-message {
   margin: var(--space-xl) var(--space-md);
   color: var(--on-surface-variant);
   font: var(--ui-sm);
 }
 
-.compare-error {
+.handoff-error {
   color: var(--error);
 }
 
 // A line that sums the change up, then where it changed and how it was built
 // beside the checks.
-.compare-summary {
+.handoff-summary {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
@@ -75,7 +75,7 @@
   overflow-y: auto;
 }
 
-.compare-headline {
+.handoff-headline {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -83,31 +83,31 @@
   gap: var(--space-md) var(--space-xl);
 }
 
-.compare-headline-change {
+.handoff-headline-change {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
 }
 
-.compare-headline-files {
+.handoff-headline-files {
   font: var(--headline-md);
   letter-spacing: var(--headline-md-tracking);
 }
 
-.compare-headline-facts {
+.handoff-headline-facts {
   color: var(--on-surface-variant);
   font: var(--data-md);
 }
 
-.compare-added {
+.handoff-added {
   color: var(--diff-add-rule);
 }
 
-.compare-removed {
+.handoff-removed {
   color: var(--diff-del-rule);
 }
 
-.compare-reading {
+.handoff-reading {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -127,7 +127,7 @@
   }
 }
 
-.compare-meter {
+.handoff-meter {
   display: block;
   height: 6px;
   background: var(--surface-high);
@@ -141,7 +141,7 @@
   }
 }
 
-.compare-dashboard {
+.handoff-dashboard {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
   align-items: start;
@@ -152,14 +152,14 @@
   }
 }
 
-.compare-dashboard-main {
+.handoff-dashboard-main {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   min-width: 0;
 }
 
-.compare-panel {
+.handoff-panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -170,7 +170,7 @@
   border-radius: var(--radius-lg);
 }
 
-.compare-panel-title {
+.handoff-panel-title {
   @include patterns.eyebrow;
 
   display: flex;
@@ -180,7 +180,7 @@
   color: var(--outline);
 }
 
-.compare-panel-open {
+.handoff-panel-open {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
@@ -200,13 +200,13 @@
   }
 }
 
-.compare-panel-note {
+.handoff-panel-note {
   margin: 0;
   color: var(--on-surface-variant);
   font: var(--ui-xs);
 }
 
-.compare-folders {
+.handoff-folders {
   @include patterns.list-reset;
 
   display: grid;
@@ -219,48 +219,48 @@
   }
 }
 
-.compare-folder-name {
+.handoff-folder-name {
   min-width: 0;
   color: var(--on-surface);
   font: var(--data-sm);
 }
 
-.compare-folder-bar {
+.handoff-folder-bar {
   display: block;
   height: 8px;
 }
 
-.compare-folder-fill {
+.handoff-folder-fill {
   display: block;
   height: 100%;
   border-radius: var(--radius-xs);
 }
 
 @for $slot from 1 through 8 {
-  .compare-folder-#{$slot} {
+  .handoff-folder-#{$slot} {
     background: var(--folder-#{$slot}-2);
   }
 }
 
-.compare-folder-other {
+.handoff-folder-other {
   background: var(--folder-other-2);
 }
 
-.compare-folder-lines,
-.compare-folder-read {
+.handoff-folder-lines,
+.handoff-folder-read {
   color: var(--on-surface-variant);
   font: var(--data-sm);
   text-align: right;
   white-space: nowrap;
 }
 
-.compare-folders-more {
+.handoff-folders-more {
   grid-column: 1 / -1;
   color: var(--outline);
   font: var(--ui-xs);
 }
 
-.compare-commits {
+.handoff-commits {
   display: flex;
   align-items: flex-end;
   gap: var(--space-2xs);
@@ -269,7 +269,7 @@
   border-bottom: var(--border-structure);
 }
 
-.compare-commit {
+.handoff-commit {
   position: relative;
   display: flex;
   flex: 1 1 0;
@@ -280,27 +280,27 @@
   height: 100%;
 }
 
-.compare-commit-written {
+.handoff-commit-written {
   display: block;
   min-height: 1px;
   background: var(--outline-variant);
   border-radius: var(--radius-xs) var(--radius-xs) 0 0;
 }
 
-.compare-commit:hover .compare-commit-written {
+.handoff-commit:hover .handoff-commit-written {
   background: var(--outline);
 }
 
-.compare-commit-rewritten {
+.handoff-commit-rewritten {
   display: block;
   background: var(--warning);
 }
 
-.compare-checks {
+.handoff-checks {
   @include patterns.list-reset;
 }
 
-.compare-check {
+.handoff-check {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) 14px;
   align-items: center;
@@ -329,11 +329,11 @@
   }
 }
 
-.compare-check-label {
+.handoff-check-label {
   color: var(--on-surface-variant);
 }
 
-.compare-check-value {
+.handoff-check-value {
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -345,7 +345,7 @@
   }
 }
 
-.compare-check-attention .compare-check-value {
+.handoff-check-attention .handoff-check-value {
   color: var(--error);
 
   > svg {
@@ -353,14 +353,14 @@
   }
 }
 
-.compare-check-detail {
+.handoff-check-detail {
   grid-column: 2;
   color: var(--outline);
   font: var(--ui-xs);
   overflow-wrap: anywhere;
 }
 
-.compare-check-go {
+.handoff-check-go {
   grid-column: 3;
   grid-row: 1;
   color: var(--outline);

@@ -16,7 +16,7 @@ import {
   WorktreeService,
   type BranchInfo,
 } from '@current-client-bindings/app'
-import CompareView, { type CompareRequest } from './CompareView'
+import HandoffView, { type HandoffRequest } from './HandoffView'
 
 const info = (over: Partial<ReadThroughInfo> = {}) =>
   new ReadThroughInfo({
@@ -33,8 +33,8 @@ const info = (over: Partial<ReadThroughInfo> = {}) =>
     ...over,
   })
 
-const view = (request: CompareRequest | null = null) => (
-  <CompareView
+const view = (request: HandoffRequest | null = null) => (
+  <HandoffView
     repoPath="/repo"
     active
     currentBranch="feat"
@@ -85,11 +85,11 @@ beforeEach(() => {
 
 const panel = (name: string) => screen.findByRole('region', { name }).then((el) => within(el))
 const check = async (label: string) =>
-  (await panel('Checks')).findByText(label, { selector: '.compare-check-label' }).then((el) => el.parentElement!)
+  (await panel('Checks')).findByText(label, { selector: '.handoff-check-label' }).then((el) => el.parentElement!)
 
 it('sums up where the current branch stands, where it changed, how it was built and its checks', async () => {
   render(view())
-  expect(await screen.findByText('↑3 ↓1', { selector: '.compare-standing' })).toBeInTheDocument()
+  expect(await screen.findByText('↑3 ↓1', { selector: '.handoff-standing' })).toBeInTheDocument()
   expect(await screen.findByText('2 files changed')).toBeInTheDocument()
   expect(await screen.findByText(/3 commits ahead, 1 behind origin\/develop/)).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: '1 of 2 read' })).toBeInTheDocument()
@@ -101,7 +101,7 @@ it('sums up where the current branch stands, where it changed, how it was built 
   ).toBeInTheDocument()
   expect(await check('Merge')).toHaveTextContent('1 file would conflict with origin/develop')
   expect(await check('Second look')).toHaveTextContent('1 thingtests skipped 1')
-  expect(screen.queryByText('Uncommitted', { selector: '.compare-check-label' })).not.toBeInTheDocument()
+  expect(screen.queryByText('Uncommitted', { selector: '.handoff-check-label' })).not.toBeInTheDocument()
   expect(vi.mocked(ReadThroughService.Open).mock.calls[0][1]).toMatchObject({
     ref: 'refs/heads/feat',
     uncommitted: true,

@@ -17,24 +17,24 @@ import ConflictGridDialog from '../branches/ConflictGridDialog'
 import ExploreView from '../explore/ExploreView'
 import ReadThroughSheet from '../read-through/ReadThroughSheet'
 import WorktreeBoard from '../worktrees/WorktreeBoard'
-import CompareSummary from './CompareSummary'
-import './CompareView.scss'
+import HandoffSummary from './HandoffSummary'
+import './HandoffView.scss'
 
-export type CompareTabView = 'summary' | 'files' | 'map' | 'structure' | 'worktrees' | 'conflicts'
+export type HandoffTabView = 'summary' | 'files' | 'map' | 'structure' | 'worktrees' | 'conflicts'
 
 // The whole branch, its commits only, or only what isn't committed yet.
-export type CompareScope = 'branch' | 'committed' | 'uncommitted'
+export type HandoffScope = 'branch' | 'committed' | 'uncommitted'
 
 // What a Read through somewhere else asked for, with a count so asking again for
 // the same change opens it again.
-export interface CompareRequest {
+export interface HandoffRequest {
   // Absent to keep what's compared and only change the view.
   opening?: ReadThroughOpening
-  view: CompareTabView
+  view: HandoffTabView
   count: number
 }
 
-interface CompareViewProps {
+interface HandoffViewProps {
   repoPath: string
   // Hidden, it reads nothing.
   active: boolean
@@ -43,13 +43,13 @@ interface CompareViewProps {
   // Changes with uncommitted edits as well.
   workingVersion: unknown
   conventional: boolean
-  request: CompareRequest | null
+  request: HandoffRequest | null
   onOpenWorkingFile: (path: string) => void
   onNotesChanged: () => void
   board: Omit<ComponentProps<typeof WorktreeBoard>, 'repoPath' | 'onClose'>
 }
 
-const VIEWS: { value: CompareTabView; label: string }[] = [
+const VIEWS: { value: HandoffTabView; label: string }[] = [
   { value: 'summary', label: 'Summary' },
   { value: 'files', label: 'Files' },
   { value: 'map', label: 'Map' },
@@ -58,7 +58,7 @@ const VIEWS: { value: CompareTabView; label: string }[] = [
   { value: 'conflicts', label: 'Conflicts' },
 ]
 
-const SCOPES: { value: CompareScope; label: string }[] = [
+const SCOPES: { value: HandoffScope; label: string }[] = [
   { value: 'branch', label: 'Branch' },
   { value: 'committed', label: 'Committed' },
   { value: 'uncommitted', label: 'Uncommitted' },
@@ -67,7 +67,7 @@ const SCOPES: { value: CompareScope; label: string }[] = [
 const valueOf = (head: ReadThroughOpening) => (head.path ? `worktree:${head.path}` : (head.ref ?? ''))
 
 // A branch or worktree against a target, and every view of where it stands.
-function CompareView({
+function HandoffView({
   repoPath,
   active,
   currentBranch,
@@ -78,11 +78,11 @@ function CompareView({
   onOpenWorkingFile,
   onNotesChanged,
   board,
-}: CompareViewProps) {
+}: HandoffViewProps) {
   const [chosen, setChosen] = useState<ReadThroughOpening | null>(null)
   const [target, setTarget] = useState('')
-  const [view, setView] = useState<CompareTabView>('summary')
-  const [chosenScope, setScope] = useState<CompareScope>('branch')
+  const [view, setView] = useState<HandoffTabView>('summary')
+  const [chosenScope, setScope] = useState<HandoffScope>('branch')
   const [at, setAt] = useState<ReadThroughOpening['at']>(undefined)
   // A request from elsewhere takes over until something is chosen here again.
   const [handled, setHandled] = useState(0)
@@ -166,11 +166,11 @@ function CompareView({
   const detached = (worktrees ?? []).filter((w) => !w.branch && !w.bare)
 
   return (
-    <div className="compare-view">
-      <h2 className="visually-hidden">Compare</h2>
-      <div className="compare-toolbar">
+    <div className="handoff-view">
+      <h2 className="visually-hidden">Handoff</h2>
+      <div className="handoff-toolbar">
         <select
-          className="compare-select"
+          className="handoff-select"
           aria-label="Branch"
           value={valueOf(head)}
           onChange={(e) => pick(e.target.value)}
@@ -193,10 +193,10 @@ function CompareView({
         </select>
         {checkedOut?.checkedOut && <SegmentedControl value={scope} onChange={setScope} options={SCOPES} />}
         {scope === 'uncommitted' ? (
-          <span className="compare-against">since the last commit</span>
+          <span className="handoff-against">since the last commit</span>
         ) : (
           <>
-            <span className="compare-against">against</span>
+            <span className="handoff-against">against</span>
             <RefSelect
               groups={refGroups}
               value={info?.target ?? target}
@@ -207,27 +207,27 @@ function CompareView({
           </>
         )}
         {standing && scope !== 'uncommitted' && (
-          <span className="compare-standing" title={`Commits ahead of and behind ${info?.target}`}>
+          <span className="handoff-standing" title={`Commits ahead of and behind ${info?.target}`}>
             ↑{standing.ahead} ↓{standing.behind}
           </span>
         )}
         <SegmentedControl value={view} onChange={setView} options={VIEWS} />
       </div>
 
-      <div className="compare-body">
+      <div className="handoff-body">
         {view === 'summary' &&
           (error ? (
-            <p className="compare-message compare-error">{error}</p>
+            <p className="handoff-message handoff-error">{error}</p>
           ) : !info ? (
-            <LoadingLine className="compare-message">Reading the change…</LoadingLine>
+            <LoadingLine className="handoff-message">Reading the change…</LoadingLine>
           ) : !info.target ? (
-            <p className="compare-message">Choose a branch to compare with.</p>
+            <p className="handoff-message">Choose a branch to compare with.</p>
           ) : info.files.length === 0 ? (
-            <p className="compare-message">
+            <p className="handoff-message">
               {scope === 'uncommitted' ? 'Nothing uncommitted.' : `No changes against ${info.target}.`}
             </p>
           ) : (
-            <CompareSummary
+            <HandoffSummary
               repoPath={repoPath}
               info={info}
               scope={scope}
@@ -266,7 +266,7 @@ function CompareView({
               fixed={{ view: view === 'map' ? 'changes' : 'structure', comparison }}
             />
           ) : (
-            <p className="compare-message">
+            <p className="handoff-message">
               {scope === 'uncommitted'
                 ? 'The map and structure of uncommitted work are for the branch checked out here.'
                 : info && !branch
@@ -279,4 +279,4 @@ function CompareView({
   )
 }
 
-export default CompareView
+export default HandoffView
