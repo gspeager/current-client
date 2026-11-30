@@ -100,24 +100,71 @@
   }
 }
 
-// Two columns where the pane has room for them, and a section stays in one. In one
-// column a section is as wide as the pane.
+// One column in reading order: what to read first, what needs a look, then the rest.
 .read-through-overview {
-  max-width: calc(720px * 2 + var(--space-xl));
-  columns: 2 560px;
-  column-gap: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  max-width: 880px;
+}
 
-  > * {
-    break-inside: avoid;
+.read-through-headline {
+  margin: 0 0 var(--space-md);
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+}
+
+.read-through-headline-data {
+  color: var(--on-surface);
+  font: var(--data-md);
+}
+
+// A section is a line until it's opened: its title, what it holds, and whether it
+// covers the whole change.
+.read-through-section {
+  border-top: var(--border-structure);
+
+  > details {
+    @include patterns.disclosure;
+
+    > summary {
+      gap: var(--space-md);
+      width: 100%;
+    }
   }
 }
 
-.read-through-wrapping {
-  white-space: normal;
+.read-through-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--h-action);
+  padding: 0 var(--space-xs);
 }
 
-.read-through-notes {
-  margin-top: var(--space-lg);
+// A section with nothing to open lines up with those that have a chevron.
+.read-through-section > .read-through-section-head {
+  padding-left: calc(var(--space-xs) + 14px + var(--space-md));
+}
+
+.read-through-section-title {
+  @include patterns.eyebrow;
+
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+.read-through-section-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.read-through-section-body {
+  padding: 0 0 var(--space-md) calc(var(--space-xs) + 14px + var(--space-md));
 }
 
 .read-through-note-list {
@@ -157,15 +204,9 @@
   white-space: pre-wrap;
 }
 
-// A heading inside an overview section: a rule, "Read first", "By file".
 // Beside a section's heading, in words of its own rather than the eyebrow's capitals.
-.read-through-heading {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-sm);
-}
-
 .read-through-scope {
+  color: var(--outline);
   font: var(--ui-xs);
   letter-spacing: 0;
   text-transform: none;

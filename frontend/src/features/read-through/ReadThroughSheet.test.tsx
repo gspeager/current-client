@@ -85,6 +85,8 @@ beforeEach(() => {
   vi.mocked(DiffService.GetDependencySummary).mockResolvedValue({ available: false, changes: [] })
 })
 
+const headline = () => document.querySelector('.read-through-headline')
+
 const opened = async () => {
   const view = render(open())
   await screen.findByText('1 of 3 read')
@@ -94,11 +96,7 @@ const opened = async () => {
 describe('the overview', () => {
   it('totals the change and groups its files, tests beside their code', async () => {
     await opened()
-    expect(screen.getByText('3 files')).toBeInTheDocument()
-    expect(screen.getByText('+6 -3')).toBeInTheDocument()
-    expect(screen.getByText('Added 1 · Modified 2')).toBeInTheDocument()
-    expect(screen.getByText('.ts 2 · .sum 1')).toBeInTheDocument()
-    expect(screen.getByText('Tests 1 · Lockfiles 1')).toBeInTheDocument()
+    expect(headline()).toHaveTextContent('3 files · +6 -3 · Added 1 · Modified 2 · Tests 1 · Lockfiles 1')
     const src = within(screen.getByRole('region', { name: 'src' }))
     expect(src.getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))).toEqual([
       'Read src/a.ts',
@@ -109,7 +107,7 @@ describe('the overview', () => {
   it('says what it leaves out', async () => {
     vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ skipped: 2 }))
     await opened()
-    expect(screen.getByText('2 large untracked files, too large to compare')).toBeInTheDocument()
+    expect(headline()).toHaveTextContent('2 large untracked files left out')
   })
 
   it('compares with another target when one is chosen', async () => {
@@ -194,7 +192,7 @@ describe('since last read', () => {
   it('lists what is unread or changed since, with the lines that changed', async () => {
     await inSince()
     expect(listedFiles()).toEqual(['Read old.txt', 'Read src/a.ts', 'Read src/c.ts'])
-    expect(screen.getByText('+3 -5')).toBeInTheDocument()
+    expect(headline()).toHaveTextContent('3 files · +3 -5')
     await userEvent.click(screen.getByRole('button', { name: /^a\.ts/ }))
     expect(await screen.findByText('added since')).toBeInTheDocument()
     expect(ReadThroughService.SinceDiff).toHaveBeenCalledWith(
@@ -307,7 +305,7 @@ describe('worth a second look', () => {
     ...over,
   })
 
-  it('lists facts by rule, with why, and opens one at its line', async () => {
+  it('lists a line a fact, in rule order, with what it says and why, and opens one at its line', async () => {
     vi.mocked(ReadThroughService.Findings).mockResolvedValue(
       report({
         findings: [
@@ -324,24 +322,29 @@ describe('worth a second look', () => {
       }),
     )
     await opened()
-    const section = within(screen.getByRole('region', { name: 'Worth a second look' }))
-    await section.findByText('src now exports a.')
-    expect(section.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual([
-      'Secret-looking strings 1Anyone who can read the repository can read it.',
-      'Fewer tests 1What they covered may no longer be checked.',
-      'What a package exports 4Code that uses the package may need to change.',
+    const region = await screen.findByRole('region', { name: 'Worth a second look' })
+    const section = within(region)
+    await section.findByText('3 more not listed')
+    expect(region.querySelector('details')).toHaveAttribute('open')
+    expect(section.getByText(/^6 · /)).toHaveTextContent(
+      '6 · secret-looking strings 1, fewer tests 1, what a package exports 4',
+    )
+    expect(section.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'gone.txtSecret-looking strings',
+      'src/a.ts:1 (old version)Fewer tests',
+      'src/a.ts:1What a package exports',
     ])
-    expect(section.getByText('3 more not listed')).toBeInTheDocument()
     expect(section.getByText(/Only the total change was read for secrets/)).toBeInTheDocument()
-    expect(section.getByRole('button', { name: /added in abc1234/ })).toBeDisabled()
-    expect(section.getByText('src/a.ts:1 (old version)')).toBeInTheDocument()
-    await userEvent.click(section.getByRole('button', { name: /1 test fewer/ }))
+    const secret = section.getByRole('button', { name: /^gone\.txt/ })
+    expect(secret).toBeDisabled()
+    expect(secret).toHaveAttribute('title', expect.stringContaining('added in abc1234'))
+    await userEvent.click(section.getByRole('button', { name: /old version/ }))
     expect(await screen.findByText('old')).toBeInTheDocument()
   })
 
   it('says when there are none, and what went wrong', async () => {
     const { unmount } = await opened()
-    expect(await screen.findByText('None found.')).toBeInTheDocument()
+    expect(await screen.findByText('Nothing flagged')).toBeInTheDocument()
     unmount()
     vi.mocked(ReadThroughService.Findings).mockRejectedValue(new Error('No.'))
     await opened()
@@ -350,7 +353,7 @@ describe('worth a second look', () => {
 
   it('looks again only when the change does', async () => {
     const { rerender } = await opened()
-    await screen.findByText('None found.')
+    await screen.findByText('Nothing flagged')
     rerender(open(1))
     await waitFor(() => expect(ReadThroughService.Open).toHaveBeenCalledTimes(2))
     expect(ReadThroughService.Findings).toHaveBeenCalledTimes(1)
@@ -399,7 +402,7 @@ describe('before it goes', () => {
 
   it('says when the change merges cleanly, and hides where Git cannot tell', async () => {
     const { unmount } = await opened()
-    expect(await screen.findByText('Merges into main cleanly.')).toBeInTheDocument()
+    expect(await screen.findByText('Merges into main cleanly')).toBeInTheDocument()
     unmount()
     vi.mocked(ReadThroughService.Conflicts).mockResolvedValue(new ReadThroughConflicts({ supported: false }))
     await opened()
@@ -431,7 +434,7 @@ describe('before it goes', () => {
 
   it('has no tasks where the change is not checked out', async () => {
     await opened()
-    await screen.findByText('Merges into main cleanly.')
+    await screen.findByText('Merges into main cleanly')
     expect(TaskService.List).not.toHaveBeenCalled()
     expect(screen.queryByRole('region', { name: 'Tasks' })).not.toBeInTheDocument()
   })
@@ -612,7 +615,7 @@ describe('notes', () => {
   })
 })
 
-describe('the structure', () => {
+describe('read first', () => {
   it('opens an area to its files alone, and back to all', async () => {
     vi.mocked(ReadThroughService.Structure).mockResolvedValue(
       new ChangeStructureInfo({
@@ -625,10 +628,10 @@ describe('the structure', () => {
       }),
     )
     render(open())
-    const structure = within(await screen.findByRole('region', { name: 'Structure' }))
-    expect(structure.getByText('2 folders · no link between folders added or removed')).toBeInTheDocument()
+    const section = within(await screen.findByRole('region', { name: 'Read first' }))
+    expect(section.getByText('src/', { selector: '.read-through-section-summary' })).toBeInTheDocument()
     await userEvent.click(
-      within(structure.getByRole('list', { name: 'Read first' })).getByRole('button', { name: 'src/' }),
+      within(section.getByRole('list', { name: 'Read first' })).getByRole('button', { name: 'src/' }),
     )
     expect(screen.getByText('Only src')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /go\.sum/ })).toBeNull()
@@ -642,11 +645,14 @@ describe('the structure', () => {
       new ChangeStructureInfo({
         read: true,
         areas: [{ path: 'src', state: '', files: ['src/a.ts'], added: 1, removed: 0 }],
+        readFirst: [{ path: 'src', folder: true, why: 'used', count: 2 }],
       }),
     )
     const { rerender } = render(open())
-    const structure = within(await screen.findByRole('region', { name: 'Structure' }))
-    await userEvent.click(structure.getByRole('button', { name: 'src/' }))
+    const section = within(await screen.findByRole('region', { name: 'Read first' }))
+    await userEvent.click(
+      within(section.getByRole('list', { name: 'Read first' })).getByRole('button', { name: 'src/' }),
+    )
     expect(screen.getByText('Only src')).toBeInTheDocument()
     vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ files: [file('docs/x.md')] }))
     rerender(open(1))

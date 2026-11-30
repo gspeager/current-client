@@ -1,6 +1,6 @@
 import type { TaskListInfo, TaskResultInfo } from '@current-client-bindings/app'
 import TaskResultMark from '../tasks/TaskResultMark'
-import OverviewHeading from './OverviewHeading'
+import OverviewSection from './OverviewSection'
 
 interface TaskChecksProps {
   list: TaskListInfo
@@ -15,9 +15,15 @@ function TaskChecks({ list, results }: TaskChecksProps) {
   const checklist = new Set([...list.beforeCommit, ...list.beforePush])
   const notRun = list.tasks.filter((task) => checklist.has(task.id) && !results[task.id])
   if (ran.length === 0 && notRun.length === 0) return null
+  const failed = ran.filter((task) => !results[task.id]!.passed)
+  const summary = [
+    failed.length > 0 ? `${failed.length} failed` : ran.length > 0 && 'Passed',
+    notRun.length > 0 && `${notRun.length} not run here`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <section className="read-through-notes" aria-label="Tasks">
-      <OverviewHeading>Tasks</OverviewHeading>
+    <OverviewSection title="Tasks" summary={summary} open={failed.length > 0}>
       <ul className="read-through-note-list">
         {ran.map((task) => (
           <li key={task.id} className="read-through-task">
@@ -36,7 +42,7 @@ function TaskChecks({ list, results }: TaskChecksProps) {
           </li>
         ))}
       </ul>
-    </section>
+    </OverviewSection>
   )
 }
 

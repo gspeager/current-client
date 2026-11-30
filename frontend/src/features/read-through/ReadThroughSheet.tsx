@@ -10,13 +10,11 @@ import {
   TaskService,
   type ReadThroughFile,
 } from '@current-client-bindings/app'
-import type { Report as ReworkReport } from '@current-client-bindings/core/rework'
 import type { DiffFocus } from '../diff/DiffViewer'
 import DiffSheet from '../../components/chrome/DiffSheet'
 import { useModalInPlace } from '../../components/chrome/Modal'
 import LoadingLine from '../../components/chrome/LoadingLine'
 import ScrollCue from '../../components/chrome/ScrollCue'
-import { Fact, FactList } from '../../components/chrome/FactList'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import Checkbox from '../../components/forms/Checkbox'
 import ChangedFileDiff from '../diff/ChangedFileDiff'
@@ -30,12 +28,13 @@ import { useCopyToClipboard } from '../../lib/useCopyToClipboard'
 import { useAction } from '../../lib/useAction'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useRovingRows } from '../../lib/useRovingRows'
-import ChangeStructure from './ChangeStructure'
 import Conflicts from './Conflicts'
 import Rework from './Rework'
 import SecondLook from './SecondLook'
+import OverviewSection from './OverviewSection'
+import ReadFirst from './ReadFirst'
 import TaskChecks from './TaskChecks'
-import { groupFiles, totalsByKind, totalsByStatus, totalsByType, type Total } from './groupFiles'
+import { groupFiles, totalsByKind, totalsByStatus } from './groupFiles'
 import { notesText } from './notesText'
 import type { ReadThroughOpening } from '../../lib/readThrough'
 import './ReadThroughSheet.scss'
@@ -457,7 +456,18 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
             files.length > 0 && (
               <>
                 <div className="read-through-overview">
-                  <Overview info={info} files={since ? files.map(shownSince) : files} rework={rework} />
+                  <Headline info={info} files={since ? files.map(shownSince) : files} />
+                  <ReadFirst
+                    shape={shape}
+                    error={shapeError}
+                    whole={since}
+                    onArea={(folder) => {
+                      setArea(folder)
+                      const first = all.find((f) => !f.gone && dirName(f.path) === folder)
+                      if (first) openFile(first.path)
+                    }}
+                    onFile={(file) => openFile(file)}
+                  />
                   <SecondLook
                     report={report}
                     error={reportError}
@@ -482,17 +492,6 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                     listed={(file) => whole.some((f) => f.path === file)}
                     onOpen={(file) => openFile(file)}
                   />
-                  <ChangeStructure
-                    shape={shape}
-                    error={shapeError}
-                    whole={since}
-                    onArea={(folder) => {
-                      setArea(folder)
-                      const first = all.find((f) => !f.gone && dirName(f.path) === folder)
-                      if (first) openFile(first.path)
-                    }}
-                    onFile={(file) => openFile(file)}
-                  />
                   <NoteList
                     notes={notes ?? []}
                     onOpen={(note) =>
@@ -510,46 +509,19 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
   )
 }
 
-function Overview({
-  info,
-  files,
-  rework,
-}: {
-  info: ReadThroughInfo
-  files: ReadThroughFile[]
-  rework: ReworkReport | null
-}) {
+// The change in one line: its files, lines, statuses and kinds.
+function Headline({ info, files }: { info: ReadThroughInfo; files: ReadThroughFile[] }) {
   const sum = (count: (file: ReadThroughFile) => number) => files.reduce((total, file) => total + count(file), 0)
-  const kinds = totalsByKind(files)
+  const totals = [...totalsByStatus(files), ...totalsByKind(files)]
   return (
-    <div className="read-through-facts">
-      <FactList>
-        <Fact label="Files">{plural(files.length, 'file')}</Fact>
-        <Fact label="Lines" className="fact-list-data">
-          +{sum((f) => f.added)} -{sum((f) => f.removed)}
-        </Fact>
-        <Fact label="Status">
-          <Totals totals={totalsByStatus(files)} />
-        </Fact>
-        <Fact label="Types" className="fact-list-data read-through-wrapping">
-          <Totals totals={totalsByType(files)} />
-        </Fact>
-        {kinds.length > 0 && (
-          <Fact label="Kinds">
-            <Totals totals={kinds} />
-          </Fact>
-        )}
-        {!!rework?.rewritten && (
-          <Fact label="Rewritten">
-            {plural(rework.rewritten, 'line')} of {rework.written} written,{' '}
-            {Math.round((rework.rewritten / rework.written) * 100)}%
-          </Fact>
-        )}
-        {info.skipped > 0 && (
-          <Fact label="Left out">{plural(info.skipped, 'large untracked file')}, too large to compare</Fact>
-        )}
-      </FactList>
-    </div>
+    <p className="read-through-headline">
+      <span className="read-through-headline-data">
+        {plural(files.length, 'file')} · +{sum((f) => f.added).toLocaleString()} -
+        {sum((f) => f.removed).toLocaleString()}
+      </span>
+      {totals.length > 0 && ` · ${totals.map(({ label, files }) => `${label} ${files}`).join(' · ')}`}
+      {info.skipped > 0 && ` · ${plural(info.skipped, 'large untracked file')} left out`}
+    </p>
   )
 }
 
@@ -557,13 +529,10 @@ function NoteList({ notes, onOpen }: { notes: ReadThroughNote[]; onOpen: (note: 
   const { copied, copy } = useCopyToClipboard()
   if (notes.length === 0) return null
   return (
-    <section className="read-through-notes" aria-label="Notes">
-      <div className="changed-files-browser-header">
-        <h3 className="changed-files-browser-label">Notes</h3>
-        <button type="button" className="read-through-button" onClick={() => copy(notesText(notes))}>
-          {copied ? 'Copied' : 'Copy review notes'}
-        </button>
-      </div>
+    <OverviewSection title="Notes" summary={plural(notes.length, 'note')} open>
+      <button type="button" className="read-through-button" onClick={() => copy(notesText(notes))}>
+        {copied ? 'Copied' : 'Copy review notes'}
+      </button>
       <ul className="read-through-note-list">
         {notes.map((note) => (
           <li key={note.id}>
@@ -577,12 +546,8 @@ function NoteList({ notes, onOpen }: { notes: ReadThroughNote[]; onOpen: (note: 
           </li>
         ))}
       </ul>
-    </section>
+    </OverviewSection>
   )
-}
-
-function Totals({ totals }: { totals: Total[] }) {
-  return <>{totals.map(({ label, files }) => `${label} ${files}`).join(' · ')}</>
 }
 
 export default ReadThroughSheet

@@ -1,8 +1,7 @@
 import type { Report } from '@current-client-bindings/core/rework'
 import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
-import { shortSha } from '../../lib/text'
-import OverviewHeading from './OverviewHeading'
+import OverviewSection from './OverviewSection'
 import './Rework.scss'
 
 const MOST_FILES = 20
@@ -16,48 +15,22 @@ interface ReworkProps {
   onOpen: (path: string) => void
 }
 
-// Lines the range wrote and then changed again before its end: where it most
-// needs a careful read.
+// Lines one commit wrote and a later commit in the range changed or removed, by
+// file: where the change most needs a careful read. Moved lines don't count.
 function Rework({ report, error, whole, uncommitted, listed, onOpen }: ReworkProps) {
   if (error) {
     return (
-      <section className="read-through-notes" aria-label="Rewritten along the way">
-        <OverviewHeading whole={whole}>Rewritten along the way</OverviewHeading>
+      <OverviewSection title="Rewritten along the way" summary="Could not read" whole={whole} open>
         <p className="changed-files-browser-error">{error}</p>
-      </section>
+      </OverviewSection>
     )
   }
   if (!report || report.rewritten === 0) return null
   const files = report.files.slice(0, MOST_FILES)
   const widest = Math.max(...files.map((f) => Math.max(f.written, f.rewritten)))
-  const most = Math.max(...report.commits.map((c) => c.rewritten))
+  const summary = `${plural(report.rewritten, 'line')} of ${report.written.toLocaleString()} written, ${Math.round((report.rewritten / report.written) * 100)}%, in ${plural(report.files.length, 'file')}`
   return (
-    <section className="read-through-notes" aria-label="Rewritten along the way">
-      <OverviewHeading whole={whole}>Rewritten along the way</OverviewHeading>
-      <p className="rework-about">
-        Lines one commit wrote and a later commit in this range changed or removed. Moved lines don't count.
-      </p>
-      <h4 className="read-through-subgroup">By commit</h4>
-      <ol
-        className="rework-commits"
-        aria-label={`Lines rewritten by each of ${plural(report.commits.length, 'commit')}`}
-      >
-        {report.commits.map((c) => (
-          <li
-            key={c.sha}
-            className="rework-commit"
-            title={c.subject}
-            aria-label={`${shortSha(c.sha)}, ${plural(c.rewritten, 'line')} rewritten: ${c.subject}`}
-          >
-            <span className="rework-commit-count">{c.rewritten || ''}</span>
-            <span className="rework-commit-track">
-              <span className="rework-commit-bar" style={{ height: `${(c.rewritten / most) * 100}%` }} />
-            </span>
-            <span className="rework-commit-sha">{shortSha(c.sha)}</span>
-          </li>
-        ))}
-      </ol>
-      <h4 className="read-through-subgroup">By file</h4>
+    <OverviewSection title="Rewritten along the way" summary={summary} whole={whole} open={false}>
       <p className="rework-heads" aria-hidden="true">
         <span>File</span>
         <span>Kept and rewritten</span>
@@ -97,7 +70,7 @@ function Rework({ report, error, whole, uncommitted, listed, onOpen }: ReworkPro
       {uncommitted && (
         <p className="changed-files-browser-hint rework-uncounted">Uncommitted changes aren't counted.</p>
       )}
-    </section>
+    </OverviewSection>
   )
 }
 

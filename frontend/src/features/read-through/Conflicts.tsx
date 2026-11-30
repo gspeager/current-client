@@ -1,6 +1,7 @@
 import type { ReadThroughConflicts } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
-import OverviewHeading from './OverviewHeading'
+import { plural } from '../../lib/plural'
+import OverviewSection from './OverviewSection'
 
 interface ConflictsProps {
   conflicts: ReadThroughConflicts | null
@@ -15,26 +16,34 @@ interface ConflictsProps {
 // other branches where it's checked out. Hidden where Git can't merge in memory.
 function Conflicts({ conflicts, error, target, whole, listed, onOpen }: ConflictsProps) {
   if (conflicts && !conflicts.supported) return null
+  const withTarget = conflicts?.target.length ?? 0
+  const others = conflicts?.branches.length ?? 0
+  const summary = error
+    ? 'Could not check'
+    : !conflicts
+      ? 'Checking…'
+      : [
+          withTarget > 0 ? `${plural(withTarget, 'file')} with ${target}` : `Merges into ${target} cleanly`,
+          others > 0 && `with ${plural(others, 'other branch', 'other branches')}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
   return (
-    <section className="read-through-notes" aria-label="Would conflict">
-      <OverviewHeading whole={whole}>Would conflict</OverviewHeading>
+    <OverviewSection title="Would conflict" summary={summary} whole={whole} open={withTarget > 0 || !!error}>
       {error ? (
         <p className="changed-files-browser-error">{error}</p>
-      ) : !conflicts ? (
-        <p className="changed-files-browser-hint">Checking…</p>
       ) : (
-        <>
-          {conflicts.target.length === 0 ? (
-            <p className="changed-files-browser-hint">Merges into {target} cleanly.</p>
-          ) : (
-            <ConflictFiles name={target} files={conflicts.target} listed={listed} onOpen={onOpen} />
-          )}
-          {conflicts.branches.map(({ branch, files }) => (
-            <ConflictFiles key={branch} name={branch} files={files} listed={listed} onOpen={onOpen} />
-          ))}
-        </>
+        conflicts &&
+        withTarget + others > 0 && (
+          <>
+            {withTarget > 0 && <ConflictFiles name={target} files={conflicts.target} listed={listed} onOpen={onOpen} />}
+            {conflicts.branches.map(({ branch, files }) => (
+              <ConflictFiles key={branch} name={branch} files={files} listed={listed} onOpen={onOpen} />
+            ))}
+          </>
+        )
       )}
-    </section>
+    </OverviewSection>
   )
 }
 
@@ -54,12 +63,7 @@ function ConflictFiles({ name, files, listed, onOpen }: ConflictFilesProps) {
       <ul className="read-through-note-list">
         {files.map((file) => (
           <li key={file}>
-            <button
-              type="button"
-              className="second-look-finding"
-              disabled={!listed(file)}
-              onClick={() => onOpen(file)}
-            >
+            <button type="button" className="second-look-finding" disabled={!listed(file)} onClick={() => onOpen(file)}>
               <PathText path={file} className="second-look-where" />
             </button>
           </li>
