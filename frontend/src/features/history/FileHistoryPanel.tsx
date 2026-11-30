@@ -81,6 +81,7 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
             <p className="file-history-hint">Could not load diff: {diffError}</p>
           ) : diff ? (
             <DiffViewer
+              fill
               diff={diff}
               path={path}
               viewMode="unified"

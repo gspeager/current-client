@@ -22,12 +22,14 @@
   gap: var(--space-2xs);
 }
 
+// Three lines (subject, author and sha, time), so the row takes its content's
+// height: the two-line --h-row-double clipped it and the lines ran together.
 .file-history-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px;
   align-items: center;
   gap: var(--space-2xs) var(--space-xs);
-  height: var(--h-row-double);
+  flex-shrink: 0;
   padding: var(--space-xs) var(--space-sm);
   background: none;
   border: none;
@@ -69,10 +71,21 @@
   font: var(--ui-xs);
 }
 
+// The diff takes the pane's full height, as in Compare and Stash.
 .file-history-diff {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .diff-view-fill {
+    flex: 1 0 240px;
+  }
 }
 
 .file-history-hint {

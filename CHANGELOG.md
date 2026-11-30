@@ -41,6 +41,8 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ### Fixed
 
+- **File history's diff fills the panel's height too,** and scrolls only when it's taller, instead of stopping at 60% of the window.
+- **File history's commits no longer run together.** Each row is tall enough for its subject, its author and hash, and its time.
 - **The diff in Compare and Stash fills the sheet's height,** and scrolls only when it's taller, instead of stopping at 60% of the window. ([#529](https://github.com/gspeager/current-client/issues/529))
 - **On macOS, a sheet or a dialog starts below the window buttons,** instead of under them: Compare, Stash and Read through, and any dialog tall enough to reach the top. ([#528](https://github.com/gspeager/current-client/issues/528))
 - **Checkboxes and switches show keyboard focus.** ([#524](https://github.com/gspeager/current-client/issues/524))
