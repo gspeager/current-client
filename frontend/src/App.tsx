@@ -356,6 +356,7 @@ function App({
     () => ({ repoVersion, files: workingTree.files }),
     [repoVersion, workingTree.files],
   )
+  const readingKey = useMemo(() => ({}), [readThroughVersion, readThrough]) // eslint-disable-line react-hooks/exhaustive-deps
   const { hostOn, canWriteIssues, tracker } = host
   const issueActions = useMemo(
     () => ({
@@ -891,6 +892,7 @@ function App({
           onToggleTerminal={terminalsOff ? undefined : toggleTerminal}
           repoPath={repo.repoPath}
           repoVersion={repoVersion}
+          readingKey={readingKey}
           gitVersion={gitVersion}
           integration={integration}
           lastFetchedAt={lastFetchedAt}

@@ -7,6 +7,7 @@ import {
   NoteInfo,
   ReadThroughInfo,
   ReadThroughNote,
+  ReadThroughProgress,
   ReadThroughService,
   RemoteService,
 } from '@current-client-bindings/app'
@@ -39,6 +40,16 @@ function renderDialog(onCreated = vi.fn()) {
 }
 
 describe('CreateChangeDialog', () => {
+  it('says how much of the branch has been read', async () => {
+    vi.mocked(HostService.ChangeDraft).mockResolvedValue(draft)
+    vi.mocked(ReadThroughService.Progress).mockResolvedValue(
+      new ReadThroughProgress({ name: 'feature', target: 'main', committed: true, files: 40, read: 23 }),
+    )
+    renderDialog()
+    expect(await screen.findByText('23 of 40 read')).toBeInTheDocument()
+    expect(vi.mocked(ReadThroughService.Progress).mock.calls[0][1]).toMatchObject({ ref: 'refs/heads/feature' })
+  })
+
   it('suggests the code owners of the changed files as reviewers, for the typed target', async () => {
     vi.mocked(HostService.ChangeDraft).mockResolvedValue(draft)
     vi.mocked(CodeownersService.SuggestedReviewers).mockResolvedValue(['@alice', '@docs/team'])

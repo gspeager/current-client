@@ -1,7 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
-import { BranchService, HostInfo, HostService, PlatformService, TrackerLinks } from '@current-client-bindings/app'
+import {
+  BranchService,
+  HostInfo,
+  HostService,
+  PlatformService,
+  ReadThroughProgress,
+  ReadThroughService,
+  TrackerLinks,
+} from '@current-client-bindings/app'
+import { ReadThroughContext } from '../../lib/readThrough'
 import { IssuePanelContext } from '../../lib/issuePanel'
 import StatusBar from './StatusBar'
 
@@ -192,5 +201,28 @@ describe('StatusBar', () => {
     expect(item.title).toMatch(/^Integration is on for the issue tracker example\.atlassian\.net\./)
     expect(item.title).toContain('no requests yet')
     expect(HostService.Status).toHaveBeenCalledWith('example.atlassian.net')
+  })
+
+  it('says how much of the current branch has been read, and opens its Read through', async () => {
+    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'feat', upstream: '' } as never)
+    vi.mocked(ReadThroughService.Progress).mockResolvedValue(
+      new ReadThroughProgress({ name: 'feat', target: 'main', committed: true, files: 5, read: 2 }),
+    )
+    const readThrough = vi.fn()
+    render(<ReadThroughContext.Provider value={readThrough}>{bar({})}</ReadThroughContext.Provider>)
+    await userEvent.click(await screen.findByRole('button', { name: '2 of 5 read' }))
+    expect(readThrough).toHaveBeenCalledWith({ ref: 'refs/heads/feat' })
+    expect(vi.mocked(ReadThroughService.Progress).mock.calls[0][1]).toMatchObject({ ref: 'refs/heads/feat', uncommitted: true })
+  })
+
+  it('leaves it out when the branch has no commits of its own', async () => {
+    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', upstream: '' } as never)
+    vi.mocked(ReadThroughService.Progress).mockResolvedValue(
+      new ReadThroughProgress({ name: 'main', target: 'main', committed: false, files: 2 }),
+    )
+    render(bar({}))
+    await screen.findByText('main')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(screen.queryByRole('button', { name: /read$/ })).not.toBeInTheDocument()
   })
 })

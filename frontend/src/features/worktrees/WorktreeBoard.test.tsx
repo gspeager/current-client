@@ -399,7 +399,7 @@ it('says how much of each worktree has been read, and opens its Read through', a
       new ReadThroughProgress(
         request.path === '/work/one' ? { target: 'main', committed: true, files: 4, read: 1, again: 2 } : { files: 0 },
       ),
-    ),
+    ) as never,
   )
   await open(board())
   const reading = col('one').getByRole('button', { name: '1 of 4 read · 2 again' })

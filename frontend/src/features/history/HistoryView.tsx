@@ -44,6 +44,7 @@ import { useIdentities } from './useIdentities'
 import { useRefBadges } from './useRefBadges'
 import { commitRowHeight, useDensity } from '../../lib/density'
 import { ALL_BRANCHES } from './branchFilter'
+import { useOpenReadThrough } from '../../lib/readThrough'
 import OverviewStrip from './OverviewStrip'
 import './HistoryView.scss'
 
@@ -92,6 +93,7 @@ function HistoryView({
 }: HistoryViewProps) {
   const { data: localBranches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath])
   const branches = useMemo(() => localBranches?.map((b) => b.name), [localBranches])
+  const openReadThrough = useOpenReadThrough()
   const upstreams = useMemo(
     () => Object.fromEntries((localBranches ?? []).filter((b) => b.upstream).map((b) => [b.name, b.upstream])),
     [localBranches],
@@ -104,6 +106,7 @@ function HistoryView({
     onRefChange,
     onFirstParentChange,
   })
+  const shownBranch = filter.ref === ALL_BRANCHES ? '' : filter.ref || currentBranch
   const { commits, loading, done, error, loadMore, loadThrough } = useCommitHistory(
     repoPath,
     filter,
@@ -408,6 +411,11 @@ function HistoryView({
               showTypeFilter={conventional}
               onCopyAsciiGraph={copyAsciiGraph}
               onSaveImage={rows.length > 0 ? saveImage : undefined}
+              readThrough={
+                shownBranch
+                  ? { branch: shownBranch, open: () => openReadThrough({ ref: `refs/heads/${shownBranch}` }) }
+                  : undefined
+              }
               copied={graphCopied}
             />
 

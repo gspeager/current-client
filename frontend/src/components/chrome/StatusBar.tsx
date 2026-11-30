@@ -1,5 +1,5 @@
 import { operationNoun } from '../../lib/conflictWords'
-import { Keyboard, SquareTerminal, Undo2 } from 'lucide-react'
+import { BookOpen, Keyboard, SquareTerminal, Undo2 } from 'lucide-react'
 import { System } from '@wailsio/runtime'
 import { PlatformService, type HostStatusInfo } from '@current-client-bindings/app'
 import WaveMark from './WaveMark'
@@ -11,6 +11,8 @@ import { useAsyncData } from '../../lib/useAsyncData'
 import { useBranchStatus } from '../../lib/useBranchStatus'
 import { useHostStatus, type HostIndicator } from '../../lib/useHostIndicator'
 import { useTracker } from '../../lib/issuePanel'
+import { useOpenReadThrough } from '../../lib/readThrough'
+import { readingText, useReadingProgress } from '../../lib/useReadingProgress'
 import { capitalize } from '../../lib/text'
 import './StatusBar.scss'
 
@@ -21,6 +23,8 @@ interface StatusBarProps {
   onUndo?: () => void
   repoPath: string
   repoVersion: number
+  // Changes with the working tree and when a Read through closes.
+  readingKey?: unknown
   gitVersion: string | null
   integration?: HostIndicator | null
   lastFetchedAt?: Date | null
@@ -37,12 +41,16 @@ function StatusBar({
   onOpenShortcuts,
   repoPath,
   repoVersion,
+  readingKey,
   gitVersion,
   integration = null,
   lastFetchedAt = null,
   onOpenSettings,
 }: StatusBarProps) {
   const status = useBranchStatus(repoPath, repoVersion)
+  const readThrough = useOpenReadThrough()
+  const branchRef = status?.current && !status.detachedAt ? `refs/heads/${status.current}` : null
+  const reading = useReadingProgress(repoPath, branchRef ? { ref: branchRef } : null, readingKey)
   const { data: appVersion } = useAsyncData(() => PlatformService.AppVersion(), [])
   const { data: home } = useAsyncData(() => (System.IsWindows() ? null : PlatformService.HomeDir()), [])
   const { copied, copy } = useCopyToClipboard()
@@ -70,6 +78,17 @@ function StatusBar({
         </button>
       )}
       {branchLabel && <span className="status-bar-branch">{branchLabel}</span>}
+      {branchRef && reading?.committed && (
+        <button
+          type="button"
+          className="status-bar-button status-bar-reading"
+          title={`Read through ${reading.name} against ${reading.target}`}
+          onClick={() => readThrough({ ref: branchRef })}
+        >
+          <BookOpen size={12} strokeWidth={1.75} />
+          {readingText(reading)}
+        </button>
+      )}
       <div className="status-bar-spacer" />
       {onToggleTerminal && (
         <button type="button" className="status-bar-button" title="Terminal panel (Ctrl+`)" onClick={onToggleTerminal}>
