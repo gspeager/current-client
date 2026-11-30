@@ -23,6 +23,7 @@ import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { giveElementsLayout } from '../../test/bindings'
 import { decodeBase64 } from '../../lib/base64'
 import { DensityContext } from '../../lib/density'
+import { ReadThroughContext } from '../../lib/readThrough'
 import HistoryView from './HistoryView'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -542,6 +543,33 @@ describe('HistoryView branch filter', () => {
   const localBranches = (...names: string[]) =>
     vi.mocked(BranchService.ListLocal).mockResolvedValue(names.map((name) => ({ name }) as BranchInfo))
   const loadedRefs = () => vi.mocked(HistoryService.GetHistory).mock.calls.map(([, , , filter]) => filter.ref)
+
+  it('reads through the branch shown, or the current one for all branches', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+    localBranches('main', 'feature')
+    const readThrough = vi.fn()
+    renderWithDialogs(
+      <ReadThroughContext.Provider value={readThrough}>
+        <HistoryView repoPath={REPO} currentBranch="main" />
+      </ReadThroughContext.Provider>,
+    )
+    const select = await screen.findByRole('combobox', { name: 'Branch filter' })
+    expect(select).toHaveValue('--all')
+    expect(screen.getByRole('button', { name: 'Read through main' })).toBeEnabled()
+    await screen.findByRole('option', { name: 'feature' })
+    await userEvent.selectOptions(select, 'feature')
+    await userEvent.click(screen.getByRole('button', { name: 'Read through feature' }))
+    expect(readThrough).toHaveBeenCalledWith({ ref: 'refs/heads/feature' })
+    await userEvent.selectOptions(select, '')
+    expect(screen.getByRole('button', { name: 'Read through main' })).toBeEnabled()
+  })
+
+  it('has nothing to read through on a detached HEAD', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+    localBranches('main')
+    renderHistory()
+    expect(await screen.findByRole('button', { name: 'Read through' })).toBeDisabled()
+  })
 
   it('shows all branches by default, and reports a change to the filter', async () => {
     vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)

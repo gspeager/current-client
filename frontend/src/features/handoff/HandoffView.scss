@@ -1,0 +1,367 @@
+@use '../../styles/patterns';
+
+.handoff-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.handoff-toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: var(--border-structure);
+
+  > :last-child {
+    margin-left: auto;
+  }
+}
+
+.handoff-select {
+  height: var(--h-field);
+  max-width: 280px;
+  padding: 0 var(--space-sm);
+  background: var(--surface);
+  border: var(--border-structure);
+  border-radius: var(--radius);
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.handoff-against {
+  color: var(--outline);
+  font: var(--ui-sm);
+}
+
+.handoff-standing {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.handoff-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  > .explore-view {
+    flex: 1;
+  }
+}
+
+.handoff-message {
+  margin: var(--space-xl) var(--space-md);
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+}
+
+.handoff-error {
+  color: var(--error);
+}
+
+// A line that sums the change up, then where it changed and how it was built
+// beside the checks.
+.handoff-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  overflow-y: auto;
+}
+
+.handoff-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-xl);
+}
+
+.handoff-headline-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.handoff-headline-files {
+  font: var(--headline-md);
+  letter-spacing: var(--headline-md-tracking);
+}
+
+.handoff-headline-facts {
+  color: var(--on-surface-variant);
+  font: var(--data-md);
+}
+
+.handoff-added {
+  color: var(--diff-add-rule);
+}
+
+.handoff-removed {
+  color: var(--diff-del-rule);
+}
+
+.handoff-reading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: min(320px, 100%);
+  padding: var(--space-xs);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  text-align: right;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+}
+
+.handoff-meter {
+  display: block;
+  height: 6px;
+  background: var(--surface-high);
+  border-radius: var(--radius-xs);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--on-surface-variant);
+    border-radius: var(--radius-xs);
+  }
+}
+
+.handoff-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  align-items: start;
+  gap: var(--space-md);
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.handoff-dashboard-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.handoff-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-md);
+  background: var(--surface-low);
+  border: var(--border-structure);
+  border-radius: var(--radius-lg);
+}
+
+.handoff-panel-title {
+  @include patterns.eyebrow;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--outline);
+}
+
+.handoff-panel-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: 0 var(--space-xs);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+}
+
+.handoff-panel-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.handoff-folders {
+  @include patterns.list-reset;
+
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(80px, 3fr) auto auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+
+  > li {
+    display: contents;
+  }
+}
+
+.handoff-folder-name {
+  min-width: 0;
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.handoff-folder-bar {
+  display: block;
+  height: 8px;
+}
+
+.handoff-folder-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-xs);
+}
+
+@for $slot from 1 through 8 {
+  .handoff-folder-#{$slot} {
+    background: var(--folder-#{$slot}-2);
+  }
+}
+
+.handoff-folder-other {
+  background: var(--folder-other-2);
+}
+
+.handoff-folder-lines,
+.handoff-folder-read {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.handoff-folders-more {
+  grid-column: 1 / -1;
+  color: var(--outline);
+  font: var(--ui-xs);
+}
+
+.handoff-commits {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2xs);
+  height: 72px;
+  padding-bottom: 1px;
+  border-bottom: var(--border-structure);
+}
+
+.handoff-commit {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 2px;
+  max-width: 24px;
+  height: 100%;
+}
+
+.handoff-commit-written {
+  display: block;
+  min-height: 1px;
+  background: var(--outline-variant);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+}
+
+.handoff-commit:hover .handoff-commit-written {
+  background: var(--outline);
+}
+
+.handoff-commit-rewritten {
+  display: block;
+  background: var(--warning);
+}
+
+.handoff-checks {
+  @include patterns.list-reset;
+}
+
+.handoff-check {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 0 var(--space-sm);
+  width: 100%;
+  min-height: var(--h-action);
+  padding: var(--space-xs) var(--space-xs);
+  background: none;
+  border: none;
+  border-top: var(--border-structure);
+  border-radius: 0;
+  color: var(--on-surface);
+  font: var(--ui-sm);
+  text-align: left;
+
+  li:first-child > & {
+    border-top: none;
+  }
+
+  &:is(button) {
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface-container);
+    }
+  }
+}
+
+.handoff-check-label {
+  color: var(--on-surface-variant);
+}
+
+.handoff-check-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+
+  > svg {
+    flex-shrink: 0;
+    color: var(--outline);
+  }
+}
+
+.handoff-check-attention .handoff-check-value {
+  color: var(--error);
+
+  > svg {
+    color: var(--error);
+  }
+}
+
+.handoff-check-detail {
+  grid-column: 2;
+  color: var(--outline);
+  font: var(--ui-xs);
+  overflow-wrap: anywhere;
+}
+
+.handoff-check-go {
+  grid-column: 3;
+  grid-row: 1;
+  color: var(--outline);
+}

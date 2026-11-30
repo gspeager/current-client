@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useRef, type ReactNode, type SyntheticEvent } from 'react'
+import { createContext, useContext, useRef, type ReactNode, type SyntheticEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
@@ -17,6 +17,13 @@ interface ModalProps {
   children: ReactNode
 }
 
+// Set where a view shows what is otherwise a dialog, such as a tab showing the
+// worktree board: the next Modal down draws in place, and dialogs it opens are
+// dialogs again.
+export const ModalInPlace = createContext(false)
+
+export const useModalInPlace = () => useContext(ModalInPlace)
+
 // A dialog opened from inside a clickable row is portaled out of it in the
 // DOM, but React still bubbles its events up the component tree.
 const stopPropagation = (e: SyntheticEvent) => e.stopPropagation()
@@ -32,6 +39,16 @@ function Modal({
 }: ModalProps) {
   const { element } = useCurrentClientRoot()
   const opener = useRef(document.activeElement)
+  const inPlace = useModalInPlace()
+  if (inPlace)
+    return (
+      <ModalInPlace.Provider value={false}>
+        <section className={clsx('modal-in-place', className)} aria-label={title}>
+          {headerContent && <div className="modal-in-place-header">{headerContent}</div>}
+          {children}
+        </section>
+      </ModalInPlace.Provider>
+    )
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal container={element}>

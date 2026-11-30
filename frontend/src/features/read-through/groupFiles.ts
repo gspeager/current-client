@@ -68,11 +68,6 @@ export function totalsByStatus(files: ReadThroughFile[]): Total[] {
   return totals(letters.map((letter) => STATUS_LABEL[letter] ?? letter))
 }
 
-export function totalsByType(files: ReadThroughFile[]): Total[] {
-  const type = (path: string) => /[^.](\.[^.]+)$/.exec(baseName(path))?.[1] ?? baseName(path)
-  return totals(files.map((f) => type(f.path))).sort((a, b) => b.files - a.files || a.label.localeCompare(b.label))
-}
-
 export function totalsByKind(files: ReadThroughFile[]): Total[] {
   return totals(files.flatMap((f) => KIND_LABEL[f.kind] ?? []))
 }

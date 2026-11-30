@@ -338,3 +338,74 @@ func TestReadThroughSinceLastRead(t *testing.T) {
 		t.Errorf("read again, info = %+v", info)
 	}
 }
+
+func TestReadThroughProgressAndConflicts(t *testing.T) {
+	repo := readThroughRepo(t)
+	s := new(ReadThroughService)
+	ctx := context.Background()
+	side := ReadThroughRequest{Ref: "refs/heads/side", Uncommitted: true}
+	progress, err := s.Progress(ctx, repo, side)
+	if err != nil || progress != (ReadThroughProgress{Name: "side", Target: "main", Committed: true, Files: 1}) {
+		t.Fatalf("progress = %+v, %v", progress, err)
+	}
+	info := openReadThrough(t, repo, side)
+	if err := s.SetRead(info, info.Files, true); err != nil {
+		t.Fatal(err)
+	}
+	if progress, _ := s.Progress(ctx, repo, side); progress.Read != 1 {
+		t.Errorf("read = %+v", progress)
+	}
+	if progress, _ := s.Progress(ctx, repo, ReadThroughRequest{Ref: "refs/heads/main", Uncommitted: true}); progress.Committed {
+		t.Errorf("the default branch = %+v", progress)
+	}
+
+	writeIn(t, repo, "b.txt", "main's b\n")
+	gittest.Run(t, repo, "add", "b.txt")
+	gittest.Run(t, repo, "commit", "-q", "-m", "main's b")
+	conflicts, err := s.Conflicts(ctx, openReadThrough(t, repo, side))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conflicts.Supported && !slices.Equal(conflicts.Target, []string{"b.txt"}) {
+		t.Errorf("conflicts = %+v", conflicts)
+	}
+}
+
+func TestReadThroughStanding(t *testing.T) {
+	repo := readThroughRepo(t)
+	standing, err := new(ReadThroughService).Standing(context.Background(), openReadThrough(t, repo, ReadThroughRequest{Ref: "refs/heads/side"}))
+	if err != nil || standing != (ReadThroughStanding{Ahead: 1, Behind: 1}) {
+		t.Errorf("standing = %+v, %v", standing, err)
+	}
+}
+
+func TestReadThroughAgainstItsOwnLastCommitIsWhatsUncommitted(t *testing.T) {
+	repo := readThroughRepo(t)
+	gittest.Run(t, repo, "switch", "-q", "side")
+	writeIn(t, repo, "new.txt", "new\n")
+	request := ReadThroughRequest{Ref: "refs/heads/side", Target: "refs/heads/side", Uncommitted: true}
+	if info := openReadThrough(t, repo, request); !slices.Equal(pathsOf(info), []string{"new.txt"}) {
+		t.Errorf("uncommitted = %v", pathsOf(info))
+	}
+	progress, err := new(ReadThroughService).Progress(context.Background(), repo, request)
+	if err != nil || !progress.CheckedOut || progress.Files != 1 {
+		t.Errorf("progress = %+v, %v", progress, err)
+	}
+}
+
+func TestSameBranch(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"develop", "develop", true},
+		{"origin/develop", "develop", true},
+		{"develop", "origin/develop", true},
+		{"feat", "refs/heads/feat", true},
+		{"feature", "develop", false},
+	} {
+		if got := sameBranch(c.a, c.b); got != c.want {
+			t.Errorf("sameBranch(%q, %q) = %v", c.a, c.b, got)
+		}
+	}
+}

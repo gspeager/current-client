@@ -1,13 +1,10 @@
-.second-look-reason {
-  color: var(--outline);
-  font: var(--ui-xs);
-}
-
 .second-look-finding {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
   width: 100%;
-  padding: var(--space-xs) var(--space-sm);
+  min-height: var(--h-row-table);
+  padding: 0 var(--space-sm);
   background: none;
   border: none;
   border-top: var(--border-structure);
@@ -22,15 +19,17 @@
   }
 }
 
-.second-look-message {
+.second-look-where {
+  flex: 1;
+  min-width: 0;
   color: var(--on-surface);
-  font: var(--ui-sm);
-  overflow-wrap: anywhere;
+  font: var(--data-sm);
 }
 
-.second-look-where {
+.second-look-rule {
+  flex-shrink: 0;
   color: var(--on-surface-variant);
-  font: var(--data-sm);
+  font: var(--ui-xs);
 }
 
 .second-look-left-out {

@@ -30,11 +30,13 @@ const show = (r: Report | null, uncommitted = false) =>
     />,
   )
 
-it('lists files by lines rewritten and opens one', async () => {
+it('sums up what was rewritten, closed, and lists files by lines rewritten to open one', async () => {
   show(report())
-  const commits = screen.getByRole('list', { name: 'Lines rewritten by each of 2 commits' }).children
-  expect([...commits].map((li) => li.textContent)).toEqual(['aaaaaaa', '30bbbbbbb'])
-  expect(screen.getByText('Commits')).toBeInTheDocument()
+  const section = screen.getByRole('region', { name: 'Rewritten along the way' })
+  expect(section).toHaveTextContent('30 lines of 120 written, 25%, in 2 files')
+  expect(section.querySelector('details')).not.toHaveAttribute('open')
+  await userEvent.click(screen.getByText('Rewritten along the way'))
+  expect(section.querySelector('details')).toHaveAttribute('open')
   const file = screen.getByRole('button', { name: 'src/a.ts: 25 of 80 lines written rewritten, across 2 commits' })
   await userEvent.click(file)
   expect(onOpen).toHaveBeenCalledWith('src/a.ts')

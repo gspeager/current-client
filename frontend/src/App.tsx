@@ -59,7 +59,6 @@ import { useSettings } from './features/settings/useSettings'
 import { useOpenRequests } from './features/repositories/useOpenRequests'
 import TasksView from './features/tasks/TasksView'
 import { useTasks } from './features/tasks/useTasks'
-import WorktreeBoard from './features/worktrees/WorktreeBoard'
 import TerminalPanel from './features/terminal/TerminalPanel'
 import { isTerminalToggle } from './features/terminal/terminalKeys'
 import { useTerminals } from './features/terminal/useTerminals'
@@ -70,7 +69,7 @@ import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
 import HistoryView from './features/history/HistoryView'
 import ExploreView from './features/explore/ExploreView'
-import ReadThroughSheet from './features/read-through/ReadThroughSheet'
+import HandoffView, { type HandoffRequest, type HandoffTabView } from './features/handoff/HandoffView'
 import { openingOf, type ReadThroughOpening } from './lib/readThrough'
 import { useCurrentClientRoot } from './lib/currentClientRoot'
 import NotesDialogs from './features/notes/NotesDialogs'
@@ -149,8 +148,7 @@ function App({
   const [actionResult, setActionResult] = usePerRepository<ActionResult | null>(repo.repoPath, null)
   const [openIssueKey, setOpenIssueKey] = usePerRepository<string | null>(repo.repoPath, null)
   const [newIssueDraft, setNewIssueDraft] = usePerRepository<IssueDraft | null>(repo.repoPath, null)
-  const [readThrough, setReadThrough] = usePerRepository<ReadThroughOpening | null>(repo.repoPath, null)
-  const [boardOpen, setBoardOpen] = usePerRepository(repo.repoPath, false)
+  const [handoffRequest, setHandoffRequest] = usePerRepository<HandoffRequest | null>(repo.repoPath, null)
   const [issueFocus, setIssueFocus] = usePerRepository<string | null>(repo.repoPath, null)
 
   const onFetched = () => {
@@ -216,6 +214,12 @@ function App({
     },
   })
   const { changeTab, openCommit, openRevision, openWorkingFile, openChange } = nav
+  // Read through, the worktree board and the rest open in Handoff.
+  const openHandoff = (view: HandoffTabView, opening?: ReadThroughOpening) => {
+    setHandoffRequest((prev) => ({ opening, view, count: (prev?.count ?? 0) + 1 }))
+    changeTab('handoff')
+  }
+  const openReadThrough = (opening: ReadThroughOpening) => openHandoff('files', opening)
 
   const onBranchChanged = () => {
     bumpRepoVersion()
@@ -257,7 +261,6 @@ function App({
     setTerminalFocus((n) => n + 1)
   }
   const openTerminalIn = async (path: string) => {
-    setBoardOpen(false)
     const opened = await repo.openRecent(path)
     if (!opened) return
     terminals.show(opened)
@@ -356,6 +359,8 @@ function App({
     () => ({ repoVersion, files: workingTree.files }),
     [repoVersion, workingTree.files],
   )
+  // Reading progress is counted again after Handoff, where files are ticked.
+  const readingKey = useMemo(() => ({}), [readThroughVersion, rememberedTab]) // eslint-disable-line react-hooks/exhaustive-deps
   const { hostOn, canWriteIssues, tracker } = host
   const issueActions = useMemo(
     () => ({
@@ -371,11 +376,12 @@ function App({
   const viewTabs: AppTab[] = [
     'working-copy',
     'history',
-    ...(changesLabel ? (['changes'] as const) : []),
     ...(issuesOn ? (['issues'] as const) : []),
+    ...(changesLabel ? (['changes'] as const) : []),
     'activity',
-    'changelog',
     ...(hideExplore ? [] : (['explore'] as const)),
+    'handoff',
+    'changelog',
   ]
   const laneSlots = useMemo(() => assignLaneSlots((localBranches ?? []).map((b) => b.name)), [localBranches])
   const activeTab =
@@ -467,7 +473,7 @@ function App({
     if (note.stale) {
       notesState.context.edit(targetOf(note))
     } else if (note.kind === 'review') {
-      setReadThrough({ ...openingOf(note.target), at: { path: note.path, line: note.line } })
+      openReadThrough({ ...openingOf(note.target), at: { path: note.path, line: note.line } })
     } else if (note.kind === 'file') {
       openWorkingFile(note.target)
     } else if (note.kind === 'commit') {
@@ -546,12 +552,12 @@ function App({
     createIssue: issueActions.create,
     requestCreateChange,
     openShortcuts: () => setShortcutsOpen(true),
-    openReadThrough: (ref) => setReadThrough({ ref }),
+    openReadThrough: (ref) => openReadThrough({ ref }),
     openInbox: () => setInboxOpen(true),
     openStandup: () => setStandupOpen(true),
     openTasks,
     openNotes: () => notesState.context.openList(),
-    openWorktreeBoard: () => setBoardOpen(true),
+    openWorktreeBoard: () => openHandoff('worktrees'),
   })
 
   return (
@@ -561,7 +567,7 @@ function App({
       laneSlots={laneSlots}
       issueActions={issueActions}
       notes={notesState.context}
-      onReadThrough={setReadThrough}
+      onReadThrough={openReadThrough}
       onOpenCommit={nav.openCommitAnywhere}
     >
       <div className="app-shell">
@@ -641,29 +647,6 @@ function App({
             onClose={() => setNewIssueDraft(null)}
           />
         )}
-        {boardOpen && repo.repoPath && (
-          <WorktreeBoard
-            repoPath={repo.repoPath}
-            onOpenRepository={(path) => void repo.openRecent(path)}
-            onOpenTerminal={terminalsOff ? undefined : (path) => void openTerminalIn(path)}
-            tasks={terminalsOff ? undefined : tasks}
-            onNewWorktree={() => {
-              setBoardOpen(false)
-              // Once closing has put the focus back, so the form can take it.
-              requestAnimationFrame(() => requestSidebar('new-worktree'))
-            }}
-            onClose={() => setBoardOpen(false)}
-          />
-        )}
-        {readThrough && repo.repoPath && (
-          <ReadThroughSheet
-            repoPath={repo.repoPath}
-            opening={readThrough}
-            refreshKey={readThroughVersion}
-            onNotesChanged={notesState.reload}
-            onClose={() => setReadThrough(null)}
-          />
-        )}
         {createChangeFor && repo.repoPath && (
           <CreateChangeDialog
             repoPath={repo.repoPath}
@@ -716,7 +699,7 @@ function App({
             onOpenFile={openWorkingFile}
             onCreateChange={requestCreateChange}
             onOpenRepository={repo.openRecent}
-            onOpenWorktreeBoard={() => setBoardOpen(true)}
+            onOpenWorktreeBoard={() => openHandoff('worktrees')}
             width={navWidth.width}
             collapsed={navCollapsed}
             onCollapsedChange={setNavCollapsed}
@@ -829,6 +812,27 @@ function App({
                   />
                 </KeepAlive>
               )}
+              <KeepAlive active={activeTab === 'handoff'}>
+                <HandoffView
+                  key={repo.repoPath}
+                  repoPath={repo.repoPath}
+                  active={activeTab === 'handoff'}
+                  currentBranch={currentBranch ?? null}
+                  repoVersion={repoVersion}
+                  workingVersion={readThroughVersion}
+                  conventional={conventional ?? false}
+                  request={handoffRequest}
+                  onOpenWorkingFile={openWorkingFile}
+                  onNotesChanged={notesState.reload}
+                  board={{
+                    onOpenRepository: (path) => void repo.openRecent(path),
+                    onOpenTerminal: terminalsOff ? undefined : (path) => void openTerminalIn(path),
+                    tasks: terminalsOff ? undefined : tasks,
+                    onNewWorktree: () => requestSidebar('new-worktree'),
+                    readingKey,
+                  }}
+                />
+              </KeepAlive>
               {issuesOn && (
                 <KeepAlive active={activeTab === 'issues'}>
                   <IssuesView
@@ -890,6 +894,7 @@ function App({
           onToggleTerminal={terminalsOff ? undefined : toggleTerminal}
           repoPath={repo.repoPath}
           repoVersion={repoVersion}
+          readingKey={readingKey}
           gitVersion={gitVersion}
           integration={integration}
           lastFetchedAt={lastFetchedAt}

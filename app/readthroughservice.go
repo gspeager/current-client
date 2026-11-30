@@ -14,6 +14,7 @@ import (
 	"github.com/gspeager/current-client/core/board"
 	"github.com/gspeager/current-client/core/diff"
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/overlap"
 	"github.com/gspeager/current-client/core/readthrough"
 	"github.com/gspeager/current-client/core/rework"
 	"github.com/gspeager/current-client/internal/notes"
@@ -142,6 +143,104 @@ func (s *ReadThroughService) Open(ctx context.Context, repoPath string, request 
 		}
 	})
 	return info, nil
+}
+
+type ReadThroughProgress struct {
+	Name   string `json:"name"`
+	Target string `json:"target"`
+	// Committed is whether the change has commits of its own, not only uncommitted work.
+	Committed bool `json:"committed"`
+	// CheckedOut is whether it's checked out, here or in a worktree.
+	CheckedOut bool `json:"checkedOut"`
+	Files      int  `json:"files"`
+	Read       int  `json:"read"`
+	Again      int  `json:"again"`
+}
+
+// Progress is how much of what Open would list has been read.
+func (s *ReadThroughService) Progress(ctx context.Context, repoPath string, request ReadThroughRequest) (ReadThroughProgress, error) {
+	info, err := s.Open(ctx, repoPath, request)
+	progress := ReadThroughProgress{
+		Name:       info.Name,
+		Target:     info.Target,
+		Committed:  info.Base != "" && info.Base != info.Head,
+		CheckedOut: info.CheckedOut,
+	}
+	for _, f := range info.Files {
+		if f.Again {
+			progress.Again++
+		}
+		if f.Gone {
+			continue
+		}
+		progress.Files++
+		if f.Read {
+			progress.Read++
+		}
+	}
+	return progress, err
+}
+
+type ReadThroughStanding struct {
+	// Ahead and Behind count commits against the target's tip.
+	Ahead  int `json:"ahead"`
+	Behind int `json:"behind"`
+}
+
+func (s *ReadThroughService) Standing(ctx context.Context, info ReadThroughInfo) (ReadThroughStanding, error) {
+	var standing ReadThroughStanding
+	if info.Target == "" || info.Head == "" {
+		return standing, nil
+	}
+	tip, err := git.ResolveCommit(ctx, info.Path, info.Target)
+	if err != nil {
+		return standing, err
+	}
+	standing.Ahead, standing.Behind, err = git.AheadBehind(ctx, info.Path, info.Head, tip)
+	return standing, err
+}
+
+type ReadThroughConflicts struct {
+	// Supported is false on Git before 2.38, and in a partial clone, where merging
+	// would fetch.
+	Supported bool `json:"supported"`
+	// Target is the files that would conflict if the change were merged into its target.
+	Target []string `json:"target"`
+	// Branches are the other branches the change would conflict with, known only
+	// where it's checked out.
+	Branches []OverlapInfo `json:"branches"`
+}
+
+func (s *ReadThroughService) Conflicts(ctx context.Context, info ReadThroughInfo) (ReadThroughConflicts, error) {
+	conflicts := ReadThroughConflicts{Target: []string{}, Branches: []OverlapInfo{}}
+	if info.Base == "" || git.PartialClone(ctx, info.Path) {
+		return conflicts, nil
+	}
+	files, err := readthrough.Conflicts(ctx, info.Path, info.changes(), info.Target)
+	if errors.Is(err, git.ErrMergeTreeUnsupported) {
+		return conflicts, nil
+	}
+	if err != nil {
+		return conflicts, err
+	}
+	conflicts.Supported = true
+	conflicts.Target = append(conflicts.Target, files...)
+	if !info.CheckedOut {
+		return conflicts, nil
+	}
+	overlaps, err := overlap.Predict(ctx, info.Path)
+	for _, o := range overlaps {
+		if !sameBranch(o.Branch, info.Target) {
+			conflicts.Branches = append(conflicts.Branches, OverlapInfo(o))
+		}
+	}
+	return conflicts, err
+}
+
+// sameBranch is whether a and b name one branch, local or remote-tracking.
+func sameBranch(a, b string) bool {
+	a, b = strings.TrimPrefix(a, "refs/heads/"), strings.TrimPrefix(b, "refs/heads/")
+	return a == b || strings.HasSuffix(a, "/"+b) || strings.HasSuffix(b, "/"+a)
 }
 
 // OfChange turns a pull request into a request for the local ref at its head,

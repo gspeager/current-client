@@ -111,7 +111,7 @@ func TestReadAChangeInEach(t *testing.T) {
 }
 
 func TestReadCountsCommits(t *testing.T) {
-	main, one, _ := boardRepo(t)
+	main, one, two := boardRepo(t)
 	var r Reader
 	read(t, &r, main)
 	gittest.CommitFile(t, one, "shared.txt", "from one\n", "one")
@@ -120,6 +120,11 @@ func TestReadCountsCommits(t *testing.T) {
 	board := read(t, &r, main)
 	expect(t, "columns", columns(board), []string{"main ↑0 ↓0: ", "one ↑2 ↓1: ", "two ↑0 ↓1: "})
 	expect(t, "collisions of committed work", collisions(board), []string{"main one: shared.txt"})
+	for i, want := range [][]string{nil, {"shared.txt"}, nil} {
+		expect(t, "conflicts with the base", board.Columns[i].BaseConflicts, want)
+	}
+	gittest.WriteFile(t, two, "shared.txt", "from two\n")
+	expect(t, "uncommitted conflicts with the base", read(t, &r, main).Columns[2].BaseConflicts, []string{"shared.txt"})
 	if board.Base != "main" {
 		t.Errorf("base = %q", board.Base)
 	}

@@ -10,6 +10,7 @@ import {
   FileDiff,
   FolderGit2,
   GitBranchPlus,
+  Handshake,
   GitCommitVertical,
   GitPullRequest,
   Grid3x3,
@@ -121,19 +122,6 @@ export function appPaletteActions({
           },
         ]
       : []),
-    ...(changesLabel
-      ? [
-          {
-            id: 'view-host-changes',
-            shortcut: viewShortcut('changes'),
-            label: changesLabel,
-            section: 'Views' as const,
-            icon: GitPullRequest,
-            keywords: ['pr', 'mr', 'pull requests', 'merge requests', 'review'],
-            run: () => changeTab('changes'),
-          },
-        ]
-      : []),
     ...(issuesOn
       ? [
           {
@@ -144,6 +132,19 @@ export function appPaletteActions({
             icon: CircleDot,
             keywords: ['assigned', 'my issues', 'jira', 'tickets'],
             run: () => changeTab('issues'),
+          },
+        ]
+      : []),
+    ...(changesLabel
+      ? [
+          {
+            id: 'view-host-changes',
+            shortcut: viewShortcut('changes'),
+            label: changesLabel,
+            section: 'Views' as const,
+            icon: GitPullRequest,
+            keywords: ['pr', 'mr', 'pull requests', 'merge requests', 'review'],
+            run: () => changeTab('changes'),
           },
         ]
       : []),
@@ -169,6 +170,26 @@ export function appPaletteActions({
             run: () => changeTab('explore'),
           },
         ]),
+    {
+      id: 'view-handoff',
+      shortcut: viewShortcut('handoff'),
+      label: 'Handoff',
+      section: 'Views' as const,
+      icon: Handshake,
+      keywords: [
+        'hand off',
+        'compare',
+        'review',
+        'branch',
+        'against',
+        'summary',
+        'read through',
+        'worktrees',
+        'conflicts',
+        'agents',
+      ],
+      run: () => changeTab('handoff'),
+    },
     {
       id: 'view-releases',
       shortcut: viewShortcut('changelog'),

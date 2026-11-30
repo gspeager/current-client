@@ -39,6 +39,9 @@ type Column struct {
 	// Ahead and Behind count commits against the board's Base.
 	Ahead  int
 	Behind int
+	// BaseConflicts is the files that would conflict if the work, uncommitted
+	// included, were merged into Base.
+	BaseConflicts []string
 	// Problem is why the rest of the column couldn't be read.
 	Problem string
 }
@@ -123,7 +126,7 @@ func (r *Reader) Read(ctx context.Context, repoPath string) (Board, error) {
 		states[i].column, tips[i] = r.column(ctx, env, shown[i], &states[i], baseTip)
 		board.Columns[i] = states[i].column
 	})
-	if err := board.predict(ctx, repoPath, env, tips); err != nil {
+	if err := board.predict(ctx, repoPath, env, tips, baseTip); err != nil {
 		return Board{}, err
 	}
 	r.stamp, r.board, r.states = stamp, board, map[string]state{}
@@ -300,7 +303,7 @@ func commit(ctx context.Context, path string, env []string, tree, head string) (
 	return gitexec.OutputIn(ctx, path, append(append([]string{}, env...), identity...), "commit-tree", tree, "-p", head, "-m", "work")
 }
 
-func (b *Board) predict(ctx context.Context, repoPath string, env, tips []string) error {
+func (b *Board) predict(ctx context.Context, repoPath string, env, tips []string, baseTip string) error {
 	if git.PartialClone(ctx, repoPath) {
 		b.Unpredicted = overlap.ErrPartialClone
 		return nil
@@ -313,6 +316,12 @@ func (b *Board) predict(ctx context.Context, repoPath string, env, tips []string
 			commits = append(commits, tip)
 		}
 	}
+	// The base goes last, so its pairs are told apart from the worktrees' own.
+	base := -1
+	if baseTip != "" {
+		base = len(commits)
+		commits = append(commits, baseTip)
+	}
 	conflicts, unchecked, err := overlap.Between(ctx, repoPath, env, commits)
 	if errors.Is(err, git.ErrMergeTreeUnsupported) {
 		b.Unpredicted = git.ErrMergeTreeUnsupported
@@ -322,10 +331,16 @@ func (b *Board) predict(ctx context.Context, repoPath string, env, tips []string
 		return err
 	}
 	for _, c := range conflicts {
+		if c.B == base {
+			b.Columns[at[c.A]].BaseConflicts = c.Files
+			continue
+		}
 		b.Collisions = append(b.Collisions, overlap.GridConflict{A: at[c.A], B: at[c.B], Files: c.Files})
 	}
 	for _, pair := range unchecked {
-		b.Unchecked = append(b.Unchecked, [2]int{at[pair[0]], at[pair[1]]})
+		if pair[1] != base {
+			b.Unchecked = append(b.Unchecked, [2]int{at[pair[0]], at[pair[1]]})
+		}
 	}
 	return nil
 }

@@ -10,6 +10,7 @@ import DialogError from '../../components/chrome/DialogError'
 import { useAction } from '../../lib/useAction'
 import DialogActions from '../../components/chrome/DialogActions'
 import '../../components/chrome/dialog.scss'
+import { readingText, useReadingProgress } from '../../lib/useReadingProgress'
 import './CreateChangeDialog.scss'
 
 interface CreateChangeDialogProps {
@@ -67,6 +68,7 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
     { keepData: true },
   )
   const canSubmit = title.trim() !== '' && target.trim() !== '' && !running
+  const reading = useReadingProgress(repoPath, { ref: `refs/heads/${draft.branch}` }, null)
 
   // A branch without an upstream is pushed first, with Git's own sign-in prompt if the remote asks.
   const submit = (e: FormEvent) => {
@@ -92,6 +94,11 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
           From <span className="dialog-result">{draft.branch}</span>
           {needsPush ? ', pushed first' : ''}
         </p>
+        {reading?.committed && (
+          <p className="dialog-message" title={`In Read through, against ${reading.target}`}>
+            Read through <span className="dialog-result">{readingText(reading)}</span>
+          </p>
+        )}
         <label className="dialog-field">
           <span className="dialog-message">Title</span>
           <input className="dialog-input" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />

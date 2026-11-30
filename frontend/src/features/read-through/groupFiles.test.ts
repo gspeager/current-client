@@ -1,5 +1,5 @@
 import { ReadThroughFile } from '@current-client-bindings/app'
-import { groupFiles, totalsByKind, totalsByStatus, totalsByType } from './groupFiles'
+import { groupFiles, totalsByKind, totalsByStatus } from './groupFiles'
 
 const file = (path: string, kind = '', status = 'M') => new ReadThroughFile({ path, kind, status })
 
@@ -47,13 +47,6 @@ it('totals by status, type and kind', () => {
     'Modified 3',
     'Deleted 1',
     'Renamed 1',
-  ])
-  expect(totalsByType(files).map((t) => `${t.label} ${t.files}`)).toEqual([
-    '.go 3',
-    '.gitignore 1',
-    '.sum 1',
-    '.ts 1',
-    'Makefile 1',
   ])
   expect(totalsByKind(files).map((t) => `${t.label} ${t.files}`)).toEqual(['Tests 1', 'Lockfiles 1'])
 })

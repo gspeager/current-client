@@ -1,5 +1,5 @@
 import { arrowIntoList } from '../../lib/useRovingRows'
-import { Check, Copy, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, Check, Copy, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
 import type { HistoryFilterInfo } from '@current-client-bindings/app'
 import Checkbox from '../../components/forms/Checkbox'
 import { BREAKING_FILTER, COMMIT_TYPES } from '../../lib/conventionalCommit'
@@ -23,6 +23,8 @@ interface HistoryToolbarProps {
   onCopyAsciiGraph: () => void
   // Not given while there's nothing to save.
   onSaveImage?: () => void
+  // The branch shown, or the current one for all branches. Not given on a detached HEAD.
+  readThrough?: { branch: string; open: () => void }
   copied: boolean
 }
 
@@ -43,6 +45,7 @@ function HistoryToolbar({
   showTypeFilter,
   onCopyAsciiGraph,
   onSaveImage,
+  readThrough,
   copied,
 }: HistoryToolbarProps) {
   const filtersRef = useDismissibleDetails()
@@ -176,6 +179,16 @@ function HistoryToolbar({
         title="Save as image"
       >
         <ImageDown size={14} strokeWidth={1.5} />
+      </button>
+      <button
+        type="button"
+        className="history-toolbar-copy-graph"
+        disabled={!readThrough}
+        onClick={readThrough?.open}
+        aria-label={readThrough ? `Read through ${readThrough.branch}` : 'Read through'}
+        title={readThrough ? `Read through ${readThrough.branch}` : 'Read through a branch'}
+      >
+        <BookOpen size={14} strokeWidth={1.5} />
       </button>
     </div>
   )
