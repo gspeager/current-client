@@ -1,3 +1,5 @@
+@use '../../styles/patterns';
+
 .compare-view {
   flex: 1;
   display: flex;
@@ -63,27 +65,28 @@
   color: var(--error);
 }
 
+// Tiles fill the width, as many to a row as fit.
 .compare-summary {
-  display: flex;
-  flex-direction: column;
-  max-width: 760px;
-  padding: var(--space-lg) var(--space-md);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-content: start;
+  gap: var(--space-md);
+  padding: var(--space-lg);
   overflow-y: auto;
 }
 
-.compare-statement {
+.compare-tile {
   display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-action);
-  margin: 0;
-  padding: var(--space-xs) var(--space-sm);
-  background: none;
-  border: none;
-  border-bottom: var(--border-structure);
-  border-radius: 0;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 112px;
+  padding: var(--space-md);
+  background: var(--surface-low);
+  border: var(--border-structure);
+  border-radius: var(--radius-lg);
   color: var(--on-surface);
-  font: var(--prose);
+  font: inherit;
   text-align: left;
 
   &:is(button) {
@@ -95,20 +98,48 @@
   }
 }
 
-.compare-statement-text {
-  flex: 1;
-  min-width: 0;
-}
+.compare-tile-label {
+  @include patterns.eyebrow;
 
-.compare-statement-go {
-  flex-shrink: 0;
   color: var(--outline);
 }
 
-.compare-statement-attention {
+.compare-tile-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font: var(--headline-md);
+  letter-spacing: var(--headline-md-tracking);
+}
+
+.compare-tile-data {
+  font: var(--data-md);
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: 0;
+}
+
+.compare-tile-attention .compare-tile-value {
   color: var(--error);
 }
 
-.compare-data {
-  font: var(--data-sm);
+.compare-tile-meter {
+  display: block;
+  height: 4px;
+  background: var(--surface-high);
+  border-radius: var(--radius-xs);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--on-surface-variant);
+    border-radius: var(--radius-xs);
+  }
+}
+
+.compare-tile-detail {
+  margin-top: auto;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+  overflow-wrap: anywhere;
 }

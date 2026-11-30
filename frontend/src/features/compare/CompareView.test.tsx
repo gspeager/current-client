@@ -7,6 +7,7 @@ import {
   ReadThroughConflicts,
   ReadThroughFile,
   ReadThroughInfo,
+  ReadThroughProgress,
   ReadThroughService,
   ReadThroughStanding,
   RiskReportInfo,
@@ -54,6 +55,7 @@ beforeEach(() => {
   vi.mocked(WorktreeService.Board).mockResolvedValue(new BoardInfo({ columns: [], collisions: [], unchecked: [] }))
   vi.mocked(ReadThroughService.Open).mockResolvedValue(info())
   vi.mocked(ReadThroughService.Notes).mockResolvedValue([])
+  vi.mocked(ReadThroughService.Progress).mockResolvedValue(new ReadThroughProgress({ checkedOut: false }))
   vi.mocked(ReadThroughService.Standing).mockResolvedValue(new ReadThroughStanding({ ahead: 3, behind: 1 }))
   vi.mocked(ReadThroughService.Findings).mockResolvedValue(
     new RiskReportInfo({
@@ -64,7 +66,12 @@ beforeEach(() => {
   vi.mocked(ReadThroughService.Conflicts).mockResolvedValue(
     new ReadThroughConflicts({ supported: true, target: ['src/a.ts'], branches: [] }),
   )
-  vi.mocked(ReadThroughService.Rework).mockResolvedValue({ written: 100, rewritten: 4, commits: [], files: [] } as never)
+  vi.mocked(ReadThroughService.Rework).mockResolvedValue({
+    written: 100,
+    rewritten: 4,
+    commits: [],
+    files: [],
+  } as never)
   vi.mocked(ReadThroughService.Structure).mockResolvedValue(
     new ChangeStructureInfo({
       areas: [{ path: 'src/', state: '', files: [], added: 7, removed: 1 }],
@@ -74,23 +81,44 @@ beforeEach(() => {
   )
 })
 
-it('says where the current branch stands against its target', async () => {
+const tile = (label: string) =>
+  screen.findByText(label, { selector: '.compare-tile-label' }).then((el) => el.parentElement!)
+
+it('says where the current branch stands against its target, a tile for each thing', async () => {
   render(view())
-  expect(await screen.findByText('↑3 ↓1')).toBeInTheDocument()
-  expect(await screen.findByText('2 files changed · 1 read')).toBeInTheDocument()
-  expect(await screen.findByText('Would conflict with origin/develop in 1 file')).toBeInTheDocument()
-  expect(await screen.findByText(/1 thing worth a second look: tests skipped 1/)).toBeInTheDocument()
-  expect(await screen.findByText(/4 lines rewritten along the way, 4%/)).toBeInTheDocument()
-  expect(await screen.findByText(/Touches 1 folder, read/)).toHaveTextContent('read src/ first')
-  expect(vi.mocked(ReadThroughService.Open).mock.calls[0][1]).toMatchObject({ ref: 'refs/heads/feat', uncommitted: true })
+  expect(await screen.findByText('↑3 ↓1', { selector: '.compare-standing' })).toBeInTheDocument()
+  expect(await tile('Read')).toHaveTextContent('1 of 2 files')
+  expect(await tile('Merge')).toHaveTextContent('1 file would conflictWith origin/develop')
+  expect(await tile('Worth a second look')).toHaveTextContent('1tests skipped 1')
+  expect(await tile('Rewritten')).toHaveTextContent('4 lines4% of what was written')
+  expect(await tile('Structure')).toHaveTextContent('Read src/ first')
+  expect(screen.queryByText('Uncommitted', { selector: '.compare-tile-label' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  expect(vi.mocked(ReadThroughService.Open).mock.calls[0][1]).toMatchObject({
+    ref: 'refs/heads/feat',
+    uncommitted: true,
+  })
 })
 
-it('opens the view a line is about', async () => {
+it('opens the view a tile is about', async () => {
   render(view())
-  await userEvent.click(await screen.findByRole('button', { name: /2 files changed/ }))
+  await userEvent.click(await tile('Read'))
   const files = await screen.findByRole('region', { name: 'Read through' })
   expect(await within(files).findByRole('button', { name: 'Overview' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('shows only what is uncommitted, against the last commit, where the branch is checked out', async () => {
+  vi.mocked(ReadThroughService.Progress).mockResolvedValue(new ReadThroughProgress({ checkedOut: true, files: 1 }))
+  render(view())
+  await userEvent.click(await tile('Uncommitted'))
+  expect(await screen.findByText('since the last commit')).toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Compare with' })).not.toBeInTheDocument()
+  const opened = () => vi.mocked(ReadThroughService.Open).mock.lastCall![1]
+  const last = opened()
+  expect(last).toMatchObject({ ref: 'refs/heads/feat', target: 'refs/heads/feat', uncommitted: true })
+  await userEvent.click(screen.getByRole('button', { name: 'Committed' }))
+  expect(opened()).toMatchObject({ target: '', uncommitted: false })
 })
 
 it('opens what a Read through elsewhere asked for, in place', async () => {

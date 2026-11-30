@@ -378,3 +378,17 @@ func TestReadThroughStanding(t *testing.T) {
 		t.Errorf("standing = %+v, %v", standing, err)
 	}
 }
+
+func TestReadThroughAgainstItsOwnLastCommitIsWhatsUncommitted(t *testing.T) {
+	repo := readThroughRepo(t)
+	gittest.Run(t, repo, "switch", "-q", "side")
+	writeIn(t, repo, "new.txt", "new\n")
+	request := ReadThroughRequest{Ref: "refs/heads/side", Target: "refs/heads/side", Uncommitted: true}
+	if info := openReadThrough(t, repo, request); !slices.Equal(pathsOf(info), []string{"new.txt"}) {
+		t.Errorf("uncommitted = %v", pathsOf(info))
+	}
+	progress, err := new(ReadThroughService).Progress(context.Background(), repo, request)
+	if err != nil || !progress.CheckedOut || progress.Files != 1 {
+		t.Errorf("progress = %+v, %v", progress, err)
+	}
+}

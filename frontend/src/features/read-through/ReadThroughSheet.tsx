@@ -284,7 +284,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               />
             </>
           )}
-          {(info?.checkedOut || error) && (
+          {!inPlace && (info?.checkedOut || error) && (
             <Checkbox checked={uncommitted} onChange={setUncommitted} label="Uncommitted changes" />
           )}
           <button type="button" className="read-through-refresh" onClick={reload} aria-label="Refresh" title="Refresh">

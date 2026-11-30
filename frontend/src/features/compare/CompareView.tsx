@@ -22,6 +22,9 @@ import './CompareView.scss'
 
 export type CompareTabView = 'summary' | 'files' | 'map' | 'structure' | 'worktrees' | 'conflicts'
 
+// The whole branch, its commits only, or only what isn't committed yet.
+export type CompareScope = 'branch' | 'committed' | 'uncommitted'
+
 // What a Read through somewhere else asked for, with a count so asking again for
 // the same change opens it again.
 export interface CompareRequest {
@@ -55,6 +58,12 @@ const VIEWS: { value: CompareTabView; label: string }[] = [
   { value: 'conflicts', label: 'Conflicts' },
 ]
 
+const SCOPES: { value: CompareScope; label: string }[] = [
+  { value: 'branch', label: 'Branch' },
+  { value: 'committed', label: 'Committed' },
+  { value: 'uncommitted', label: 'Uncommitted' },
+]
+
 const valueOf = (head: ReadThroughOpening) => (head.path ? `worktree:${head.path}` : (head.ref ?? ''))
 
 // A branch or worktree against a target, and every view of where it stands.
@@ -73,6 +82,7 @@ function CompareView({
   const [chosen, setChosen] = useState<ReadThroughOpening | null>(null)
   const [target, setTarget] = useState('')
   const [view, setView] = useState<CompareTabView>('summary')
+  const [chosenScope, setScope] = useState<CompareScope>('branch')
   const [at, setAt] = useState<ReadThroughOpening['at']>(undefined)
   // A request from elsewhere takes over until something is chosen here again.
   const [handled, setHandled] = useState(0)
@@ -84,6 +94,7 @@ function CompareView({
       setChosen({ ref: opening.ref, path: opening.path, name: opening.name })
       setTarget(opening.target ?? '')
       setAt(opening.at)
+      setScope(opening.uncommitted === false ? 'committed' : 'branch')
     }
   }
   const head: ReadThroughOpening = chosen ?? (currentBranch ? { ref: `refs/heads/${currentBranch}` } : {})
@@ -95,15 +106,32 @@ function CompareView({
     refreshKey: repoVersion,
   })
   const refGroups = useRefGroups(repoPath)
+  // Against its own last commit, what's compared is only what isn't committed yet.
+  const lastCommit = head.ref ?? (worktrees ?? []).find((w) => w.path === head.path)?.head ?? ''
+  const { data: checkedOut } = useAsyncData(
+    () =>
+      active && (head.ref || head.path)
+        ? ReadThroughService.Progress(
+            repoPath,
+            new ReadThroughRequest({ ref: head.ref, path: head.path, target: lastCommit, uncommitted: true }),
+          ).catch(() => null)
+        : null,
+    [repoPath, active, head.ref, head.path, lastCommit],
+    { refreshKey: workingVersion, keepData: true },
+  )
+  // Only where the branch is checked out has it anything uncommitted.
+  const scope = checkedOut?.checkedOut ? chosenScope : 'branch'
+  const against = scope === 'uncommitted' ? lastCommit : target
+  const withUncommitted = scope !== 'committed'
   const { data: info, error } = useAsyncData(
     () =>
       active && (head.ref || head.path)
         ? ReadThroughService.Open(
             repoPath,
-            new ReadThroughRequest({ ref: head.ref, path: head.path, target, uncommitted: true }),
+            new ReadThroughRequest({ ref: head.ref, path: head.path, target: against, uncommitted: withUncommitted }),
           )
         : null,
-    [repoPath, active, head.ref, head.path, target],
+    [repoPath, active, head.ref, head.path, against, withUncommitted],
     { refreshKey: workingVersion },
   )
   const range = useMemo(() => info && new ReadThroughInfo({ ...info, files: [] }), [info])
@@ -111,15 +139,28 @@ function CompareView({
     keepData: true,
   })
   const branch = info?.key.startsWith('refs/heads/') ? info.key.slice('refs/heads/'.length) : null
+  const here = !!currentBranch && head.ref === `refs/heads/${currentBranch}`
   const comparison = useMemo(
-    () => (branch && info?.target ? { kind: 'branch', ref: branch, target: info.target } : null),
-    [branch, info?.target],
+    () =>
+      scope === 'uncommitted'
+        ? here
+          ? { kind: 'working', ref: '' }
+          : null
+        : branch && info?.target
+          ? { kind: 'branch', ref: branch, target: info.target }
+          : null,
+    [scope, here, branch, info?.target],
   )
 
   const pick = (value: string) => {
     const worktree = /^worktree:(.*)$/s.exec(value)
     setChosen(worktree ? { path: worktree[1] } : { ref: value })
     setAt(undefined)
+    setScope('branch')
+  }
+  const showUncommitted = () => {
+    setScope('uncommitted')
+    setView('files')
   }
   // Worktrees on no branch, which the branch list doesn't hold.
   const detached = (worktrees ?? []).filter((w) => !w.branch && !w.bare)
@@ -150,15 +191,22 @@ function CompareView({
             <option value={valueOf(head)}>{info?.name ?? baseName(head.path)}</option>
           )}
         </select>
-        <span className="compare-against">against</span>
-        <RefSelect
-          groups={refGroups}
-          value={info?.target ?? target}
-          onChange={setTarget}
-          label="Compare with"
-          extraOptions={info?.target ? [] : [{ value: '', label: 'Choose a branch' }]}
-        />
-        {standing && (
+        {checkedOut?.checkedOut && <SegmentedControl value={scope} onChange={setScope} options={SCOPES} />}
+        {scope === 'uncommitted' ? (
+          <span className="compare-against">since the last commit</span>
+        ) : (
+          <>
+            <span className="compare-against">against</span>
+            <RefSelect
+              groups={refGroups}
+              value={info?.target ?? target}
+              onChange={setTarget}
+              label="Compare with"
+              extraOptions={info?.target ? [] : [{ value: '', label: 'Choose a branch' }]}
+            />
+          </>
+        )}
+        {standing && scope !== 'uncommitted' && (
           <span className="compare-standing" title={`Commits ahead of and behind ${info?.target}`}>
             ↑{standing.ahead} ↓{standing.behind}
           </span>
@@ -175,16 +223,25 @@ function CompareView({
           ) : !info.target ? (
             <p className="compare-message">Choose a branch to compare with.</p>
           ) : info.files.length === 0 ? (
-            <p className="compare-message">No changes against {info.target}.</p>
+            <p className="compare-message">
+              {scope === 'uncommitted' ? 'Nothing uncommitted.' : `No changes against ${info.target}.`}
+            </p>
           ) : (
-            <CompareSummary info={info} onView={setView} />
+            <CompareSummary
+              info={info}
+              scope={scope}
+              standing={standing}
+              uncommitted={scope === 'branch' && checkedOut ? checkedOut.files : 0}
+              onView={setView}
+              onUncommitted={showUncommitted}
+            />
           ))}
         <ModalInPlace.Provider value>
           {view === 'files' && (head.ref || head.path) && (
             <ReadThroughSheet
-              key={`${valueOf(head)}:${target}:${at?.path ?? ''}`}
+              key={`${valueOf(head)}:${scope}:${against}:${at?.path ?? ''}`}
               repoPath={repoPath}
-              opening={{ ...head, target, at }}
+              opening={{ ...head, target: against, uncommitted: withUncommitted, at }}
               refreshKey={workingVersion}
               onNotesChanged={onNotesChanged}
               onClose={() => setView('summary')}
@@ -209,7 +266,11 @@ function CompareView({
             />
           ) : (
             <p className="compare-message">
-              {info && !branch ? 'The map and structure need a branch.' : 'Choose a branch to compare with.'}
+              {scope === 'uncommitted'
+                ? 'The map and structure of uncommitted work are for the branch checked out here.'
+                : info && !branch
+                  ? 'The map and structure need a branch.'
+                  : 'Choose a branch to compare with.'}
             </p>
           ))}
       </div>

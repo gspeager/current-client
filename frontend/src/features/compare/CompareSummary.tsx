@@ -1,40 +1,52 @@
 import clsx from 'clsx'
 import { useMemo, type ReactNode } from 'react'
-import { ChevronRight, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import {
   ReadThroughInfo,
   ReadThroughService,
   TaskService,
   WorktreeService,
   type BoardInfo,
+  type ReadThroughStanding,
 } from '@current-client-bindings/app'
 import { plural } from '../../lib/plural'
 import { RISK_RULES } from '../../lib/riskRules'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { STATE_LABEL } from '../tasks/taskResult'
-import type { CompareTabView } from './CompareView'
+import type { CompareScope, CompareTabView } from './CompareView'
 
 interface CompareSummaryProps {
   info: ReadThroughInfo
+  scope: CompareScope
+  standing: ReadThroughStanding | null
+  // Files not committed yet, for a checked-out branch seen whole.
+  uncommitted: number
   onView: (view: CompareTabView) => void
+  onUncommitted: () => void
 }
 
-// Where the change stands, a line for each thing worth knowing, each opening the
+// Where the change stands, a tile for each thing worth knowing, each opening the
 // view that shows it.
-function CompareSummary({ info, onView }: CompareSummaryProps) {
+function CompareSummary({ info, scope, standing, uncommitted, onView, onUncommitted }: CompareSummaryProps) {
   // Read again only when what's compared changes, not on every reload of the same change.
   const at = `${info.key}:${info.target}:${info.base}:${info.head}:${info.files.map((f) => f.newBlob).join()}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new info counts only when at changes
   const whole = useMemo(() => info, [at])
   const range = useMemo(() => new ReadThroughInfo({ ...whole, files: [] }), [whole])
   const keep = { keepData: true }
+  // Against its own last commit, merging and rework mean nothing.
+  const merging = scope !== 'uncommitted'
   const { data: findings } = useAsyncData(() => (range.base ? ReadThroughService.Findings(range) : null), [range], keep)
   const { data: conflicts } = useAsyncData(
-    () => (range.base ? ReadThroughService.Conflicts(range) : null),
-    [range],
+    () => (range.base && merging ? ReadThroughService.Conflicts(range) : null),
+    [range, merging],
     keep,
   )
-  const { data: rework } = useAsyncData(() => (range.base ? ReadThroughService.Rework(range) : null), [range], keep)
+  const { data: rework } = useAsyncData(
+    () => (range.base && merging ? ReadThroughService.Rework(range) : null),
+    [range, merging],
+    keep,
+  )
   const { data: shape } = useAsyncData(
     () => (range.base ? ReadThroughService.Structure(whole) : null),
     [range, whole],
@@ -56,96 +68,123 @@ function CompareSummary({ info, onView }: CompareSummaryProps) {
   const listed = info.files.filter((f) => !f.gone)
   const read = listed.filter((f) => f.read).length
   const again = info.files.filter((f) => f.again).length
+  const added = listed.reduce((sum, f) => sum + f.added, 0)
+  const removed = listed.reduce((sum, f) => sum + f.removed, 0)
   const secrets = findings?.findings.filter((f) => f.rule === 'secret').length ?? 0
-  const facts =
-    (findings?.findings.length ?? 0) +
-    Object.values(findings?.leftOut ?? {}).reduce((sum: number, n) => sum + (n ?? 0), 0)
+  const counts = findings ? ruleCounts(findings.findings, findings.leftOut) : []
+  const facts = counts.reduce((sum, { count }) => sum + count, 0)
   const ran = tasks ? tasks.list.tasks.filter((task) => tasks.results[task.id]) : []
   const failed = ran.filter((task) => !tasks!.results[task.id]!.passed)
   const others = board ? otherWorktrees(board, info.path) : null
 
   return (
     <div className="compare-summary">
-      <Statement onOpen={() => onView('files')}>
-        {plural(listed.length, 'file')} changed · {read} read
-        {again > 0 && ` · ${again} changed again`}
-      </Statement>
-
+      <Tile
+        label="Read"
+        value={`${read} of ${plural(listed.length, 'file')}`}
+        detail={again > 0 ? `${again} changed again since read` : `+${added} −${removed} lines`}
+        meter={listed.length ? read / listed.length : 0}
+        onOpen={() => onView('files')}
+      />
+      {uncommitted > 0 && (
+        <Tile
+          label="Uncommitted"
+          value={plural(uncommitted, 'file')}
+          detail="Since the last commit"
+          onOpen={onUncommitted}
+        />
+      )}
+      {standing && merging && (
+        <Tile
+          label="Commits"
+          value={`↑${standing.ahead} ↓${standing.behind}`}
+          detail={`Ahead of and behind ${info.target}`}
+          data
+        />
+      )}
       {conflicts?.supported &&
         (conflicts.target.length > 0 ? (
-          <Statement tone="attention" onOpen={() => onView('files')}>
-            Would conflict with {info.target} in {plural(conflicts.target.length, 'file')}
-          </Statement>
+          <Tile
+            label="Merge"
+            value={`${plural(conflicts.target.length, 'file')} would conflict`}
+            detail={`With ${info.target}`}
+            attention
+            onOpen={() => onView('files')}
+          />
         ) : (
-          <Statement>Merges into {info.target} cleanly</Statement>
+          <Tile label="Merge" value="Clean" detail={`Into ${info.target}`} />
         ))}
       {conflicts && conflicts.branches.length > 0 && (
-        <Statement onOpen={() => onView('conflicts')}>
-          Would conflict with {plural(conflicts.branches.length, 'other branch', 'other branches')}:{' '}
-          <span className="compare-data">{conflicts.branches.map((b) => b.branch).join(', ')}</span>
-        </Statement>
+        <Tile
+          label="Other branches"
+          value={`Conflicts with ${conflicts.branches.length}`}
+          detail={conflicts.branches.map((b) => b.branch).join(', ')}
+          onOpen={() => onView('conflicts')}
+        />
       )}
-
-      {tasks &&
-        (ran.length === 0 ? (
-          tasks.list.tasks.length > 0 && <Statement>No task has run on this code</Statement>
-        ) : (
-          <Statement tone={failed.length > 0 ? 'attention' : undefined}>
-            {ran
-              .map((task) => {
-                const result = tasks.results[task.id]!
-                const state = result.state === 'current' ? '' : `, ${STATE_LABEL[result.state]}`
-                return `${task.name} ${result.passed ? 'passed' : 'failed'}${state}`
-              })
-              .join(' · ')}
-          </Statement>
-        ))}
-
-      {findings &&
-        (facts === 0 ? (
-          <Statement>Nothing worth a second look</Statement>
-        ) : (
-          <Statement tone={secrets > 0 ? 'attention' : undefined} onOpen={() => onView('files')}>
-            {plural(facts, 'thing')} worth a second look: {ruleCounts(findings.findings, findings.leftOut)}
-          </Statement>
-        ))}
-
+      {tasks && tasks.list.tasks.length > 0 && (
+        <Tile
+          label="Tasks"
+          value={ran.length === 0 ? 'Not run' : failed.length > 0 ? `${failed.length} failed` : 'Passed'}
+          detail={
+            ran.length === 0
+              ? 'No task has run on this code'
+              : ran
+                  .map((task) => {
+                    const result = tasks.results[task.id]!
+                    const state = result.state === 'current' ? '' : `, ${STATE_LABEL[result.state]}`
+                    return `${task.name} ${result.passed ? 'passed' : 'failed'}${state}`
+                  })
+                  .join(' · ')
+          }
+          attention={failed.length > 0}
+        />
+      )}
+      {findings && (
+        <Tile
+          label="Worth a second look"
+          value={facts === 0 ? 'None' : String(facts)}
+          detail={
+            facts === 0 ? 'Nothing the checks flag' : counts.map(({ label, count }) => `${label} ${count}`).join(' · ')
+          }
+          attention={secrets > 0}
+          onOpen={facts === 0 ? undefined : () => onView('files')}
+        />
+      )}
       {!!rework?.rewritten && (
-        <Statement onOpen={() => onView('files')}>
-          {plural(rework.rewritten, 'line')} rewritten along the way,{' '}
-          {Math.round((rework.rewritten / rework.written) * 100)}% of what was written
-        </Statement>
+        <Tile
+          label="Rewritten"
+          value={plural(rework.rewritten, 'line')}
+          detail={`${Math.round((rework.rewritten / rework.written) * 100)}% of what was written`}
+          onOpen={() => onView('files')}
+        />
       )}
-
       {shape && shape.areas.length > 0 && (
-        <Statement onOpen={() => onView('structure')}>
-          Touches {plural(shape.areas.length, 'folder')}
-          {shape.readFirst.length > 0 && (
-            <>
-              , read <span className="compare-data">{shape.readFirst[0].path}</span> first
-            </>
-          )}
-        </Statement>
+        <Tile
+          label="Structure"
+          value={plural(shape.areas.length, 'folder')}
+          detail={shape.readFirst.length > 0 ? `Read ${shape.readFirst[0].path} first` : 'Touched by the change'}
+          onOpen={() => onView('structure')}
+        />
       )}
-
       {others && others.count > 0 && (
-        <Statement tone={others.colliding > 0 ? 'attention' : undefined} onOpen={() => onView('worktrees')}>
-          {plural(others.count, 'other worktree')} in flight
-          {others.colliding > 0 && `, ${others.colliding} colliding with this one`}
-        </Statement>
+        <Tile
+          label="Worktrees"
+          value={`${others.count} in flight`}
+          detail={others.colliding > 0 ? `${others.colliding} colliding with this one` : 'None collide with this one'}
+          attention={others.colliding > 0}
+          onOpen={() => onView('worktrees')}
+        />
       )}
     </div>
   )
 }
 
-function ruleCounts(findings: { rule: string }[], leftOut: Partial<Record<string, number>>): string {
+function ruleCounts(findings: { rule: string }[], leftOut: Partial<Record<string, number>>) {
   return RISK_RULES.map(({ id, label }) => ({
-    label,
+    label: label.toLowerCase(),
     count: findings.filter((f) => f.rule === id).length + (leftOut[id] ?? 0),
-  }))
-    .filter(({ count }) => count > 0)
-    .map(({ label, count }) => `${label.toLowerCase()} ${count}`)
-    .join(', ')
+  })).filter(({ count }) => count > 0)
 }
 
 // The board's other worktrees, and how many of them collide with this one.
@@ -157,27 +196,41 @@ function otherWorktrees(board: BoardInfo, path: string) {
   }
 }
 
-interface StatementProps {
-  tone?: 'attention'
+interface TileProps {
+  label: string
+  value: string
+  detail: ReactNode
+  attention?: boolean
+  // A share from 0 to 1, drawn as a bar.
+  meter?: number
+  // The value is data, such as commit counts.
+  data?: boolean
   onOpen?: () => void
-  children: ReactNode
 }
 
-function Statement({ tone, onOpen, children }: StatementProps) {
+function Tile({ label, value, detail, attention = false, meter, data = false, onOpen }: TileProps) {
   const content = (
     <>
-      {tone === 'attention' && <TriangleAlert size={14} strokeWidth={1.75} aria-hidden="true" />}
-      <span className="compare-statement-text">{children}</span>
-      {onOpen && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="compare-statement-go" />}
+      <span className="compare-tile-label">{label}</span>
+      <span className={clsx('compare-tile-value', data && 'compare-tile-data')}>
+        {attention && <TriangleAlert size={16} strokeWidth={1.75} aria-hidden="true" />}
+        {value}
+      </span>
+      {meter !== undefined && (
+        <span className="compare-tile-meter" aria-hidden="true">
+          <span style={{ width: `${Math.round(meter * 100)}%` }} />
+        </span>
+      )}
+      <span className="compare-tile-detail">{detail}</span>
     </>
   )
-  const className = clsx('compare-statement', tone && `compare-statement-${tone}`)
+  const className = clsx('compare-tile', attention && 'compare-tile-attention')
   return onOpen ? (
     <button type="button" className={className} onClick={onOpen}>
       {content}
     </button>
   ) : (
-    <p className={className}>{content}</p>
+    <div className={className}>{content}</div>
   )
 }
 

@@ -150,15 +150,22 @@ type ReadThroughProgress struct {
 	Target string `json:"target"`
 	// Committed is whether the change has commits of its own, not only uncommitted work.
 	Committed bool `json:"committed"`
-	Files     int  `json:"files"`
-	Read      int  `json:"read"`
-	Again     int  `json:"again"`
+	// CheckedOut is whether it's checked out, here or in a worktree.
+	CheckedOut bool `json:"checkedOut"`
+	Files      int  `json:"files"`
+	Read       int  `json:"read"`
+	Again      int  `json:"again"`
 }
 
 // Progress is how much of what Open would list has been read.
 func (s *ReadThroughService) Progress(ctx context.Context, repoPath string, request ReadThroughRequest) (ReadThroughProgress, error) {
 	info, err := s.Open(ctx, repoPath, request)
-	progress := ReadThroughProgress{Name: info.Name, Target: info.Target, Committed: info.Base != "" && info.Base != info.Head}
+	progress := ReadThroughProgress{
+		Name:       info.Name,
+		Target:     info.Target,
+		Committed:  info.Base != "" && info.Base != info.Head,
+		CheckedOut: info.CheckedOut,
+	}
 	for _, f := range info.Files {
 		if f.Again {
 			progress.Again++
