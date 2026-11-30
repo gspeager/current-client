@@ -370,3 +370,11 @@ func TestReadThroughProgressAndConflicts(t *testing.T) {
 		t.Errorf("conflicts = %+v", conflicts)
 	}
 }
+
+func TestReadThroughStanding(t *testing.T) {
+	repo := readThroughRepo(t)
+	standing, err := new(ReadThroughService).Standing(context.Background(), openReadThrough(t, repo, ReadThroughRequest{Ref: "refs/heads/side"}))
+	if err != nil || standing != (ReadThroughStanding{Ahead: 1, Behind: 1}) {
+		t.Errorf("standing = %+v, %v", standing, err)
+	}
+}

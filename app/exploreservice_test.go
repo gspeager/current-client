@@ -235,3 +235,17 @@ func TestExploreTimelineReadsTheSameCommitsOnce(t *testing.T) {
 		t.Fatalf("after a new commit the log was read %d times in all, want 2", n)
 	}
 }
+
+func TestExploreComparesABranchWithAChosenTarget(t *testing.T) {
+	repo := exploreRepo(t)
+	gittest.Run(t, repo, "branch", "later", "feat")
+	gittest.Run(t, repo, "switch", "-q", "later")
+	writeIn(t, repo, "later.go", "package a\n")
+	gittest.Run(t, repo, "add", "-A")
+	gittest.Run(t, repo, "commit", "-q", "-m", "later")
+	gittest.Run(t, repo, "switch", "-q", "main")
+	changes, err := new(ExploreService).Changes(context.Background(), repo, ExploreComparison{Kind: "branch", Ref: "later", Target: "feat"})
+	if err != nil || changes.Target != "feat" || len(changes.Files) != 1 || changes.Files[0].Path != "later.go" {
+		t.Errorf("changes = %+v, %v", changes, err)
+	}
+}

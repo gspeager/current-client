@@ -93,6 +93,8 @@ type ExploreComparison struct {
 	Kind string `json:"kind"`
 	// Ref is the branch, the tag or the point.
 	Ref string `json:"ref"`
+	// Target is what a branch is compared with, "" for its parent or the default branch.
+	Target string `json:"target,omitempty"`
 }
 
 type MapChangeInfo struct {
@@ -173,7 +175,7 @@ func comparedFrom(ctx context.Context, repoPath, head string, comparison Explore
 	case "working":
 		r.Uncommitted = true
 	case "branch":
-		info := ReadThroughInfo{Key: "refs/heads/" + comparison.Ref, Name: comparison.Ref}
+		info := ReadThroughInfo{Key: "refs/heads/" + comparison.Ref, Name: comparison.Ref, Target: comparison.Target}
 		if info.Head, err = git.ResolveCommit(ctx, repoPath, info.Key); err != nil {
 			return r, "", err
 		}

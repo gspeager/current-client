@@ -174,6 +174,25 @@ func (s *ReadThroughService) Progress(ctx context.Context, repoPath string, requ
 	return progress, err
 }
 
+type ReadThroughStanding struct {
+	// Ahead and Behind count commits against the target's tip.
+	Ahead  int `json:"ahead"`
+	Behind int `json:"behind"`
+}
+
+func (s *ReadThroughService) Standing(ctx context.Context, info ReadThroughInfo) (ReadThroughStanding, error) {
+	var standing ReadThroughStanding
+	if info.Target == "" || info.Head == "" {
+		return standing, nil
+	}
+	tip, err := git.ResolveCommit(ctx, info.Path, info.Target)
+	if err != nil {
+		return standing, err
+	}
+	standing.Ahead, standing.Behind, err = git.AheadBehind(ctx, info.Path, info.Head, tip)
+	return standing, err
+}
+
 type ReadThroughConflicts struct {
 	// Supported is false on Git before 2.38, and in a partial clone, where merging
 	// would fetch.
