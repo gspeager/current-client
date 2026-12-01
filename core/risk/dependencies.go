@@ -12,6 +12,7 @@ import (
 
 // newDependencies names each package a manifest lists that it didn't before, on
 // the line that adds it. Lockfiles aren't read: they list what those packages bring.
+// Lines moved from elsewhere in the change don't count.
 func newDependencies(ctx context.Context, c change, files []git.ChangedFile, sizes map[string]int64, lines changedLines) ([]Finding, error) {
 	var manifests []string
 	var wanted []git.RevPath
@@ -26,6 +27,7 @@ func newDependencies(ctx context.Context, c change, files []git.ChangedFile, siz
 	if err != nil {
 		return nil, err
 	}
+	fresh := lines.newlyAdded()
 	var findings []Finding
 	for _, file := range manifests {
 		changes, err := deps.Summarize(file, contents[git.RevPath{Rev: c.from, Path: file}], contents[git.RevPath{Rev: c.to, Path: file}])
@@ -42,8 +44,9 @@ func newDependencies(ctx context.Context, c change, files []git.ChangedFile, siz
 			if change.Kind != deps.Added || listed[change.Name] {
 				continue
 			}
-			line := addedLineNaming(lines, file, change.Name)
-			if strings.Contains(line.text, "// indirect") {
+			// With no line of its own, it moved here with its manifest.
+			line, found := addedLineNaming(fresh, file, change.Name)
+			if !found || strings.Contains(line.text, "// indirect") {
 				continue
 			}
 			findings = append(findings, Finding{
@@ -55,12 +58,14 @@ func newDependencies(ctx context.Context, c change, files []git.ChangedFile, siz
 	return findings, nil
 }
 
-func addedLineNaming(lines changedLines, file, name string) addedLine {
-	word := regexp.MustCompile(`(^|[^\w.@/-])` + regexp.QuoteMeta(name) + `($|[^\w./-])`)
-	for _, line := range lines.added {
+func addedLineNaming(lines []addedLine, file, name string) (addedLine, bool) {
+	// Python's names are compared lowercased, with -, _ and . alike.
+	pattern := strings.ReplaceAll(regexp.QuoteMeta(name), "-", `[-_.]`)
+	word := regexp.MustCompile(`(?i)(^|[^\w.@/-])` + pattern + `($|[^\w./-])`)
+	for _, line := range lines {
 		if line.path == file && word.MatchString(line.text) {
-			return line
+			return line, true
 		}
 	}
-	return addedLine{}
+	return addedLine{}, false
 }

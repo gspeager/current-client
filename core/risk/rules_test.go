@@ -209,6 +209,10 @@ func TestNewDependencies(t *testing.T) {
 			[]Finding{{Path: "go.mod", Line: 6, Message: "New dependency: github.com/c/d v0.2.0."}}},
 		{"a new requirements file", nil, map[string]string{"requirements.txt": "requests==2.32.0\nflask\n"},
 			[]Finding{{Path: "requirements.txt", Line: 2, Message: "New dependency: flask."}, {Path: "requirements.txt", Line: 1, Message: "New dependency: requests ==2.32.0."}}},
+		{"a Python name written another way", map[string]string{"requirements.txt": "flask\n"}, map[string]string{"requirements.txt": "flask\nFlask_Login>=0.6\n"},
+			[]Finding{{Path: "requirements.txt", Line: 2, Message: "New dependency: flask-login >=0.6."}}},
+		{"a manifest moved and edited", map[string]string{"package.json": pkg}, map[string]string{"package.json": "", "web/package.json": strings.Replace(pkg, "{\n", "{\n  \"name\": \"web\",\n", 1)}, nil},
+		{"a manifest moved", map[string]string{"package.json": pkg}, map[string]string{"package.json": "", "web/package.json": pkg}, nil},
 		{"a manifest that doesn't parse", map[string]string{"package.json": pkg}, map[string]string{"package.json": "{"}, nil},
 	})
 }
