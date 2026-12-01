@@ -48,7 +48,9 @@ func enabledGitLab(t *testing.T) (repo string) {
 	t.Helper()
 	useTempSettings(t)
 	repo = t.TempDir()
-	gittest.Run(t, repo, "init", "-q")
+	gittest.Run(t, repo, "init", "-q", "-b", "main")
+	gittest.Run(t, repo, "config", "user.name", "T")
+	gittest.Run(t, repo, "config", "user.email", "t@example.com")
 	gittest.Run(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
 	if err := updateConfig(func(cfg *config.Config) {
 		cfg.Hosts = map[string]config.HostConfig{"gitlab.example.com": {Enabled: true}}
