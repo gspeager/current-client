@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
@@ -24,6 +25,9 @@ const (
 	// is read.
 	mostColumns = 20
 	parallel    = 4
+	// How long a Reader writes to one folder of objects before starting another,
+	// so what it holds doesn't grow for as long as the board is open.
+	keepObjects = time.Hour
 )
 
 // Column is a worktree.
@@ -69,6 +73,13 @@ type Reader struct {
 	stamp  string
 	board  Board
 	states map[string]state
+
+	// The objects the columns' trees and commits are written to, kept from one
+	// read to the next so a worktree that didn't change isn't written again.
+	objects   []string
+	objectsIn string
+	discard   func()
+	since     time.Time
 }
 
 // state is a worktree as it was when its column was read.
@@ -80,15 +91,19 @@ type state struct {
 
 	baseTip string
 	column  Column
+	// tip is the commit that holds the work, or "".
+	tip string
 }
 
-// Read costs a status for each worktree when nothing changed. Nothing it reads
-// takes a lock, so it's never in the way of a command in a worktree.
+// Read costs a status for each worktree when nothing changed, and writes over
+// only the worktrees that did. Nothing it reads takes a lock, so it's never in the
+// way of a command in a worktree.
 func (r *Reader) Read(ctx context.Context, repoPath string) (Board, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.repo != repoPath {
-		r.repo, r.stamp, r.board, r.states = repoPath, "", Board{}, nil
+		r.drop()
+		r.repo, r.stamp, r.board = repoPath, "", Board{}
 	}
 	worktrees, err := git.ListWorktrees(ctx, repoPath)
 	if err != nil {
@@ -118,12 +133,12 @@ func (r *Reader) Read(ctx context.Context, repoPath string) (Board, error) {
 		return r.board, nil
 	}
 
-	env, discard := git.ScratchWrites(ctx, repoPath)
-	defer discard()
+	env := r.scratch(ctx, repoPath)
 	board := Board{Base: base, More: more, Columns: make([]Column, len(shown))}
 	tips := make([]string, len(shown))
 	inParallel(len(shown), func(i int) {
 		states[i].column, tips[i] = r.column(ctx, env, shown[i], &states[i], baseTip)
+		states[i].tip = tips[i]
 		board.Columns[i] = states[i].column
 	})
 	if err := board.predict(ctx, repoPath, env, tips, baseTip); err != nil {
@@ -134,6 +149,36 @@ func (r *Reader) Read(ctx context.Context, repoPath string) (Board, error) {
 		r.states[w.Path] = states[i]
 	}
 	return board, nil
+}
+
+// scratch is where the columns' objects go: the folder of the last read, unless
+// it's keepObjects old or gone, when the columns are written again to a new one.
+func (r *Reader) scratch(ctx context.Context, repoPath string) []string {
+	if r.objects != nil && time.Since(r.since) < keepObjects {
+		if _, err := os.Stat(r.objectsIn); err == nil {
+			return r.objects
+		}
+	}
+	r.drop()
+	env, discard := git.ScratchWrites(ctx, repoPath)
+	for _, v := range env {
+		if dir, ok := strings.CutPrefix(v, "GIT_OBJECT_DIRECTORY="); ok {
+			r.objects, r.objectsIn, r.discard, r.since = env, dir, discard, time.Now()
+			return env
+		}
+	}
+	// Without a folder of its own, what's written goes to the repository, and
+	// nothing is kept.
+	discard()
+	return env
+}
+
+// drop forgets the columns along with the objects they were written to.
+func (r *Reader) drop() {
+	if r.discard != nil {
+		r.discard()
+	}
+	r.objects, r.objectsIn, r.discard, r.states = nil, "", nil, nil
 }
 
 func (b Board) hasProblem() bool {
@@ -221,6 +266,12 @@ func (r *Reader) column(ctx context.Context, env []string, w git.Worktree, s *st
 	last, known := r.states[w.Path]
 	known = known && last.column.Problem == ""
 	s.baseTip = baseTip
+	// Its tree and commit are still among the objects.
+	if known && last.stamp == s.stamp && last.head == s.head && last.baseTip == baseTip {
+		column = last.column
+		column.Worktree = w
+		return column, last.tip
+	}
 	if known && last.head == s.head && last.baseTip == baseTip {
 		column.Ahead, column.Behind = last.column.Ahead, last.column.Behind
 	} else if s.head != "" && baseTip != "" {

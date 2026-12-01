@@ -47,6 +47,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ### Fixed
 
+- **The worktree board writes over only the worktree that changed.** When one worktree changed, every worktree with uncommitted work was snapshotted again, because each read threw its snapshots away. They're now kept from one read to the next, for up to an hour. In five worktrees of kubernetes on Windows, a read after one edit takes 1.9 seconds with 13 Git processes instead of 2.4 seconds with 29, so the board reads again sooner.
 - **The Conflict grid finishes on Windows with many branches.** It merged 5 pairs of branches a process, and on Windows, where starting a process costs more than merging recent branches, 40 branches ran out of time with 109 of their 780 pairs unchecked. Its batches now grow while merges are quick: those 40 branches check every pair in 2.8 seconds, with 37 processes instead of 148.
 - **File history's diff fills the panel's height too,** and scrolls only when it's taller, instead of stopping at 60% of the window.
 - **File history's commits no longer run together.** Each row is tall enough for its subject, its author and hash, and its time.
