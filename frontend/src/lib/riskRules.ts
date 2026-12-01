@@ -15,6 +15,7 @@ export const RISK_RULES: RiskRule[] = [
     label: 'Lockfile out of step with its manifest',
     reason: 'What installs may not be what is declared.',
   },
+  { id: 'new-dependency', label: 'New dependencies', reason: 'Their code runs wherever this is installed.' },
   { id: 'generated', label: 'Sweeping changes to generated files', reason: 'Usually rebuilt rather than edited.' },
   { id: 'fewer-tests', label: 'Fewer tests', reason: 'What they covered may no longer be checked.' },
   { id: 'skipped-tests', label: 'Tests skipped', reason: 'They no longer run.' },
