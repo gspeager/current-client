@@ -169,6 +169,32 @@ func TestSilencedChecker(t *testing.T) {
 	})
 }
 
+func TestPlaceholders(t *testing.T) {
+	checkBoth(t, RulePlaceholder, []ruleCase{
+		{"comments", nil, map[string]string{"a.go": "package a\n\n// TODO: handle the error\nvar a = 1 // FIXME\n", "a.py": "x = 1  # XXX\n"},
+			[]Finding{
+				{Path: "a.go", Line: 3, Message: "Placeholder: // TODO: handle the error"},
+				{Path: "a.go", Line: 4, Message: "Placeholder: var a = 1 // FIXME"},
+				{Path: "a.py", Line: 1, Message: "Placeholder: x = 1  # XXX"},
+			}},
+		{"stubs", nil, map[string]string{
+			"a.ts": "export function f() {\n  throw new Error('Not implemented')\n}\n",
+			"a.rs": "fn f() {\n    todo!()\n}\n",
+			"a.py": "def f():\n    raise NotImplementedError\n",
+			"a.kt": "fun f(): Int = TODO()\n",
+		},
+			[]Finding{
+				{Path: "a.kt", Line: 1, Message: "Placeholder: fun f(): Int = TODO()"},
+				{Path: "a.py", Line: 2, Message: "Placeholder: raise NotImplementedError"},
+				{Path: "a.rs", Line: 2, Message: "Placeholder: todo!()"},
+				{Path: "a.ts", Line: 2, Message: "Placeholder: throw new Error('Not implemented')"},
+			}},
+		{"words that only look like one", nil, map[string]string{"a.go": "package a\n\n// todo lists are sorted\nvar todos = 1\nvar implemented = true // hacky but fine\n"}, nil},
+		{"documentation", nil, map[string]string{"README.md": "- TODO: write this\n"}, nil},
+		{"moved", map[string]string{"a.go": "package a\n\n// TODO: later\n"}, map[string]string{"a.go": "package a\n", "b.go": "package a\n\n// TODO: later\n"}, nil},
+	})
+}
+
 func TestPathRules(t *testing.T) {
 	one := func(path string, content string) map[string]string { return map[string]string{path: content} }
 	t.Run("CI files", func(t *testing.T) {

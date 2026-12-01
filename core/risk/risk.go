@@ -25,6 +25,7 @@ const (
 	RuleSkippedTests      = "skipped-tests"
 	RuleTestExpectations  = "test-expectations"
 	RuleSilencedChecker   = "silenced-checker"
+	RulePlaceholder       = "placeholder"
 	RuleCI                = "ci"
 	RuleAgentInstructions = "agent-instructions"
 	RuleMigration         = "migration"
@@ -160,7 +161,7 @@ func inspect(ctx context.Context, c change, off []string) (found, error) {
 		}
 	}
 	var lines changedLines
-	if on(RuleSecret, RuleConflictMarker, RuleFewerTests, RuleSkippedTests, RuleTestExpectations, RuleSilencedChecker, RuleNewDependency) {
+	if on(RuleSecret, RuleConflictMarker, RuleFewerTests, RuleSkippedTests, RuleTestExpectations, RuleSilencedChecker, RulePlaceholder, RuleNewDependency) {
 		lines, err = c.lines(ctx)
 		if err != nil {
 			return found{}, err
@@ -171,6 +172,7 @@ func inspect(ctx context.Context, c change, off []string) (found, error) {
 		findings = append(findings, skippedTests(lines)...)
 		findings = append(findings, changedExpectations(files, lines)...)
 		findings = append(findings, silencedCheckers(lines)...)
+		findings = append(findings, placeholders(lines)...)
 	}
 	if on(RuleLockfile) {
 		lockfile, err := lockfileFindings(ctx, c, present, sizes)
