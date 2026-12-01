@@ -22,9 +22,14 @@ const (
 	// Merging branches years apart takes seconds a pair. After this long, nothing
 	// more is started, once for the merged check and once for the conflicts.
 	gridTime = 4 * time.Second
-	// Merges a process, few enough that the batches started before gridTime end
-	// soon after it.
+	// Merges a process at first, few enough that the batches started before
+	// gridTime end soon after it.
 	gridBatch = 5
+	// Later batches are sized to take about batchTime at the pace of the last one,
+	// up to mostBatch: on Windows, starting a process costs more than a merge of
+	// recent branches, and batches of 5 spent most of gridTime starting them.
+	batchTime = 500 * time.Millisecond
+	mostBatch = 100
 )
 
 // Grid is every local branch against every other: the newest of those not merged,
@@ -271,33 +276,49 @@ func between(tips []string, until time.Time, mergeSome func(pairs [][2]string) (
 	return conflicts, unchecked, nil
 }
 
-// inBatches runs do over gridBatch items at a time, starting nothing after until or
-// a failure, and returns the items it didn't start.
+// inBatches runs do over a batch of items at a time, gridBatch at first and then
+// sized by how long the last batch took, starting nothing after until or a
+// failure, and returns the items it didn't start.
 func inBatches[T any](items []T, until time.Time, do func(batch []T) error) (left []T, err error) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, parallelMerges)
-	for batch := range slices.Chunk(items, gridBatch) {
+	size := gridBatch
+	for len(items) > 0 {
 		slots <- struct{}{}
 		mu.Lock()
 		stop := err != nil || !time.Now().Before(until)
+		batch := items[:min(size, len(items))]
 		mu.Unlock()
 		if stop {
 			<-slots
-			left = append(left, batch...)
-			continue
+			left = append(left, items...)
+			break
 		}
+		items = items[len(batch):]
 		wg.Go(func() {
 			defer func() { <-slots }()
-			if failed := do(batch); failed != nil {
-				mu.Lock()
+			started := time.Now()
+			failed := do(batch)
+			mu.Lock()
+			defer mu.Unlock()
+			if failed != nil {
 				err = errors.Join(err, failed)
-				mu.Unlock()
+				return
 			}
+			size = batchFor(time.Since(started) / time.Duration(len(batch)))
 		})
 	}
 	wg.Wait()
 	return left, err
+}
+
+// batchFor is how many items take about batchTime at each's pace.
+func batchFor(each time.Duration) int {
+	if each <= 0 {
+		return mostBatch
+	}
+	return max(gridBatch, min(mostBatch, int(batchTime/each)))
 }
 
 func mergeOneByOne(ctx context.Context, repoPath string, pairs [][2]string) ([][]string, error) {

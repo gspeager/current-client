@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -265,5 +267,39 @@ func TestCompareStopsInTimeAndGoesOn(t *testing.T) {
 	}
 	if grid = compareAll(t, dir); grid.MaybeMerged != 0 || len(grid.Unchecked) != 0 || len(grid.Conflicts) != 3 {
 		t.Errorf("going on: %d unchecked, %v", len(grid.Unchecked), conflicts(grid))
+	}
+}
+
+func TestBatchesGrowWhenMergesAreQuick(t *testing.T) {
+	items := make([]int, 500)
+	var mu sync.Mutex
+	var sizes []int
+	done := 0
+	left, err := inBatches(items, time.Now().Add(time.Minute), func(batch []int) error {
+		mu.Lock()
+		defer mu.Unlock()
+		sizes = append(sizes, len(batch))
+		done += len(batch)
+		return nil
+	})
+	if err != nil || len(left) != 0 || done != len(items) {
+		t.Fatalf("left %d, done %d of %d, err %v", len(left), done, len(items), err)
+	}
+	if sizes[0] != gridBatch || slices.Max(sizes) != mostBatch {
+		t.Errorf("batches of %v: want %d first, growing to %d", sizes, gridBatch, mostBatch)
+	}
+}
+
+func TestBatchFor(t *testing.T) {
+	for each, want := range map[time.Duration]int{
+		0:                      mostBatch,
+		time.Millisecond:       mostBatch,
+		20 * time.Millisecond:  25,
+		200 * time.Millisecond: gridBatch,
+		3 * time.Second:        gridBatch,
+	} {
+		if got := batchFor(each); got != want {
+			t.Errorf("batchFor(%s) = %d, want %d", each, got, want)
+		}
 	}
 }
