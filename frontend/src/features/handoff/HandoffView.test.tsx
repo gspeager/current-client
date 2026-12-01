@@ -141,6 +141,14 @@ it('opens what a Read through elsewhere asked for, in place', async () => {
   )
 })
 
+it('keeps Refresh in place when there is no list, such as after an error', async () => {
+  vi.mocked(ReadThroughService.Open).mockRejectedValue(new Error('git failed'))
+  render(view({ view: 'files', count: 1 }))
+  const files = await screen.findByRole('region', { name: 'Read through' })
+  expect(await within(files).findByText(/git failed/)).toBeInTheDocument()
+  expect(within(files).getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
+})
+
 it('shows the worktree board in place, not as a dialog', async () => {
   render(view({ view: 'worktrees', count: 1 }))
   expect(await screen.findByRole('region', { name: 'Worktree board' })).toBeInTheDocument()
