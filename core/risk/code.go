@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/gspeager/current-client/core/filekind"
+	"github.com/gspeager/current-client/core/git"
 )
 
 // testSyntax is how a language declares a test and how it skips one.
@@ -198,4 +199,47 @@ func snippet(line string) string {
 		return string(text[:longestSnippet-1]) + "…"
 	}
 	return string(text)
+}
+
+// expectation matches an assertion or an expected value in most languages' tests,
+// as code: a test's title that says "expected" isn't one.
+var expectation = regexp.MustCompile(`(?i)\b(expect|assert\w*|xctassert\w*|require\.\w+)\s*[(!.]|^\s*assert\w*\s|\.should\b|\b(want|expected)\w*\s*(:=|=|:\s)`)
+
+// comment leaves Swift's #expect and #require alone, which start with a #.
+var comment = regexp.MustCompile(`^\s*(//|/?\*|--|#([\s#!]|$))`)
+
+// changedExpectations lists what tests checked before the change, when the same
+// change edits code: a test made to pass instead of the code fixed.
+func changedExpectations(files []git.ChangedFile, lines changedLines) []Finding {
+	if !slices.ContainsFunc(files, func(file git.ChangedFile) bool {
+		return testSyntaxes[path.Ext(file.Path)] != nil && filekind.Of(file.Path) == filekind.Code
+	}) {
+		return nil
+	}
+	// A deleted test file is fewer tests, not changed ones.
+	deleted := map[string]bool{}
+	for _, file := range files {
+		deleted[file.Path] = file.Status == "D"
+	}
+	isExpectation := func(line addedLine) bool {
+		return !deleted[line.path] && filekind.Of(line.path) == filekind.Test && !comment.MatchString(line.text) && expectation.MatchString(line.text)
+	}
+	rewritten := map[string]bool{}
+	for _, line := range lines.newlyAdded() {
+		if isExpectation(line) {
+			rewritten[line.path] = true
+		}
+	}
+	var findings []Finding
+	for _, line := range lines.newlyRemoved() {
+		if !isExpectation(line) {
+			continue
+		}
+		what := "Expectation removed: "
+		if rewritten[line.path] {
+			what = "Expectation changed: "
+		}
+		findings = append(findings, Finding{Rule: RuleTestExpectations, Path: line.path, OldLine: line.line, Message: what + snippet(line.text)})
+	}
+	return findings
 }

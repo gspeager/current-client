@@ -23,6 +23,7 @@ const (
 	RuleGenerated         = "generated"
 	RuleFewerTests        = "fewer-tests"
 	RuleSkippedTests      = "skipped-tests"
+	RuleTestExpectations  = "test-expectations"
 	RuleSilencedChecker   = "silenced-checker"
 	RuleCI                = "ci"
 	RuleAgentInstructions = "agent-instructions"
@@ -159,7 +160,7 @@ func inspect(ctx context.Context, c change, off []string) (found, error) {
 		}
 	}
 	var lines changedLines
-	if on(RuleSecret, RuleConflictMarker, RuleFewerTests, RuleSkippedTests, RuleSilencedChecker, RuleNewDependency) {
+	if on(RuleSecret, RuleConflictMarker, RuleFewerTests, RuleSkippedTests, RuleTestExpectations, RuleSilencedChecker, RuleNewDependency) {
 		lines, err = c.lines(ctx)
 		if err != nil {
 			return found{}, err
@@ -168,6 +169,7 @@ func inspect(ctx context.Context, c change, off []string) (found, error) {
 		findings, secrets = append(findings, scanned...), values
 		findings = append(findings, fewerTests(lines)...)
 		findings = append(findings, skippedTests(lines)...)
+		findings = append(findings, changedExpectations(files, lines)...)
 		findings = append(findings, silencedCheckers(lines)...)
 	}
 	if on(RuleLockfile) {

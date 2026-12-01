@@ -25,20 +25,29 @@ type changedLines struct {
 // newlyAdded leaves out a line that was removed elsewhere in the change, so
 // moving code doesn't repeat what it already held.
 func (l changedLines) newlyAdded() []addedLine {
-	removed := map[string]int{}
-	for _, line := range l.removed {
-		removed[strings.TrimSpace(line.text)]++
+	return unmatched(l.added, l.removed)
+}
+
+// newlyRemoved leaves out a line that was added again elsewhere in the change.
+func (l changedLines) newlyRemoved() []addedLine {
+	return unmatched(l.removed, l.added)
+}
+
+func unmatched(lines, others []addedLine) []addedLine {
+	counts := map[string]int{}
+	for _, line := range others {
+		counts[strings.TrimSpace(line.text)]++
 	}
-	var added []addedLine
-	for _, line := range l.added {
+	var kept []addedLine
+	for _, line := range lines {
 		text := strings.TrimSpace(line.text)
-		if removed[text] > 0 {
-			removed[text]--
+		if counts[text] > 0 {
+			counts[text]--
 			continue
 		}
-		added = append(added, line)
+		kept = append(kept, line)
 	}
-	return added
+	return kept
 }
 
 // core.bigFileThreshold makes Git write a file over the limit as binary, so one is

@@ -122,6 +122,34 @@ func TestSkippedTests(t *testing.T) {
 	})
 }
 
+func TestTestExpectations(t *testing.T) {
+	const code, fixed = "export const f = () => 1\n", "export const f = () => 2\n"
+	const test = "it('returns the expected value', () => {\n  expect(f()).toBe(1)\n})\n"
+	const goTest = "package a\n\nfunc TestF(t *testing.T) {\n\twant := 1\n\tif F() != want {\n\t\tt.Fail()\n\t}\n}\n"
+	checkBoth(t, RuleTestExpectations, []ruleCase{
+		{"changed alongside the code", map[string]string{"a.ts": code, "a.test.ts": test},
+			map[string]string{"a.ts": fixed, "a.test.ts": strings.Replace(test, "toBe(1)", "toBe(2)", 1)},
+			[]Finding{{Path: "a.test.ts", OldLine: 2, Message: "Expectation changed: expect(f()).toBe(1)"}}},
+		{"removed alongside the code", map[string]string{"a.ts": code, "a.test.ts": test},
+			map[string]string{"a.ts": fixed, "a.test.ts": strings.Replace(test, "  expect(f()).toBe(1)\n", "", 1)},
+			[]Finding{{Path: "a.test.ts", OldLine: 2, Message: "Expectation removed: expect(f()).toBe(1)"}}},
+		{"Go, a wanted value", map[string]string{"a.go": "package a\n", "a_test.go": goTest},
+			map[string]string{"a.go": "package a\n\nvar b = 2\n", "a_test.go": strings.Replace(goTest, "want := 1", "want := 2", 1)},
+			[]Finding{{Path: "a_test.go", OldLine: 4, Message: "Expectation changed: want := 1"}}},
+		{"Python, an assert statement", map[string]string{"a.py": "x = 1\n", "test_a.py": "def test_a():\n    assert x == 1\n"},
+			map[string]string{"a.py": "x = 2\n", "test_a.py": "def test_a():\n    pass\n"},
+			[]Finding{{Path: "test_a.py", OldLine: 2, Message: "Expectation removed: assert x == 1"}}},
+		{"Swift, a macro", map[string]string{"A.swift": "let x = 1\n", "Tests/ATests.swift": "@Test func a() {\n  #expect(x == 1)\n}\n"},
+			map[string]string{"A.swift": "let x = 2\n", "Tests/ATests.swift": "@Test func a() {\n  #expect(x == 2)\n}\n"},
+			[]Finding{{Path: "Tests/ATests.swift", OldLine: 2, Message: "Expectation changed: #expect(x == 1)"}}},
+		{"tests alone", map[string]string{"a.ts": code, "a.test.ts": test}, map[string]string{"a.test.ts": strings.Replace(test, "toBe(1)", "toEqual(1)", 1)}, nil},
+		{"a test's title", map[string]string{"a.ts": code, "a.test.ts": test}, map[string]string{"a.ts": fixed, "a.test.ts": strings.Replace(test, "the expected", "an expected", 1)}, nil},
+		{"moved to another test file", map[string]string{"a.ts": code, "a.test.ts": test}, map[string]string{"a.ts": fixed, "a.test.ts": "", "b.test.ts": test}, nil},
+		{"a test file deleted", map[string]string{"a.ts": code, "a.test.ts": test}, map[string]string{"a.ts": fixed, "a.test.ts": ""}, nil},
+		{"a comment", map[string]string{"a.ts": code, "a.test.ts": "// expect(f()).toBe(1)\n" + test}, map[string]string{"a.ts": fixed, "a.test.ts": test}, nil},
+	})
+}
+
 func TestSilencedChecker(t *testing.T) {
 	checkBoth(t, RuleSilencedChecker, []ruleCase{
 		{"ESLint", map[string]string{"a.ts": "x\n"}, map[string]string{"a.ts": "// eslint-disable-next-line no-console\nx\n"},
