@@ -19,6 +19,11 @@ export const RISK_RULES: RiskRule[] = [
   { id: 'generated', label: 'Sweeping changes to generated files', reason: 'Usually rebuilt rather than edited.' },
   { id: 'fewer-tests', label: 'Fewer tests', reason: 'What they covered may no longer be checked.' },
   { id: 'skipped-tests', label: 'Tests skipped', reason: 'They no longer run.' },
+  {
+    id: 'test-expectations',
+    label: 'Test expectations changed with the code',
+    reason: 'The test may pass because it changed, not the code.',
+  },
   { id: 'silenced-checker', label: 'Checkers silenced', reason: 'What it would report there is hidden.' },
   { id: 'ci', label: 'CI files', reason: 'They decide what runs on every push, and with which secrets.' },
   { id: 'agent-instructions', label: 'Agent instructions', reason: 'Coding agents follow them.' },
