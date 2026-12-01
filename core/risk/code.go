@@ -191,6 +191,24 @@ func silencedCheckers(lines changedLines) []Finding {
 	return findings
 }
 
+// placeholder matches work marked as unfinished: a TODO-style comment, or code that
+// stops for lack of an implementation.
+var placeholder = regexp.MustCompile(`(//|#|/\*|^\s*\*|--|<!--)\s*(TODO|FIXME|XXX|HACK)\b|` +
+	`\bNotImplemented(Error|Exception)\b|\b(unimplemented|todo)!\(|\bTODO\(|(?i:\bnot (yet )?implemented\b)`)
+
+func placeholders(lines changedLines) []Finding {
+	var findings []Finding
+	for _, line := range lines.newlyAdded() {
+		if len(line.text) > longestLineScanned || prose.MatchString(line.path) || filekind.IsGenerated(line.path) {
+			continue
+		}
+		if placeholder.MatchString(line.text) {
+			findings = append(findings, Finding{Rule: RulePlaceholder, Path: line.path, Line: line.line, Message: "Placeholder: " + snippet(line.text)})
+		}
+	}
+	return findings
+}
+
 const longestSnippet = 80
 
 func snippet(line string) string {

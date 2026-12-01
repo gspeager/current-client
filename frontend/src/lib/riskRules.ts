@@ -25,6 +25,7 @@ export const RISK_RULES: RiskRule[] = [
     reason: 'The test may pass because it changed, not the code.',
   },
   { id: 'silenced-checker', label: 'Checkers silenced', reason: 'What it would report there is hidden.' },
+  { id: 'placeholder', label: 'Placeholders left in', reason: 'Unfinished work that still builds.' },
   { id: 'ci', label: 'CI files', reason: 'They decide what runs on every push, and with which secrets.' },
   { id: 'agent-instructions', label: 'Agent instructions', reason: 'Coding agents follow them.' },
   { id: 'migration', label: 'Database migrations', reason: 'They change stored data.' },
