@@ -205,7 +205,8 @@ func snippet(line string) string {
 // as code: a test's title that says "expected" isn't one.
 var expectation = regexp.MustCompile(`(?i)\b(expect|assert\w*|xctassert\w*|require\.\w+)\s*[(!.]|^\s*assert\w*\s|\.should\b|\b(want|expected)\w*\s*(:=|=|:\s)`)
 
-var comment = regexp.MustCompile(`^\s*(//|#|/?\*|--)`)
+// comment leaves Swift's #expect and #require alone, which start with a #.
+var comment = regexp.MustCompile(`^\s*(//|/?\*|--|#([\s#!]|$))`)
 
 // changedExpectations lists what tests checked before the change, when the same
 // change edits code: a test made to pass instead of the code fixed.
