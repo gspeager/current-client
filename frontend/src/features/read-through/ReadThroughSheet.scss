@@ -21,20 +21,21 @@
 
 // The count on the left and Mark all as read on the right, under the modes when there are any.
 .read-through-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
   margin-bottom: var(--space-sm);
 }
 
 .read-through-modes {
-  grid-column: 1 / -1;
-  justify-self: start;
+  flex-basis: 100%;
 }
 
 .read-through-progress {
   @include patterns.truncate;
+  flex: 1;
+  min-width: 0;
   color: var(--on-surface-variant);
   font: var(--data-sm);
 }

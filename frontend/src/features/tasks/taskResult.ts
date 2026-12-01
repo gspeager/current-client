@@ -16,6 +16,15 @@ export function describeResult(result: TaskResultInfo): string {
   return `${result.passed ? 'Passed' : 'Failed'} ${when}, ${STATE_LABEL[result.state]}`
 }
 
+// Whether they passed, and how many no longer ran on the code as it is.
+export function summarizeResults(results: Pick<TaskResultInfo, 'passed' | 'state'>[]): string {
+  const failed = results.filter((result) => !result.passed).length
+  const stale = results.filter((result) => result.state !== 'current').length
+  const outcome = failed > 0 ? `${failed} failed` : 'Passed'
+  if (stale === 0) return outcome
+  return `${outcome} · ${stale === results.length ? 'out of date' : `${stale} out of date`}`
+}
+
 export function explainResult(result: TaskResultInfo): string {
   const changed = result.changed ?? []
   if (result.state === 'changed') {
