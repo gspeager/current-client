@@ -23,7 +23,9 @@ func checkNamed(t *testing.T, r ReleaseReadiness, label string) ReleaseCheck {
 func TestReleaseReadinessReportsEachItemWithItsEvidence(t *testing.T) {
 	useTempSettings(t)
 	repo := t.TempDir()
-	gittest.Run(t, repo, "init", "-q")
+	gittest.Run(t, repo, "init", "-q", "-b", "main")
+	gittest.Run(t, repo, "config", "user.name", "T")
+	gittest.Run(t, repo, "config", "user.email", "t@example.com")
 	write := func(name, text string) {
 		os.MkdirAll(filepath.Dir(filepath.Join(repo, name)), 0o755)
 		os.WriteFile(filepath.Join(repo, name), []byte(text), 0o644)
