@@ -263,35 +263,37 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
   // A failed refresh keeps the sheet as it was, with the error in place of the list.
   const bare = nothing !== null && !since && !(error && files.length > 0)
 
+  const refresh = (
+    <button type="button" className="read-through-refresh" onClick={reload} aria-label="Refresh" title="Refresh">
+      <RefreshCw size={16} strokeWidth={1.75} />
+    </button>
+  )
+
   return (
     <DiffSheet
       title="Read through"
       compact={bare && (!!error || info !== null)}
       onClose={onClose}
       headerContent={
-        <div className="read-through-header">
-          {!inPlace && (
-            <>
-              <span className="read-through-name" title={opening.name ?? info?.name}>
-                {opening.name ?? info?.name}
-              </span>
-              <span className="read-through-against">against</span>
-              <RefSelect
-                groups={refGroups}
-                value={info?.target ?? target}
-                onChange={setTarget}
-                label="Compare with"
-                extraOptions={info?.target ? [] : [{ value: '', label: 'Choose a branch' }]}
-              />
-            </>
-          )}
-          {!inPlace && (info?.checkedOut || error) && (
-            <Checkbox checked={uncommitted} onChange={setUncommitted} label="Uncommitted changes" />
-          )}
-          <button type="button" className="read-through-refresh" onClick={reload} aria-label="Refresh" title="Refresh">
-            <RefreshCw size={16} strokeWidth={1.75} />
-          </button>
-        </div>
+        !inPlace && (
+          <div className="read-through-header">
+            <span className="read-through-name" title={opening.name ?? info?.name}>
+              {opening.name ?? info?.name}
+            </span>
+            <span className="read-through-against">against</span>
+            <RefSelect
+              groups={refGroups}
+              value={info?.target ?? target}
+              onChange={setTarget}
+              label="Compare with"
+              extraOptions={info?.target ? [] : [{ value: '', label: 'Choose a branch' }]}
+            />
+            {(info?.checkedOut || error) && (
+              <Checkbox checked={uncommitted} onChange={setUncommitted} label="Uncommitted changes" />
+            )}
+            {refresh}
+          </div>
+        )
       }
     >
       <div className="changed-files-browser" aria-busy={!error && info === null}>
@@ -322,6 +324,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               >
                 Mark all as read
               </button>
+              {inPlace && refresh}
             </div>
             {nothing ?? (
               <div ref={rows}>

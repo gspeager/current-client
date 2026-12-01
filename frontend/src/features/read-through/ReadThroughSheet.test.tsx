@@ -436,6 +436,7 @@ describe('before it goes', () => {
     await opened()
     const section = await screen.findByRole('region', { name: 'Tasks' })
     expect(within(section).getByText(/Failed/)).toHaveTextContent('out of date')
+    expect(section).toHaveTextContent('1 failed · out of date · 1 not run here')
     expect(within(section).getByText('lint').parentElement).toHaveTextContent('Not run here')
     expect(within(section).queryByText('dev')).not.toBeInTheDocument()
   })

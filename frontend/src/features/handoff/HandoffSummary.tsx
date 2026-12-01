@@ -18,7 +18,7 @@ import { RISK_RULES } from '../../lib/riskRules'
 import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { folderAreas, slotFinder } from '../explore/folderAreas'
-import { STATE_LABEL } from '../tasks/taskResult'
+import { STATE_LABEL, summarizeResults } from '../tasks/taskResult'
 import type { HandoffScope, HandoffTabView } from './HandoffView'
 
 const MOST_FOLDERS = 7
@@ -306,11 +306,11 @@ function TaskCheck({
   results: Partial<Record<string, { passed: boolean; state: string }>>
 }) {
   const ran = list.tasks.filter((task) => results[task.id])
-  const failed = ran.filter((task) => !results[task.id]!.passed)
+  const value = ran.length === 0 ? 'Not run on this code' : summarizeResults(ran.map((task) => results[task.id]!))
   return (
     <Check
       label="Tasks"
-      value={ran.length === 0 ? 'Not run on this code' : failed.length > 0 ? `${failed.length} failed` : 'Passed'}
+      value={value}
       detail={ran
         .map((task) => {
           const result = results[task.id]!
@@ -318,8 +318,8 @@ function TaskCheck({
           return `${task.name} ${result.passed ? 'passed' : 'failed'}${state}`
         })
         .join(' · ')}
-      attention={failed.length > 0}
-      ok={ran.length > 0 && failed.length === 0}
+      attention={ran.some((task) => !results[task.id]!.passed)}
+      ok={value === 'Passed'}
     />
   )
 }

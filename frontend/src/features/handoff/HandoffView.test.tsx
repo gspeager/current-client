@@ -114,6 +114,8 @@ it('opens Files from how much is read', async () => {
   const files = await screen.findByRole('region', { name: 'Read through' })
   expect(await within(files).findByRole('button', { name: 'Overview' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(within(files).getByRole('button', { name: 'Refresh' }).closest('.read-through-toolbar')).not.toBeNull()
+  expect(files.querySelector('.modal-in-place-header')).toBeNull()
 })
 
 it('shows only what is uncommitted, against the last commit, where the branch is checked out', async () => {

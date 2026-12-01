@@ -1,5 +1,6 @@
 import type { TaskListInfo, TaskResultInfo } from '@current-client-bindings/app'
 import TaskResultMark from '../tasks/TaskResultMark'
+import { summarizeResults } from '../tasks/taskResult'
 import OverviewSection from './OverviewSection'
 
 interface TaskChecksProps {
@@ -17,7 +18,7 @@ function TaskChecks({ list, results }: TaskChecksProps) {
   if (ran.length === 0 && notRun.length === 0) return null
   const failed = ran.filter((task) => !results[task.id]!.passed)
   const summary = [
-    failed.length > 0 ? `${failed.length} failed` : ran.length > 0 && 'Passed',
+    ran.length > 0 && summarizeResults(ran.map((task) => results[task.id]!)),
     notRun.length > 0 && `${notRun.length} not run here`,
   ]
     .filter(Boolean)
