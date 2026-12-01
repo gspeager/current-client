@@ -144,6 +144,82 @@ func TestReadDoesNothingOverWhenNothingChanged(t *testing.T) {
 	}
 }
 
+// adds counts the snapshots a read writes, through git add.
+func adds(t *testing.T, do func()) int {
+	t.Helper()
+	trace := filepath.Join(t.TempDir(), "trace2.log")
+	t.Setenv("GIT_TRACE2", trace)
+	do()
+	t.Setenv("GIT_TRACE2", "")
+	b, _ := os.ReadFile(trace)
+	n := 0
+	for line := range strings.Lines(string(b)) {
+		if strings.Contains(line, " start ") && strings.Contains(line, " add -A") {
+			n++
+		}
+	}
+	return n
+}
+
+func TestReadWritesOverOnlyTheWorktreeThatChanged(t *testing.T) {
+	main, one, two := boardRepo(t)
+	gittest.WriteFile(t, one, "shared.txt", "from one\n")
+	gittest.WriteFile(t, two, "other.txt", "from two\n")
+	var r Reader
+	read(t, &r, main)
+	before := gittest.Run(t, main, "count-objects", "-v")
+
+	var board Board
+	if n := adds(t, func() {
+		gittest.WriteFile(t, two, "shared.txt", "from two\n")
+		board = read(t, &r, main)
+	}); n != 1 {
+		t.Errorf("snapshots after one worktree changed = %d, want 1", n)
+	}
+	expect(t, "columns", columns(board), []string{
+		"main ↑0 ↓0: ",
+		"one ↑0 ↓0: M shared.txt +1 -1",
+		"two ↑0 ↓0: M other.txt +1 -1, M shared.txt +1 -1",
+	})
+	expect(t, "collisions", collisions(board), []string{"one two: shared.txt"})
+	if after := gittest.Run(t, main, "count-objects", "-v"); after != before {
+		t.Errorf("objects after = %s, before = %s", after, before)
+	}
+}
+
+func TestReadStartsItsObjectsOverWhenOldOrGone(t *testing.T) {
+	main, one, two := boardRepo(t)
+	gittest.WriteFile(t, one, "shared.txt", "from one\n")
+	gittest.WriteFile(t, two, "other.txt", "from two\n")
+	var r Reader
+	read(t, &r, main)
+
+	old := r.objectsIn
+	r.since = r.since.Add(-keepObjects)
+	if n := adds(t, func() {
+		gittest.WriteFile(t, two, "shared.txt", "from two\n")
+		expect(t, "collisions in new objects", collisions(read(t, &r, main)), []string{"one two: shared.txt"})
+	}); n != 2 {
+		t.Errorf("snapshots once the objects were too old = %d, want 2", n)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) || r.objectsIn == old {
+		t.Errorf("the old objects at %s are still there or in use: %v", old, err)
+	}
+
+	if err := os.RemoveAll(r.objectsIn); err != nil {
+		t.Fatal(err)
+	}
+	gittest.WriteFile(t, two, "shared.txt", "from one\n")
+	expect(t, "collisions once the objects were removed", collisions(read(t, &r, main)), nil)
+
+	// Another repository's board starts from nothing.
+	kept := r.objectsIn
+	read(t, &r, one)
+	if _, err := os.Stat(kept); !os.IsNotExist(err) {
+		t.Errorf("the objects of %s are kept after reading %s", main, one)
+	}
+}
+
 func TestReadAWorktreeRemovedWhileOpen(t *testing.T) {
 	main, one, two := boardRepo(t)
 	var r Reader
