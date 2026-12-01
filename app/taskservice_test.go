@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -16,6 +17,9 @@ import (
 )
 
 func TestARunNeedsApprovalAndAgainAfterAChange(t *testing.T) {
+	if _, err := exec.LookPath("make"); err != nil {
+		t.Skip("needs make")
+	}
 	useTempSettings(t)
 	repo := t.TempDir()
 	marker := filepath.Join(repo, "ran")
