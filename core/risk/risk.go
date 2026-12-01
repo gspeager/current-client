@@ -19,6 +19,7 @@ const (
 	RuleConflictMarker    = "conflict-marker"
 	RuleLargeFile         = "large-file"
 	RuleLockfile          = "lockfile"
+	RuleNewDependency     = "new-dependency"
 	RuleGenerated         = "generated"
 	RuleFewerTests        = "fewer-tests"
 	RuleSkippedTests      = "skipped-tests"
@@ -157,8 +158,9 @@ func inspect(ctx context.Context, c change, off []string) (found, error) {
 			findings = append(findings, Finding{Rule: RuleLargeFile, Path: file, Message: fmt.Sprintf("Large file: %d MB.", sizes[file]>>20)})
 		}
 	}
-	if on(RuleSecret, RuleConflictMarker, RuleFewerTests, RuleSkippedTests, RuleSilencedChecker) {
-		lines, err := c.lines(ctx)
+	var lines changedLines
+	if on(RuleSecret, RuleConflictMarker, RuleFewerTests, RuleSkippedTests, RuleSilencedChecker, RuleNewDependency) {
+		lines, err = c.lines(ctx)
 		if err != nil {
 			return found{}, err
 		}
@@ -174,6 +176,13 @@ func inspect(ctx context.Context, c change, off []string) (found, error) {
 			return found{}, err
 		}
 		findings = append(findings, lockfile...)
+	}
+	if on(RuleNewDependency) {
+		added, err := newDependencies(ctx, c, files, sizes, lines)
+		if err != nil {
+			return found{}, err
+		}
+		findings = append(findings, added...)
 	}
 	findings = append(findings, generatedFindings(present, c.verb)...)
 	findings = append(findings, pathFindings(files)...)

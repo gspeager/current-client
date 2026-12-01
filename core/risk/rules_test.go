@@ -194,6 +194,25 @@ func TestExports(t *testing.T) {
 	})
 }
 
+func TestNewDependencies(t *testing.T) {
+	const pkg = "{\n  \"dependencies\": {\n    \"react\": \"^18.0.0\"\n  }\n}\n"
+	const goMod = "module a\n\ngo 1.26\n\nrequire github.com/a/b v1.0.0\n"
+	checkBoth(t, RuleNewDependency, []ruleCase{
+		{"one added", map[string]string{"package.json": pkg},
+			map[string]string{"package.json": strings.Replace(pkg, `"^18.0.0"`, "\"^18.0.0\",\n    \"left-pad\": \"1.3.0\"", 1)},
+			[]Finding{{Path: "package.json", Line: 4, Message: "New dependency: left-pad 1.3.0."}}},
+		{"a version bumped", map[string]string{"package.json": pkg}, map[string]string{"package.json": strings.Replace(pkg, "^18.0.0", "^19.0.0", 1)}, nil},
+		{"only in the lockfile", map[string]string{"package-lock.json": `{"packages":{}}`},
+			map[string]string{"package-lock.json": `{"packages":{"node_modules/a":{"version":"1.0.0"}}}`}, nil},
+		{"Go, direct and indirect", map[string]string{"go.mod": goMod},
+			map[string]string{"go.mod": goMod + "require github.com/c/d v0.2.0\nrequire github.com/e/f v1.1.0 // indirect\n"},
+			[]Finding{{Path: "go.mod", Line: 6, Message: "New dependency: github.com/c/d v0.2.0."}}},
+		{"a new requirements file", nil, map[string]string{"requirements.txt": "requests==2.32.0\nflask\n"},
+			[]Finding{{Path: "requirements.txt", Line: 2, Message: "New dependency: flask."}, {Path: "requirements.txt", Line: 1, Message: "New dependency: requests ==2.32.0."}}},
+		{"a manifest that doesn't parse", map[string]string{"package.json": pkg}, map[string]string{"package.json": "{"}, nil},
+	})
+}
+
 func TestARangeIsItsTotalChangeAndEachCommitsSecrets(t *testing.T) {
 	dir := newRepo(t)
 	base := gittest.Run(t, dir, "rev-parse", "HEAD")
