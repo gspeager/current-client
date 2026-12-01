@@ -103,7 +103,7 @@ func (r *Reader) Read(ctx context.Context, repoPath string) (Board, error) {
 	defer r.mu.Unlock()
 	if r.repo != repoPath {
 		r.drop()
-		r.repo, r.stamp, r.board = repoPath, "", Board{}
+		r.repo, r.stamp, r.board, r.states = repoPath, "", Board{}, nil
 	}
 	worktrees, err := git.ListWorktrees(ctx, repoPath)
 	if err != nil {
@@ -167,18 +167,20 @@ func (r *Reader) scratch(ctx context.Context, repoPath string) []string {
 			return env
 		}
 	}
-	// Without a folder of its own, what's written goes to the repository, and
-	// nothing is kept.
+	// Without a folder of its own, what's written goes to the repository, where
+	// it stays.
 	discard()
 	return env
 }
 
-// drop forgets the columns along with the objects they were written to.
+// drop removes the folder of objects, and forgets the columns written to it.
+// Columns written to the repository, without a folder, are still good.
 func (r *Reader) drop() {
 	if r.discard != nil {
 		r.discard()
+		r.states = nil
 	}
-	r.objects, r.objectsIn, r.discard, r.states = nil, "", nil, nil
+	r.objects, r.objectsIn, r.discard = nil, "", nil
 }
 
 func (b Board) hasProblem() bool {
