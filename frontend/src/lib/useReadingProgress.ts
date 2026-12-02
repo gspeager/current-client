@@ -1,8 +1,4 @@
-import {
-  ReadThroughRequest,
-  ReadThroughService,
-  type ReadThroughProgress,
-} from '@current-client-bindings/app'
+import { ReadThroughRequest, ReadThroughService, type ReadThroughProgress } from '@current-client-bindings/app'
 import { useAsyncData } from './useAsyncData'
 import type { ReadThroughTarget } from './readThrough'
 

@@ -14,7 +14,7 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'mod+P', label: 'Go to anything, editor quick open key' },
       { keys: 'mod+shift+P', label: 'Go to anything, editor palette key' },
       { keys: 'mod+shift+F', label: 'Search in files' },
-      { keys: 'mod+1…7', label: 'Switch view' },
+      { keys: 'mod+1…8', label: 'Switch view' },
       { keys: 'F6', label: 'Next pane' },
       { keys: 'mod+B', label: 'Collapse sidebar' },
       { keys: 'ctrl+`', label: 'Terminal panel' },
