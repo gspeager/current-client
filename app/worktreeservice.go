@@ -2,11 +2,20 @@ package app
 
 import (
 	"context"
+	"errors"
+	"slices"
 
+	"github.com/gspeager/current-client/core/board"
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/overlap"
+	"github.com/gspeager/current-client/internal/config"
+	"github.com/gspeager/current-client/internal/policy"
+	"github.com/gspeager/current-client/internal/tasks"
 )
 
-type WorktreeService struct{}
+type WorktreeService struct {
+	board board.Reader
+}
 
 type WorktreeInfo struct {
 	Path    string `json:"path"`
@@ -16,6 +25,7 @@ type WorktreeInfo struct {
 	Current bool   `json:"current"`
 	Locked  bool   `json:"locked"`
 	Missing bool   `json:"missing"`
+	Bare    bool   `json:"bare"`
 }
 
 func (s *WorktreeService) List(repoPath string) ([]WorktreeInfo, error) {
@@ -33,5 +43,146 @@ func (s *WorktreeService) Add(repoPath, path, branch string, create bool) error 
 }
 
 func (s *WorktreeService) Remove(repoPath, path string, force bool) error {
-	return git.RemoveWorktree(context.Background(), repoPath, path, force)
+	ctx := context.Background()
+	if err := git.RemoveWorktree(ctx, repoPath, path, force); err != nil {
+		return err
+	}
+	forgetMarks(ctx, repoPath)
+	return nil
+}
+
+// BoardInfo is every worktree side by side.
+type BoardInfo struct {
+	Base       string             `json:"base"`
+	Columns    []BoardColumn      `json:"columns"`
+	Collisions []GridConflictInfo `json:"collisions"`
+	Unchecked  [][2]int           `json:"unchecked"`
+	// Unpredicted is "", "git" where Git is too old to predict collisions, or
+	// "partial" in a partial clone, where predicting would fetch.
+	Unpredicted string `json:"unpredicted"`
+	More        int    `json:"more"`
+}
+
+type BoardColumn struct {
+	Worktree WorktreeInfo `json:"worktree"`
+	Changed  int          `json:"changed"`
+	// Files is the first mostBoardFiles changed files, colliding ones first.
+	Files   []BoardFile `json:"files"`
+	Added   int         `json:"added"`
+	Removed int         `json:"removed"`
+	Skipped int         `json:"skipped"`
+	Ahead   int         `json:"ahead"`
+	Behind  int         `json:"behind"`
+	// BaseConflicts is the files that would conflict if the work were merged into Base.
+	BaseConflicts []string `json:"baseConflicts"`
+	// Tree is the worktree's files, committed or not: when it changes, so does the work.
+	Tree    string `json:"tree"`
+	Problem string `json:"problem"`
+	// Running is whether something is running in the worktree's terminal.
+	Running bool `json:"running"`
+	// Tasks is the tasks chosen for the board that this worktree has.
+	Tasks []BoardTask `json:"tasks"`
+}
+
+type BoardTask struct {
+	Task    TaskInfo        `json:"task"`
+	Running bool            `json:"running"`
+	Result  *TaskResultInfo `json:"result"`
+}
+
+type BoardFile struct {
+	Path   string `json:"path"`
+	Status string `json:"status"`
+}
+
+func (s *WorktreeService) Board(repoPath string) (BoardInfo, error) {
+	read, err := s.board.Read(context.Background(), repoPath)
+	if err != nil {
+		return BoardInfo{}, err
+	}
+	info := BoardInfo{
+		Base:       read.Base,
+		Collisions: mapSlice(read.Collisions, func(c overlap.GridConflict) GridConflictInfo { return GridConflictInfo(c) }),
+		Unchecked:  read.Unchecked,
+		More:       read.More,
+	}
+	colliding := make([]map[string]bool, len(read.Columns))
+	for _, c := range read.Collisions {
+		for _, i := range []int{c.A, c.B} {
+			if colliding[i] == nil {
+				colliding[i] = map[string]bool{}
+			}
+			for _, file := range c.Files {
+				colliding[i][file] = true
+			}
+		}
+	}
+	cfg := configOrDefault()
+	onBoard := cfg.BoardTasks[tasksKey(repoPath)]
+	for i, c := range read.Columns {
+		column := boardColumn(c, colliding[i])
+		column.Tasks = boardTasks(cfg, onBoard, c)
+		info.Columns = append(info.Columns, column)
+	}
+	switch {
+	case errors.Is(read.Unpredicted, git.ErrMergeTreeUnsupported):
+		info.Unpredicted = "git"
+	case errors.Is(read.Unpredicted, overlap.ErrPartialClone):
+		info.Unpredicted = "partial"
+	}
+	return info, nil
+}
+
+// mostBoardFiles is what a column has room for. Every read sends the files
+// again, so the cap also bounds each read's size.
+const mostBoardFiles = 100
+
+func boardColumn(c board.Column, colliding map[string]bool) BoardColumn {
+	column := BoardColumn{
+		Worktree:      WorktreeInfo(c.Worktree),
+		Tree:          c.Tree,
+		Skipped:       c.Skipped,
+		Ahead:         c.Ahead,
+		Behind:        c.Behind,
+		BaseConflicts: append([]string{}, c.BaseConflicts...),
+		Problem:       c.Problem,
+		Running:       !policy.LocalCommandsOff() && terminals.AnyBusyWhere(func(path string) bool { return git.SamePath(path, c.Path) }),
+		Changed:       len(c.Files),
+		Files:         []BoardFile{},
+	}
+	var rest []BoardFile
+	for _, f := range c.Files {
+		column.Added += f.Added
+		column.Removed += f.Removed
+		if file := (BoardFile{Path: f.Path, Status: f.Status[:1]}); colliding[f.Path] {
+			column.Files = append(column.Files, file)
+		} else {
+			rest = append(rest, file)
+		}
+	}
+	if room := mostBoardFiles - len(column.Files); room > 0 {
+		column.Files = append(column.Files, rest[:min(room, len(rest))]...)
+	}
+	return column
+}
+
+func boardTasks(cfg config.Config, onBoard []string, c board.Column) []BoardTask {
+	shown := []BoardTask{}
+	if len(onBoard) == 0 || c.Missing {
+		return shown
+	}
+	worktree := git.PathKey(c.Path)
+	for _, task := range tasks.Discover(c.Path, customTasks(cfg, c.Path)) {
+		if !slices.Contains(onBoard, task.ID) {
+			continue
+		}
+		outcome, has, running := taskResults.Of(worktree, task.ID)
+		one := BoardTask{Task: taskInfo(cfg, c.Path, task), Running: running}
+		if has {
+			result := resultInfo(outcome, c.Tree, task.Command)
+			one.Result = &result
+		}
+		shown = append(shown, one)
+	}
+	return shown
 }

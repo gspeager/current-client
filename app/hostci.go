@@ -5,24 +5,21 @@ package app
 import (
 	"context"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/hostapi"
 )
 
-// CIMark is what a commit or branch tip shows for its pipeline. Status is
-// empty when the host has no pipeline for the commit.
+// CIMark is what a commit or branch tip shows for its pipeline.
 type CIMark struct {
+	// Status is empty when the host has no pipeline for the commit.
 	Status     string `json:"status"`
 	PipelineID int64  `json:"pipelineId"`
 	WebURL     string `json:"webUrl"`
 }
 
 const (
-	cachePipeline = "pipeline"
-	cacheJobs     = "jobs"
 	// ciBatchCap bounds one call's fetching; ciParallel how many of those
 	// run at once against the host.
 	ciBatchCap = 50
@@ -35,8 +32,7 @@ const (
 // that fetches asks for it again: it will change, unlike a finished one.
 var ciRunningTTL = 2 * time.Minute
 
-// CIStatus is the cached pipeline result for each SHA that has one; it
-// never contacts the host.
+// CIStatus is the cached pipeline result for each SHA that has one.
 func (s *HostService) CIStatus(repoPath string, shas []string) (map[string]CIMark, error) {
 	_, info, ok, err := enabledHost(repoPath)
 	if err != nil || !ok {
@@ -68,9 +64,9 @@ func (s *HostService) FetchCIStatus(repoPath string, shas []string) (map[string]
 func unknownPipelines(info HostInfo, repoPath string, shas []string, limit int) []string {
 	var missing []string
 	for _, sha := range shas {
-		cached, at, ok := hostClient.Cache.Get(info.Hostname, repoPath, cachePipeline, sha)
+		cached, at, ok := cachePipeline.get(info.Hostname, repoPath, sha)
 		if ok {
-			status := cached.(CIMark).Status
+			status := cached.Status
 			if (status != string(hostapi.CIRunning) && status != string(hostapi.CIPending)) || time.Since(at) < ciRunningTTL {
 				continue
 			}
@@ -113,8 +109,8 @@ func (s *HostService) PipelineJobs(repoPath string, pipelineID int64) ([]hostapi
 func cachedCI(info HostInfo, repoPath string, shas []string) map[string]CIMark {
 	marks := map[string]CIMark{}
 	for _, sha := range shas {
-		if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cachePipeline, sha); ok {
-			if mark := cached.(CIMark); mark.Status != "" {
+		if cached, _, ok := cachePipeline.get(info.Hostname, repoPath, sha); ok {
+			if mark := cached; mark.Status != "" {
 				marks[sha] = mark
 			}
 		}
@@ -135,23 +131,8 @@ func fetchPipelines(ctx context.Context, provider hostapi.Provider, info HostInf
 		if ok {
 			mark = CIMark{Status: string(pipeline.Status), PipelineID: pipeline.ID, WebURL: pipeline.WebURL}
 		}
-		hostClient.Cache.Put(info.Hostname, repoPath, cachePipeline, shas[i], mark)
+		cachePipeline.put(info.Hostname, repoPath, shas[i], mark)
 	})
-}
-
-func inParallel(count int, request func(i int)) {
-	var wg sync.WaitGroup
-	slots := make(chan struct{}, ciParallel)
-	for i := range count {
-		wg.Add(1)
-		slots <- struct{}{}
-		go func() {
-			defer wg.Done()
-			defer func() { <-slots }()
-			request(i)
-		}()
-	}
-	wg.Wait()
 }
 
 // fillChangeCI gives each open change the CI result of its head, which the
@@ -168,8 +149,8 @@ func fillChangeCI(ctx context.Context, provider hostapi.Provider, info HostInfo,
 	}
 	fetchPipelines(ctx, provider, info, repoPath, shas)
 	for i := range changes {
-		if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cachePipeline, changes[i].HeadSHA); ok {
-			changes[i].CI = hostapi.CIStatus(cached.(CIMark).Status)
+		if cached, _, ok := cachePipeline.get(info.Hostname, repoPath, changes[i].HeadSHA); ok {
+			changes[i].CI = hostapi.CIStatus(cached.Status)
 		}
 	}
 }
@@ -183,4 +164,17 @@ func fillChangeReviews(ctx context.Context, provider hostapi.Provider, info Host
 			changes[i].Reviews = reviews
 		}
 	})
+}
+
+// CachedPipelineJobs is a pipeline's jobs if a click already fetched them;
+// a hover card reads this and never fetches.
+func (s *HostService) CachedPipelineJobs(repoPath string, pipelineID int64) ([]hostapi.Job, error) {
+	_, info, ok, err := enabledHost(repoPath)
+	if err != nil || !ok {
+		return nil, err
+	}
+	if cached, _, ok := cacheJobs.get(info.Hostname, repoPath, strconv.FormatInt(pipelineID, 10)); ok {
+		return cached, nil
+	}
+	return nil, nil
 }

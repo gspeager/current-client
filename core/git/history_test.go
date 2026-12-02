@@ -2,18 +2,21 @@ package git
 
 import (
 	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/gspeager/current-client/core/internal/gittest"
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func TestParseHistoryFixture(t *testing.T) {
-	output := "aaa1\x1fbbb1\x1fAlice\x1falice@example.com\x1f1700000000\x1fFirst commit\x1f\x1fG\x00" +
-		"bbb1\x1f\x1fBob\x1fbob@example.com\x1f1699999000\x1fInitial commit\x1fLonger body\nwith two lines\n\x1fN\x00"
+	output := "aaa1\x1fbbb1\x1fAlice\x1falice@example.com\x1f1700000000\x1fFirst commit\x1f\x00" +
+		"bbb1\x1f\x1fBob\x1fbob@example.com\x1f1699999000\x1fInitial commit\x1fLonger body\nwith two lines\n\x00"
 
 	got, err := parseHistory(output)
 	if err != nil {
@@ -28,7 +31,6 @@ func TestParseHistoryFixture(t *testing.T) {
 			Date:        time.Unix(1700000000, 0),
 			Subject:     "First commit",
 			Body:        "",
-			Signature:   SignatureVerified,
 		},
 		{
 			SHA:         "bbb1",
@@ -38,7 +40,6 @@ func TestParseHistoryFixture(t *testing.T) {
 			Date:        time.Unix(1699999000, 0),
 			Subject:     "Initial commit",
 			Body:        "Longer body\nwith two lines",
-			Signature:   SignatureNone,
 		},
 	}
 	if !reflect.DeepEqual(got, want) {
@@ -47,7 +48,7 @@ func TestParseHistoryFixture(t *testing.T) {
 }
 
 func TestParseHistoryMergeCommitParents(t *testing.T) {
-	output := "ccc1\x1faaa1 bbb1\x1fAlice\x1falice@example.com\x1f1700000000\x1fMerge branch\x1f\x1fN\x00"
+	output := "ccc1\x1faaa1 bbb1\x1fAlice\x1falice@example.com\x1f1700000000\x1fMerge branch\x1f\x00"
 
 	got, err := parseHistory(output)
 	if err != nil {
@@ -108,6 +109,51 @@ func TestHistoryRealRepoPagination(t *testing.T) {
 	}
 	if len(all) != 5 {
 		t.Fatalf("got %d commits, want 5", len(all))
+	}
+}
+
+// History lists signed commits without checking them, which starts gpg or
+// ssh-keygen for each; CommitSignature checks the one asked for.
+func TestCommitSignatureChecksOneCommitAndHistoryLeavesItEmpty(t *testing.T) {
+	if _, err := exec.LookPath("ssh-keygen"); err != nil {
+		t.Skip("needs ssh-keygen")
+	}
+	dir := gittest.InitRepo(t)
+	keys := t.TempDir()
+	key := filepath.Join(keys, "key")
+	if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", key).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v\n%s", err, out)
+	}
+	pub, err := os.ReadFile(key + ".pub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	signers := filepath.Join(keys, "allowed_signers")
+	if err := os.WriteFile(signers, []byte("test@example.com "+string(pub)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gittest.Run(t, dir, "config", "gpg.format", "ssh")
+	gittest.Run(t, dir, "config", "user.signingkey", key)
+	gittest.Run(t, dir, "config", "gpg.ssh.allowedSignersFile", signers)
+	gittest.CommitFile(t, dir, "file.txt", "v1", "unsigned")
+	unsigned := gittest.Run(t, dir, "rev-parse", "HEAD")
+	gittest.Run(t, dir, "commit", "-q", "-S", "--allow-empty", "-m", "signed")
+	signed := gittest.Run(t, dir, "rev-parse", "HEAD")
+
+	ctx := context.Background()
+	for sha, want := range map[string]SignatureStatus{signed: SignatureVerified, unsigned: SignatureNone} {
+		if got, err := CommitSignature(ctx, dir, sha); err != nil || got != want {
+			t.Errorf("CommitSignature(%s) = %q, %v; want %q", sha[:7], got, err, want)
+		}
+	}
+	entries, err := History(ctx, dir, 0, 0, HistoryFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Signature != "" {
+			t.Errorf("History checked %q's signature: %q", e.Subject, e.Signature)
+		}
 	}
 }
 
@@ -224,7 +270,7 @@ func TestHistoryFilterBySinceUntil(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.WriteFile(t, dir, "file.txt", "v1")
 	gittest.Run(t, dir, "add", "file.txt")
-	commitAt(t, dir, "old commit", "2020-01-01T00:00:00")
+	gittest.CommitAt(t, dir, "", "", "old commit", "2020-01-01T00:00:00")
 	gittest.CommitFile(t, dir, "file.txt", "v2", "recent commit")
 
 	got, err := History(context.Background(), dir, 0, 0, HistoryFilter{Since: "2024-01-01"})

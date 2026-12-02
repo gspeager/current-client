@@ -10,7 +10,6 @@ function commit(sha: string, parentShas: string[]): CommitInfo {
     date: '2024-01-01T00:00:00Z',
     subject: sha,
     body: '',
-    signature: 'none',
     coAuthors: [],
   }
 }

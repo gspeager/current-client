@@ -1,0 +1,28 @@
+.conflict-grid-panel {
+  width: min(1100px, 100%);
+}
+
+// Room for the pairs beside a grid of many branches.
+.conflict-grid-panel-wide {
+  width: min(1400px, 100%);
+}
+
+.conflict-grid-body {
+  min-height: 0;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .conflict-grid {
+    flex-shrink: 1;
+  }
+}
+
+.conflict-grid-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-lg);
+}

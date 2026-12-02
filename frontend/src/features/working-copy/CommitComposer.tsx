@@ -1,6 +1,8 @@
+import clsx from 'clsx'
 import Checkbox from '../../components/forms/Checkbox'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { GitCommitVertical, UserPlus, X } from 'lucide-react'
+import { useEventCallback } from 'usehooks-ts'
 import {
   CommitService,
   ConflictService,
@@ -16,7 +18,7 @@ import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
 import { useDismissibleDetails } from '../../lib/useDismissibleDetails'
 import Kbd from '../../components/controls/Kbd'
-import { shortcutLabel } from '../../lib/shortcuts'
+import { matchesShortcut, shortcutLabel } from '../../lib/shortcuts'
 import SplitButton from '../../components/controls/SplitButton'
 import IdentityPrompt from './IdentityPrompt'
 import { capitalize } from '../../lib/text'
@@ -100,25 +102,27 @@ function CommitComposer({
 
   // The message git prepared for the operation's commit, unless a draft is already there.
   const preparedMessage = conflict?.message ?? ''
-  useEffect(() => {
-    if (!preparedMessage || initialMessage !== '') return
-    const split = splitMessage(preparedMessage)
+  const seedPrepared = useEventCallback((message: string) => {
+    if (initialMessage !== '') return
+    const split = splitMessage(message)
     setMessage(split.subject, split.body)
-    // Seeded once per operation; the draft takes over from there.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preparedMessage])
+  })
+  // Seeded once per operation; the draft takes over from there.
+  useEffect(() => {
+    if (preparedMessage) seedPrepared(preparedMessage)
+  }, [preparedMessage, seedPrepared])
 
   // After a squash merge, start the message with the squashed commits, unless a draft is already there.
-  useEffect(() => {
+  const seedSquashed = useEventCallback((path: string) => {
     if (initialMessage !== '' || conflict) return
-    CommitService.GetSquashedSubjects(repoPath)
+    CommitService.GetSquashedSubjects(path)
       .then((subjects) => {
         if (subjects?.length) setMessage('', subjects.map((s) => `- ${s}`).join('\n'))
       })
       .catch(ignoreDecorativeFailure)
-    // Checked once when the composer opens; the draft takes over from there.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [repoPath])
+  })
+  // Checked once when the composer opens; the draft takes over from there.
+  useEffect(() => seedSquashed(repoPath), [repoPath, seedSquashed])
 
   const setMessage = (nextSubject: string, nextBody: string) => {
     setSubject(nextSubject)
@@ -197,26 +201,17 @@ function CommitComposer({
 
   const stillConflicted = conflict?.conflictedPaths.length ?? 0
   const nothingToCommit = !conflict && changedCount === 0 && stagedCount === 0 && !amend && !allowEmpty
-  const blockReason = nothingToCommit
-    ? 'Nothing to commit.'
-    : conflict
-      ? stillConflicted > 0
-        ? `${plural(stillConflicted, 'file')} still conflicted.`
-        : needsIdentity
-          ? 'Set a name and email to commit.'
-          : subject.trim() === ''
-            ? 'Enter a commit message.'
-            : null
-      : needsIdentity
-        ? 'Set a name and email to commit.'
-        : !amend && !allowEmpty && stagedCount === 0
-          ? 'Stage files to commit.'
-          : subject.trim() === ''
-            ? 'Enter a commit message.'
-            : null
+  const blockReason = (() => {
+    if (nothingToCommit) return 'Nothing to commit.'
+    if (conflict && stillConflicted > 0) return `${plural(stillConflicted, 'file')} still conflicted.`
+    if (needsIdentity) return 'Set a name and email to commit.'
+    if (!conflict && !amend && !allowEmpty && stagedCount === 0) return 'Stage files to commit.'
+    if (subject.trim() === '') return 'Enter a commit message.'
+    return null
+  })()
 
   const onMessageKeyDown = (e: KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && blockReason === null) {
+    if (matchesShortcut(e, 'mod+Enter') && blockReason === null) {
       e.preventDefault()
       if (conflict) continueOperation()
       else commit(false)
@@ -314,13 +309,19 @@ function CommitComposer({
             <span className="commit-composer-counter">
               Subject
               <span
-                className={`commit-composer-counter-value${subject.length > SUBJECT_TARGET ? ' commit-composer-counter-over' : ''}`}
+                className={clsx(
+                  'commit-composer-counter-value',
+                  subject.length > SUBJECT_TARGET && 'commit-composer-counter-over',
+                )}
               >
                 {subject.length}/{SUBJECT_TARGET}
               </span>
               <span className="commit-composer-counter-bar">
                 <span
-                  className={`commit-composer-counter-fill${subject.length > SUBJECT_TARGET ? ' commit-composer-counter-fill-over' : ''}`}
+                  className={clsx(
+                    'commit-composer-counter-fill',
+                    subject.length > SUBJECT_TARGET && 'commit-composer-counter-fill-over',
+                  )}
                   style={{ width: `${Math.min(100, (subject.length / SUBJECT_TARGET) * 100)}%` }}
                 />
               </span>

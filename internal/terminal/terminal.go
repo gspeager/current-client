@@ -25,7 +25,6 @@ const (
 	mostUnacknowledged = 2 << 20
 )
 
-// OnOutput and OnExit run on the session's goroutines.
 type Options struct {
 	Dir  string
 	Name string
@@ -33,10 +32,12 @@ type Options struct {
 	Env  []string
 	Cols int
 	Rows int
-	// Hold keeps output back until Attach, for a view that can't listen yet.
-	Hold     bool
+	// Keeps output back until Attach, for a view that can't listen yet.
+	Hold bool
+	// Runs on the session's goroutine.
 	OnOutput func(data []byte)
-	OnExit   func(code int)
+	// Runs on the session's goroutine.
+	OnExit func(code int)
 }
 
 type session struct {
@@ -253,8 +254,19 @@ func (m *Manager) Busy(id string) bool {
 
 // AnyBusy says whether a session for repo is busy, or any at all when repo is "".
 func (m *Manager) AnyBusy(repo string) bool {
-	for _, id := range m.idsWhere(func(s *session) bool { return repo == "" || s.repo == repo }) {
-		if m.Busy(id) {
+	return m.AnyBusyWhere(func(started string) bool { return repo == "" || started == repo })
+}
+
+// AnyBusyWhere is AnyBusy for the repositories that match.
+func (m *Manager) AnyBusyWhere(match func(repo string) bool) bool {
+	m.mu.Lock()
+	repos := map[string]string{}
+	for id, s := range m.sessions {
+		repos[id] = s.repo
+	}
+	m.mu.Unlock()
+	for id, repo := range repos {
+		if match(repo) && m.Busy(id) {
 			return true
 		}
 	}

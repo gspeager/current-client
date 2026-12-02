@@ -1,0 +1,64 @@
+@use '../../styles/patterns';
+
+.changed-files-browser {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.changed-files-browser-files {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  min-height: 0;
+  padding: var(--space-md);
+  overflow-y: auto;
+  border-right: var(--border-structure);
+}
+
+.changed-files-browser-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+}
+
+.changed-files-browser-label {
+  @include patterns.eyebrow;
+  color: var(--outline);
+}
+
+.changed-files-browser-count {
+  color: var(--outline);
+  font: var(--data-sm);
+}
+
+.changed-files-browser-diff {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-md);
+  overflow: auto;
+}
+
+// The diff takes what's left of the pane under the file's toolbar.
+.changed-files-browser-reading {
+  display: flex;
+  flex-direction: column;
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  > .diff-view-fill {
+    flex: 1 0 240px;
+  }
+}
+
+.changed-files-browser-hint {
+  @include patterns.panel-hint;
+}
+
+.changed-files-browser-error {
+  @include patterns.panel-error;
+}

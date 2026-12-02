@@ -3,17 +3,19 @@
 package app
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/gspeager/current-client/core/hostapi"
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func TestReachFollowsTheDeployedCommit(t *testing.T) {
 	repo := enabledGitLab(t)
 	commit := func(message string) string {
-		gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", message)
-		return gitOut(t, repo, "rev-parse", "HEAD")
+		gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", message)
+		return gittest.Output(t, repo, "rev-parse", "HEAD")
 	}
 	first := commit("first")
 	second := commit("second")
@@ -30,7 +32,7 @@ func TestReachFollowsTheDeployedCommit(t *testing.T) {
 	swapHostClient(t, transport)
 	var s HostService
 
-	s.Refresh(repo)
+	s.Refresh(context.Background(), repo)
 	if n := transport.hits[api+"/deployments?order_by=id&per_page=100&sort=desc"]; n != 1 {
 		t.Fatalf("deployments asked %d times on a refresh, want once", n)
 	}
@@ -50,7 +52,7 @@ func TestReachFollowsTheDeployedCommit(t *testing.T) {
 	}
 
 	transport.routes[api+"/deployments?order_by=id&per_page=100&sort=desc"] = deployments(second)
-	s.Refresh(repo)
+	s.Refresh(context.Background(), repo)
 	if reach, _ := s.Reach(repo, []string{second}); reach[second][0].State != "in" {
 		t.Fatalf("once deployed past it: %+v", reach[second])
 	}
@@ -74,21 +76,21 @@ func equalReach(a, b []Reach) bool {
 func TestMergedWorkNotOnProductionYet(t *testing.T) {
 	repo := enabledGitLab(t)
 	commit := func(message string) string {
-		gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", message)
-		return gitOut(t, repo, "rev-parse", "HEAD")
+		gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", message)
+		return gittest.Output(t, repo, "rev-parse", "HEAD")
 	}
 	deployed := commit("deployed")
 	waiting := commit("merged after")
 	remote, info, _, _ := primaryHost(repo)
 	me := hostapi.User{Username: "me"}
 	recent := time.Now().Add(-time.Hour)
-	hostClient.Cache.Put(info.Hostname, repo, cacheUser, remote.Name, me)
-	hostClient.Cache.Put(info.Hostname, repo, cacheChanges, info.Project, cachedChanges{nil, false})
-	hostClient.Cache.Put(info.Hostname, repo, cacheClosed, info.Project, cachedChanges{[]hostapi.Change{
+	cacheUser.put(info.Hostname, repo, remote.Name, me)
+	cacheChanges.put(info.Hostname, repo, info.Project, cachedChanges{nil, false})
+	cacheClosed.put(info.Hostname, repo, info.Project, cachedChanges{[]hostapi.Change{
 		{Number: 7, Title: "Deployed one", Author: me, State: hostapi.ChangeMerged, MergeCommitSHA: deployed, UpdatedAt: recent},
 		{Number: 8, Title: "Waiting one", Author: me, State: hostapi.ChangeMerged, MergeCommitSHA: waiting, UpdatedAt: recent},
 	}, false})
-	hostClient.Cache.Put(info.Hostname, repo, cacheDeployments, info.Project, []hostapi.Deployment{{Environment: "production", SHA: deployed, Production: true}})
+	cacheDeployments.put(info.Hostname, repo, info.Project, []hostapi.Deployment{{Environment: "production", SHA: deployed, Production: true}})
 
 	var inbox InboxService
 	var undeployed []InboxRow

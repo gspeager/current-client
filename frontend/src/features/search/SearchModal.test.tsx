@@ -8,8 +8,7 @@ import {
   type SearchResult,
 } from '@current-client-bindings/app'
 import SearchModal from './SearchModal'
-
-const REPO = '/repos/app'
+import { REPO, branchInfo } from '../../test/factories'
 
 // The bindings return cancellable promises; a new search cancels the last.
 function cancellable<T>(promise: Promise<T>) {
@@ -21,9 +20,7 @@ function results(result: SearchResult) {
 }
 
 function renderSearch(onOpenFileHistory = vi.fn()) {
-  vi.mocked(BranchService.ListLocal).mockResolvedValue([
-    { name: 'main', current: true, upstream: '', ahead: 0, behind: 0, lastCommitDate: '', worktreePath: '', tip: '' },
-  ])
+  vi.mocked(BranchService.ListLocal).mockResolvedValue([branchInfo({ name: 'main', current: true })])
   vi.mocked(BranchService.ListRemote).mockResolvedValue([])
   vi.mocked(TagService.ListTags).mockResolvedValue([])
   render(<SearchModal repoPath={REPO} onClose={vi.fn()} onOpenFileHistory={onOpenFileHistory} />)
@@ -95,5 +92,51 @@ describe('SearchModal', () => {
     )
     await userEvent.type(screen.getByRole('textbox', { name: 'Search for' }), '(')
     expect(await screen.findByText('Search failed: parentheses not balanced')).toBeInTheDocument()
+  })
+
+  it('searches every open repository in turn, each under its name, and opens a match there', async () => {
+    vi.mocked(SearchService.SearchContents).mockImplementation((path: string) =>
+      cancellable(
+        Promise.resolve({
+          matches: path === '/repos/site' ? [{ path: 'login.ts', line: 4, text: 'export function login()' }] : [],
+          truncated: false,
+        }),
+      ),
+    )
+    vi.mocked(PlatformService.OpenFileInEditor).mockResolvedValue(undefined)
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([])
+    vi.mocked(BranchService.ListRemote).mockResolvedValue([])
+    vi.mocked(TagService.ListTags).mockResolvedValue([])
+    render(<SearchModal repoPath={REPO} others={['/repos/site']} onClose={vi.fn()} onOpenFileHistory={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open repositories (2)' }))
+    expect(screen.queryByLabelText('Search in')).toBeNull()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search for' }), 'login')
+
+    const site = within(await screen.findByRole('region', { name: 'In site' }))
+    expect(await screen.findByText('No matches in app.')).toBeInTheDocument()
+    await userEvent.click(site.getByRole('button', { name: /export function login/ }))
+    expect(PlatformService.OpenFileInEditor).toHaveBeenCalledWith('/repos/site', 'login.ts', 4)
+    expect(SearchService.SearchContents).toHaveBeenCalledWith('/repos/site', expect.objectContaining({ rev: '' }))
+  })
+
+  it('says when none of the open repositories has a match', async () => {
+    vi.mocked(SearchService.SearchContents).mockImplementation(() =>
+      cancellable(Promise.resolve({ matches: [], truncated: false })),
+    )
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([])
+    vi.mocked(BranchService.ListRemote).mockResolvedValue([])
+    vi.mocked(TagService.ListTags).mockResolvedValue([])
+    render(
+      <SearchModal
+        repoPath={REPO}
+        others={['/repos/site', '/repos/docs']}
+        onClose={vi.fn()}
+        onOpenFileHistory={vi.fn()}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Open repositories (3)' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search for' }), 'zzqq')
+    expect(await screen.findByText('No matches in 3 open repositories.')).toBeInTheDocument()
   })
 })

@@ -11,12 +11,12 @@ import (
 )
 
 // CurrentChange is the checked-out branch's merge request / pull request,
-// for the section at the top of the Branches sidebar. Change is nil when
-// the branch has none that the cache knows; Enabled false hides the section.
+// for the section at the top of the Branches sidebar.
 type CurrentChange struct {
 	Branch   string `json:"branch"`
 	Upstream string `json:"upstream"`
-	Enabled  bool   `json:"enabled"`
+	// Enabled false hides the section.
+	Enabled bool `json:"enabled"`
 	// Proposable is false on the default branch and on a branch with no
 	// commits beyond it, where there is nothing to open a change for.
 	Proposable bool `json:"proposable"`
@@ -24,14 +24,18 @@ type CurrentChange struct {
 	// isn't known yet.
 	Checked bool `json:"checked"`
 	// Kind is the host's word, "pull request" or "merge request".
-	Kind       string        `json:"kind"`
+	Kind string `json:"kind"`
+	// Change is nil when the branch has none that the cache knows.
 	Change     *BranchChange `json:"change"`
 	CI         *CIMark       `json:"ci"`
 	FailedJobs []string      `json:"failedJobs"`
 }
 
-// CurrentChange reads the cache only.
 func (s *HostService) CurrentChange(repoPath string) (CurrentChange, error) {
+	return currentChange(repoPath)
+}
+
+func currentChange(repoPath string) (CurrentChange, error) {
 	_, info, ok, err := enabledHost(repoPath)
 	if err != nil {
 		return CurrentChange{}, err
@@ -44,10 +48,10 @@ func (s *HostService) CurrentChange(repoPath string) (CurrentChange, error) {
 	if !result.Enabled {
 		return result, nil
 	}
-	_, _, result.Checked = hostClient.Cache.Get(info.Hostname, repoPath, cacheChanges, info.Project)
+	_, _, result.Checked = cacheChanges.get(info.Hostname, repoPath, info.Project)
 	var change BranchChange
 	if current.Upstream != "" {
-		changes, err := s.BranchChanges(repoPath)
+		changes, err := branchChanges(repoPath)
 		if err != nil {
 			return CurrentChange{}, err
 		}
@@ -58,11 +62,11 @@ func (s *HostService) CurrentChange(repoPath string) (CurrentChange, error) {
 		return result, nil
 	}
 	result.Change = &change
-	if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cachePipeline, change.HeadSHA); ok {
-		if mark := cached.(CIMark); mark.Status != "" {
+	if cached, _, ok := cachePipeline.get(info.Hostname, repoPath, change.HeadSHA); ok {
+		if mark := cached; mark.Status != "" {
 			result.CI = &mark
-			if jobs, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheJobs, strconv.FormatInt(mark.PipelineID, 10)); ok {
-				for _, job := range jobs.([]hostapi.Job) {
+			if jobs, _, ok := cacheJobs.get(info.Hostname, repoPath, strconv.FormatInt(mark.PipelineID, 10)); ok {
+				for _, job := range jobs {
 					if job.Status == hostapi.CIFailed {
 						result.FailedJobs = append(result.FailedJobs, job.Name)
 					}
@@ -123,13 +127,13 @@ func fetchCurrentBranchJobs(ctx context.Context, provider hostapi.Provider, info
 		if change.SourceBranch != branch || change.SourceProject != "" || change.CI != hostapi.CIFailed {
 			continue
 		}
-		cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cachePipeline, change.HeadSHA)
+		cached, _, ok := cachePipeline.get(info.Hostname, repoPath, change.HeadSHA)
 		if !ok {
 			return
 		}
-		mark := cached.(CIMark)
+		mark := cached
 		if jobs, err := provider.Jobs(ctx, info.Project, mark.PipelineID); err == nil {
-			hostClient.Cache.Put(info.Hostname, repoPath, cacheJobs, strconv.FormatInt(mark.PipelineID, 10), jobs)
+			cacheJobs.put(info.Hostname, repoPath, strconv.FormatInt(mark.PipelineID, 10), jobs)
 		}
 		return
 	}

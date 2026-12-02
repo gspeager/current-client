@@ -11,11 +11,12 @@ import (
 )
 
 // BranchChange is what a branch row or graph ref shows for its merge
-// request / pull request. State is empty when only the number is known,
-// from Git alone, with the host's API off.
+// request / pull request.
 type BranchChange struct {
-	Number            int    `json:"number"`
-	Prefix            string `json:"prefix"`
+	Number int    `json:"number"`
+	Prefix string `json:"prefix"`
+	// State is empty when only the number is known, from Git alone, with the
+	// host's API off.
 	State             string `json:"state"`
 	Draft             bool   `json:"draft"`
 	CI                string `json:"ci"`
@@ -29,11 +30,7 @@ type BranchChange struct {
 	HeadSHA           string `json:"headSha"`
 }
 
-const (
-	cacheRemoteRefs = "ls-remote"
-	cacheChanges    = "changes"
-	cacheUser       = "user"
-)
+const ()
 
 type cachedChanges struct {
 	changes   []hostapi.Change
@@ -44,6 +41,10 @@ type cachedChanges struct {
 // reading only what the last fetch and refresh left in the cache: drawing
 // the sidebar or the graph never makes a request.
 func (s *HostService) BranchChanges(repoPath string) (map[string]BranchChange, error) {
+	return branchChanges(repoPath)
+}
+
+func branchChanges(repoPath string) (map[string]BranchChange, error) {
 	remotes, err := git.ListRemotes(context.Background(), repoPath)
 	if err != nil {
 		return nil, err
@@ -53,8 +54,8 @@ func (s *HostService) BranchChanges(repoPath string) (map[string]BranchChange, e
 	for _, remote := range remotes {
 		info, _ := hostInfoFor(remote, hosts)
 		prefix := changePrefix(info)
-		if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheRemoteRefs, remote.Name); ok {
-			refs := cached.(git.RemoteChanges)
+		if cached, _, ok := cacheRemoteRefs.get(info.Hostname, repoPath, remote.Name); ok {
+			refs := cached
 			if refs.Kind == git.MergeRequestRefs {
 				prefix = "!"
 			}
@@ -62,8 +63,8 @@ func (s *HostService) BranchChanges(repoPath string) (map[string]BranchChange, e
 				changes[remote.Name+"/"+branch] = BranchChange{Number: number, Prefix: prefix}
 			}
 		}
-		if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheChanges, info.Project); ok {
-			for _, change := range cached.(cachedChanges).changes {
+		if cached, _, ok := cacheChanges.get(info.Hostname, repoPath, info.Project); ok {
+			for _, change := range cached.changes {
 				if change.SourceProject != "" && change.SourceProject != info.Project {
 					continue
 				}
@@ -90,14 +91,14 @@ func (s *HostService) BranchChanges(repoPath string) (map[string]BranchChange, e
 
 // currentUser is the token's user, asked of the host once per remote.
 func currentUser(ctx context.Context, provider hostapi.Provider, info HostInfo, repoPath, remote string) (hostapi.User, error) {
-	if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheUser, remote); ok {
-		return cached.(hostapi.User), nil
+	if cached, _, ok := cacheUser.get(info.Hostname, repoPath, remote); ok {
+		return cached, nil
 	}
 	user, err := provider.CurrentUser(ctx)
 	if err != nil {
 		return hostapi.User{}, err
 	}
-	hostClient.Cache.Put(info.Hostname, repoPath, cacheUser, remote, user)
+	cacheUser.put(info.Hostname, repoPath, remote, user)
 	return user, nil
 }
 
@@ -105,8 +106,8 @@ func currentUser(ctx context.Context, provider hostapi.Provider, info HostInfo, 
 // remote for the change numbers Git publishes, and the open changes from
 // each host that is on. A failed host request is returned so the panel can
 // show it; the last answer stays in the cache.
-func (s *HostService) Refresh(repoPath string) error {
-	ctx, cancel := hostContext()
+func (s *HostService) Refresh(ctx context.Context, repoPath string) error {
+	ctx, cancel := context.WithTimeout(ctx, hostTimeout)
 	defer cancel()
 	return refreshHostChanges(ctx, repoPath)
 }
@@ -122,7 +123,7 @@ func refreshHostChanges(ctx context.Context, repoPath string) error {
 	for _, remote := range remotes {
 		info, _ := hostInfoFor(remote, hosts)
 		if refs, err := git.ListRemoteChanges(ctx, repoPath, remote.Name); err == nil {
-			hostClient.Cache.Put(info.Hostname, repoPath, cacheRemoteRefs, remote.Name, refs)
+			cacheRemoteRefs.put(info.Hostname, repoPath, remote.Name, refs)
 		}
 		if !info.Enabled {
 			continue
@@ -134,19 +135,17 @@ func refreshHostChanges(ctx context.Context, repoPath string) error {
 		before := snapshotCurrentBranch(info, repoPath)
 		// Pipelines are asked for again after a refresh; the heads of open
 		// changes first, since the list endpoint carries no CI result.
-		for _, kind := range []string{cachePipeline, cacheJobs, cacheIssue, cacheAssigned, cacheProjectIssues, cacheThreads, cacheClosed, cacheFiles, cacheCommits} {
-			hostClient.Cache.ClearKind(info.Hostname, repoPath, kind)
-		}
+		clearKinds(info.Hostname, repoPath, cachePipeline, cacheJobs, cacheIssue, cacheAssigned, cacheProjectIssues, cacheThreads, cacheClosed, cacheFiles, cacheCommits)
 		var lastOpen []hostapi.Change
-		if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheChanges, info.Project); ok {
-			lastOpen = cached.(cachedChanges).changes
+		if cached, _, ok := cacheChanges.get(info.Hostname, repoPath, info.Project); ok {
+			lastOpen = cached.changes
 		}
 		if changes, truncated, err := provider.OpenChanges(ctx, info.Project); err == nil {
 			fillChangeCI(ctx, provider, info, repoPath, changes)
 			fillChangeReviews(ctx, provider, info, changes)
 			refreshMergedChanges(ctx, provider, info, repoPath, remote.Name, lastOpen, changes)
 			fillCurrentBranchThreads(ctx, provider, info, repoPath, remote.Name, changes)
-			hostClient.Cache.Put(info.Hostname, repoPath, cacheChanges, info.Project, cachedChanges{changes, truncated})
+			cacheChanges.put(info.Hostname, repoPath, info.Project, cachedChanges{changes, truncated})
 			fetchCurrentBranchJobs(ctx, provider, info, repoPath, remote.Name, changes)
 			refreshBranchRules(ctx, provider, info, repoPath, remote.Name)
 			refreshDeployments(ctx, provider, info, repoPath)
@@ -158,7 +157,7 @@ func refreshHostChanges(ctx context.Context, repoPath string) error {
 			refreshBranchTipCI(ctx, provider, info, repoPath)
 			refreshForecast(ctx, info, repoPath, remote.Name, changes)
 			if notices := noticesSince(before, info, repoPath); len(notices) > 0 {
-				hostClient.Cache.Put(info.Hostname, repoPath, cacheNotices, "current", notices)
+				cacheNotices.put(info.Hostname, repoPath, "current", notices)
 			}
 		} else {
 			return err

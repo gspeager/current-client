@@ -28,13 +28,14 @@ import { useCopyToClipboard } from '../../lib/useCopyToClipboard'
 import { plural } from '../../lib/plural'
 import { useDismissibleDetails } from '../../lib/useDismissibleDetails'
 import { useFileTools } from './useFileTools'
-import ChangedFileRow from './ChangedFileRow'
+import ChangedFileRow from '../../components/git/ChangedFileRow'
 import IdentityBadge from '../../components/git/IdentityBadge'
 import ReferenceText from '../../components/git/ReferenceText'
 import type { ReferenceCards } from '../../lib/useReferenceCards'
 import { filePage, openWebPage } from '../../lib/hostPages'
 import { EnvironmentReach } from '../../components/git/EnvironmentMarker'
-import { CIIcon, ciLabel, PipelineJobList } from '../../components/git/CIMark'
+import { PipelineJobList } from '../host-changes/CIMark'
+import { CIIcon, ciLabel } from '../../components/git/CIIcon'
 import { shortSha } from '../../lib/text'
 import './CommitDetailPanel.scss'
 
@@ -93,6 +94,12 @@ function CommitDetailPanel({
   const environments = reach?.[commit.sha] ?? []
   const { data: branches } = useAsyncData(
     () => HistoryService.BranchesContaining(repoPath, commit.sha),
+    [repoPath, commit.sha],
+  )
+  // Checked here for the one commit shown, not in History's list, where it
+  // would run gpg or ssh-keygen for every signed commit.
+  const { data: signature } = useAsyncData(
+    () => HistoryService.CommitSignature(repoPath, commit.sha).catch(() => null),
     [repoPath, commit.sha],
   )
 
@@ -183,12 +190,12 @@ function CommitDetailPanel({
           <div className="commit-detail-author-info">
             <span className="commit-detail-author-name">
               {commit.authorName}
-              {commit.signature === 'verified' && (
+              {signature === 'verified' && (
                 <span className="commit-detail-signature commit-detail-signature-verified">
                   <ShieldCheck size={12} strokeWidth={1.75} /> Verified
                 </span>
               )}
-              {commit.signature === 'unverified' && (
+              {signature === 'unverified' && (
                 <span className="commit-detail-signature commit-detail-signature-unverified">
                   <ShieldAlert size={12} strokeWidth={1.75} /> Unverified
                 </span>

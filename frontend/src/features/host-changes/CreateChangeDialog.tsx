@@ -2,11 +2,15 @@ import { useState, type FormEvent } from 'react'
 import { CodeownersService, HostService, RemoteService, type ChangeDraft } from '@current-client-bindings/app'
 import Modal from '../../components/chrome/Modal'
 import Switch from '../../components/forms/Switch'
-import { errorMessage } from '../../lib/errors'
 import { withSignIn } from '../../lib/signIn'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
+import DescriptionNotes from '../read-through/DescriptionNotes'
 import DialogError from '../../components/chrome/DialogError'
+import { useAction } from '../../lib/useAction'
+import DialogActions from '../../components/chrome/DialogActions'
+import '../../components/chrome/dialog.scss'
+import { readingText, useReadingProgress } from '../../lib/useReadingProgress'
 import './CreateChangeDialog.scss'
 
 interface CreateChangeDialogProps {
@@ -54,8 +58,7 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
   const [target, setTarget] = useState(draft.target)
   const [description, setDescription] = useState(draft.description)
   const [isDraft, setIsDraft] = useState(false)
-  const [running, setRunning] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { run, running, error } = useAction()
   const kind = draft.kind
   const needsPush = !draft.hasUpstream
   // CODEOWNERS owners of what the branch changes against the target; local only.
@@ -65,25 +68,23 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
     { keepData: true },
   )
   const canSubmit = title.trim() !== '' && target.trim() !== '' && !running
+  const reading = useReadingProgress(repoPath, { ref: `refs/heads/${draft.branch}` }, null)
 
   // A branch without an upstream is pushed first, with Git's own sign-in prompt if the remote asks.
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!canSubmit) return
-    setRunning(true)
-    setError(null)
-    withSignIn(async (auth) => {
-      if (needsPush) await RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth)
-      return HostService.CreateChange(repoPath, draft.branch, {
-        target: target.trim(),
-        title: title.trim(),
-        description,
-        draft: isDraft,
-      })
-    }, signIn)
-      .then((change) => onCreated(change.number))
-      .catch((err: unknown) => setError(errorMessage(err)))
-      .finally(() => setRunning(false))
+    void run(() =>
+      withSignIn(async (auth) => {
+        if (needsPush) await RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth)
+        return HostService.CreateChange(repoPath, draft.branch, {
+          target: target.trim(),
+          title: title.trim(),
+          description,
+          draft: isDraft,
+        })
+      }, signIn).then((change) => onCreated(change.number)),
+    )
   }
 
   return (
@@ -93,6 +94,11 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
           From <span className="dialog-result">{draft.branch}</span>
           {needsPush ? ', pushed first' : ''}
         </p>
+        {reading?.committed && (
+          <p className="dialog-message" title={`In Read through, against ${reading.target}`}>
+            Read through <span className="dialog-result">{readingText(reading)}</span>
+          </p>
+        )}
         <label className="dialog-field">
           <span className="dialog-message">Title</span>
           <input className="dialog-input" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -121,16 +127,16 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
             rows={10}
           />
         </label>
+        <DescriptionNotes
+          repoPath={repoPath}
+          branch={draft.branch}
+          onAdd={(text) => setDescription((prev) => [prev.trimEnd(), text].filter(Boolean).join('\n\n'))}
+        />
         <Switch checked={isDraft} onChange={setIsDraft} label="Draft" />
         <DialogError>{error}</DialogError>
-        <div className="dialog-actions">
-          <button type="button" className="dialog-button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="dialog-button dialog-button-primary" disabled={!canSubmit}>
-            {running ? 'Creating…' : needsPush ? `Push and create ${kind}` : `Create ${kind}`}
-          </button>
-        </div>
+        <DialogActions onCancel={onClose} disabled={!canSubmit}>
+          {running ? 'Creating…' : needsPush ? `Push and create ${kind}` : `Create ${kind}`}
+        </DialogActions>
       </form>
     </Modal>
   )

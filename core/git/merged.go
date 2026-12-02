@@ -3,22 +3,41 @@ package git
 import (
 	"context"
 	"strings"
+
+	"github.com/gspeager/current-client/core/gitexec"
 )
 
-// MergedBranch is a local branch whose work is already in Base. Newer means
-// the branch has commits past its upstream, which is what was merged.
 type MergedBranch struct {
 	Branch
+	// The branch has commits past its upstream, which is what was merged.
 	Newer bool
 }
 
-// MergedReport lists the branches with an upstream that add nothing to Base,
-// the default branch's upstream when it has one. A squash or a rebase merge
-// is found as well as a merge commit: merging the branch in again would
-// change nothing.
+// MergedReport lists the branches with an upstream that add nothing to Base.
+// A squash or a rebase merge is found as well as a merge commit: merging the
+// branch in again would change nothing.
 type MergedReport struct {
+	// The default branch's upstream when it has one.
 	Base     string
 	Branches []MergedBranch
+}
+
+// DefaultBase is the default branch, and what merged is judged against: its
+// upstream when it has one. Both are "" when there's no default branch.
+func DefaultBase(ctx context.Context, repoPath string) (def, base string, err error) {
+	list, err := listBranches(ctx, repoPath)
+	if err != nil {
+		return "", "", err
+	}
+	def, base = list.defaultBase(ctx, repoPath)
+	return def, base, nil
+}
+
+func (list branchList) defaultBase(ctx context.Context, repoPath string) (def, base string) {
+	if def = defaultBranch(list.branches, originHead(ctx, repoPath)); def == "" {
+		return "", ""
+	}
+	return def, list.base(def)
 }
 
 func MergedBranches(ctx context.Context, repoPath string) (MergedReport, error) {
@@ -26,11 +45,11 @@ func MergedBranches(ctx context.Context, repoPath string) (MergedReport, error) 
 	if err != nil {
 		return MergedReport{}, err
 	}
-	def := defaultBranch(list.branches, originHead(ctx, repoPath))
+	def, base := list.defaultBase(ctx, repoPath)
 	if def == "" {
 		return MergedReport{}, nil
 	}
-	report := MergedReport{Base: list.base(def)}
+	report := MergedReport{Base: base}
 	pastUpstream := func(b Branch) bool { return b.Ahead > 0 && list.upstream(b) != "" }
 	var candidates []Branch
 	var tips []string
@@ -44,7 +63,7 @@ func MergedBranches(ctx context.Context, repoPath string) (MergedReport, error) 
 			tips = append(tips, b.Upstream)
 		}
 	}
-	merged, err := MergedInto(ctx, repoPath, report.Base, tips)
+	merged, err := mergedWithoutFetching(ctx, repoPath, report.Base, tips)
 	if err != nil {
 		return MergedReport{}, err
 	}
@@ -64,13 +83,37 @@ func MergedBranches(ctx context.Context, repoPath string) (MergedReport, error) 
 	return report, nil
 }
 
+// mergedWithoutFetching is MergedInto for reads the user didn't start, which
+// mustn't fetch. In a partial clone a merge would fetch objects, so there only a
+// tip already in base's history counts, and a squash or rebase merge isn't found.
+// A tip is a branch name or its commit.
+func mergedWithoutFetching(ctx context.Context, repoPath, base string, tips []string) ([]bool, error) {
+	if !PartialClone(ctx, repoPath) {
+		return MergedInto(ctx, repoPath, base, tips)
+	}
+	result, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--merged="+base, "--format=%(objectname) %(refname:short)",
+		"refs/heads", "refs/remotes")
+	if err != nil {
+		return nil, err
+	}
+	inBase := map[string]bool{}
+	for _, name := range strings.Fields(result.Stdout) {
+		inBase[name] = true
+	}
+	merged := make([]bool, len(tips))
+	for i, tip := range tips {
+		merged[i] = inBase[tip]
+	}
+	return merged, nil
+}
+
 // MergedInto reports for each tip whether merging it into base would leave
 // base's tree as it is. Nothing in the working tree or index is touched.
 func MergedInto(ctx context.Context, repoPath, base string, tips []string) ([]bool, error) {
 	if len(tips) == 0 {
 		return nil, nil
 	}
-	baseTree, err := runResult(ctx, repoPath, "rev-parse", "--verify", base+"^{tree}")
+	baseTree, err := gitexec.RunIn(ctx, repoPath, "rev-parse", "--verify", base+"^{tree}")
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +121,7 @@ func MergedInto(ctx context.Context, repoPath, base string, tips []string) ([]bo
 	for i, tip := range tips {
 		pairs[i] = [2]string{base, tip}
 	}
-	merges, err := MergePairs(ctx, repoPath, pairs)
+	merges, err := mergePairsDiscarding(ctx, repoPath, pairs)
 	if err != nil {
 		return nil, err
 	}

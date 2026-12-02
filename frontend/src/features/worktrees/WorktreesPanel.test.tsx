@@ -1,9 +1,9 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BranchService, WorktreeService, type BranchInfo, type WorktreeInfo } from '@current-client-bindings/app'
-import { DialogProvider } from '../../components/chrome/DialogProvider'
 import WorktreesPanel from './WorktreesPanel'
 import { defaultSections } from '../../test/sections'
+import { renderWithDialogs } from '../../test/render'
 
 const REPO = '/projects/app'
 
@@ -16,6 +16,7 @@ function worktree(path: string, overrides: Partial<WorktreeInfo> = {}): Worktree
     current: false,
     locked: false,
     missing: false,
+    bare: false,
     ...overrides,
   }
 }
@@ -33,17 +34,17 @@ function renderPanel(worktrees: WorktreeInfo[]) {
   ])
   const onOpenRepository = vi.fn()
   const onWorktreesChanged = vi.fn()
-  render(
-    <DialogProvider>
-      <WorktreesPanel
-        sections={defaultSections()}
-        repoPath={REPO}
-        onOpenRepository={onOpenRepository}
-        onWorktreesChanged={onWorktreesChanged}
-      />
-    </DialogProvider>,
+  const onOpenBoard = vi.fn()
+  renderWithDialogs(
+    <WorktreesPanel
+      sections={defaultSections()}
+      repoPath={REPO}
+      onOpenRepository={onOpenRepository}
+      onWorktreesChanged={onWorktreesChanged}
+      onOpenBoard={onOpenBoard}
+    />,
   )
-  return { onOpenRepository, onWorktreesChanged }
+  return { onOpenRepository, onWorktreesChanged, onOpenBoard }
 }
 
 const listed = [
@@ -56,6 +57,7 @@ const listed = [
 describe('WorktreesPanel', () => {
   it('lists worktrees with their branch and state, and opens one as a tab', async () => {
     const { onOpenRepository } = renderPanel(listed)
+    expect(await screen.findByRole('button', { name: `Worktrees, ${listed.length}` })).toBeInTheDocument()
 
     const review = (await screen.findByText('app-review')).closest('li')!
     expect(within(review).getByText('review')).toBeInTheDocument()
@@ -123,5 +125,11 @@ describe('WorktreesPanel', () => {
     expect(header).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('No other worktrees.')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add worktree' })).toBeInTheDocument()
+  })
+
+  it('opens the board', async () => {
+    const { onOpenBoard } = renderPanel(listed)
+    await userEvent.click(screen.getByRole('button', { name: 'Worktree board' }))
+    expect(onOpenBoard).toHaveBeenCalled()
   })
 })

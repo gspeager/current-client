@@ -5,15 +5,17 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gspeager/current-client/core/gitexec"
 )
 
 // Joined is where a commit arrived on a branch's own line of history, the
-// line its first parents trace. At is the commit on that line that brought
-// it there: the commit itself when it was made on the line or fast-forwarded
-// onto it (OnLine), else the merge commit. At is "" when the branch doesn't
-// include the commit.
+// line its first parents trace.
 type Joined struct {
-	At     string
+	// The commit on that line that brought it there: the commit itself when
+	// OnLine, else the merge commit. "" when the branch doesn't include it.
+	At string
+	// The commit was made on the line or fast-forwarded onto it.
 	OnLine bool
 	Date   time.Time
 }
@@ -28,12 +30,12 @@ func JoinedInto(ctx context.Context, repoPath, into string, commits []string) ([
 	if len(commits) == 0 {
 		return joined, nil
 	}
-	resolved, err := runResult(ctx, repoPath, append([]string{"rev-parse"}, commits...)...)
+	resolved, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-parse"}, commits...)...)
 	if err != nil {
 		return nil, err
 	}
 	shas := strings.Fields(resolved.Stdout)
-	result, err := runResult(ctx, repoPath, "log", "--topo-order", "--format=%H %P %ct", into, "--")
+	result, err := gitexec.RunIn(ctx, repoPath, "log", "--topo-order", "--format=%H %P %ct", into, "--")
 	if err != nil {
 		return nil, err
 	}

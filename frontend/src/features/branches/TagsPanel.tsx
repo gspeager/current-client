@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import clsx from 'clsx'
+import { useState } from 'react'
 import { ChevronDown, ChevronRight, CloudOff, Copy, PackagePlus, Plus, StickyNote, Tag, Upload, X } from 'lucide-react'
 import { NoteMark, noteMenuLabel, useNotes } from '../notes/notes'
 import { HostService, type TagInfo, type TagMessageInfo, TagService } from '@current-client-bindings/app'
@@ -12,22 +13,21 @@ import { useCopyToClipboard } from '../../lib/useCopyToClipboard'
 import { RowActionButtons, useRowMenu, type RowAction } from '../../components/controls/RowActions'
 import './TagsPanel.scss'
 import { useHostLinks } from '../../lib/useHostLinks'
-import type { SidebarRequest } from '../../components/chrome/NavPane'
+import { useSidebarCommand } from '../../lib/sidebarCommands'
 import { openWebPage, tagPage } from '../../lib/hostPages'
 import SidebarSection from '../../components/chrome/SidebarSection'
 import PublishReleaseDialog from '../host-changes/PublishReleaseDialog'
 import type { SidebarSections } from '../../lib/useSidebarSections'
 import { hostLogo } from '../../components/git/hostLogos'
-import { useActionError } from '../../lib/useActionError'
+import { useAction } from '../../lib/useAction'
 
 interface TagsPanelProps {
   repoPath: string
   sections: SidebarSections
   onTagChanged?: () => void
-  request?: SidebarRequest | null
 }
 
-function TagsPanel({ repoPath, sections, onTagChanged, request = null }: TagsPanelProps) {
+function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
   const hostLinks = useHostLinks(repoPath)
   useClockTick()
   const {
@@ -38,7 +38,7 @@ function TagsPanel({ repoPath, sections, onTagChanged, request = null }: TagsPan
   const { confirm, signIn } = useDialogs()
   const { copy } = useCopyToClipboard()
   const rowMenu = useRowMenu()
-  const { error: actionError, setError: setActionError, fail } = useActionError()
+  const { error: actionError, setError: setActionError, fail } = useAction()
   const error = loadError ?? actionError
   const [newName, setNewName] = useState('')
   const [newMessage, setNewMessage] = useState('')
@@ -53,17 +53,17 @@ function TagsPanel({ repoPath, sections, onTagChanged, request = null }: TagsPan
   )
 
   // Publish release from the palette takes the newest tag, which is listed first.
-  useEffect(() => {
-    if (!request) return
-    if (request.action === 'new-tag') setShowNewTag(true)
-    if (request.action === 'publish-release') {
+  useSidebarCommand('new-tag', () => setShowNewTag(true))
+  useSidebarCommand(
+    'publish-release',
+    () => {
       const newest = tags?.[0]
       if (!newest) setActionError('No tag to publish a release from')
       else if (!canPublish) setActionError('Publishing a release needs the host integration on with write scope')
       else setReleaseTag(newest.name)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [request])
+    },
+    tags !== null && canPublish !== null,
+  )
 
   const createTag = () => {
     setActionError(null)
@@ -249,7 +249,7 @@ function TagsPanel({ repoPath, sections, onTagChanged, request = null }: TagsPan
             {tags.map((t) => (
               <li key={t.name} className="tag-row-group">
                 <div
-                  className={t.annotated ? 'tag-row tag-row-expandable' : 'tag-row'}
+                  className={clsx('tag-row', t.annotated && 'tag-row-expandable')}
                   onClick={() => toggleExpand(t)}
                   onContextMenu={rowMenu.open(tagActions(t.name))}
                   title={t.name}

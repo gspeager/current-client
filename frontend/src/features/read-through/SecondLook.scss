@@ -1,0 +1,39 @@
+.second-look-finding {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: var(--h-row-table);
+  padding: 0 var(--space-sm);
+  background: none;
+  border: none;
+  border-top: var(--border-structure);
+  text-align: left;
+
+  &:not(:disabled) {
+    cursor: pointer;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-container);
+  }
+}
+
+.second-look-where {
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.second-look-rule {
+  flex-shrink: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.second-look-left-out {
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--outline);
+  font: var(--ui-xs);
+}

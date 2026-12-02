@@ -8,17 +8,18 @@ import (
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostapi/hostapitest"
 	"github.com/gspeager/current-client/internal/config"
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func TestCurrentChangeReadsTheCheckedOutBranchFromTheCache(t *testing.T) {
 	useTempSettings(t)
 	swapHostClient(t, hostapitest.Forbid(t))
 	repo := t.TempDir()
-	gitIn(t, repo, "init", "-q", "-b", "feature")
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first")
-	gitIn(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
-	gitIn(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
-	gitIn(t, repo, "branch", "--set-upstream-to=origin/feature", "feature")
+	gittest.Run(t, repo, "init", "-q", "-b", "feature")
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first")
+	gittest.Run(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
+	gittest.Run(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+	gittest.Run(t, repo, "branch", "--set-upstream-to=origin/feature", "feature")
 	var s HostService
 
 	off, err := s.CurrentChange(repo)
@@ -36,11 +37,11 @@ func TestCurrentChangeReadsTheCheckedOutBranchFromTheCache(t *testing.T) {
 		t.Fatalf("enabled, nothing cached: %+v", none)
 	}
 
-	hostClient.Cache.Put("gitlab.example.com", repo, cacheChanges, "group/app", cachedChanges{changes: []hostapi.Change{
+	cacheChanges.put("gitlab.example.com", repo, "group/app", cachedChanges{changes: []hostapi.Change{
 		{Number: 7, Title: "Add the thing", State: hostapi.ChangeOpen, SourceBranch: "feature", TargetBranch: "main", HeadSHA: "abc", CI: hostapi.CIFailed},
 	}})
-	hostClient.Cache.Put("gitlab.example.com", repo, cachePipeline, "abc", CIMark{Status: "failed", PipelineID: 12, WebURL: "https://gitlab.example.com/p/12"})
-	hostClient.Cache.Put("gitlab.example.com", repo, cacheJobs, "12", []hostapi.Job{{Name: "test", Status: hostapi.CIFailed}, {Name: "build", Status: hostapi.CISuccess}})
+	cachePipeline.put("gitlab.example.com", repo, "abc", CIMark{Status: "failed", PipelineID: 12, WebURL: "https://gitlab.example.com/p/12"})
+	cacheJobs.put("gitlab.example.com", repo, "12", []hostapi.Job{{Name: "test", Status: hostapi.CIFailed}, {Name: "build", Status: hostapi.CISuccess}})
 
 	got, err := s.CurrentChange(repo)
 	if err != nil || got.Change == nil || got.Change.Number != 7 || got.Change.TargetBranch != "main" {
@@ -55,9 +56,9 @@ func TestCurrentChangeOffersAChangeOnlyForCommitsBeyondTheDefaultBranch(t *testi
 	useTempSettings(t)
 	swapHostClient(t, hostapitest.Forbid(t))
 	repo := t.TempDir()
-	gitIn(t, repo, "init", "-q", "-b", "main")
-	gitIn(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first")
+	gittest.Run(t, repo, "init", "-q", "-b", "main")
+	gittest.Run(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first")
 	if err := updateConfig(func(cfg *config.Config) {
 		cfg.Hosts = map[string]config.HostConfig{"gitlab.example.com": {Provider: "gitlab", Enabled: true}}
 	}); err != nil {
@@ -76,11 +77,11 @@ func TestCurrentChangeOffersAChangeOnlyForCommitsBeyondTheDefaultBranch(t *testi
 	if proposable() {
 		t.Fatal("main offers a change to itself")
 	}
-	gitIn(t, repo, "switch", "-q", "-c", "feature")
+	gittest.Run(t, repo, "switch", "-q", "-c", "feature")
 	if proposable() {
 		t.Fatal("a branch with no commits of its own offers a change")
 	}
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "second")
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "second")
 	if !proposable() {
 		t.Fatal("a branch with a commit beyond main offers no change")
 	}

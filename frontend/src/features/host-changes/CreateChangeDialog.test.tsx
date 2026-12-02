@@ -1,9 +1,20 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ChangeDraft, CodeownersService, HostService, RemoteService } from '@current-client-bindings/app'
+import {
+  ChangeDraft,
+  CodeownersService,
+  HostService,
+  NoteInfo,
+  ReadThroughInfo,
+  ReadThroughNote,
+  ReadThroughProgress,
+  ReadThroughService,
+  RemoteService,
+} from '@current-client-bindings/app'
 import { Change } from '@current-client-bindings/core/hostapi'
-import { DialogProvider } from '../../components/chrome/DialogProvider'
+import { NotesContext } from '../notes/notes'
 import CreateChangeDialog from './CreateChangeDialog'
+import { renderWithDialogs } from '../../test/render'
 
 const draft = new ChangeDraft({
   branch: 'feature',
@@ -16,21 +27,29 @@ const draft = new ChangeDraft({
 })
 
 function renderDialog(onCreated = vi.fn()) {
-  render(
-    <DialogProvider>
-      <CreateChangeDialog
-        repoPath="/repos/app"
-        branch="feature"
-        kind="merge request"
-        onCreated={onCreated}
-        onClose={vi.fn()}
-      />
-    </DialogProvider>,
+  renderWithDialogs(
+    <CreateChangeDialog
+      repoPath="/repos/app"
+      branch="feature"
+      kind="merge request"
+      onCreated={onCreated}
+      onClose={vi.fn()}
+    />,
   )
   return onCreated
 }
 
 describe('CreateChangeDialog', () => {
+  it('says how much of the branch has been read', async () => {
+    vi.mocked(HostService.ChangeDraft).mockResolvedValue(draft)
+    vi.mocked(ReadThroughService.Progress).mockResolvedValue(
+      new ReadThroughProgress({ name: 'feature', target: 'main', committed: true, files: 40, read: 23 }),
+    )
+    renderDialog()
+    expect(await screen.findByText('23 of 40 read')).toBeInTheDocument()
+    expect(vi.mocked(ReadThroughService.Progress).mock.calls[0][1]).toMatchObject({ ref: 'refs/heads/feature' })
+  })
+
   it('suggests the code owners of the changed files as reviewers, for the typed target', async () => {
     vi.mocked(HostService.ChangeDraft).mockResolvedValue(draft)
     vi.mocked(CodeownersService.SuggestedReviewers).mockResolvedValue(['@alice', '@docs/team'])
@@ -46,6 +65,47 @@ describe('CreateChangeDialog', () => {
     await vi.waitFor(() =>
       expect(CodeownersService.SuggestedReviewers).toHaveBeenLastCalledWith('/repos/app', 'feature', 'develop'),
     )
+  })
+
+  it('adds only the review notes chosen, and only when asked', async () => {
+    vi.mocked(HostService.ChangeDraft).mockResolvedValue(draft)
+    vi.mocked(CodeownersService.SuggestedReviewers).mockResolvedValue([])
+    vi.mocked(ReadThroughService.Open).mockResolvedValue(new ReadThroughInfo({ key: 'refs/heads/feature' }))
+    vi.mocked(ReadThroughService.Notes).mockResolvedValue([
+      new ReadThroughNote({ id: 'n1', path: 'a.go', line: 4, text: 'why?' }),
+      new ReadThroughNote({ id: 'n2', path: 'b.go', text: 'private' }),
+    ])
+    const listed = (target: string) => new NoteInfo({ kind: 'review', target, id: 'n1' })
+    const notes = { notes: [listed('refs/heads/feature')], noteFor: () => undefined, edit: vi.fn(), openList: vi.fn() }
+    renderWithDialogs(
+      <NotesContext.Provider value={notes}>
+        <CreateChangeDialog
+          repoPath="/repos/app"
+          branch="feature"
+          kind="merge request"
+          onCreated={vi.fn()}
+          onClose={vi.fn()}
+        />
+      </NotesContext.Provider>,
+    )
+    const add = await screen.findByRole('button', { name: 'Add to description' })
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    expect(add).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'a.go, line 4: why?' }))
+    expect(description).toHaveValue(draft.description)
+    await userEvent.click(add)
+    expect(description).toHaveValue(`${draft.description}\n\n- \`a.go:4\` why?`)
+    expect(screen.queryByRole('checkbox', { name: 'a.go, line 4: why?' })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'b.go, whole file: private' })).not.toBeChecked()
+  })
+
+  it('has no notes section for a branch without any', async () => {
+    vi.mocked(HostService.ChangeDraft).mockResolvedValue(draft)
+    vi.mocked(CodeownersService.SuggestedReviewers).mockResolvedValue([])
+    renderDialog()
+    await screen.findByRole('textbox', { name: 'Title' })
+    expect(screen.queryByRole('button', { name: 'Add to description' })).toBeNull()
+    expect(ReadThroughService.Open).not.toHaveBeenCalled()
   })
 
   it('prefills from the draft and creates with what was entered', async () => {

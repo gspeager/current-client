@@ -23,6 +23,8 @@ type Worktree struct {
 	Locked  bool
 	// Missing means its folder is gone; removing it just forgets it.
 	Missing bool
+	// Bare is a repository without a working tree of its own.
+	Bare bool
 }
 
 // ListWorktrees takes repoPath as the top of a working tree, as Open returns
@@ -31,13 +33,13 @@ func ListWorktrees(ctx context.Context, repoPath string) ([]Worktree, error) {
 	if main, ok := onlyWorktree(ctx, repoPath); ok {
 		return []Worktree{main}, nil
 	}
-	result, err := runResult(ctx, repoPath, "worktree", "list", "--porcelain")
+	result, err := gitexec.RunIn(ctx, repoPath, "worktree", "list", "--porcelain")
 	if err != nil {
 		return nil, err
 	}
 	worktrees := parseWorktrees(result.Stdout)
 	for i := range worktrees {
-		worktrees[i].Current = samePath(worktrees[i].Path, repoPath)
+		worktrees[i].Current = SamePath(worktrees[i].Path, repoPath)
 	}
 	return worktrees, nil
 }
@@ -74,6 +76,8 @@ func parseWorktrees(output string) []Worktree {
 				w.Head = value
 			case "branch":
 				w.Branch = strings.TrimPrefix(value, "refs/heads/")
+			case "bare":
+				w.Bare = true
 			case "locked":
 				w.Locked = true
 			case "prunable":
@@ -88,20 +92,22 @@ func parseWorktrees(output string) []Worktree {
 	return worktrees
 }
 
-// samePath compares two absolute paths as the file system would, resolving
+// SamePath compares two absolute paths as the file system would, resolving
 // symlinks (macOS's /tmp is /private/tmp) and ignoring case on Windows.
-func samePath(a, b string) bool {
-	resolve := func(p string) string {
-		p = filepath.Clean(filepath.FromSlash(p))
-		if r, err := filepath.EvalSymlinks(p); err == nil {
-			return r
-		}
-		return p
+func SamePath(a, b string) bool {
+	return PathKey(a) == PathKey(b)
+}
+
+// PathKey is the same for every way of writing a path that SamePath takes as one.
+func PathKey(path string) string {
+	path = filepath.Clean(filepath.FromSlash(path))
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		path = resolved
 	}
 	if runtime.GOOS == "windows" {
-		return strings.EqualFold(resolve(a), resolve(b))
+		return strings.ToLower(path)
 	}
-	return resolve(a) == resolve(b)
+	return path
 }
 
 // AddWorktree checks out branch in a new worktree at path. With create, branch
@@ -119,7 +125,7 @@ func AddWorktree(ctx context.Context, repoPath, path, branch string, create bool
 	} else {
 		args = append(args, path, branch)
 	}
-	_, err := runResult(ctx, repoPath, args...)
+	_, err := gitexec.RunIn(ctx, repoPath, args...)
 	return err
 }
 
@@ -130,16 +136,15 @@ func RemoveWorktree(ctx context.Context, repoPath, path string, force bool) erro
 	if force {
 		args = append(args, "--force")
 	}
-	_, err := runResult(ctx, repoPath, append(args, path)...)
+	_, err := gitexec.RunIn(ctx, repoPath, append(args, path)...)
 	return err
 }
 
-// SameRepository says whether two paths are worktrees of one repository.
 func SameRepository(ctx context.Context, a, b string) bool {
 	first, err := gitDirs(ctx, a)
 	if err != nil {
 		return false
 	}
 	second, err := gitDirs(ctx, b)
-	return err == nil && samePath(first.commonDir, second.commonDir)
+	return err == nil && SamePath(first.commonDir, second.commonDir)
 }

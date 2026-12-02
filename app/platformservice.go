@@ -2,11 +2,13 @@ package app
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"io/fs"
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -76,6 +78,20 @@ func editorError(err error, editorPath string) error {
 // appVersion is set by the Taskfiles with -ldflags "-X github.com/gspeager/current-client/app.appVersion=<version>";
 // a plain go build leaves it as "dev".
 var appVersion = "dev"
+
+// SaveImage writes a picture the frontend drew to where the user picks, as "png" or
+// "svg". Bindings carry bytes as base64.
+func (s *PlatformService) SaveImage(imageBase64, filename, kind string) (bool, error) {
+	image, err := base64.StdEncoding.DecodeString(imageBase64)
+	if err != nil {
+		return false, err
+	}
+	name := "PNG image"
+	if kind == "svg" {
+		name = "SVG image"
+	}
+	return saveFile("Save as image", filename, name, "*."+kind, image)
+}
 
 func (s *PlatformService) AppVersion() string {
 	return appVersion
@@ -153,4 +169,62 @@ func (s *PlatformService) SetDarkTitleBar(ctx context.Context, dark bool) {
 	if window, ok := ctx.Value(application.WindowKey).(application.Window); ok {
 		application.InvokeAsync(func() { setDarkTitleBar(window, dark) })
 	}
+}
+
+var errEmbedded = &gitexec.AppError{Message: "The terminal command is only for Current Client on its own."}
+
+// TerminalCommand is the command that opens a path in the app from a terminal.
+// It's empty in an app that embeds Current Client.
+func (s *PlatformService) TerminalCommand() (platform.Launcher, error) {
+	if embedded {
+		return platform.Launcher{}, nil
+	}
+	return launcherAction(platform.LauncherStatus)
+}
+
+func (s *PlatformService) InstallTerminalCommand() (platform.Launcher, error) {
+	launcher, err := launcherAction(platform.InstallLauncher)
+	var taken *fs.PathError
+	if errors.As(err, &taken) && errors.Is(err, platform.ErrNotOurs) {
+		return launcher, &gitexec.AppError{Message: taken.Path + " is already there, and isn't Current Client's command."}
+	}
+	if err != nil && !errors.As(err, new(*gitexec.AppError)) {
+		return launcher, &gitexec.AppError{Message: "The terminal command couldn't be written.", Detail: err.Error()}
+	}
+	return launcher, err
+}
+
+func (s *PlatformService) RemoveTerminalCommand() (platform.Launcher, error) {
+	launcher, err := launcherAction(platform.RemoveLauncher)
+	if err != nil && !errors.As(err, new(*gitexec.AppError)) {
+		return launcher, &gitexec.AppError{Message: "The terminal command couldn't be removed.", Detail: err.Error()}
+	}
+	return launcher, err
+}
+
+func launcherAction(action func(target string) (platform.Launcher, error)) (platform.Launcher, error) {
+	if embedded {
+		return platform.Launcher{}, errEmbedded
+	}
+	target, err := launcherTarget()
+	if err != nil {
+		return platform.Launcher{}, err
+	}
+	return action(target)
+}
+
+// An AppImage is mounted somewhere new on every start, so the command opens the
+// AppImage file itself.
+func launcherTarget() (string, error) {
+	if appImage := os.Getenv("APPIMAGE"); appImage != "" {
+		return appImage, nil
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if resolved, err := filepath.EvalSymlinks(executable); err == nil {
+		return resolved, nil
+	}
+	return executable, nil
 }

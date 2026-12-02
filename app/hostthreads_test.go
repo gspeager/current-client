@@ -14,16 +14,17 @@ import (
 	"github.com/gspeager/current-client/core/hostapi/gitlab"
 	"github.com/gspeager/current-client/core/hostapi/hostapitest"
 	"github.com/gspeager/current-client/internal/config"
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func TestReviewThreadsOfTheCheckedOutBranchAreFetchedOnRefreshAndReadFromTheCache(t *testing.T) {
 	useTempSettings(t)
 	repo := t.TempDir()
-	gitIn(t, repo, "init", "-q", "-b", "feature")
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first")
-	gitIn(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
-	gitIn(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
-	gitIn(t, repo, "branch", "--set-upstream-to=origin/feature", "feature")
+	gittest.Run(t, repo, "init", "-q", "-b", "feature")
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "first")
+	gittest.Run(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
+	gittest.Run(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+	gittest.Run(t, repo, "branch", "--set-upstream-to=origin/feature", "feature")
 	if err := updateConfig(func(cfg *config.Config) {
 		cfg.Hosts = map[string]config.HostConfig{"gitlab.example.com": {Provider: "gitlab", Enabled: true}}
 	}); err != nil {
@@ -50,19 +51,19 @@ func TestReviewThreadsOfTheCheckedOutBranchAreFetchedOnRefreshAndReadFromTheCach
 	changes := []hostapi.Change{{Number: 7, SourceBranch: "feature", TargetBranch: "main", HeadSHA: "abc", State: hostapi.ChangeOpen}}
 	provider := gitlab.New(hostClient, hostapi.Host{Name: info.Hostname, API: info.APIURL})
 	fillCurrentBranchThreads(context.Background(), provider, info, repo, "origin", changes)
-	hostClient.Cache.Put(info.Hostname, repo, cacheChanges, "group/app", cachedChanges{changes: changes})
+	cacheChanges.put(info.Hostname, repo, "group/app", cachedChanges{changes: changes})
 	if changes[0].UnresolvedThreads != 3 {
 		t.Fatalf("UnresolvedThreads = %d, want 3", changes[0].UnresolvedThreads)
 	}
 
-	fetched, _, ok := hostClient.Cache.Get(info.Hostname, repo, cacheThreads, "7")
+	fetched, _, ok := cacheThreads.get(info.Hostname, repo, "7")
 	if !ok {
 		t.Fatal("threads weren't cached")
 	}
 	// The read half runs against a transport that refuses every request.
 	swapHostClient(t, hostapitest.Forbid(t))
-	hostClient.Cache.Put(info.Hostname, repo, cacheChanges, "group/app", cachedChanges{changes: changes})
-	hostClient.Cache.Put(info.Hostname, repo, cacheThreads, "7", fetched)
+	cacheChanges.put(info.Hostname, repo, "group/app", cachedChanges{changes: changes})
+	cacheThreads.put(info.Hostname, repo, "7", fetched)
 	threads, err := s.ReviewThreads(repo)
 	if err != nil || !threads.Enabled || threads.Number != 7 || len(threads.Threads) != 4 || threads.Total != 3 {
 		t.Fatalf("ReviewThreads = %+v, %v", threads, err)
@@ -96,21 +97,21 @@ func TestReviewThreadsAtKeepOnlyFilesThatMatchTheChangeHead(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(repo, name), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		gitIn(t, repo, "add", name)
-		gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "-m", name)
+		gittest.Run(t, repo, "add", name)
+		gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "-m", name)
 		out, err := exec.Command("git", "-C", repo, "rev-parse", "HEAD").Output()
 		if err != nil {
 			t.Fatal(err)
 		}
 		return strings.TrimSpace(string(out))
 	}
-	gitIn(t, repo, "init", "-q", "-b", "feature")
+	gittest.Run(t, repo, "init", "-q", "-b", "feature")
 	commit("a.go", "a\n")
 	first := commit("b.go", "b\n")
 	head := commit("b.go", "b2\n")
-	gitIn(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
-	gitIn(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
-	gitIn(t, repo, "branch", "--set-upstream-to=origin/feature", "feature")
+	gittest.Run(t, repo, "remote", "add", "origin", "git@gitlab.example.com:group/app.git")
+	gittest.Run(t, repo, "update-ref", "refs/remotes/origin/feature", "HEAD")
+	gittest.Run(t, repo, "branch", "--set-upstream-to=origin/feature", "feature")
 	if err := updateConfig(func(cfg *config.Config) {
 		cfg.Hosts = map[string]config.HostConfig{"gitlab.example.com": {Provider: "gitlab", Enabled: true}}
 	}); err != nil {
@@ -119,8 +120,8 @@ func TestReviewThreadsAtKeepOnlyFilesThatMatchTheChangeHead(t *testing.T) {
 	info := infoFor(hostByName("gitlab.example.com"), configOrDefault().Hosts)
 	put := func(headSHA string) {
 		changes := []hostapi.Change{{Number: 7, SourceBranch: "feature", TargetBranch: "main", HeadSHA: headSHA, State: hostapi.ChangeOpen}}
-		hostClient.Cache.Put(info.Hostname, repo, cacheChanges, "group/app", cachedChanges{changes: changes})
-		hostClient.Cache.Put(info.Hostname, repo, cacheThreads, "7", []hostapi.Thread{
+		cacheChanges.put(info.Hostname, repo, "group/app", cachedChanges{changes: changes})
+		cacheThreads.put(info.Hostname, repo, "7", []hostapi.Thread{
 			{ID: "a", Path: "a.go", Line: 1},
 			{ID: "b", Path: "b.go", Line: 1},
 			{ID: "all"},

@@ -1,3 +1,5 @@
+@use '../../styles/patterns';
+
 .history-view {
   display: flex;
   flex: 1;
@@ -5,11 +7,20 @@
 }
 
 .history-empty-state {
-  margin: 0;
+  @include patterns.panel-hint;
   padding: var(--space-lg);
-  color: var(--outline);
-  font: var(--ui-sm);
   text-align: center;
+}
+
+.history-empty-filter {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.history-empty-clear {
+  @include patterns.micro-button;
+  margin-left: var(--space-sm);
+  color: var(--on-surface-variant);
 }
 
 .history-empty-state-error {
@@ -31,10 +42,8 @@
 }
 
 .history-loading {
-  margin: 0;
+  @include patterns.panel-hint;
   padding: var(--space-sm) var(--space-md);
-  color: var(--outline);
-  font: var(--ui-sm);
 }
 
 .history-footer {

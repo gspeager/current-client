@@ -90,11 +90,15 @@ func largestVersion(ctx context.Context, repoPath, path string, force bool, revs
 		return false, 0
 	}
 	for _, rev := range revs {
-		if size, found := diff.RevisionFileSize(ctx, repoPath, rev, path); found && size > diff.LargeFileThreshold {
+		if size, found := diff.RevisionFileSize(ctx, repoPath, rev, path); found && isLarge(size) {
 			return true, size
 		}
 	}
 	return false, 0
+}
+
+func isLarge(size int64) bool {
+	return size > diff.LargeFileThreshold
 }
 
 func (s *DiffService) StageHunk(repoPath, path, hunkText string) error {
@@ -191,10 +195,9 @@ type DependencyChangeInfo struct {
 	To   string `json:"to"`
 }
 
-// DependencySummaryInfo.Available is false when there's nothing to summarize:
-// the file isn't a manifest or lockfile, is too large, or doesn't parse. The
-// raw diff is still there for those.
 type DependencySummaryInfo struct {
+	// Available is false when the file isn't a manifest or lockfile, is too
+	// large, or doesn't parse. The raw diff is still there for those.
 	Available bool                   `json:"available"`
 	Changes   []DependencyChangeInfo `json:"changes"`
 }

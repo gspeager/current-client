@@ -1,0 +1,304 @@
+@use '../../styles/patterns';
+
+// The grid on the left, the pairs that would conflict on the right.
+.conflict-grid {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(280px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-lg);
+  min-height: 0;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
+
+.conflict-grid-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  min-height: 0;
+}
+
+.conflict-grid-table {
+  min-height: 0;
+  overflow: auto;
+
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font: var(--data-sm);
+  }
+
+  th,
+  td {
+    min-width: var(--h-row-table);
+    height: var(--h-row-table);
+    padding: 0 var(--space-xs);
+    box-sizing: border-box;
+    border-right: var(--border-structure);
+    border-bottom: var(--border-structure);
+    text-align: center;
+    font-weight: 400;
+  }
+
+  thead th,
+  thead td {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-raised);
+    background: var(--surface-low);
+    border-top: var(--border-structure);
+    color: var(--outline);
+  }
+
+  tbody th,
+  thead td {
+    position: sticky;
+    left: 0;
+    background: var(--surface-low);
+    border-left: var(--border-structure);
+    text-align: left;
+  }
+
+  thead td {
+    z-index: var(--z-sticky);
+  }
+
+  thead th {
+    padding: var(--space-xs);
+    vertical-align: top;
+  }
+
+  tbody th {
+    max-width: 260px;
+    color: var(--on-surface-variant);
+    @include patterns.truncate;
+  }
+
+  th.conflict-grid-traced {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+
+  [role='gridcell'] {
+    color: var(--outline);
+    cursor: pointer;
+
+    &.conflict-grid-band {
+      background: var(--surface-container);
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--surface-high);
+    }
+
+    &[aria-selected='true'] {
+      background: var(--surface-high);
+      box-shadow: inset 0 0 0 2px var(--on-surface-variant);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.conflict-grid .conflict-grid-conflict {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.conflict-grid-number {
+  display: inline-block;
+  width: 3ch;
+  color: var(--outline);
+}
+
+// A line of the last part of a column's name, under its number: columnLines makes up to two.
+.conflict-grid-column-name {
+  display: block;
+  width: 12ch;
+  @include patterns.truncate;
+}
+
+// Nothing to compare: a step back from the ground, in both themes.
+.conflict-grid-self {
+  background: var(--surface-lowest);
+}
+
+.conflict-grid-total,
+.conflict-grid-legend {
+  flex-shrink: 0;
+  margin: 0;
+  font: var(--ui-xs);
+}
+
+.conflict-grid-total {
+  color: var(--on-surface);
+}
+
+.conflict-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  color: var(--on-surface-variant);
+}
+
+.conflict-grid-mark {
+  display: inline-block;
+  min-width: 1ch;
+  font: var(--data-sm);
+  text-align: center;
+}
+
+// As tall as its list, up to the room the dialog has: a longer list scrolls.
+.conflict-grid-pair {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  min-height: calc(var(--h-row-double) * 4);
+  padding-left: var(--space-lg);
+  border-left: var(--border-structure);
+
+  > * {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    max-height: 40vh;
+    padding: var(--space-md) 0 0;
+    border-top: var(--border-structure);
+    border-left: none;
+  }
+}
+
+.conflict-grid-hint {
+  margin: 0;
+  color: var(--outline);
+  font: var(--ui-sm);
+}
+
+.conflict-grid-opened {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.conflict-grid-sentence {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+  overflow-wrap: anywhere;
+}
+
+.conflict-grid-ref {
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.conflict-grid-compare {
+  @include patterns.secondary-button;
+  height: var(--h-field);
+}
+
+.conflict-grid-pair > .conflict-pairs-scroll {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  > .scroll-cue {
+    bottom: 0;
+  }
+}
+
+// A second column of pairs only where both names of each fit on a line.
+.conflict-pairs {
+  @include patterns.list-reset;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-2xs) var(--space-sm);
+}
+
+// No wider than keeps a pair's count near its names.
+.conflict-pair {
+  min-width: 0;
+  max-width: 720px;
+  border-radius: var(--radius);
+}
+
+.conflict-pair-open {
+  @include patterns.selected-row;
+}
+
+.conflict-pair-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--space-sm);
+  width: 100%;
+  min-height: var(--h-row-table);
+  padding: var(--space-xs) var(--space-sm);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-container);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.conflict-pair-names {
+  color: var(--on-surface);
+  font: var(--data-sm);
+  overflow-wrap: anywhere;
+}
+
+.conflict-pair-times {
+  color: var(--outline);
+}
+
+.conflict-pair-count {
+  color: var(--outline);
+  font: var(--ui-xs);
+  white-space: nowrap;
+}
+
+.conflict-pair-files {
+  @include patterns.truncate;
+  grid-column: 1 / -1;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.conflict-pair-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: 0 var(--space-sm) var(--space-sm);
+
+  .changed-file-list {
+    align-self: stretch;
+  }
+}
+
+.conflict-grid-file {
+  cursor: default;
+
+  &:hover {
+    background: none;
+  }
+}

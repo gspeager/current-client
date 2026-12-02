@@ -1,0 +1,80 @@
+// A file's row and the heads over the rows share their columns. The path takes most
+// of the room, since a bar reads as well when it's short.
+.rework-file,
+.rework-heads {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(80px, 1fr) 64px 64px;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-sm);
+}
+
+.rework-file {
+  width: 100%;
+  height: var(--h-row-tree);
+  background: none;
+  border: none;
+  border-top: var(--border-structure);
+  text-align: left;
+
+  &:not(:disabled) {
+    cursor: pointer;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-container);
+  }
+}
+
+// A whole number of characters wide, and a pixel for rounding, so a path cut at its
+// start begins where the others do.
+.rework-path {
+  width: calc(round(down, 100% - 1px, 1ch) + 1px);
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.rework-bar {
+  display: flex;
+  height: 8px;
+}
+
+.rework-kept {
+  background: var(--outline-variant);
+}
+
+.rework-rewritten {
+  background: var(--warning);
+}
+
+.rework-count {
+  color: var(--warning);
+  font: var(--data-sm);
+  text-align: right;
+}
+
+.rework-commit-total {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  text-align: right;
+}
+
+.rework-heads {
+  margin: 0;
+  color: var(--outline);
+  font: var(--ui-xs);
+
+  :nth-child(n + 3) {
+    text-align: right;
+  }
+}
+
+.rework-uncounted {
+  margin-top: var(--space-sm);
+}
+
+.rework-left-out {
+  padding: var(--space-xs) var(--space-sm);
+  color: var(--outline);
+  font: var(--ui-xs);
+}

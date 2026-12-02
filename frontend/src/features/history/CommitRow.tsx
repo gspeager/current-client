@@ -1,8 +1,8 @@
+import clsx from 'clsx'
 import { NoteMark } from '../notes/notes'
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react'
 import { Ellipsis } from 'lucide-react'
 import { rowKeyDown } from '../../components/controls/ContextMenu'
-import { parsePrefix } from '../../lib/conventionalCommit'
 import { highlightMatch } from '../../lib/highlightMatch'
 import { useLaneColors } from '../../lib/laneColor'
 import { relativeTime } from '../../lib/relativeTime'
@@ -21,8 +21,8 @@ import type { ReferenceCards } from '../../lib/useReferenceCards'
 import CommitGraph from './CommitGraph'
 import { withoutRemote, type RowLaneColors } from './laneOwners'
 import IdentityBadge from '../../components/git/IdentityBadge'
-import ReferenceText from '../../components/git/ReferenceText'
-import CIMark from '../../components/git/CIMark'
+import CommitSubject from '../../components/git/CommitSubject'
+import CIMark from '../host-changes/CIMark'
 import RefBadge from './RefBadge'
 import { EnvironmentMarker } from '../../components/git/EnvironmentMarker'
 import { pairUpstreams } from './refPills'
@@ -96,15 +96,12 @@ function CommitRow({
 }: CommitRowProps) {
   useClockTick()
   const { branchColor } = useLaneColors()
-  const prefix = (conventional && parsePrefix(commit.subject)?.prefix) || ''
   const pills = refs ? pairUpstreams(refs, upstreams) : []
-  const classes = ['commit-row']
-  if (selected) classes.push('commit-row-selected')
-  if (isNew) classes.push('commit-row-new')
 
   return (
     <div
-      className={classes.join(' ')}
+      // -selected last: forced colors matches the class attribute's end.
+      className={clsx('commit-row', isNew && 'commit-row-new', selected && 'commit-row-selected')}
       onClick={onSelect}
       onContextMenu={onContextMenu}
       style={{ ...style, opacity: dimmed ? 0.4 : 1 }}
@@ -149,9 +146,9 @@ function CommitRow({
           </span>
         )}
         <span className="commit-row-subject">
-          {prefix && <span className="commit-row-type">{highlightMatch(prefix, searchQuery, 'search-match')}</span>}
-          <ReferenceText
-            text={commit.subject.slice(prefix.length)}
+          <CommitSubject
+            subject={commit.subject}
+            conventional={conventional}
             links={hostLinks}
             cards={referenceCards}
             render={(segment) => highlightMatch(segment, searchQuery, 'search-match')}
@@ -168,6 +165,7 @@ function CommitRow({
             name={commit.authorName}
             email={commit.authorEmail}
             size={20}
+            muted
             onClick={onHighlightAuthor}
             pressed={authorHighlighted}
           />

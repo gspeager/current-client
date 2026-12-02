@@ -3,12 +3,19 @@ package gitexec
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 )
 
+// AppError is a failure to show the user. Detail and Command have secrets redacted.
 type AppError struct {
+	// Matched by its exact text, so it stays one sentence.
 	Message string
-	Detail  string
+	// What Git said.
+	Detail string
+	// The git command that failed, as a shell would quote it.
+	Command  string
+	ExitCode int
 }
 
 func (e *AppError) Error() string {
@@ -55,6 +62,8 @@ var knownErrorPatterns = []struct {
 	{stderrStream, []string{"already exists and is not an empty directory"}, "Destination folder already has files in it."},
 	{stderrStream, []string{"Please tell me who you are", "unable to auto-detect email address"}, "Set a name and email for commits first."},
 	{stderrStream, []string{"does not have any commits yet"}, "This branch has no commits yet."},
+	// Blame on a file that isn't committed.
+	{stderrStream, []string{"no such path '"}, "This file has no commits yet, so it has no blame."},
 	{stderrStream, []string{"Aborting commit due to empty commit message"}, "Commit message can't be empty."},
 	// `git commit` with nothing staged reports this on stdout, not stderr.
 	{stdoutStream, []string{"nothing to commit"}, "Nothing is staged to commit."},
@@ -89,10 +98,11 @@ func WrapResult(result Result) *AppError {
 		}
 		for _, substr := range pattern.substrings {
 			if strings.Contains(text, substr) {
-				return &AppError{Message: pattern.message, Detail: text}
+				return &AppError{Message: pattern.message, Detail: RedactSecrets(text)}
 			}
 		}
 	}
+	stderr = RedactSecrets(stderr)
 	if reason := gitReason(stderr); reason != "" {
 		return &AppError{Message: "Git command failed: " + reason, Detail: stderr}
 	}
@@ -120,6 +130,27 @@ func gitReason(stderr string) string {
 		return firstError
 	}
 	return firstOther
+}
+
+// withCommand copies err, since a wrapped one can be a shared value.
+func withCommand(err *AppError, args []string, exitCode int) *AppError {
+	failed := *err
+	failed.Command = commandLine(redactArgs(args))
+	failed.ExitCode = exitCode
+	return &failed
+}
+
+var plainArg = regexp.MustCompile(`^[\w@%+=:,./-]+$`)
+
+func commandLine(args []string) string {
+	quoted := []string{"git"}
+	for _, arg := range args {
+		if !plainArg.MatchString(arg) {
+			arg = "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
+		}
+		quoted = append(quoted, arg)
+	}
+	return strings.Join(quoted, " ")
 }
 
 func WrapRunError(err error) *AppError {

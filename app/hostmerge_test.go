@@ -8,20 +8,21 @@ import (
 	"testing"
 
 	"github.com/gspeager/current-client/core/hostapi"
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func mergeFixture(t *testing.T) (repo, head string) {
 	t.Helper()
 	repo = enabledGitLab(t)
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "base")
-	gitIn(t, repo, "switch", "-q", "-c", "feature")
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "feature")
-	head = gitOut(t, repo, "rev-parse", "HEAD")
-	gitIn(t, repo, "update-ref", "refs/remotes/origin/feature", head)
-	gitIn(t, repo, "branch", "-q", "--set-upstream-to=origin/feature", "feature")
-	gitIn(t, repo, "switch", "-q", "main")
-	gitIn(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "main moved on")
-	gitIn(t, repo, "update-ref", "refs/remotes/origin/main", gitOut(t, repo, "rev-parse", "HEAD"))
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "base")
+	gittest.Run(t, repo, "switch", "-q", "-c", "feature")
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "feature")
+	head = gittest.Output(t, repo, "rev-parse", "HEAD")
+	gittest.Run(t, repo, "update-ref", "refs/remotes/origin/feature", head)
+	gittest.Run(t, repo, "branch", "-q", "--set-upstream-to=origin/feature", "feature")
+	gittest.Run(t, repo, "switch", "-q", "main")
+	gittest.Run(t, repo, "-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "main moved on")
+	gittest.Run(t, repo, "update-ref", "refs/remotes/origin/main", gittest.Output(t, repo, "rev-parse", "HEAD"))
 	return repo, head
 }
 
@@ -46,8 +47,8 @@ func TestMergeReadinessComesFromTheCacheAndGit(t *testing.T) {
 		{Number: 8, Title: "Unknown head", SourceBranch: "other", TargetBranch: "main", HeadSHA: "0123456789abcdef0123456789abcdef01234567", State: hostapi.ChangeOpen, Draft: true, HasConflicts: true, ConflictsKnown: true, UnresolvedThreads: 2, Reviews: []hostapi.Review{{Reviewer: ann, State: hostapi.ReviewCommented}, {Reviewer: bob, State: hostapi.ReviewChangesRequested}}},
 		{Number: 9, Title: "From GitHub's list", SourceBranch: "gh", TargetBranch: "main", HeadSHA: head, State: hostapi.ChangeOpen},
 	}
-	hostClient.Cache.Put(info.Hostname, repo, cacheChanges, info.Project, cachedChanges{changes, false})
-	hostClient.Cache.Put(info.Hostname, repo, cacheRules, "all", []hostapi.BranchRule{{Pattern: "main", NoPush: true}})
+	cacheChanges.put(info.Hostname, repo, info.Project, cachedChanges{changes, false})
+	cacheRules.put(info.Hostname, repo, "all", []hostapi.BranchRule{{Pattern: "main", NoPush: true}})
 	var s HostService
 
 	ready, err := s.MergeReadiness(repo, 7)
@@ -105,7 +106,7 @@ func TestMergeChangeMergesOnTheHostAndMovesItToMerged(t *testing.T) {
 		{Number: 7, SourceBranch: "feature", TargetBranch: "main", HeadSHA: head, State: hostapi.ChangeOpen},
 		{Number: 8, SourceBranch: "other", TargetBranch: "main", HeadSHA: head, State: hostapi.ChangeOpen},
 	}
-	hostClient.Cache.Put(info.Hostname, repo, cacheChanges, info.Project, cachedChanges{changes, false})
+	cacheChanges.put(info.Hostname, repo, info.Project, cachedChanges{changes, false})
 	var s HostService
 
 	options, err := s.MergeOptions(repo, 7)

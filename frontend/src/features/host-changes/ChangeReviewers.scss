@@ -1,0 +1,22 @@
+@use '../../styles/patterns';
+
+.host-change-reviewers li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--ui-sm);
+}
+
+.host-change-reviewer-state {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--outline);
+  font: var(--ui-xs);
+}
+
+.host-change-reviewers ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  @include patterns.list-reset;
+}

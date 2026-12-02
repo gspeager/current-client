@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { PanelRight, TriangleAlert } from 'lucide-react'
 import { HostService } from '@current-client-bindings/app'
 import ChangeMarker from '../../components/git/ChangeMarker'
-import CIMark, { ciLabel } from '../../components/git/CIMark'
+import CIMark from '../host-changes/CIMark'
+import { ciLabel } from '../../components/git/CIIcon'
 import { createChangeFor } from '../../lib/createChange'
 import { ignoreDecorativeFailure } from '../../lib/errors'
 import { openWebPage } from '../../lib/hostPages'
@@ -128,7 +129,7 @@ function CurrentChangeSection({
   return (
     <section className="current-change" aria-label={`${kind} for ${data.branch}`}>
       <div className="current-change-title">
-        <ChangeMarker change={change} />
+        <ChangeMarker change={change} plain />
         <span className="current-change-title-text" title={change.title}>
           {change.title}
         </span>

@@ -1,11 +1,16 @@
 import { createRef } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  BranchService,
   GitService,
   HistoryService,
+  HostService,
+  RemoteService,
   RepositoryService,
   SettingsService,
+  StatusService,
+  WorktreeService,
   type OpenTabsInfo,
   type Settings,
 } from '@current-client-bindings/app'
@@ -81,8 +86,15 @@ describe('CurrentClientApp embedding', () => {
     const workingCopy = await screen.findByRole('button', { name: /^Changes/ })
 
     const views = [...document.querySelectorAll('.tab-bar button')].map((b) => b.textContent)
-    expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Releases'])
+    expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Explore', 'Handoff', 'Releases'])
     expect(workingCopy).toHaveClass('tab-active')
+  })
+
+  it('leaves Explore out when the host app hides it', async () => {
+    stubStartup(['/repos/app'], '/repos/app')
+    render(<CurrentClientApp hideExplore />)
+    await screen.findByRole('button', { name: /^Changes/ })
+    expect(screen.queryByRole('button', { name: 'Explore' })).toBeNull()
   })
 
   it('does not reload a tab that is visited again with no new commits', async () => {
@@ -103,5 +115,88 @@ describe('CurrentClientApp embedding', () => {
     await new Promise((resolve) => setTimeout(resolve, 50))
 
     expect(listLoads()).toBe(loads)
+  })
+
+  describe('while hidden', () => {
+    const github = [{ hostname: 'github.com', provider: 'github', enabled: false, dismissed: false, managed: false }]
+
+    it('opens no dialog, tells the host one waits, and asks once shown', async () => {
+      stubStartup([])
+      vi.mocked(HostService.Detect).mockResolvedValue(github as never)
+      const onNeedsAttention = vi.fn()
+      const host = (active: boolean, repoPath: string | null) => (
+        <>
+          <button type="button">The host's own view</button>
+          <CurrentClientApp active={active} activeRepoPath={repoPath} onNeedsAttention={onNeedsAttention} />
+        </>
+      )
+      const { rerender } = render(host(true, null))
+      await screen.findByText('Current Client', { selector: 'h1' })
+      // Hidden again, the host opens a repository on github.com.
+      rerender(host(false, '/repos/app'))
+
+      await waitFor(() => expect(onNeedsAttention).toHaveBeenCalled())
+      expect(screen.queryByRole('alertdialog', { hidden: true })).toBeNull()
+      expect(document.body.style.pointerEvents).not.toBe('none')
+      expect(screen.getByRole('button', { name: "The host's own view" }).closest('[aria-hidden]')).toBeNull()
+
+      rerender(host(true, '/repos/app'))
+      expect(await screen.findByRole('alertdialog', { name: 'Turn on GitHub integration?' })).toBeInTheDocument()
+    })
+
+    it('asks nothing about a host when the host app asks in its own words', async () => {
+      stubStartup(['/repos/app'], '/repos/app')
+      vi.mocked(HostService.Detect).mockResolvedValue(github as never)
+      render(<CurrentClientApp hostPrompt={false} />)
+      await waitFor(() => expect(RepositoryService.OpenRepository).toHaveBeenCalledWith('/repos/app'))
+      await waitFor(() => expect(document.querySelector('.header-bar')).not.toBeNull())
+      await waitFor(() => expect(HostService.Detect).toHaveBeenCalled())
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+    })
+  })
+
+  describe('hidden from the start', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('reads nothing for the screen, but restores, reports and fetches, then loads when first shown', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      stubStartup(['/repos/app', '/repos/site'], '/repos/app')
+      vi.mocked(SettingsService.GetSettings).mockResolvedValue({
+        theme: 'dark',
+        autoFetchIntervalMinutes: 5,
+      } as Settings)
+      vi.mocked(RemoteService.FetchAll).mockResolvedValue()
+      vi.mocked(BranchService.ListLocal).mockResolvedValue([])
+      const onActiveRepoChange = vi.fn()
+      const app = (active: boolean) => <CurrentClientApp active={active} onActiveRepoChange={onActiveRepoChange} />
+      const { rerender } = render(app(false))
+
+      await waitFor(() => expect(onActiveRepoChange).toHaveBeenLastCalledWith('/repos/app'))
+      await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000))
+      expect(RemoteService.FetchAll).toHaveBeenCalledWith('/repos/app', null)
+      for (const read of [
+        StatusService.GetStatus,
+        BranchService.ListLocal,
+        BranchService.CurrentBranchStatus,
+        WorktreeService.List,
+        RepositoryService.GetTabSummaries,
+        RemoteService.LastFetchTime,
+        RepositoryService.GetRepoSummaries,
+      ]) {
+        expect(read).not.toHaveBeenCalled()
+      }
+
+      rerender(app(true))
+      await waitFor(() => expect(BranchService.ListLocal).toHaveBeenCalledWith('/repos/app'))
+      await waitFor(() => expect(RepositoryService.GetTabSummaries).toHaveBeenCalledWith(['/repos/site']))
+      expect(StatusService.GetStatus).toHaveBeenCalledWith('/repos/app')
+
+      const reads = vi.mocked(BranchService.ListLocal).mock.calls.length
+      rerender(app(false))
+      rerender(app(true))
+      await act(() => vi.advanceTimersByTimeAsync(100))
+      expect(vi.mocked(BranchService.ListLocal).mock.calls.length).toBe(reads)
+    })
   })
 })

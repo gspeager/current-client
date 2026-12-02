@@ -1,0 +1,145 @@
+@use '../../styles/patterns';
+
+.timeline-chart {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.timeline-plot-box {
+  position: relative;
+}
+
+.timeline-plot {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+
+  // The active bubble's ring stands in for the outline every focusable element gets.
+  &[tabindex][role]:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible .timeline-active {
+    box-shadow:
+      0 0 0 2px var(--surface-lowest),
+      0 0 0 4px var(--primary);
+  }
+}
+
+.timeline-plot-pointing {
+  cursor: pointer;
+}
+
+.timeline-canvas {
+  display: block;
+}
+
+.timeline-active {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--surface-lowest),
+    0 0 0 3px var(--on-surface);
+  pointer-events: none;
+}
+
+// Over the plot's last row, and at the bottom of the view while that row is below it.
+.timeline-axis {
+  position: sticky;
+  bottom: 0;
+  height: var(--h-row-table);
+  margin-top: calc(var(--h-row-table) * -1);
+  background: var(--surface);
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    top: 7px;
+    transform: translateX(-50%);
+    color: var(--on-surface-variant);
+    font: var(--data-sm);
+    white-space: nowrap;
+  }
+}
+
+// The cue takes the view's last row, under the axis.
+.timeline-chart-more {
+  .timeline-axis {
+    bottom: var(--h-micro);
+  }
+
+  > .scroll-cue {
+    bottom: 0;
+    background: var(--surface);
+  }
+}
+
+.timeline-lanes {
+  @include patterns.list-reset;
+
+  li {
+    position: absolute;
+    left: 0;
+    display: flex;
+    max-width: 100%;
+  }
+}
+
+.timeline-lane {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  height: var(--h-chip);
+  padding: 0 var(--space-xs) 0 var(--space-sm);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  cursor: pointer;
+
+  &:enabled:hover {
+    color: var(--on-surface);
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.timeline-lane-author {
+  font: var(--ui-xs);
+  cursor: default;
+}
+
+.timeline-lane-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+@for $slot from 1 through 8 {
+  .timeline-dot-#{$slot} {
+    background: var(--folder-#{$slot}-2);
+  }
+}
+
+.timeline-dot-other {
+  background: var(--folder-other-2);
+}
+
+// Every author past the tenth: no one's color.
+.timeline-dot-author {
+  margin: 0 var(--space-xs);
+  background: var(--outline);
+}

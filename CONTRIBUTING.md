@@ -22,7 +22,7 @@ These are not negotiable, and a change that breaks one won't be merged:
 
 ## Building and testing
 
-You need Go 1.25+, Node.js 18+, the [Wails v3 CLI](https://v3.wails.io/quick-start/installation/) and Git 2.23+.
+You need Go 1.26+, Node.js 18+, the [Wails v3 CLI](https://wails.io/quick-start/installation/) at the version in `go.mod`, and Git 2.23+.
 
 ```bash
 wails3 dev                                     # run with hot reload
@@ -53,15 +53,15 @@ wails3 task notices:check
 wails3 task api:check
 ```
 
-Add tests with your change: Go unit tests for parsing and logic, integration tests against real temporary Git repositories (never a hosted account), and component tests for UI behavior. Tests in `core/` share their Git helpers through `core/internal/gittest`.
+Add tests with your change: Go unit tests for parsing and logic, integration tests against real temporary Git repositories (never a hosted account), and component tests for UI behavior. Tests share their Git helpers through `internal/gittest`, the one `internal/` package `core/`'s tests may import, since tests aren't built into `core/`.
 
 ## How the code is organized
 
-- `core/` — the reusable library: runs Git, parses its output, diffs, the commit graph, identity badges, opening repositories, changelogs from Conventional Commits, undo, and conflict prediction. It must not import `internal/`, Wails or the settings file; pass it the values it needs.
-- `internal/` — app-only code: settings, platform integration, file watching.
-- `app/` — the Wails services the frontend calls. Keep them thin. `main.go` only creates the window and registers `app.Services()`.
+- `core/` — the reusable library: runs Git (`core/gitexec`), parses its output (`core/git`), diffs, the commit graph, identity badges, opening repositories, changelogs from Conventional Commits, undo, conflict prediction, Read through, the staged-change checks, and the GitHub, GitLab and Jira clients (`core/hostapi`). It must not import `internal/`, `app/`, Wails or the settings file; pass it the values it needs.
+- `internal/` — app-only code: settings, `policy.json`, platform integration, file watching, terminals, tasks, notes, the update check, and Explore's Structure.
+- `app/` — the Wails services the frontend calls. Keep them thin: rules that don't need Wails go in `core/`, or `internal/` when app-only. `main.go` only creates the window and registers `app.Services()`. Files are named for what they hold: `HostService`'s start with `host`, another service's host-only part is `<file>_host.go`, and the `nohost` build's stubs are all in `nohost.go`, for the seams `hostseams.go` lists.
 - `frontend/` — React + TypeScript. The frontend never runs commands or touches the file system; everything goes through the Wails bindings. Other apps can mount it through `frontend/src/embed.ts`, so its styles stay scoped to the `.current-client` root and it imports bindings as `@current-client-bindings/…`, never by relative path.
-  - `frontend/src/features/<area>/` — one folder per area of the app (`working-copy`, `diff`, `history`, `branches`, `remotes`, `activity`, `changelog`, `repositories`, `settings`), holding that area's view, components, hooks and helpers together.
+  - `frontend/src/features/<area>/` — one folder per area of the app (`working-copy`, `diff`, `history`, `branches`, `explore`, `read-through`, `host-changes`, `inbox`, `settings` and the rest), holding that area's view, components, hooks and helpers together. Features import the generated bindings directly.
   - `frontend/src/components/`, `lib/`, `styles/` — what more than one area uses: design-system controls and form fields, the app shell (header, navigation pane, status bar, dialogs), shared Git elements such as branch pills and identity badges, and general hooks and helpers. Code moves here once a second area needs it.
 - `examples/embed/` — a host app that embeds Current Client. It has its own Go module; build and test it after changing `app/`, `CurrentClientApp` or anything it imports.
 
@@ -82,8 +82,15 @@ All Git commands go through `core/gitexec`. Arguments are always passed as a lis
 - The cyan accent means only three things: keyboard focus, `HEAD`, and the one primary action in a pane.
 - Controls use the existing height tokens; don't add new sizes.
 - Nothing animates longer than 140 ms, and nothing slides, scales, bounces or fades in on load. One exception: a row being dragged follows the pointer, and rows it passes move out of its way within 140 ms. Nothing else moves, a drop has no settle animation, and `prefers-reduced-motion` turns the reflow off.
-- No illustrations, gradients or avatars. File paths truncate from the left so the file name stays visible.
+- File paths truncate from the left so the file name stays visible.
 - Labels are short and factual ("Unstage hunk", "Discard"), sentence case, no exclamation marks.
+- **Data pictures only.** A picture is drawn from the repository's data, such as the commit graph, the activity calendar or a map of the code. No illustration, photography, empty-state art, gradients or avatars. The product mark is the one exception, used small on first run and when a clean repository has nothing to show.
+- **Folders have colors of their own:** eight (`--folder-1-*` to `--folder-8-*`), each in four steps, and a neutral (`--folder-other-*`) for every folder past the eighth. Lane colors stay with branches and identity colors with people. More is a step further from the ground: lighter in dark, darker in light. A folder keeps its color while a filter, a period or a slider changes, and in every mode of Explore.
+- **Color is never the only sign of a folder.** It also has its name and a gap around it, and what a step says is also in words.
+- **One tab, Explore.** Views of the code, such as the Code map and Structure, are its modes, so the tab bar grows by one. Peer review lives in Pull requests. Reading a branch before it goes to peers is **Handoff**, which holds Read through, the worktree board and the conflict grid, and shows Explore's views fixed to its own branch and target.
+- **Explore's modes share what's being compared and the selected folder,** and nothing else.
+- **A host app can hide Explore** with a `hideExplore` prop, as `hideTerminal` hides the terminal.
+- **Structure may read what a file uses and defines,** such as its imports and type names. Completing, editing or explaining code is out of scope.
 
 ## Commits and pull requests
 

@@ -1,12 +1,13 @@
+import clsx from 'clsx'
 import { useState } from 'react'
 import { ChevronRight, MessageSquare } from 'lucide-react'
 import type { ReviewThread } from '@current-client-bindings/app'
 import HostMarkdown from '../../components/git/HostMarkdown'
 import ReviewComposer from '../review/ReviewComposer'
 import type { ThreadActions } from '../review/useReviewActions'
-import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
 import { relativeTime } from '../../lib/relativeTime'
+import { useAction } from '../../lib/useAction'
 import './ReviewThreadBlock.scss'
 
 interface ReviewThreadBlockProps {
@@ -24,30 +25,20 @@ interface ReviewThreadBlockProps {
 function ReviewThreadBlock({ thread, where, actions }: ReviewThreadBlockProps) {
   const [open, setOpen] = useState(!thread.resolved)
   const [replying, setReplying] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { run, running: busy, error } = useAction()
   const resolve = () => {
     if (!actions) return
-    setBusy(true)
-    setError(null)
-    actions
-      .resolve(thread.id, !thread.resolved)
-      .catch((err: unknown) => setError(errorMessage(err)))
-      .finally(() => setBusy(false))
+    void run(() => actions.resolve(thread.id, !thread.resolved))
   }
   const first = thread.notes?.[0]
   const title = `${thread.resolved ? 'Resolved' : 'Unresolved'} thread${first ? ` by ${first.author}` : ''}${where ? ` at ${where}` : ''}`
   return (
-    <div
-      className={thread.resolved ? 'review-thread review-thread-resolved' : 'review-thread'}
-      role="group"
-      aria-label={title}
-    >
+    <div className={clsx('review-thread', thread.resolved && 'review-thread-resolved')} role="group" aria-label={title}>
       <button type="button" className="review-thread-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <ChevronRight
           size={12}
           strokeWidth={1.75}
-          className={open ? 'review-thread-chevron review-thread-chevron-open' : 'review-thread-chevron'}
+          className={clsx('review-thread-chevron', open && 'review-thread-chevron-open')}
         />
         <MessageSquare size={12} strokeWidth={1.75} />
         <span className="review-thread-summary">

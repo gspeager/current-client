@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -58,7 +59,7 @@ type restackStep struct {
 // planRestack works out each layer in order. A layer that's gone or merged hands
 // its children to its own parent, and they keep the tip they were built on, so
 // only their own commits move, even after a squash merge.
-func planRestack(ctx context.Context, repoPath string, links []StackLink) ([]restackStep, error) {
+func planRestack(ctx context.Context, repoPath string, links []StackLink, merged mergedCheck) ([]restackStep, error) {
 	replaced := map[string]string{}
 	moved := map[string]bool{}
 	var steps []restackStep
@@ -88,7 +89,7 @@ func planRestack(ctx context.Context, repoPath string, links []StackLink) ([]res
 		if step.commits, err = CountCommits(ctx, repoPath, step.from+".."+tip); err != nil {
 			return nil, err
 		}
-		if step.commits > 0 && mergedInto(ctx, repoPath, ontoRef, tip) {
+		if step.commits > 0 && merged.one(ctx, repoPath, ontoRef, tip) {
 			step.merged = true
 			replaced[link.Branch] = onto
 			steps = append(steps, step)
@@ -101,8 +102,10 @@ func planRestack(ctx context.Context, repoPath string, links []StackLink) ([]res
 	return steps, nil
 }
 
-func mergedInto(ctx context.Context, repoPath, base, tip string) bool {
-	merged, err := MergedInto(ctx, repoPath, base, []string{tip})
+type mergedCheck func(ctx context.Context, repoPath, base string, tips []string) ([]bool, error)
+
+func (check mergedCheck) one(ctx context.Context, repoPath, base, tip string) bool {
+	merged, err := check(ctx, repoPath, base, []string{tip})
 	if err != nil {
 		return isAncestor(ctx, repoPath, tip, base)
 	}
@@ -119,7 +122,7 @@ type StackLayer struct {
 }
 
 func StackLayers(ctx context.Context, repoPath string, links []StackLink) ([]StackLayer, error) {
-	steps, err := planRestack(ctx, repoPath, links)
+	steps, err := planRestack(ctx, repoPath, links, mergedWithoutFetching)
 	if err != nil {
 		return nil, err
 	}
@@ -177,7 +180,7 @@ type RestackPreview struct {
 // become. Nothing above a conflict can be predicted.
 func PreviewRestack(ctx context.Context, repoPath string, links []StackLink) (RestackPreview, error) {
 	preview := RestackPreview{Predicted: true}
-	steps, err := planRestack(ctx, repoPath, links)
+	steps, err := planRestack(ctx, repoPath, links, MergedInto)
 	if err != nil {
 		return preview, err
 	}
@@ -251,14 +254,6 @@ func checkedOutElsewhere(worktrees []Worktree, branch string) string {
 	return ""
 }
 
-func headBranch(ctx context.Context, repoPath string) (string, error) {
-	head, err := runResult(ctx, repoPath, "symbolic-ref", "--quiet", "--short", "HEAD")
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(head.Stdout), nil
-}
-
 type RestackResult struct {
 	Links []StackLink
 	Moves []StackMove
@@ -274,7 +269,7 @@ type RestackResult struct {
 // works from Git 2.23, where git rebase --update-refs needs 2.38.
 func Restack(ctx context.Context, repoPath string, links []StackLink) (RestackResult, error) {
 	var result RestackResult
-	steps, err := planRestack(ctx, repoPath, links)
+	steps, err := planRestack(ctx, repoPath, links, MergedInto)
 	if err != nil {
 		return result, err
 	}
@@ -301,7 +296,7 @@ func Restack(ctx context.Context, repoPath string, links []StackLink) (RestackRe
 	if dirty {
 		return result, &gitexec.AppError{Message: "Commit or stash the changes in the working tree first."}
 	}
-	start, err := headBranch(ctx, repoPath)
+	start, err := HeadBranch(ctx, repoPath)
 	if err != nil {
 		return result, &gitexec.AppError{Message: "Check out a branch to restack."}
 	}
@@ -349,7 +344,8 @@ func Restack(ctx context.Context, repoPath string, links []StackLink) (RestackRe
 	return result, CheckoutBranch(ctx, repoPath, start)
 }
 
-// StackMovedError is a restack that can no longer be undone, however long it waits.
+// StackMovedError refuses UndoRestack for good: a branch it would move back is
+// gone or has changed since the restack.
 type StackMovedError struct{ Message string }
 
 func (e *StackMovedError) Error() string { return e.Message }
@@ -364,7 +360,7 @@ func UndoRestack(ctx context.Context, repoPath string, moves []StackMove) error 
 	if blocked != "" {
 		return &gitexec.AppError{Message: blocked}
 	}
-	current, _ := headBranch(ctx, repoPath)
+	current, _ := HeadBranch(ctx, repoPath)
 	worktrees, err := ListWorktrees(ctx, repoPath)
 	if err != nil {
 		return err
@@ -390,7 +386,7 @@ func UndoRestack(ctx context.Context, repoPath string, moves []StackMove) error 
 			}
 			continue
 		}
-		if _, err := runResult(ctx, repoPath, "update-ref", "refs/heads/"+move.Branch, move.Before, tips[move.Branch]); err != nil {
+		if _, err := gitexec.RunIn(ctx, repoPath, "update-ref", "refs/heads/"+move.Branch, move.Before, tips[move.Branch]); err != nil {
 			return err
 		}
 	}
@@ -405,20 +401,26 @@ func PushStack(ctx context.Context, repoPath, remote string, branches []string) 
 		args = append(args, "refs/heads/"+branch+":refs/heads/"+branch)
 	}
 	atomic := append([]string{args[0], "--atomic"}, args[1:]...)
-	_, err := runResult(ctx, repoPath, atomic...)
-	if err != nil && strings.Contains(err.Error(), "--atomic") {
-		_, err = runResult(ctx, repoPath, args...)
+	_, err := gitexec.RunIn(ctx, repoPath, atomic...)
+	if atomicRefused(err) {
+		_, err = gitexec.RunIn(ctx, repoPath, args...)
 	}
 	if err != nil {
 		return err
 	}
 	// Only where there's none: a layer tracking somewhere else keeps tracking it.
 	for _, branch := range branches {
-		if _, err := runResult(ctx, repoPath, "rev-parse", "--abbrev-ref", branch+"@{upstream}"); err != nil {
+		if _, err := gitexec.RunIn(ctx, repoPath, "rev-parse", "--abbrev-ref", branch+"@{upstream}"); err != nil {
 			if err := SetUpstream(ctx, repoPath, branch, remote+"/"+branch); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// atomicRefused says whether err is a server refusing an --atomic push.
+func atomicRefused(err error) bool {
+	var appErr *gitexec.AppError
+	return errors.As(err, &appErr) && strings.Contains(appErr.Detail, "--atomic")
 }

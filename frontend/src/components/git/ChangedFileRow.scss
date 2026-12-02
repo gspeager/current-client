@@ -1,0 +1,73 @@
+@use '../../styles/patterns';
+
+.changed-file-list {
+  @include patterns.list-reset;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius);
+
+  li:not(:last-child) {
+    border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+  }
+}
+
+.changed-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  height: var(--h-row-table);
+  padding: 0 var(--space-sm);
+  background: none;
+  border: none;
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-container);
+  }
+}
+
+.changed-file-selected,
+.changed-file-tickable-selected {
+  @include patterns.selected-row;
+}
+
+.changed-file-path {
+  flex: 1;
+  font: var(--data-md);
+}
+
+.changed-file-tickable {
+  display: flex;
+  align-items: center;
+  padding-left: var(--space-sm);
+
+  .changed-file {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.changed-file-read .changed-file-path {
+  color: var(--outline);
+}
+
+.changed-file-again {
+  flex-shrink: 0;
+  padding: 0 var(--space-xs);
+  border: var(--border-structure);
+  border-radius: var(--radius);
+  color: var(--warning);
+  font: var(--ui-xs);
+}
+
+.changed-file-rewritten {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  flex-shrink: 0;
+  color: var(--warning);
+  font: var(--data-sm);
+}

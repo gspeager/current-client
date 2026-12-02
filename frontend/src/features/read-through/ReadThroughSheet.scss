@@ -1,0 +1,260 @@
+@use '../../styles/patterns';
+
+.read-through-header {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.read-through-name {
+  @include patterns.truncate;
+  color: var(--on-surface);
+  font: var(--data-md);
+}
+
+.read-through-against {
+  color: var(--outline);
+  font: var(--ui-xs);
+}
+
+// The count on the left and Mark all as read on the right, under the modes when there are any.
+.read-through-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.read-through-modes {
+  flex-basis: 100%;
+}
+
+.read-through-progress {
+  @include patterns.truncate;
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.read-through-refresh {
+  display: inline-flex;
+  margin-left: auto;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--h-chip);
+  height: var(--h-chip);
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--outline);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+  }
+}
+
+.read-through-files {
+  width: 380px;
+}
+
+.read-through-folder {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 var(--space-xs);
+  font: inherit;
+}
+
+.read-through-folder-path {
+  color: var(--outline);
+  font: var(--data-sm);
+}
+
+.read-through-folder-top {
+  color: var(--outline);
+  font: var(--ui-sm);
+}
+
+.read-through-file-path {
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface);
+  font: var(--data-md);
+}
+
+.read-through-button {
+  flex-shrink: 0;
+  height: var(--h-chip);
+  @include patterns.secondary-button;
+  font: var(--ui-xs);
+
+  &:hover:not(:disabled) {
+    color: var(--on-surface);
+  }
+}
+
+// One column in reading order: what to read first, what needs a look, then the rest.
+.read-through-overview {
+  display: flex;
+  flex-direction: column;
+  max-width: 880px;
+}
+
+.read-through-headline {
+  margin: 0 0 var(--space-md);
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+}
+
+.read-through-headline-data {
+  color: var(--on-surface);
+  font: var(--data-md);
+}
+
+// A section is a line until it's opened: its title, what it holds, and whether it
+// covers the whole change.
+.read-through-section {
+  border-top: var(--border-structure);
+
+  > details {
+    @include patterns.disclosure;
+
+    > summary {
+      gap: var(--space-md);
+      width: 100%;
+    }
+  }
+}
+
+.read-through-section-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--h-action);
+  padding: 0 var(--space-xs);
+}
+
+// A section with nothing to open lines up with those that have a chevron.
+.read-through-section > .read-through-section-head {
+  padding-left: calc(var(--space-xs) + 14px + var(--space-md));
+}
+
+.read-through-section-title {
+  @include patterns.eyebrow;
+
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--on-surface-variant);
+}
+
+.read-through-section-summary {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.read-through-section-body {
+  padding: 0 0 var(--space-md) calc(var(--space-xs) + 14px + var(--space-md));
+}
+
+.read-through-note-list {
+  @include patterns.list-reset;
+}
+
+.read-through-note {
+  display: block;
+  width: 100%;
+  padding: var(--space-sm);
+  background: none;
+  border: none;
+  border-top: var(--border-structure);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-container);
+  }
+}
+
+.read-through-note-where {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  overflow-wrap: anywhere;
+}
+
+.read-through-note-text {
+  display: block;
+  margin-top: var(--space-xs);
+  color: var(--on-surface);
+  font: var(--ui-sm);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+// Beside a section's heading, in words of its own rather than the eyebrow's capitals.
+.read-through-scope {
+  color: var(--outline);
+  font: var(--ui-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.read-through-subgroup {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 var(--space-xs);
+  color: var(--on-surface);
+  @include patterns.subgroup-label;
+}
+
+.read-through-again {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.read-through-area {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+}
+
+.read-through-task {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: var(--h-row-table);
+  padding: 0 var(--space-sm);
+  border-top: var(--border-structure);
+}
+
+.read-through-task-name {
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.read-through-task-not-run {
+  color: var(--outline);
+  font: var(--ui-xs);
+}

@@ -50,75 +50,17 @@
 
 .app-inline-notice,
 .app-inline-error {
-  button {
+  // Not Git output's Copy, which keeps its own shape.
+  button:not(.git-output-copy) {
     margin-left: var(--space-xs);
-    background: none;
-    border: none;
+    @include patterns.link-button;
     color: var(--on-surface);
-    text-decoration: underline;
-    cursor: pointer;
-    font: inherit;
   }
-}
-
-.app-welcome {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-lg);
-  height: 100vh;
-  height: 100dvh;
-  justify-content: center;
-  padding-bottom: 12vh;
-  color: var(--on-surface);
-
-  h1 {
-    font: var(--headline-lg);
-    letter-spacing: var(--headline-lg-tracking);
-    margin: 0;
-  }
-}
-
-.app-welcome-mark {
-  display: flex;
-  color: var(--on-surface-variant);
-  margin-bottom: calc(var(--space-sm) * -1);
-}
-
-.app-welcome-corner {
-  position: absolute;
-  top: var(--space-md);
-  right: var(--space-md);
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.app-welcome-settings {
-  @include patterns.icon-button;
-}
-
-.app-welcome-status {
-  margin: 0;
-  color: var(--outline);
-  font: var(--data-sm);
-}
-
-.app-welcome-status-error {
-  color: var(--error);
-}
-
-.app-welcome-git-actions {
-  display: flex;
-  gap: var(--space-sm);
 }
 
 .app-terminal-error {
-  margin: 0;
+  @include patterns.panel-error;
   padding: var(--space-xs) var(--space-md);
-  color: var(--error);
-  font: var(--ui-xs);
 }
 
 // Off screen until the keyboard reaches it.
@@ -126,7 +68,7 @@
   position: absolute;
   top: var(--space-xs);
   left: var(--space-xs);
-  z-index: 100;
+  z-index: var(--z-modal);
   height: var(--h-field);
   padding: 0 var(--space-md);
   background: var(--surface-high);
@@ -141,30 +83,12 @@
   }
 }
 
-// The form sits on the same centre line as the name above it.
-.app-welcome .repo-switcher {
-  align-items: center;
-  width: min(420px, 100%);
-  padding: 0 var(--space-lg);
-  text-align: center;
-}
-
-.app-welcome .repo-switcher-open-row {
-  justify-content: center;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 // Windows High Contrast drops backgrounds and box-shadows, which carry selection
 // and the lane and status dots here.
 @media (forced-colors: active) {
+  // A selected row's modifier class is named <block>-selected and must come last
+  // in its className: [class$=] matches the end of the whole attribute, not of
+  // each class.
   [class$='-selected'],
   .settings-rail-item-active,
   .tab-active {
@@ -185,4 +109,14 @@
   .commit-row-graph svg {
     forced-color-adjust: none;
   }
+}
+
+// A panel in the inspector's slot, over the right of the body: beside a
+// view's own detail pane it would leave a commit list no room for subjects.
+// A row opens its target in the panel's place.
+.inbox-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-scrim);
+  background: color-mix(in srgb, var(--surface-lowest) 60%, transparent);
 }

@@ -24,3 +24,12 @@ export function matchRanges(text: string, pattern: string, flags: SearchFlags): 
   }
   return ranges
 }
+
+// The most of a line kept before its first match.
+const LEAD = 40
+
+// A long line from shortly before its first match, so the match is in view.
+export function fromMatch(text: string, pattern: string, flags: SearchFlags): string {
+  const first = matchRanges(text, pattern, flags)[0]?.[0] ?? 0
+  return first > LEAD * 2 ? `…${text.slice(first - LEAD)}` : text
+}

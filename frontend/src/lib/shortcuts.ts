@@ -14,7 +14,7 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'mod+P', label: 'Go to anything, editor quick open key' },
       { keys: 'mod+shift+P', label: 'Go to anything, editor palette key' },
       { keys: 'mod+shift+F', label: 'Search in files' },
-      { keys: 'mod+1…6', label: 'Switch view' },
+      { keys: 'mod+1…8', label: 'Switch view' },
       { keys: 'F6', label: 'Next pane' },
       { keys: 'mod+B', label: 'Collapse sidebar' },
       { keys: 'ctrl+`', label: 'Terminal panel' },
@@ -41,6 +41,16 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'S', label: 'Stage the hunk, from the diff' },
       { keys: 'U', label: 'Unstage the hunk, from the diff' },
       { keys: 'D', label: 'Discard the hunk, from the diff' },
+    ],
+  },
+  {
+    name: 'Code map',
+    shortcuts: [
+      { keys: '← ↑ ↓ →', label: 'Next file that way' },
+      { keys: 'PageUp PageDown', label: 'Previous or next file' },
+      { keys: 'Enter', label: 'Open the file' },
+      { keys: 'shift+Enter', label: 'Open its folder' },
+      { keys: 'Backspace', label: 'Back out of the folder' },
     ],
   },
   {
@@ -77,4 +87,19 @@ export function withShortcut(text: string, keys: string): string {
 export function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null
   return !!el?.matches?.('input, textarea, select, [contenteditable], .xterm-helper-textarea')
+}
+
+// Whether a key event is one of the keys strings above, such as "mod+shift+K"
+// or "alt+ArrowDown": the same modifiers, no others. mod is Command or Ctrl.
+export function matchesShortcut(
+  e: KeyboardEvent | { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean },
+  keys: string,
+): boolean {
+  const parts = keys.split('+')
+  const key = parts.pop() ?? ''
+  const mods = new Set(parts)
+  const mod = mods.has('mod') ? e.metaKey || e.ctrlKey : !e.metaKey && (mods.has('ctrl') ? e.ctrlKey : !e.ctrlKey)
+  return (
+    mod && e.shiftKey === mods.has('shift') && e.altKey === mods.has('alt') && e.key.toLowerCase() === key.toLowerCase()
+  )
 }

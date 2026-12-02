@@ -2,11 +2,14 @@ package app
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"time"
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
+	"github.com/gspeager/current-client/core/readthrough"
+	"github.com/gspeager/current-client/internal/notes"
 )
 
 type BranchService struct{}
@@ -69,10 +72,15 @@ func (s *BranchService) UnsetUpstream(repoPath, branch string) error {
 }
 
 func (s *BranchService) RenameBranch(repoPath, oldName, newName string) error {
-	if err := git.RenameBranch(context.Background(), repoPath, oldName, newName); err != nil {
+	ctx := context.Background()
+	if err := git.RenameBranch(ctx, repoPath, oldName, newName); err != nil {
 		return err
 	}
-	return renameInStacks(repoPath, oldName, newName)
+	return errors.Join(
+		renameInStacks(repoPath, oldName, newName),
+		readthrough.Rename(ctx, repoPath, "refs/heads/"+oldName, "refs/heads/"+newName),
+		notes.Rename(notesKey(ctx, repoPath), "refs/heads/"+oldName, "refs/heads/"+newName),
+	)
 }
 
 // DeleteBranch returns the deleted branch's tip, so it can be recreated.
@@ -86,7 +94,11 @@ func (s *BranchService) DeleteBranch(repoPath, name string, force bool) (string,
 	if force && !git.CommitOnAnotherRef(ctx, repoPath, tip, "refs/heads/"+name) {
 		snapshotTip(repoPath, "branch delete", name, tip)
 	}
-	return tip, git.DeleteBranch(ctx, repoPath, name, force)
+	if err := git.DeleteBranch(ctx, repoPath, name, force); err != nil {
+		return tip, err
+	}
+	forgetMarks(ctx, repoPath)
+	return tip, nil
 }
 
 // MergeBranch takes mode "" (fast-forward when possible), "no-ff" or "squash".
@@ -153,16 +165,17 @@ func (s *BranchService) CurrentBranchStatus(repoPath string) (BranchStatusInfo, 
 }
 
 // MergedBranchInfo is a local branch whose work is already in Base, found
-// with Git alone, or merged on the host as change Number when the cache
-// knows that. Newer means the branch has commits past what was merged.
+// with Git alone, or merged on the host when the cache knows that.
 type MergedBranchInfo struct {
 	Name     string `json:"name"`
 	Current  bool   `json:"current"`
 	Upstream string `json:"upstream"`
 	Tip      string `json:"tip"`
-	Newer    bool   `json:"newer"`
-	Number   int    `json:"number"`
-	Prefix   string `json:"prefix"`
+	// Newer means the branch has commits past what was merged.
+	Newer bool `json:"newer"`
+	// Number is the host's change that merged it, 0 when Git alone found it.
+	Number int    `json:"number"`
+	Prefix string `json:"prefix"`
 }
 
 type MergedBranches struct {
@@ -171,7 +184,6 @@ type MergedBranches struct {
 	Branches []MergedBranchInfo `json:"branches"`
 }
 
-// MergedBranches makes no request: the host's part comes from the cache.
 func (s *BranchService) MergedBranches(repoPath string) (MergedBranches, error) {
 	ctx := context.Background()
 	report, err := git.MergedBranches(ctx, repoPath)
@@ -215,8 +227,6 @@ func (s *BranchService) MergedBranches(repoPath string) (MergedBranches, error) 
 	return result, nil
 }
 
-// BranchReviewRowInfo.Deletable is false for the current branch, the default
-// branch and a branch checked out in a worktree.
 type BranchReviewRowInfo struct {
 	Name           string       `json:"name"`
 	Current        bool         `json:"current"`
@@ -234,7 +244,9 @@ type BranchReviewRowInfo struct {
 	AuthorName     string       `json:"authorName"`
 	AuthorEmail    string       `json:"authorEmail"`
 	Author         IdentityInfo `json:"author"`
-	Deletable      bool         `json:"deletable"`
+	// Deletable is false for the current branch, the default branch and a
+	// branch checked out in a worktree.
+	Deletable bool `json:"deletable"`
 }
 
 type BranchReviewInfo struct {
@@ -242,7 +254,6 @@ type BranchReviewInfo struct {
 	Rows []BranchReviewRowInfo `json:"rows"`
 }
 
-// ReviewBranches makes no request: the host's part comes from the cache.
 func (s *BranchService) ReviewBranches(repoPath string) (BranchReviewInfo, error) {
 	review, err := git.ReviewBranches(context.Background(), repoPath)
 	if err != nil {
@@ -250,7 +261,7 @@ func (s *BranchService) ReviewBranches(repoPath string) (BranchReviewInfo, error
 	}
 	info := BranchReviewInfo{Base: review.Base, Rows: []BranchReviewRowInfo{}}
 	merged, open := mergedOnHost(repoPath), openChangesByBranch(repoPath)
-	cfgIdentities := (&IdentityService{}).GetIdentities(mapSlice(review.Rows, func(row git.BranchReviewRow) IdentityRef {
+	cfgIdentities := identitiesOf(mapSlice(review.Rows, func(row git.BranchReviewRow) IdentityRef {
 		return IdentityRef{Name: row.AuthorName, Email: row.AuthorEmail}
 	}))
 	now := time.Now()

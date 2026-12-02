@@ -115,12 +115,13 @@ func (s *RemoteService) PullRebase(ctx context.Context, repoPath string, auth *g
 
 // PushResult says what was pushed and, when the branch has no known merge
 // request / pull request, where to create one: the link the host printed,
-// else one built from the remote's address. Kind names the host's word.
+// else one built from the remote's address.
 type PushResult struct {
 	Branch     string `json:"branch"`
 	Upstream   string `json:"upstream"`
 	CreateLink string `json:"createLink"`
-	Kind       string `json:"kind"`
+	// Kind is the host's word, "pull request" or "merge request".
+	Kind string `json:"kind"`
 }
 
 func (s *RemoteService) Push(ctx context.Context, repoPath string, auth *gitexec.Credential) (PushResult, error) {
@@ -171,7 +172,7 @@ func (s *RemoteService) createChangeLink(ctx context.Context, repoPath, branch s
 		return "", "", err
 	}
 	primary := primaryRemote(remotes)
-	host, ok := hostlink.Resolve(ctx, remoteURL(primary))
+	host, ok := resolveRemote(ctx, remoteURL(primary))
 	if !ok {
 		return "", "", nil
 	}
@@ -186,7 +187,7 @@ func (s *RemoteService) createChangeLink(ctx context.Context, repoPath, branch s
 		if r.Name != "upstream" || r.Name == primary.Name {
 			continue
 		}
-		if upstream, ok := hostlink.Resolve(ctx, remoteURL(r)); ok && upstream.Hostname() == host.Hostname() {
+		if upstream, ok := resolveRemote(ctx, remoteURL(r)); ok && upstream.Hostname() == host.Hostname() {
 			return host.NewChangeFromFork(upstream, branch, base), kind, nil
 		}
 	}
@@ -259,9 +260,9 @@ type PushWarning struct {
 	NoDelete       bool   `json:"noDelete"`
 }
 
-// PushWarning reads the cache only and is nil when the host is off, has
-// shown no rules, or none covers the branch. remoteBranch is "origin/main";
-// empty means the current branch's upstream.
+// PushWarning is nil when the host is off, has shown no rules, or none covers
+// the branch. remoteBranch is like "origin/main"; empty means the current
+// branch's upstream.
 func (s *RemoteService) PushWarning(repoPath, remoteBranch string) (*PushWarning, error) {
 	ctx := context.Background()
 	if remoteBranch == "" {
@@ -325,7 +326,7 @@ func hostLinksFor(remotes []git.Remote, hosts map[string]config.HostConfig) *hos
 	if len(remotes) == 0 {
 		return nil
 	}
-	host, ok := hostlink.Resolve(context.Background(), remoteURL(primaryRemote(remotes)))
+	host, ok := resolveRemote(context.Background(), remoteURL(primaryRemote(remotes)))
 	if !ok {
 		return nil
 	}

@@ -5,13 +5,13 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostlink"
 	"github.com/gspeager/current-client/internal/config"
@@ -20,15 +20,14 @@ import (
 
 type HostService struct{}
 
-// Provider and APIURL are what is in effect; the Detected and Default fields
-// are what the remote URL alone gives, for Settings to show beside a choice.
-// SSLVerifyOff reports Git's http.sslVerify=false for the API address, which
-// Settings warns about; certificate checks stay on regardless. Remote and
-// Project are empty for a host added by hand.
 type HostInfo struct {
-	Remote           string `json:"remote"`
-	Hostname         string `json:"hostname"`
-	Project          string `json:"project"`
+	// Remote and Project are empty for a host added by hand.
+	Remote   string `json:"remote"`
+	Hostname string `json:"hostname"`
+	Project  string `json:"project"`
+	// Provider and APIURL are what is in effect; DetectedProvider and
+	// DefaultAPIURL are what the remote URL alone gives, for Settings to show
+	// beside a choice.
 	Provider         string `json:"provider"`
 	DetectedProvider string `json:"detectedProvider"`
 	APIURL           string `json:"apiUrl"`
@@ -37,17 +36,19 @@ type HostInfo struct {
 	Managed          bool   `json:"managed"`
 	HasToken         bool   `json:"hasToken"`
 	Dismissed        bool   `json:"dismissed"`
-	SSLVerifyOff     bool   `json:"sslVerifyOff"`
+	// SSLVerifyOff reports Git's http.sslVerify=false for the API address,
+	// which Settings warns about; certificate checks stay on regardless.
+	SSLVerifyOff bool `json:"sslVerifyOff"`
 }
 
-// HostStatusInfo carries the request budget the host last reported;
-// Limit is 0 when it reported none.
+// HostStatusInfo carries the request budget the host last reported.
 type HostStatusInfo struct {
 	LastRequest *time.Time `json:"lastRequest"`
 	InFlight    bool       `json:"inFlight"`
 	Remaining   int        `json:"remaining"`
-	Limit       int        `json:"limit"`
-	ResetAt     *time.Time `json:"resetAt"`
+	// Limit is 0 when the host reported none.
+	Limit   int        `json:"limit"`
+	ResetAt *time.Time `json:"resetAt"`
 }
 
 func (s *HostService) Detect(repoPath string) ([]HostInfo, error) {
@@ -111,8 +112,12 @@ func (s *HostService) Status(hostname string) HostStatusInfo {
 // SetEnabled is the one switch that lets the app contact a host. Turning a
 // host off drops everything the client holds for it.
 func (s *HostService) SetEnabled(hostname string, enabled bool) error {
+	return switchHost(hostname, enabled)
+}
+
+func switchHost(hostname string, enabled bool) error {
 	if _, managed := policy.Host(hostname); managed {
-		return fmt.Errorf("integration for %s is managed by organization policy", hostname)
+		return &gitexec.AppError{Message: "Integration for " + hostname + " is managed by organization policy."}
 	}
 	if !enabled {
 		hostClient.Forget(hostname)
@@ -139,7 +144,7 @@ func (s *HostService) Dismiss(hostname string) error {
 func (s *HostService) Add(hostname, provider string) error {
 	hostname = strings.ToLower(strings.TrimSpace(hostname))
 	if hostname == "" || strings.ContainsAny(hostname, "/ \t") {
-		return fmt.Errorf("enter a hostname, such as gitlab.example.com")
+		return &gitexec.AppError{Message: "Enter a hostname, such as gitlab.example.com."}
 	}
 	if provider == "" {
 		provider = string(hostlink.DefaultStyle(hostname))
@@ -149,7 +154,9 @@ func (s *HostService) Add(hostname, provider string) error {
 
 func (s *HostService) Remove(hostname string) error {
 	if configOrDefault().Hosts[hostname].HasToken {
-		if err := hostCredentials.Remove(context.Background(), hostname); err != nil {
+		ctx, cancel := hostContext()
+		defer cancel()
+		if err := hostCredentials.Remove(ctx, hostname); err != nil {
 			return err
 		}
 	}
@@ -167,13 +174,13 @@ func (s *HostService) SetHost(hostname, provider, apiURL string) error {
 	switch hostlink.Style(provider) {
 	case "", hostlink.GitHub, hostlink.GitLab:
 	default:
-		return fmt.Errorf("unknown provider %q", provider)
+		return &gitexec.AppError{Message: "Unknown provider.", Detail: provider}
 	}
 	apiURL = strings.TrimRight(strings.TrimSpace(apiURL), "/")
 	if apiURL != "" {
 		u, err := url.Parse(apiURL)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return fmt.Errorf("API address must be an http(s) URL: %q", apiURL)
+			return &gitexec.AppError{Message: "The API address must be an http(s) URL.", Detail: apiURL}
 		}
 	}
 	hostClient.Forget(hostname)
@@ -183,25 +190,32 @@ func (s *HostService) SetHost(hostname, provider, apiURL string) error {
 // SaveToken hands a pasted API token to Git's credential helper under its
 // own key (see hostapi.GitCredentials) and records only that one exists.
 func (s *HostService) SaveToken(hostname, token string) error {
-	if err := hostCredentials.Save(context.Background(), hostname, token); err != nil {
+	ctx, cancel := hostContext()
+	defer cancel()
+	if err := hostCredentials.Save(ctx, hostname, token); err != nil {
 		return err
 	}
 	return setHostFlag(hostname, func(host *config.HostConfig) { host.HasToken = true })
 }
 
 func (s *HostService) RemoveToken(hostname string) error {
-	if err := hostCredentials.Remove(context.Background(), hostname); err != nil {
+	ctx, cancel := hostContext()
+	defer cancel()
+	if err := hostCredentials.Remove(ctx, hostname); err != nil {
 		return err
 	}
 	return setHostFlag(hostname, func(host *config.HostConfig) { host.HasToken = false })
 }
+
+// A connection test answers quickly or says it couldn't.
+const connectionTestTimeout = 15 * time.Second
 
 // TestConnection goes through the same client and rules as every other
 // request: the provider where one exists, else the host's user endpoint.
 func (s *HostService) TestConnection(hostname string) (string, error) {
 	hosts := configOrDefault().Hosts
 	info := infoFor(hostByName(hostname), hosts)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), connectionTestTimeout)
 	defer cancel()
 	var name string
 	var err error
@@ -221,7 +235,7 @@ func (s *HostService) TestConnection(hostname string) (string, error) {
 		}
 	}
 	if errors.Is(err, hostapi.ErrNotEnabled) {
-		return "", fmt.Errorf("integration for %s is off", hostname)
+		return "", &gitexec.AppError{Message: "Integration for " + hostname + " is off."}
 	}
 	if err != nil {
 		return "", err
@@ -248,7 +262,7 @@ func setHostFlag(hostname string, set func(*config.HostConfig)) error {
 }
 
 func hostInfoFor(remote git.Remote, hosts map[string]config.HostConfig) (HostInfo, bool) {
-	detected, ok := hostlink.Resolve(context.Background(), remoteURL(remote))
+	detected, ok := resolveRemote(context.Background(), remoteURL(remote))
 	if !ok {
 		return HostInfo{}, false
 	}

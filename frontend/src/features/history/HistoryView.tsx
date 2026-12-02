@@ -7,22 +7,32 @@ import CommitFileDiff from './CommitFileDiff'
 import CommitRow from './CommitRow'
 import WorkingChangesRow from './WorkingChangesRow'
 import HistoryToolbar from './HistoryToolbar'
+import { FILTER_KEYS, describeSince, typedText } from './typedFilters'
 import { buildAsciiGraph } from './asciiGraph'
 import { ancestorShas } from './commitAncestry'
 import { identityKey } from './identityKey'
+import { baseName } from '../../lib/paths'
+import { colorsAt } from '../../lib/picture'
+import { BREAKING_FILTER } from '../../lib/conventionalCommit'
 import { plural } from '../../lib/plural'
+import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useCommitActions } from './useCommitActions'
 import { useCommitGraph } from './useCommitGraph'
-import { assignLaneColors } from './laneOwners'
+import { assignLaneColors, withoutRemote } from './laneOwners'
+import type { GraphPictureOptions, GraphPictureRow } from './graphPicture'
+import SaveGraphDialog, { MOST_ROWS } from './SaveGraphDialog'
 import { useLaneColors } from '../../lib/laneColor'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { useResizableWidth } from '../../lib/useResizableWidth'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import ResizeHandle from '../../components/chrome/ResizeHandle'
-import { EMPTY_HISTORY_FILTER, useCommitHistory } from './useCommitHistory'
+import { useCommitHistory } from './useCommitHistory'
+import { useHistoryFilter } from './useHistoryFilter'
+import { useHistoryScroll } from './useHistoryScroll'
+import { useNewCommitFlash } from './useNewCommitFlash'
 import { useCopyToClipboard } from '../../lib/useCopyToClipboard'
-import { useHeadCommit } from '../working-copy/useHeadCommit'
+import { useHeadCommit } from './useHeadCommit'
 import { useCurrentUser } from '../../lib/useCurrentUser'
 import { useHostLinks } from '../../lib/useHostLinks'
 import { useBranchChanges } from '../../lib/useBranchChanges'
@@ -33,7 +43,8 @@ import { useReviewThreads } from '../../lib/useReviewThreads'
 import { useIdentities } from './useIdentities'
 import { useRefBadges } from './useRefBadges'
 import { commitRowHeight, useDensity } from '../../lib/density'
-import { ALL_BRANCHES, isBranchName } from './branchFilter'
+import { ALL_BRANCHES } from './branchFilter'
+import { useOpenReadThrough } from '../../lib/readThrough'
 import OverviewStrip from './OverviewStrip'
 import './HistoryView.scss'
 
@@ -62,8 +73,6 @@ interface HistoryViewProps {
   currentBranch?: string
 }
 
-const NEW_COMMIT_FLASH_MS = 400
-
 function HistoryView({
   repoPath,
   conventional = false,
@@ -82,7 +91,23 @@ function HistoryView({
   onSelectedShaChange,
   currentBranch,
 }: HistoryViewProps) {
-  const [filter, setFilter] = useState({ ...EMPTY_HISTORY_FILTER, ref: initialRef ?? defaultRef, firstParent })
+  const { data: localBranches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath])
+  const branches = useMemo(() => localBranches?.map((b) => b.name), [localBranches])
+  const openReadThrough = useOpenReadThrough()
+  const upstreams = useMemo(
+    () => Object.fromEntries((localBranches ?? []).filter((b) => b.upstream).map((b) => [b.name, b.upstream])),
+    [localBranches],
+  )
+  const { filter, changeFilter, search, setSearch, typed, setTyped } = useHistoryFilter({
+    initialRef,
+    defaultRef,
+    firstParent,
+    branches,
+    onRefChange,
+    onFirstParentChange,
+  })
+  // All branches reads through the current one, as the status bar counts it.
+  const shownBranch = filter.ref === ALL_BRANCHES ? currentBranch : filter.ref || currentBranch
   const { commits, loading, done, error, loadMore, loadThrough } = useCommitHistory(
     repoPath,
     filter,
@@ -130,7 +155,6 @@ function HistoryView({
   const [selectedSha, setSelectedSha] = useState<string | null>(initialSelectedSha)
   // The commit whose Checks a job click asked for.
   const [checksFor, setChecksFor] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
   const [hideMerges, setHideMerges] = useState(false)
   const [focusedSha, setFocusedSha] = useState<string | null>(null)
   // One highlight at a time: an author (by mailmapped email) or a lane.
@@ -139,51 +163,13 @@ function HistoryView({
   // A file opened from the inspector; it only counts for the commit it was opened from.
   const [openedFile, setOpenedFile] = useState<{ sha: string; path: string } | null>(null)
   const { copied: graphCopied, copy } = useCopyToClipboard()
-  const [newShas, setNewShas] = useState<Set<string>>(new Set())
-  const hasComputedNewShas = useRef(false)
+  const [saving, setSaving] = useState<{
+    shown: [number, number]
+    width: number
+    color: GraphPictureOptions['color']
+  } | null>(null)
+  const newShas = useNewCommitFlash(commits, previousTopSha, onTopShaChange)
   const parentRef = useRef<HTMLDivElement>(null)
-
-  // Only the first load counts; no overlap with previousTopSha (a rebase or
-  // first open) flashes nothing.
-  useEffect(() => {
-    if (commits.length === 0 || hasComputedNewShas.current) return
-    hasComputedNewShas.current = true
-    if (previousTopSha) {
-      const priorIndex = commits.findIndex((c) => c.sha === previousTopSha)
-      if (priorIndex > 0) {
-        setNewShas(new Set(commits.slice(0, priorIndex).map((c) => c.sha)))
-      }
-    }
-    onTopShaChange?.(commits[0].sha)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commits])
-
-  useEffect(() => {
-    if (newShas.size === 0) return
-    const timeout = setTimeout(() => setNewShas(new Set()), NEW_COMMIT_FLASH_MS)
-    return () => clearTimeout(timeout)
-  }, [newShas])
-
-  const { data: localBranches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath])
-  const branches = useMemo(() => localBranches?.map((b) => b.name), [localBranches])
-  const upstreams = useMemo(
-    () => Object.fromEntries((localBranches ?? []).filter((b) => b.upstream).map((b) => [b.name, b.upstream])),
-    [localBranches],
-  )
-
-  // A saved branch that's since been deleted, or belongs to another repository.
-  useEffect(() => {
-    if (branches && !initialRef && isBranchName(filter.ref) && !branches.includes(filter.ref)) {
-      setFilter((prev) => ({ ...prev, ref: ALL_BRANCHES }))
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branches])
-
-  const changeFilter = (next: typeof filter) => {
-    if (next.ref !== filter.ref) onRefChange?.(next.ref)
-    if (next.firstParent !== filter.firstParent) onFirstParentChange?.(next.firstParent)
-    setFilter(next)
-  }
 
   const inspectorWidth = useResizableWidth('pane-width-history-detail', 340, 280, 640, 'grow-left')
   const closeDetail = () => {
@@ -229,7 +215,8 @@ function HistoryView({
     : undefined
 
   // Graph nodes come from the unfiltered history so filtered rows keep their lanes.
-  const query = search.trim().toLowerCase()
+  const text = typedText(search).trim()
+  const query = text.toLowerCase()
   const rows = commits
     .map((commit, index) => ({ commit, graphNode: graphNodes[index], index }))
     .filter(({ commit, graphNode }) => {
@@ -262,46 +249,30 @@ function HistoryView({
     virtualItems.flatMap((row) => (row.index < offset ? [] : [rows[row.index - offset].commit.sha])),
   )
 
+  // As many as a picture can hold, for the dialog to offer.
   useEffect(() => {
-    const last = virtualItems[virtualItems.length - 1]
-    if (last && last.index >= commits.length - 20) loadMore()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [virtualItems, commits.length, done])
+    if (saving) loadThrough(MOST_ROWS - 1)
+  }, [saving, loading, loadThrough])
 
-  // initialLoadThrough guarantees the commit is loaded, not visible.
-  const hasScrolledToInitial = useRef(false)
-  useEffect(() => {
-    if (hasScrolledToInitial.current || !initialSelectedSha) return
-    const index = rows.findIndex((r) => r.commit.sha === initialSelectedSha)
-    if (index === -1) return
-    hasScrolledToInitial.current = true
-    virtualizer.scrollToIndex(index + offset, { align: 'center' })
-  }, [rows, offset, initialSelectedSha, virtualizer])
-
-  // A jump from the overview strip waits for its row to load. A row the search or
-  // Hide merges has taken out lands on the next one still shown.
-  const [jumpRow, setJumpRow] = useState<number | null>(null)
-  useEffect(() => {
-    if (jumpRow === null) return
-    if (jumpRow >= commits.length && !done) {
-      loadThrough(jumpRow)
-      return
-    }
-    setJumpRow(null)
-    const positions = new Map(commits.map((commit, index) => [commit.sha, index]))
-    const shown = rows.findIndex((row) => (positions.get(row.commit.sha) ?? 0) >= jumpRow)
-    const target = shown === -1 ? rows.length - 1 : shown
-    if (target >= 0) virtualizer.scrollToIndex(target + offset, { align: 'start' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jumpRow, commits.length, done, loading])
+  const jumpTo = useHistoryScroll({
+    virtualizer,
+    rows,
+    offset,
+    commits,
+    loading,
+    done,
+    loadMore,
+    loadThrough,
+    initialSelectedSha,
+  })
 
   const { data: overview } = useAsyncData(
     () => HistoryService.GetHistoryOverview(repoPath, filter),
     [repoPath, filter],
     { keepData: true },
   )
+  const { scrollOffset, scrollRect } = virtualizer
   const visibleRange = useMemo(() => {
-    const { scrollOffset, scrollRect } = virtualizer
     if (rows.length === 0 || scrollOffset === null || !scrollRect) return null
     const first = Math.max(0, Math.floor(scrollOffset / rowHeight) - offset)
     const last = Math.min(rows.length - 1, Math.ceil((scrollOffset + scrollRect.height) / rowHeight) - offset)
@@ -310,8 +281,7 @@ function HistoryView({
       newest: Date.parse(rows[first].commit.date),
       oldest: Date.parse(rows[last].commit.date),
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, offset, virtualizer.scrollOffset, virtualizer.scrollRect])
+  }, [rows, offset, scrollOffset, scrollRect, rowHeight])
   const searchMarkers = useMemo(
     () => (query ? rows.map((row) => ({ kind: 'match', name: row.commit.subject, date: row.commit.date })) : []),
     [rows, query],
@@ -320,7 +290,11 @@ function HistoryView({
   if (error) {
     return <p className="history-empty-state history-empty-state-error">Could not load history: {error}</p>
   }
-  if (commits.length === 0 && !loading) {
+  // A filter that matches nothing keeps the toolbar, where it can be changed. The box
+  // counts as typed, and the filter as applied, which follows it after a pause.
+  const typedSearch = search.trim()
+  const filtered = typedSearch !== '' || FILTER_KEYS.some((key) => filter[key])
+  if (commits.length === 0 && !loading && !filtered) {
     return <p className="history-empty-state">No commits.</p>
   }
 
@@ -342,6 +316,54 @@ function HistoryView({
       ),
     )
   }
+
+  const saveImage = () => {
+    const scroller = parentRef.current
+    if (!scroller) return
+    const first = Math.max(0, Math.floor(scroller.scrollTop / rowHeight))
+    const last = Math.ceil((scroller.scrollTop + scroller.clientHeight) / rowHeight)
+    const total = rows.length + offset
+    setSaving({
+      shown: [Math.min(first, total - 1), Math.min(last, total)],
+      width: scroller.clientWidth,
+      color: colorsAt(scroller),
+    })
+  }
+
+  const pictureRows = (): GraphPictureRow[] => [
+    ...(workingRow
+      ? [{ text: plural(changedFiles, 'uncommitted file'), node: workingRow, colors: laneColors[0] }]
+      : []),
+    ...rows
+      // More may be loading, ahead of their part of the graph.
+      .filter(({ graphNode }) => graphNode)
+      .map(({ commit, graphNode, index }) => ({
+        commit,
+        node: graphNode,
+        colors: rowLaneColors[index],
+        head: commit.sha === head?.sha,
+        dimmed: isDimmed(commit),
+        refs: refsBySha.get(commit.sha),
+        identity: identities.get(identityKey(commit.authorName, commit.authorEmail)),
+        time: relativeTime(new Date(commit.date)),
+      })),
+  ]
+
+  // The list's filters in words. Without names, an author or a search, which may be a
+  // person's name, is described rather than quoted.
+  const describeList = (names: boolean) =>
+    [
+      filter.ref === ALL_BRANCHES ? 'all branches' : filter.ref || currentBranch || 'HEAD',
+      filter.firstParent && 'first parent only',
+      hideMerges && 'without merges',
+      typed.since && describeSince(typed.since),
+      typed.until && `until ${typed.until}`,
+      filter.type && (filter.type === BREAKING_FILTER ? 'breaking changes' : filter.type),
+      filter.author && (names ? `by ${filter.author}` : 'by one author'),
+      query && (names ? `matching “${text}”` : 'matching a search'),
+    ]
+      .filter(Boolean)
+      .join(', ')
 
   const commitContextMenu = (commit: CommitInfo) => (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault()
@@ -385,8 +407,16 @@ function HistoryView({
               branches={branches ?? []}
               filter={filter}
               onFilterChange={changeFilter}
+              typed={typed}
+              onTypedChange={setTyped}
               showTypeFilter={conventional}
               onCopyAsciiGraph={copyAsciiGraph}
+              onSaveImage={rows.length > 0 ? saveImage : undefined}
+              readThrough={
+                shownBranch
+                  ? { branch: shownBranch, open: () => openReadThrough({ ref: `refs/heads/${shownBranch}` }) }
+                  : undefined
+              }
               copied={graphCopied}
             />
 
@@ -396,7 +426,7 @@ function HistoryView({
                 days={overview.days}
                 markers={[...overview.markers, ...searchMarkers]}
                 visible={visibleRange}
-                onJump={setJumpRow}
+                onJump={jumpTo}
               />
             )}
 
@@ -478,9 +508,17 @@ function HistoryView({
                 })}
               </div>
               {loading && <p className="history-loading">Loading…</p>}
-              {done && !loading && (
+              {typedSearch && rows.length === 0 && !loading && (
+                <p className="history-empty-state">
+                  No commits match <span className="history-empty-filter">{typedSearch}</span>.
+                  <button type="button" className="history-empty-clear" onClick={() => setSearch('')}>
+                    Clear
+                  </button>
+                </p>
+              )}
+              {done && !loading && rows.length > 0 && (
                 <p className="history-footer">
-                  {plural(commits.length, 'commit')}
+                  {plural(rows.length, 'commit')}
                   {filter.ref === ALL_BRANCHES && ' · stashes hidden'}
                 </p>
               )}
@@ -515,6 +553,24 @@ function HistoryView({
       )}
 
       {commitActions.overlays}
+      {saving && (
+        <SaveGraphDialog
+          repoName={baseName(repoPath)}
+          about={describeList}
+          rows={pictureRows()}
+          shown={saving.shown}
+          options={{
+            width: saving.width,
+            rowHeight,
+            laneCount,
+            upstreams,
+            laneColor,
+            refColor: (ref) => branchColor(withoutRemote(ref), ref.kind === 'branch' && ref.name === currentBranch),
+            color: saving.color,
+          }}
+          onClose={() => setSaving(null)}
+        />
+      )}
       {contextMenu && <ContextMenu state={contextMenu} onClose={() => setContextMenu(null)} />}
     </div>
   )

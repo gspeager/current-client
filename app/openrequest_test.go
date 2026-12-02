@@ -140,3 +140,14 @@ func TestSingleInstanceHandsOverArgumentsWithoutTheProgramName(t *testing.T) {
 		t.Fatal("another HOME should run its own instance")
 	}
 }
+
+func TestDevBuildRunsBesideAnInstalledRelease(t *testing.T) {
+	release := singleInstanceID("/settings/config.json", false)
+	dev := singleInstanceID("/settings/config.json", true)
+	if release == dev {
+		t.Fatalf("dev and release share UniqueID %q", release)
+	}
+	if !strings.HasPrefix(dev, release) {
+		t.Fatalf("dev ID %q should extend the release ID %q", dev, release)
+	}
+}

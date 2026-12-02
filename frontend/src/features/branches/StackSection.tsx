@@ -9,13 +9,15 @@ import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
 import { useLaneColors } from '../../lib/laneColor'
 import RestackDialog from './RestackDialog'
+import './BranchRow.scss'
+import './StackSection.scss'
 
 interface StackSectionProps {
   repoPath: string
   list: StackListInfo
   current: string | null
   inOperation: boolean
-  // Set from elsewhere, such as Go to anything.
+  // The root whose Restack dialog is open; also set from elsewhere, such as Go to anything.
   restack: string | null
   onRestackChange: (root: string | null) => void
   onCheckout: (branch: string) => void
@@ -166,7 +168,12 @@ function StackSection({
                   }}
                   onContextMenu={onRowMenu(layer.branch)}
                 >
-                  <BranchPill name={layer.branch} color={branchColor(layer.branch, isCurrent)} current={isCurrent} />
+                  <BranchPill
+                    bare
+                    name={layer.branch}
+                    color={branchColor(layer.branch, isCurrent)}
+                    current={isCurrent}
+                  />
                   {isCurrent && <span className="branch-row-head">HEAD</span>}
                   {mark && <span className={`stack-mark stack-mark-${mark.toLowerCase()}`}>{mark}</span>}
                 </li>

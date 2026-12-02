@@ -1,8 +1,8 @@
 @use '../../styles/patterns';
 
 .search-panel {
-  width: 1000px;
-  height: 80vh;
+  width: min(1000px, 100%);
+  height: 100%;
 }
 
 .search-controls {
@@ -60,9 +60,7 @@
 }
 
 .search-lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  @include patterns.list-reset;
 }
 
 .search-line {
@@ -95,4 +93,15 @@
   min-width: 0;
   white-space: pre;
   @include patterns.truncate;
+}
+
+.search-repository {
+  margin-top: var(--space-md);
+}
+
+.search-repository-name {
+  margin: 0 0 var(--space-xs);
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+  font-weight: 600;
 }

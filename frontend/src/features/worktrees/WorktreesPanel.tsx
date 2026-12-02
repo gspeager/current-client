@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import type { SidebarRequest } from '../../components/chrome/NavPane'
-import { FolderGit2, FolderOpen, Plus, X } from 'lucide-react'
+import { useState } from 'react'
+import { useSidebarCommand } from '../../lib/sidebarCommands'
+import { BookOpen, Columns3, FolderGit2, FolderOpen, Plus, X } from 'lucide-react'
 import { RowActionButtons, useRowMenu, type RowAction } from '../../components/controls/RowActions'
 import { BranchService, RepositoryService, WorktreeService, type WorktreeInfo } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
@@ -9,21 +9,22 @@ import { errorMessage } from '../../lib/errors'
 import { baseName, joinPath } from '../../lib/paths'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
+import { useOpenReadThrough } from '../../lib/readThrough'
 import SidebarSection from '../../components/chrome/SidebarSection'
 import type { SidebarSections } from '../../lib/useSidebarSections'
 import { shortSha } from '../../lib/text'
-import { useActionError } from '../../lib/useActionError'
+import { useAction } from '../../lib/useAction'
 import './WorktreesPanel.scss'
 
 const NEW_BRANCH = ''
 
 interface WorktreesPanelProps {
-  request?: SidebarRequest | null
   repoPath: string
   refreshKey?: unknown
   sections: SidebarSections
   onOpenRepository: (path: string) => void
   onWorktreesChanged?: () => void
+  onOpenBoard: () => void
 }
 
 function parentFolder(path: string): string {
@@ -36,7 +37,7 @@ function WorktreesPanel({
   sections,
   onOpenRepository,
   onWorktreesChanged,
-  request = null,
+  onOpenBoard,
 }: WorktreesPanelProps) {
   const {
     data: worktrees,
@@ -45,16 +46,15 @@ function WorktreesPanel({
   } = useAsyncData(() => WorktreeService.List(repoPath), [repoPath], { refreshKey })
   const { data: branches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath], { refreshKey })
   const { confirm } = useDialogs()
-  const { error: actionError, setError: setActionError, fail } = useActionError()
+  const { error: actionError, setError: setActionError, fail } = useAction()
   const [showNew, setShowNew] = useState(false)
-  useEffect(() => {
-    if (request?.action === 'new-worktree') setShowNew(true)
-  }, [request])
+  useSidebarCommand('new-worktree', () => setShowNew(true))
   const [existingBranch, setExistingBranch] = useState(NEW_BRANCH)
   const [newBranchName, setNewBranchName] = useState('')
   const [parent, setParent] = useState<string | null>(null)
   const [created, setCreated] = useState<string | null>(null)
   const rowMenu = useRowMenu()
+  const readThrough = useOpenReadThrough()
   const error = loadError ?? actionError
 
   const main = worktrees?.find((w) => w.main)
@@ -121,11 +121,21 @@ function WorktreesPanel({
       })
   }
 
-  // The main worktree is this repository; the count is the others.
-  const others = worktrees === null ? undefined : Math.max(0, worktrees.length - 1)
-  const hasOthers = (others ?? 0) > 0
+  // Alone, this repository isn't listed. With others, the count is every row.
+  const hasOthers = (worktrees?.length ?? 0) > 1
+  const count = worktrees === null ? undefined : hasOthers ? worktrees.length : 0
 
   const worktreeActions = (w: WorktreeInfo): RowAction[] => [
+    ...(!w.missing
+      ? [
+          {
+            label: 'Read through',
+            ariaLabel: `Read through worktree ${baseName(w.path)}`,
+            icon: BookOpen,
+            run: () => readThrough({ path: w.path }),
+          },
+        ]
+      : []),
     ...(!w.current && !w.missing
       ? [
           {
@@ -153,19 +163,30 @@ function WorktreesPanel({
     <div className="worktrees-panel">
       <SidebarSection
         label="Worktrees"
-        count={others}
+        count={count}
         open={sections.isOpen('worktrees', hasOthers)}
         onToggle={() => sections.toggle('worktrees', hasOthers)}
         actions={
-          <button
-            type="button"
-            className="worktrees-panel-add"
-            onClick={() => setShowNew((v) => !v)}
-            aria-label="Add worktree"
-            title="Add worktree"
-          >
-            <Plus size={18} strokeWidth={1.75} />
-          </button>
+          <>
+            <button
+              type="button"
+              className="worktrees-panel-add"
+              onClick={() => setShowNew((v) => !v)}
+              aria-label="Add worktree"
+              title="Add worktree"
+            >
+              <Plus size={18} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              className="worktrees-panel-add"
+              onClick={onOpenBoard}
+              aria-label="Worktree board"
+              title="Worktree board"
+            >
+              <Columns3 size={18} strokeWidth={1.75} />
+            </button>
+          </>
         }
         onPinnedEscape={() => setShowNew(false)}
         pinned={

@@ -3,10 +3,10 @@
 package app
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 
+	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/core/hostapi"
 )
 
@@ -32,7 +32,7 @@ func (s *HostService) CreateIssue(repoPath string, input NewIssueInput) (hostapi
 	}
 	title := strings.TrimSpace(input.Title)
 	if title == "" {
-		return hostapi.Issue{}, errors.New("an issue needs a title")
+		return hostapi.Issue{}, &gitexec.AppError{Message: "An issue needs a title."}
 	}
 	ctx, cancel := hostContext()
 	defer cancel()
@@ -40,7 +40,7 @@ func (s *HostService) CreateIssue(repoPath string, input NewIssueInput) (hostapi
 	if err != nil {
 		return hostapi.Issue{}, err
 	}
-	rememberIssueTitles(info, repoPath, []hostapi.Issue{issue})
+	issueSourceOf(info).remember(repoPath, []hostapi.Issue{issue})
 	return issue, nil
 }
 
@@ -52,7 +52,7 @@ func (s *HostService) CommentOnIssue(repoPath, key, body string) (IssueDetails, 
 		return IssueDetails{}, err
 	}
 	if strings.TrimSpace(body) == "" {
-		return IssueDetails{}, errors.New("a comment needs text")
+		return IssueDetails{}, &gitexec.AppError{Message: "A comment needs text."}
 	}
 	ctx, cancel := hostContext()
 	defer cancel()
@@ -60,9 +60,9 @@ func (s *HostService) CommentOnIssue(repoPath, key, body string) (IssueDetails, 
 	if err != nil {
 		return IssueDetails{}, err
 	}
-	if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheIssueComments, key); ok {
-		notes := append(append([]hostapi.Note{}, cached.([]hostapi.Note)...), note)
-		hostClient.Cache.Put(info.Hostname, repoPath, cacheIssueComments, key, notes)
+	if cached, _, ok := cacheIssueComments.get(info.Hostname, repoPath, key); ok {
+		notes := append(append([]hostapi.Note{}, cached...), note)
+		cacheIssueComments.put(info.Hostname, repoPath, key, notes)
 	}
 	return s.IssueDetails(repoPath, key)
 }
@@ -80,17 +80,17 @@ func (s *HostService) SetIssueState(repoPath, key string, open bool) (IssueDetai
 	if err != nil {
 		return IssueDetails{}, err
 	}
-	hostClient.Cache.Put(info.Hostname, repoPath, cacheIssueDetails, key, issue)
-	rememberIssueTitles(info, repoPath, []hostapi.Issue{issue.Issue})
+	cacheIssueDetails.put(info.Hostname, repoPath, key, issue)
+	issueSourceOf(info).remember(repoPath, []hostapi.Issue{issue.Issue})
 	if !open {
-		if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheAssigned, info.Project); ok {
+		if cached, _, ok := cacheAssigned.get(info.Hostname, repoPath, info.Project); ok {
 			var still []hostapi.Issue
-			for _, is := range cached.([]hostapi.Issue) {
+			for _, is := range cached {
 				if strconv.Itoa(is.Number) != key {
 					still = append(still, is)
 				}
 			}
-			hostClient.Cache.Put(info.Hostname, repoPath, cacheAssigned, info.Project, still)
+			cacheAssigned.put(info.Hostname, repoPath, info.Project, still)
 		}
 	}
 	return s.IssueDetails(repoPath, key)
@@ -103,7 +103,7 @@ func issueWriter(repoPath string) (HostInfo, hostapi.IssueWriter, error) {
 	}
 	writer, ok := issueTrackerFor(info).(hostapi.IssueWriter)
 	if !ok {
-		return HostInfo{}, nil, errors.New("issues on this tracker are changed on the tracker itself")
+		return HostInfo{}, nil, &gitexec.AppError{Message: "Issues on this tracker are changed on the tracker itself."}
 	}
 	return info, writer, nil
 }

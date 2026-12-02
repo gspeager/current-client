@@ -1,4 +1,5 @@
-import { useRef, type ReactNode, type SyntheticEvent } from 'react'
+import clsx from 'clsx'
+import { createContext, useContext, useRef, type ReactNode, type SyntheticEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
@@ -9,11 +10,19 @@ interface ModalProps {
   title: string
   onClose: () => void
   className: string
-  placement?: 'center' | 'top'
+  // A sheet fills the window from one offset, whichever sheet it is.
+  placement?: 'center' | 'top' | 'sheet'
   headerContent?: ReactNode
   hideHeader?: boolean
   children: ReactNode
 }
+
+// Set where a view shows what is otherwise a dialog, such as a tab showing the
+// worktree board: the next Modal down draws in place, and dialogs it opens are
+// dialogs again.
+export const ModalInPlace = createContext(false)
+
+export const useModalInPlace = () => useContext(ModalInPlace)
 
 // A dialog opened from inside a clickable row is portaled out of it in the
 // DOM, but React still bubbles its events up the component tree.
@@ -30,6 +39,16 @@ function Modal({
 }: ModalProps) {
   const { element } = useCurrentClientRoot()
   const opener = useRef(document.activeElement)
+  const inPlace = useModalInPlace()
+  if (inPlace)
+    return (
+      <ModalInPlace.Provider value={false}>
+        <section className={clsx('modal-in-place', className)} aria-label={title}>
+          {headerContent && <div className="modal-in-place-header">{headerContent}</div>}
+          {children}
+        </section>
+      </ModalInPlace.Provider>
+    )
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal container={element}>
@@ -39,7 +58,7 @@ function Modal({
           onContextMenu={stopPropagation}
         >
           <Dialog.Content
-            className={`modal-panel ${className}`}
+            className={clsx('modal-panel', className)}
             aria-describedby={undefined}
             onOpenAutoFocus={(e) => {
               // The first real control, rather than the header's Close.
@@ -50,6 +69,9 @@ function Modal({
                 e.preventDefault()
                 first.focus()
               }
+            }}
+            onEscapeKeyDown={(e) => {
+              if ((e.target as HTMLElement).closest('[data-takes-escape]')) e.preventDefault()
             }}
             onCloseAutoFocus={(e) => {
               e.preventDefault()

@@ -98,8 +98,8 @@
   }
 
   .search-match {
-    background: color-mix(in srgb, var(--primary) 30%, transparent);
+    background: color-mix(in srgb, var(--on-surface) 24%, transparent);
     color: var(--on-surface);
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
   }
 }

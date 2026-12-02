@@ -5,7 +5,6 @@ package app
 import (
 	"context"
 	"errors"
-	"sort"
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/hostapi"
@@ -26,30 +25,23 @@ type ForecastConflict struct {
 
 // ForecastReport is the last refresh's forecast for the checked-out branch:
 // which of the open changes targeting the same base would conflict with it.
-// Checked may be less than Total when the cap cut the list.
 type ForecastReport struct {
-	Enabled   bool               `json:"enabled"`
-	Branch    string             `json:"branch"`
-	Base      string             `json:"base"`
+	Enabled bool   `json:"enabled"`
+	Branch  string `json:"branch"`
+	Base    string `json:"base"`
+	// Checked may be less than Total when the cap cut the list.
 	Checked   int                `json:"checked"`
 	Total     int                `json:"total"`
 	Conflicts []ForecastConflict `json:"conflicts"`
 }
 
-const (
-	cacheForecast = "forecast"
-	// forecastCap bounds the heads fetched and merged per refresh, newest first.
-	forecastCap = 20
-)
-
-// Forecast reads the cache only.
 func (s *HostService) Forecast(repoPath string) (ForecastReport, error) {
 	_, info, ok, err := enabledHost(repoPath)
 	if err != nil || !ok {
 		return ForecastReport{}, err
 	}
-	if cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheForecast, "current"); ok {
-		return cached.(ForecastReport), nil
+	if cached, _, ok := cacheForecast.get(info.Hostname, repoPath, "current"); ok {
+		return cached, nil
 	}
 	return ForecastReport{Enabled: true, Conflicts: []ForecastConflict{}}, nil
 }
@@ -65,33 +57,15 @@ func refreshForecast(ctx context.Context, info HostInfo, repoPath, remote string
 	}
 	report := ForecastReport{Enabled: true, Branch: current.Name, Conflicts: []ForecastConflict{}}
 	ownBranch, _ := cutRemote(current.Upstream, remote)
-	for _, change := range changes {
-		if change.SourceProject == "" && change.SourceBranch == ownBranch && ownBranch != "" {
-			report.Base = change.TargetBranch
-		}
-	}
+	report.Base = hostapi.ForecastBase(changes, ownBranch)
 	if report.Base == "" {
 		if report.Base, err = git.DefaultBranch(ctx, repoPath); err != nil || report.Base == "" {
 			return
 		}
 	}
 
-	var candidates []hostapi.Change
-	for _, change := range changes {
-		if change.TargetBranch != report.Base || change.HeadSHA == "" {
-			continue
-		}
-		if change.SourceProject == "" && change.SourceBranch == ownBranch {
-			continue
-		}
-		candidates = append(candidates, change)
-	}
-	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].UpdatedAt.After(candidates[j].UpdatedAt) })
-	report.Total = len(candidates)
-	if len(candidates) > forecastCap {
-		candidates = candidates[:forecastCap]
-	}
-	report.Checked = len(candidates)
+	candidates, total := hostapi.ForecastCandidates(changes, report.Base, ownBranch)
+	report.Total, report.Checked = total, len(candidates)
 
 	refs := map[int]string{}
 	tips := make([]string, 0, len(candidates))
@@ -125,5 +99,5 @@ func refreshForecast(ctx context.Context, info HostInfo, repoPath, remote string
 			WebURL:       change.WebURL,
 		})
 	}
-	hostClient.Cache.Put(info.Hostname, repoPath, cacheForecast, "current", report)
+	cacheForecast.put(info.Hostname, repoPath, "current", report)
 }

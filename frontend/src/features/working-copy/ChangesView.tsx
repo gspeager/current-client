@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Columns2, ExternalLink, PanelLeftClose, PanelLeftOpen, Rows2, Users } from 'lucide-react'
+import { useEventCallback } from 'usehooks-ts'
 import { type ConflictStateInfo, DiffService, type LineSelection } from '@current-client-bindings/app'
 import ResizeHandle from '../../components/chrome/ResizeHandle'
 import WaveMark from '../../components/chrome/WaveMark'
 import CommitComposer from './CommitComposer'
-import DiffViewer from '../diff/DiffViewer'
+import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
 import SegmentedControl from '../../components/controls/SegmentedControl'
@@ -17,7 +18,7 @@ import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
-import { useHeadCommit } from './useHeadCommit'
+import { useHeadCommit } from '../history/useHeadCommit'
 import { useResizableWidth } from '../../lib/useResizableWidth'
 import { nextSelection, type SectionPaths } from './selection'
 import type { WorkingTreeSection, useWorkingTree } from './useWorkingTree'
@@ -29,6 +30,7 @@ import { useWorkingTreeActions } from './useWorkingTreeActions'
 import { useConflictResolution } from './useConflictResolution'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import { shortSha } from '../../lib/text'
+import PathText from '../../components/git/PathText'
 import './ChangesView.scss'
 
 interface ChangesViewProps {
@@ -120,7 +122,7 @@ function ChangesView({
     onSelectedPathChange?.(path)
   }
 
-  const [focusLine, setFocusLine] = useState<{ line: number } | null>(null)
+  const [focusLine, setFocusLine] = useState<DiffFocus | null>(null)
 
   const openFile = (path: string, section: WorkingTreeSection) => {
     setFocusLine(null)
@@ -128,14 +130,13 @@ function ChangesView({
     setOpenSection(section)
   }
 
-  const openFinding = (path: string, line: number) => {
+  const openFinding = (path: string, line: number, oldLine: number) => {
     openFile(path, 'staged')
-    setFocusLine(line ? { line } : null)
+    setFocusLine(line || oldLine ? { line, oldLine } : null)
   }
 
   const previousLists = useRef<SectionPaths | null>(null)
-  useEffect(() => {
-    if (!files) return
+  const followStatus = useEventCallback(() => {
     const lists = {
       conflicted: conflicted.map((f) => f.path),
       unstaged: unstaged.map((f) => f.path),
@@ -147,8 +148,10 @@ function ChangesView({
     if (next === current) return
     if (next) openFile(next.path, next.section)
     else selectPath(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [files])
+  })
+  useEffect(() => {
+    if (files) followStatus()
+  }, [files, followStatus])
 
   // Large files load only after an explicit request, and only for that file.
   // Every status reload (file watcher, staging, hunk actions) also refreshes the open diff.
@@ -294,11 +297,7 @@ function ChangesView({
                 </button>
               )}
               <span className="changes-diff-path">
-                {dir && (
-                  <span className="changes-diff-path-dir">
-                    <bdi>{dir}</bdi>
-                  </span>
-                )}
+                {dir && <PathText path={dir} className="changes-diff-path-dir" />}
                 <span className="changes-diff-path-file">{file}</span>
               </span>
               {diff?.conflicted ? (
@@ -384,6 +383,7 @@ function ChangesView({
               <p className="changes-empty">Could not load diff: {diffError}</p>
             ) : diff ? (
               <DiffViewer
+                fill
                 diff={diff}
                 path={selectedPath}
                 viewMode={viewMode}

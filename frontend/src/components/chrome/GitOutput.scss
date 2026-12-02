@@ -1,0 +1,62 @@
+@use '../../styles/patterns';
+
+.git-output {
+  margin-top: var(--space-xs);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+  @include patterns.disclosure;
+}
+
+.git-output .git-output-failed {
+  color: var(--error);
+}
+
+.git-output-message {
+  margin: var(--space-xs) 0;
+  color: var(--on-surface);
+  font: var(--ui-sm);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.git-output-popover {
+  margin: 0;
+
+  // Open, it falls below its line, which keeps its height.
+  .git-output-body {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: var(--z-menu);
+    width: min(480px, 90vw);
+    padding: var(--space-xs) var(--space-sm) var(--space-sm);
+    background: var(--surface-container);
+    border: var(--border-structure);
+    border-radius: var(--radius);
+    white-space: normal;
+  }
+}
+
+.git-output-text {
+  margin: var(--space-xs) 0;
+  padding: var(--space-xs) var(--space-sm);
+  max-height: 200px;
+  overflow: auto;
+  background: var(--surface-lowest);
+  border-radius: var(--radius);
+  color: var(--on-surface);
+  font: var(--data-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.git-output-copy {
+  @include patterns.micro-button;
+  color: var(--on-surface-variant);
+
+  &:hover {
+    background: var(--surface-high);
+    color: var(--on-surface);
+  }
+}

@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import './TitleTooltips.scss'
@@ -5,14 +6,22 @@ import './TitleTooltips.scss'
 const SHOW_DELAY_MS = 350
 const GAP = 6
 
+// Left and right are beside the owner, for a row whose neighbours a tooltip under it would cover.
+type Place = 'below' | 'above' | 'left' | 'right'
+
 interface Tip {
   text: string
   x: number
   y: number
-  above: boolean
+  place: Place
+  // The owner's other edge, where a tooltip beside it goes when it has no room.
+  flipTo: number
+  // The left edge of the owner's pane, which a tooltip beside it doesn't cross.
+  least: number
 }
 
 // Draws every `title` as the app's own tooltip, on hover and on keyboard focus.
+// `data-tooltip-place` on the owner, "left", "right" or "above", moves it from under the owner.
 // The attribute comes off while the tooltip shows, so the OS doesn't draw its
 // own as well, and goes back afterwards for React to keep managing.
 function TitleTooltips({ root }: { root: HTMLElement }) {
@@ -44,12 +53,29 @@ function TitleTooltips({ root }: { root: HTMLElement }) {
       el.removeAttribute('title')
       timer = window.setTimeout(() => {
         const box = el.getBoundingClientRect()
-        const above = box.bottom + 48 > window.innerHeight
+        const asked = el.dataset.tooltipPlace as Place | undefined
+        const place = asked ?? (box.bottom + 48 > window.innerHeight ? 'above' : 'below')
+        if (place === 'left' || place === 'right') {
+          const [left, right] = [box.left - GAP, box.right + GAP]
+          const y = box.top + box.height / 2
+          const least = Math.max(8, el.closest('[data-pane]')?.getBoundingClientRect().left ?? 0)
+          setTip({
+            text: value,
+            x: place === 'left' ? left : right,
+            y,
+            place,
+            flipTo: place === 'left' ? right : left,
+            least,
+          })
+          return
+        }
         setTip({
           text: value,
           x: Math.min(Math.max(box.left + box.width / 2, 8), window.innerWidth - 8),
-          y: above ? box.top - GAP : box.bottom + GAP,
-          above,
+          y: place === 'above' ? box.top - GAP : box.bottom + GAP,
+          place,
+          flipTo: 0,
+          least: 8,
         })
       }, SHOW_DELAY_MS)
     }
@@ -91,8 +117,12 @@ function TitleTooltips({ root }: { root: HTMLElement }) {
   useLayoutEffect(() => {
     const el = tipRef.current
     if (!el || !tip) return
-    const half = el.offsetWidth / 2
-    const x = Math.min(Math.max(tip.x, half + 8), window.innerWidth - half - 8)
+    const width = el.offsetWidth
+    const centered = Math.min(Math.max(tip.x, width / 2 + 8), window.innerWidth - width / 2 - 8)
+    const leftward = (edge: number) => edge - width
+    const fits = (left: number) => left >= tip.least && left + width + 8 <= window.innerWidth
+    const beside = tip.place === 'left' ? [leftward(tip.x), tip.flipTo] : [tip.x, leftward(tip.flipTo)]
+    const x = tip.place === 'left' || tip.place === 'right' ? (fits(beside[0]) ? beside[0] : beside[1]) : centered
     el.style.left = `${x}px`
   }, [tip])
 
@@ -101,7 +131,7 @@ function TitleTooltips({ root }: { root: HTMLElement }) {
     <div
       ref={tipRef}
       role="tooltip"
-      className={tip.above ? 'title-tooltip title-tooltip-above' : 'title-tooltip'}
+      className={clsx('title-tooltip', `title-tooltip-${tip.place}`)}
       style={{ left: tip.x, top: tip.y }}
     >
       {tip.text}

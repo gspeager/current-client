@@ -21,10 +21,14 @@ import {
 import { Links } from '@current-client-bindings/core/hostlink'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { giveElementsLayout } from '../../test/bindings'
+import { decodeBase64 } from '../../lib/base64'
 import { DensityContext } from '../../lib/density'
+import { ReadThroughContext } from '../../lib/readThrough'
 import HistoryView from './HistoryView'
+import { renderWithDialogs } from '../../test/render'
+import { REPO } from '../../test/factories'
 
-const REPO = '/repos/app'
+vi.mock('../../lib/pictureFonts', () => ({ PICTURE_FONTS: [] }))
 
 function commit(sha: string, subject: string, parentShas: string[]): CommitInfo {
   return {
@@ -35,7 +39,6 @@ function commit(sha: string, subject: string, parentShas: string[]): CommitInfo 
     date: '2026-01-10T12:00:00Z',
     subject,
     body: '',
-    signature: 'none',
     coAuthors: [],
   }
 }
@@ -48,16 +51,140 @@ const history = [
 ]
 
 function renderHistory(props: Partial<Parameters<typeof HistoryView>[0]> = {}) {
-  render(
-    <DialogProvider>
-      <HistoryView repoPath={REPO} {...props} />
-    </DialogProvider>,
-  )
+  renderWithDialogs(<HistoryView repoPath={REPO} {...props} />)
 }
 
 beforeEach(() => giveElementsLayout())
 
 describe('HistoryView', () => {
+  describe('saving as an image', () => {
+    const nodeOf = ({ sha }: { sha: string }) =>
+      new GraphNode({ sha, lane: 0, hasChild: true, parentLanes: [0], convergingLanes: [], passThrough: [] })
+    const opened = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Save as image' }))
+      return within(screen.getByRole('dialog', { name: 'Save as image' }))
+    }
+    const saved = async (dialog: ReturnType<typeof within>) => {
+      vi.mocked(PlatformService.SaveImage).mockResolvedValue(true)
+      await userEvent.click(dialog.getByRole('button', { name: 'SVG' }))
+      await userEvent.click(dialog.getByRole('button', { name: 'Save…' }))
+      const svg = new TextDecoder().decode(decodeBase64(vi.mocked(PlatformService.SaveImage).mock.lastCall![0]))
+      return [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1])
+    }
+
+    beforeEach(() => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200)
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800)
+      vi.mocked(HistoryService.ComputeGraphLayout).mockImplementation(
+        (refs) => Promise.resolve((refs ?? []).map(nodeOf)) as never,
+      )
+    })
+
+    it('waits for something to save', async () => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      renderHistory()
+      expect(screen.getByRole('button', { name: 'Save as image' })).toBeDisabled()
+      await screen.findByRole('row', { name: /Initial commit/ })
+      const said = await saved(await opened())
+      expect(said).toEqual(expect.arrayContaining(['app', 'Fix login redirect', 'Initial commit']))
+      expect(said).toContain('Commit graph, all branches')
+    })
+
+    it('saves what is on screen while the list bounces past its top', async () => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      renderHistory()
+      await screen.findByRole('row', { name: /Initial commit/ })
+      vi.spyOn(Element.prototype, 'scrollTop', 'get').mockReturnValue(-40)
+      expect(await saved(await opened())).toContain('Initial commit')
+    })
+
+    it('loads enough to save 500', async () => {
+      vi.mocked(HistoryService.GetHistory).mockImplementation(
+        (_repo, limit, skip) =>
+          Promise.resolve(
+            Array.from({ length: limit }, (_, i) =>
+              commit(String(skip + i).padStart(40, '0'), `Commit ${skip + i}`, []),
+            ),
+          ) as never,
+      )
+      renderHistory()
+      await screen.findByRole('row', { name: /Commit 0/ })
+      const dialog = await opened()
+      await userEvent.selectOptions(dialog.getByRole('combobox'), 'From the top')
+      const field = await dialog.findByRole('spinbutton', { name: 'How many, up to 500' })
+      await userEvent.clear(field)
+      await userEvent.type(field, '450')
+      expect((await saved(dialog)).filter((text) => /^Commit \d/.test(text))).toHaveLength(450)
+    })
+
+    it('sets the Filters menu from what is typed in the box', async () => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      renderHistory()
+      await screen.findByRole('row', { name: /Initial commit/ })
+      await userEvent.type(screen.getByRole('searchbox'), 'author:"Ada Lovelace" since:7d initial')
+
+      await vi.waitFor(() =>
+        expect(HistoryService.GetHistory).toHaveBeenLastCalledWith(
+          REPO,
+          expect.any(Number),
+          0,
+          expect.objectContaining({
+            author: 'Ada Lovelace',
+            since: expect.stringMatching(/^\d{4}-\d{2}-\d{2} 00:00:00$/),
+          }),
+        ),
+      )
+      expect(screen.getByRole('textbox', { name: 'Author filter' })).toHaveValue('Ada Lovelace')
+      expect(screen.getByRole('combobox', { name: 'Date filter' })).toHaveValue('7d')
+      expect(screen.getByLabelText('Filters, 2 on')).toBeInTheDocument()
+      expect(screen.getByRole('row', { name: /Initial commit/ })).toBeInTheDocument()
+    })
+
+    it('shows a typed type in the menu where the repository has no Conventional Commits', async () => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      renderHistory()
+      await screen.findByRole('row', { name: /Initial commit/ })
+      expect(screen.queryByRole('combobox', { name: 'Type filter' })).toBeNull()
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'type:fix' } })
+      expect(await screen.findByRole('combobox', { name: 'Type filter' })).toBeInTheDocument()
+      expect(screen.getByLabelText('Filters, 1 on')).toBeInTheDocument()
+    })
+
+    it('writes a change in the Filters menu into the box', async () => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      renderHistory()
+      await screen.findByRole('row', { name: /Initial commit/ })
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'login' } })
+      fireEvent.change(screen.getByRole('textbox', { name: 'Author filter' }), { target: { value: 'Ada Lovelace' } })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Date filter' }), { target: { value: '30d' } })
+      expect(screen.getByRole('searchbox')).toHaveValue('login author:"Ada Lovelace" since:30d')
+      fireEvent.change(screen.getByRole('combobox', { name: 'Date filter' }), { target: { value: '' } })
+      expect(screen.getByRole('searchbox')).toHaveValue('login author:"Ada Lovelace"')
+    })
+
+    it('says what narrows the list, without who when names are left out', async () => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      renderHistory({ firstParent: true })
+      await screen.findByRole('row', { name: /Initial commit/ })
+      fireEvent.change(screen.getByRole('textbox', { name: 'Author filter' }), { target: { value: 'ada' } })
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Hide merges' }))
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'author:ada Lovelace' } })
+      await screen.findByRole('row', { name: /Initial commit/ })
+      const named = await saved(await opened())
+      expect(named).toContain(
+        'Commit graph, all branches, first parent only, without merges, by ada, matching “Lovelace”',
+      )
+      const dialog = await opened()
+      await userEvent.click(dialog.getByRole('checkbox', { name: /names/ }))
+      const without = await saved(dialog)
+      expect(without.join(' ')).not.toMatch(/ada|lovelace/i)
+      expect(without).toContain(
+        'Commit graph, all branches, first parent only, without merges, by one author, matching a search',
+      )
+    })
+  })
+
   it('opens the inspector for a clicked commit and reports the selection', async () => {
     vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
     const onSelectedShaChange = vi.fn()
@@ -284,7 +411,7 @@ describe('HistoryView', () => {
     expect(document.querySelector('.history-inspector')).not.toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'History' }))
-    expect(screen.getByPlaceholderText('Search commits…')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search commits, or author: type: since:')).toBeInTheDocument()
   })
 
   it("counts the branch's review threads on the commit's files, as they are at that commit", async () => {
@@ -340,6 +467,38 @@ describe('HistoryView', () => {
     )
   })
 
+  it('keeps the toolbar when a typed filter matches nothing, and clears it', async () => {
+    vi.mocked(HistoryService.GetHistory).mockImplementation(
+      (_repo, _skip, _limit, filter) => Promise.resolve(filter.author ? [] : history) as never,
+    )
+    renderHistory()
+    await screen.findByRole('row', { name: /Initial commit/ })
+
+    await userEvent.type(screen.getByRole('searchbox'), 'author:nobody')
+    expect(await screen.findByText('author:nobody')).toBeInTheDocument()
+    expect(screen.getByText(/No commits match/)).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('author:nobody')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+    expect(await screen.findByRole('row', { name: /Initial commit/ })).toBeInTheDocument()
+  })
+
+  it('counts the rows a search leaves', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+    renderHistory()
+    await screen.findByRole('row', { name: /Initial commit/ })
+    await userEvent.type(screen.getByRole('searchbox'), 'login')
+    expect(await screen.findByText('1 commit · stashes hidden')).toBeInTheDocument()
+  })
+
+  it('says a repository has no commits, without a toolbar', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue([])
+    renderHistory()
+    expect(await screen.findByText('No commits.')).toBeInTheDocument()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
   it('shows why history could not load', async () => {
     vi.mocked(HistoryService.GetHistory).mockRejectedValue(new Error('Not a git repository.'))
     renderHistory()
@@ -353,7 +512,7 @@ describe('HistoryView', () => {
       vi.mocked(HistoryService.GetHistory).mockResolvedValue(typed)
       renderHistory({ conventional: true })
 
-      const prefix = await screen.findByText('feat(history):', { exact: false, selector: '.commit-row-type' })
+      const prefix = await screen.findByText('feat(history):', { exact: false, selector: '.commit-subject-type' })
       expect(prefix.parentElement).toHaveTextContent('feat(history): filter by type')
 
       await userEvent.click(screen.getByText('Filters'))
@@ -372,7 +531,7 @@ describe('HistoryView', () => {
       renderHistory()
 
       await screen.findByText('feat(history): filter by type')
-      expect(document.querySelector('.commit-row-type')).toBeNull()
+      expect(document.querySelector('.commit-subject-type')).toBeNull()
       await userEvent.click(screen.getByText('Filters'))
       expect(screen.queryByRole('combobox', { name: 'Type filter' })).toBeNull()
       expect(screen.getByRole('combobox', { name: 'Date filter' })).toBeInTheDocument()
@@ -384,6 +543,33 @@ describe('HistoryView branch filter', () => {
   const localBranches = (...names: string[]) =>
     vi.mocked(BranchService.ListLocal).mockResolvedValue(names.map((name) => ({ name }) as BranchInfo))
   const loadedRefs = () => vi.mocked(HistoryService.GetHistory).mock.calls.map(([, , , filter]) => filter.ref)
+
+  it('reads through the branch shown, or the current one for all branches', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+    localBranches('main', 'feature')
+    const readThrough = vi.fn()
+    renderWithDialogs(
+      <ReadThroughContext.Provider value={readThrough}>
+        <HistoryView repoPath={REPO} currentBranch="main" />
+      </ReadThroughContext.Provider>,
+    )
+    const select = await screen.findByRole('combobox', { name: 'Branch filter' })
+    expect(select).toHaveValue('--all')
+    expect(screen.getByRole('button', { name: 'Read through main' })).toBeEnabled()
+    await screen.findByRole('option', { name: 'feature' })
+    await userEvent.selectOptions(select, 'feature')
+    await userEvent.click(screen.getByRole('button', { name: 'Read through feature' }))
+    expect(readThrough).toHaveBeenCalledWith({ ref: 'refs/heads/feature' })
+    await userEvent.selectOptions(select, '')
+    expect(screen.getByRole('button', { name: 'Read through main' })).toBeEnabled()
+  })
+
+  it('has nothing to read through on a detached HEAD', async () => {
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+    localBranches('main')
+    renderHistory()
+    expect(await screen.findByRole('button', { name: 'Read through' })).toBeDisabled()
+  })
 
   it('shows all branches by default, and reports a change to the filter', async () => {
     vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import type { SidebarRequest } from '../../components/chrome/NavPane'
+import { useState } from 'react'
+import { useSidebarCommand } from '../../lib/sidebarCommands'
 import { Cloud, Pencil, Plus, RefreshCw, X } from 'lucide-react'
 import { RowActionButtons, useRowMenu, type RowAction } from '../../components/controls/RowActions'
 import { RemoteService, type RemoteInfo } from '@current-client-bindings/app'
@@ -9,11 +9,11 @@ import { useDialogs } from '../../lib/useDialogs'
 import PathText from '../../components/git/PathText'
 import SidebarSection from '../../components/chrome/SidebarSection'
 import type { SidebarSections } from '../../lib/useSidebarSections'
-import { useActionError } from '../../lib/useActionError'
+import { useAction } from '../../lib/useAction'
+import GitOutput from '../../components/chrome/GitOutput'
 import './RemotesPanel.scss'
 
 interface RemotesPanelProps {
-  request?: SidebarRequest | null
   repoPath: string
   sections: SidebarSections
   onFetched?: () => void
@@ -29,21 +29,19 @@ function hostLabel(url: string): string | null {
   return null
 }
 
-function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false, request = null }: RemotesPanelProps) {
+function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false }: RemotesPanelProps) {
   const {
     data: remotes,
     error: loadError,
     reload: loadRemotes,
   } = useAsyncData(() => RemoteService.List(repoPath), [repoPath])
   const { confirm, prompt } = useDialogs()
-  const { error: actionError, setError: setActionError, fail } = useActionError()
+  const { error: actionError, setError: setActionError, fail } = useAction()
   const error = loadError ?? actionError
   const [newName, setNewName] = useState('')
   const [newUrl, setNewUrl] = useState('')
   const [showAddRemote, setShowAddRemote] = useState(false)
-  useEffect(() => {
-    if (request?.action === 'new-remote') setShowAddRemote(true)
-  }, [request])
+  useSidebarCommand('new-remote', () => setShowAddRemote(true))
   const [fetchingRemote, setFetchingRemote] = useState<string | null>(null)
   const fetchOp = useCancellableOperation()
   const rowMenu = useRowMenu()
@@ -160,7 +158,12 @@ function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false, req
         }
       >
         {error && <p className="remotes-panel-error">{error}</p>}
-        {fetchOp.error && <p className="remotes-panel-error">Could not fetch: {fetchOp.error}</p>}
+        {fetchOp.error && (
+          <div className="remotes-panel-error">
+            Could not fetch: {fetchOp.error}
+            <GitOutput message={fetchOp.error} />
+          </div>
+        )}
         {remotes === null ? (
           <p className="remotes-panel-hint">Loading remotes…</p>
         ) : remotes.length === 0 ? (

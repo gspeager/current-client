@@ -4,10 +4,9 @@ package app
 
 import (
 	"context"
-	"errors"
 	"strconv"
-	"time"
 
+	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/core/hostapi"
 )
 
@@ -64,9 +63,9 @@ func (s *HostService) reviewWrite(repoPath string, number int, verdict bool, wri
 	provider := providerFor(info)
 	reviewer, ok := provider.(hostapi.Reviewer)
 	if !ok {
-		return ReviewThreads{}, errors.New("this host takes no reviews from the app")
+		return ReviewThreads{}, &gitexec.AppError{Message: "This host takes no reviews from the app."}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), slowHostTimeout)
 	defer cancel()
 	if err := write(ctx, reviewer, info, change); err != nil {
 		return ReviewThreads{}, err
@@ -75,7 +74,7 @@ func (s *HostService) reviewWrite(repoPath string, number int, verdict bool, wri
 	if err != nil {
 		return ReviewThreads{}, err
 	}
-	hostClient.Cache.Put(info.Hostname, repoPath, cacheThreads, strconv.Itoa(change.Number), threads)
+	cacheThreads.put(info.Hostname, repoPath, strconv.Itoa(change.Number), threads)
 	var reviews []hostapi.Review
 	if verdict {
 		reviews, _ = provider.Reviews(ctx, info.Project, change)
@@ -90,11 +89,11 @@ func (s *HostService) reviewWrite(repoPath string, number int, verdict bool, wri
 }
 
 func updateOpenChange(info HostInfo, repoPath string, number int, update func(*hostapi.Change)) {
-	cached, _, ok := hostClient.Cache.Get(info.Hostname, repoPath, cacheChanges, info.Project)
+	cached, _, ok := cacheChanges.get(info.Hostname, repoPath, info.Project)
 	if !ok {
 		return
 	}
-	open := cached.(cachedChanges)
+	open := cached
 	changes := make([]hostapi.Change, len(open.changes))
 	copy(changes, open.changes)
 	for i := range changes {
@@ -102,5 +101,5 @@ func updateOpenChange(info HostInfo, repoPath string, number int, update func(*h
 			update(&changes[i])
 		}
 	}
-	hostClient.Cache.Put(info.Hostname, repoPath, cacheChanges, info.Project, cachedChanges{changes, open.truncated})
+	cacheChanges.put(info.Hostname, repoPath, info.Project, cachedChanges{changes, open.truncated})
 }

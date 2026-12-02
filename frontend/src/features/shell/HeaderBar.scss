@@ -1,0 +1,310 @@
+@use '../../styles/patterns';
+
+.header-bar {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: var(--h-title-bar);
+  padding: 0 var(--space-md);
+  background: var(--surface-low);
+  border-bottom: var(--border-structure);
+  font: var(--ui-md);
+  color: var(--on-surface);
+
+  // Clears the macOS window buttons main.go's inset title bar places over this
+  // row: 80px reaches the green button, plus --space-md. They're centered in
+  // the OS's 50px InvisibleTitleBarHeight, so padding-top centers this 44px row
+  // on them.
+  .current-client[data-platform='mac'] & {
+    padding-left: 92px;
+    padding-top: var(--space-sm);
+  }
+}
+
+// The count sits on the icon's top-right corner, in the review-state
+// color, reaching past the button so two digits leave the icon readable.
+.header-bar-inbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-xs);
+  height: var(--h-chip);
+  @include patterns.secondary-button;
+
+  &:hover {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+}
+
+.header-bar-inbox-open {
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+// On the button's corner, so it arriving moves nothing.
+.header-bar-inbox-count {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 var(--space-2xs);
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  color: var(--on-secondary);
+  font: var(--data-sm);
+  line-height: 14px;
+  text-align: center;
+}
+
+.header-bar-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.header-bar-switcher {
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 330px;
+
+  > summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+}
+
+.header-bar-repo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  height: var(--h-chip);
+  min-width: 0;
+  max-width: 330px;
+  padding: 0 var(--space-sm);
+  background: var(--surface);
+  border: var(--border-structure);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.header-bar-repo-close {
+  @include patterns.tab-close;
+  @include patterns.hit-target;
+}
+
+// Each half opens a different view, so only the hovered half highlights.
+.header-bar-branch-target {
+  min-width: 72px;
+}
+
+.header-bar-repo-name,
+.header-bar-branch-target {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--space-xs);
+  margin: 0 calc(-1 * var(--space-xs));
+  border-radius: var(--radius-xs);
+
+  &:hover {
+    background: var(--surface-container);
+  }
+}
+
+.header-bar-repo-name {
+  flex: 0 0 auto;
+  min-width: 56px;
+  max-width: 45%;
+  @include patterns.truncate;
+  font: var(--data-md);
+  font-weight: 600;
+  color: var(--on-surface);
+}
+
+.header-bar-repo-sep {
+  flex-shrink: 0;
+  margin: 0 var(--space-2xs);
+  font: var(--data-md);
+  color: var(--outline);
+}
+
+.header-bar-repo-chevron {
+  color: var(--outline);
+}
+
+.header-bar-mode {
+  flex-shrink: 0;
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-sm);
+  color: var(--error);
+  font: var(--ui-xs);
+}
+
+.header-bar-breadcrumb-anchor {
+  position: fixed;
+  z-index: var(--z-menu);
+}
+
+.header-bar-sync {
+  @include patterns.hit-target(1px);
+
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-xs);
+  height: var(--h-chip);
+  padding: 0 var(--space-xs);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+  font-weight: 500;
+  cursor: pointer;
+
+  @include patterns.disabled;
+}
+
+.header-bar-sync-cluster {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-xs);
+}
+
+.header-bar-sync-group {
+  display: inline-flex;
+  flex-shrink: 0;
+
+  > .header-bar-sync:first-child {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .header-bar-sync:hover:not(:disabled) {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+
+  // The menu chevron shows when it can be reached, so three actions read as three.
+  .header-bar-sync-more {
+    @include patterns.hit-target;
+
+    opacity: 0.55;
+  }
+
+  &:hover .header-bar-sync-more,
+  &:focus-within .header-bar-sync-more {
+    opacity: 1;
+  }
+}
+
+// Both segments color only while the branch is behind or ahead; buttons
+// don't inherit color, so the class sits on them, not the group.
+.header-bar-sync-pull .header-bar-sync-due {
+  color: var(--warning);
+}
+
+.header-bar-sync-push .header-bar-sync-due {
+  color: var(--tertiary);
+}
+
+.header-bar-divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: var(--space-lg);
+  margin: 0 var(--space-xs);
+  background: var(--surface-highest);
+}
+
+.header-bar-sync-more {
+  width: 20px;
+  justify-content: center;
+  padding: 0;
+}
+
+// Two words in the bar; the sentence and Git's output open under it.
+.header-bar-fetch-error {
+  position: relative;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.header-bar-quick-switch {
+  display: flex;
+  align-items: center;
+  flex: 0 1 216px;
+  min-width: 0;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  height: var(--h-chip);
+  padding: 0 var(--space-sm);
+  background: var(--surface-container);
+  border: var(--border-structure);
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-high);
+    color: var(--on-surface);
+  }
+}
+
+.header-bar-icon-button {
+  @include patterns.icon-button;
+
+  position: relative;
+  flex-shrink: 0;
+}
+
+// Words make way before repository names do; icons and keycaps stay.
+@container (max-width: 1060px) {
+  .header-bar-quick-switch-label,
+  .header-bar-inbox-label {
+    display: none;
+  }
+
+  .header-bar-quick-switch {
+    flex: 0 0 auto;
+  }
+}
+
+.header-bar-tabs-more {
+  flex-shrink: 0;
+  height: var(--h-chip);
+  padding: 0 var(--space-sm);
+  background: var(--surface-container);
+  border: none;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+  }
+}
+
+.header-bar-quick-switch-label {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
+}

@@ -25,6 +25,7 @@ func Services() []application.Service {
 		application.NewService(&ContributorsService{}),
 		application.NewService(&ConflictService{}),
 		application.NewService(&ReflogService{}),
+		application.NewService(&HookService{}),
 		application.NewService(&BisectService{}),
 		application.NewService(&PatchService{}),
 		application.NewService(&ActivityService{}),
@@ -41,6 +42,8 @@ func Services() []application.Service {
 		application.NewService(&TaskService{}),
 		application.NewService(&StackService{}),
 		application.NewService(&CompareService{}),
+		application.NewService(&ReadThroughService{}),
+		application.NewService(&ExploreService{}),
 		application.NewService(&ChangelogService{}),
 		application.NewService(&UndoService{}),
 		application.NewService(&OverlapService{}),
@@ -70,7 +73,12 @@ func Startup() (width, height int) {
 // tabs, window size) apart from Current Client's. Call it before Startup.
 func SetSettingsFolder(name string) {
 	config.SetDirName(name)
+	embedded = true
 }
+
+// An embedding app's binary isn't Current Client's, so it offers no terminal
+// command for it.
+var embedded bool
 
 // TitleBarTheme is the theme to create the window with: the saved theme, and
 // never SystemDefault, whose own updates would undo SetDarkTitleBar.
@@ -84,4 +92,18 @@ func TitleBarTheme() application.Theme {
 		}
 	}
 	return application.Dark
+}
+
+func mapSlice[T, U any](in []T, convert func(T) U) []U {
+	out := make([]U, len(in))
+	for i, v := range in {
+		out[i] = convert(v)
+	}
+	return out
+}
+
+func emit(name string, data any) {
+	if running := application.Get(); running != nil {
+		running.Event.Emit(name, data)
+	}
 }

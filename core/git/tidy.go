@@ -2,7 +2,6 @@ package git
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -29,22 +28,23 @@ type TidyCommit struct {
 	Suggested string
 }
 
-// TidyPlan is the commits Tidy up history offers, oldest first. Base is what
-// they sit on, "" when the range reaches the root.
 type TidyPlan struct {
-	Head     string
+	Head string
+	// What the commits sit on, "" when the range reaches the root.
 	Base     string
 	BaseName string
-	Commits  []TidyCommit
-	Dirty    bool
+	// The commits Tidy up history offers, oldest first.
+	Commits []TidyCommit
+	Dirty   bool
 	// A merge commit in the range: a rewrite would flatten it, so it's refused.
 	HasMerges bool
 }
 
-// TidyStep is a commit in its new place. Message is only read for TidyReword.
+// TidyStep is a commit in its new place.
 type TidyStep struct {
-	SHA     string
-	Action  string
+	SHA    string
+	Action string
+	// Only read for TidyReword.
 	Message string
 }
 
@@ -108,7 +108,7 @@ func tidyRange(plan TidyPlan) string {
 }
 
 func fillTidyCommits(ctx context.Context, repoPath string, plan *TidyPlan) error {
-	result, err := runResult(ctx, repoPath, "log", "--reverse", "-z", "--format=%H%x1f%P%x1f%s%x1f%B", tidyRange(*plan))
+	result, err := gitexec.RunIn(ctx, repoPath, "log", "--reverse", "-z", "--format=%H%x1f%P%x1f%s%x1f%B", tidyRange(*plan))
 	if err != nil {
 		return err
 	}
@@ -183,12 +183,12 @@ func validateTidy(plan TidyPlan, steps []TidyStep) error {
 		known[commit.SHA] = true
 	}
 	if len(steps) != len(known) {
-		return errors.New("the steps don't match the branch's commits")
+		return &gitexec.AppError{Message: "The steps don't match the branch's commits."}
 	}
 	seen, kept := map[string]bool{}, 0
 	for _, step := range steps {
 		if !known[step.SHA] || seen[step.SHA] {
-			return errors.New("the steps don't match the branch's commits")
+			return &gitexec.AppError{Message: "The steps don't match the branch's commits."}
 		}
 		seen[step.SHA] = true
 		switch step.Action {
@@ -196,27 +196,28 @@ func validateTidy(plan TidyPlan, steps []TidyStep) error {
 			kept++
 		case TidySquash, TidyFixup:
 			if kept == 0 {
-				return errors.New("the first commit kept has nothing to fold into")
+				return &gitexec.AppError{Message: "The first commit kept has nothing to fold into."}
 			}
 		case TidyDrop:
 		default:
 			return fmt.Errorf("unknown action: %s", step.Action)
 		}
 		if step.Action == TidyReword && strings.TrimSpace(step.Message) == "" {
-			return errors.New("a reworded commit needs a message")
+			return &gitexec.AppError{Message: "A reworded commit needs a message."}
 		}
 	}
 	if kept == 0 {
-		return errors.New("at least one commit has to stay")
+		return &gitexec.AppError{Message: "At least one commit has to stay."}
 	}
 	return nil
 }
 
-// TidyPreview says what running steps would do. Outcomes are in steps' order,
-// with dropped commits left out; Predicted is false on Git before 2.40.
+// TidyPreview says what running steps would do.
 type TidyPreview struct {
-	Result    []TidyResultCommit
-	Replay    []ReplayStep
+	Result []TidyResultCommit
+	// In steps' order, with dropped commits left out.
+	Replay []ReplayStep
+	// False on Git before 2.40.
 	Predicted bool
 	ForcePush bool
 	Upstream  string
@@ -351,13 +352,13 @@ func RunTidy(ctx context.Context, repoPath, expectedHead string, steps []TidySte
 		return err
 	}
 	if plan.Head != expectedHead {
-		return errors.New("the branch has moved since this was opened. Open it again")
+		return &gitexec.AppError{Message: "The branch has moved since this was opened. Open it again."}
 	}
 	if plan.HasMerges {
-		return errors.New("these commits include a merge, which a rewrite would flatten")
+		return &gitexec.AppError{Message: "These commits include a merge, which a rewrite would flatten."}
 	}
 	if plan.Dirty {
-		return errors.New("commit or stash the changes in the working tree first")
+		return &gitexec.AppError{Message: "Commit or stash the changes in the working tree first."}
 	}
 	if err := validateTidy(plan, steps); err != nil {
 		return err
@@ -408,6 +409,6 @@ func RunTidy(ctx context.Context, repoPath, expectedHead string, steps []TidySte
 
 // FixupInto commits what's staged as a fixup of sha, for Tidy up history to fold in.
 func FixupInto(ctx context.Context, repoPath, sha string) error {
-	_, err := runResult(ctx, repoPath, "commit", "--no-edit", "--fixup="+sha)
+	_, err := gitexec.RunIn(ctx, repoPath, "commit", "--no-edit", "--fixup="+sha)
 	return err
 }

@@ -1,0 +1,252 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { BranchService, RemoteService, RepositoryService } from '@current-client-bindings/app'
+import type { useRepositoryLifecycle } from '../repositories/useRepositoryLifecycle'
+import HeaderBar from './HeaderBar'
+import { renderWithDialogs } from '../../test/render'
+import { REPO } from '../../test/factories'
+
+const repo = {
+  tabs: [REPO],
+  tabSummaries: {},
+  recentRepos: [],
+  openRecent: vi.fn(),
+  closeTab: vi.fn(),
+  reorderTabs: vi.fn(),
+} as unknown as ReturnType<typeof useRepositoryLifecycle>
+
+function renderHeader(overrides: Partial<Parameters<typeof HeaderBar>[0]> = {}) {
+  const handlers = {
+    onPull: vi.fn(),
+    onPullMerge: vi.fn(),
+    onPullRebase: vi.fn(),
+    onPush: vi.fn(),
+    onForcePush: vi.fn(),
+    onPushTags: vi.fn(),
+    onPushSetUpstream: vi.fn(),
+  }
+  renderWithDialogs(
+    <HeaderBar
+      repoPath={REPO}
+      repoVersion={0}
+      lastFetchedAt={new Date(Date.now() - 26 * 60 * 1000)}
+      pruneOnFetch={false}
+      repo={repo}
+      dirty={false}
+      workspaceActions={[]}
+      onOpenSettings={vi.fn()}
+      onOpenCommit={vi.fn()}
+      syncing={false}
+      {...handlers}
+      {...overrides}
+    />,
+  )
+  return handlers
+}
+
+const menu = () => vi.waitFor(() => document.querySelector<HTMLElement>('.context-menu')!)
+
+beforeEach(() => {
+  vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', ahead: 2, behind: 1 } as never)
+})
+
+describe('HeaderBar Go to anything keys', () => {
+  const palette = () => screen.queryByRole('dialog', { name: 'Go to anything' })
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('opens and closes with the same key, and also takes the editor keys', async () => {
+    renderHeader()
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(await screen.findByRole('dialog', { name: 'Go to anything' })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    await waitFor(() => expect(palette()).not.toBeInTheDocument())
+
+    fireEvent.keyDown(window, { key: 'P', ctrlKey: true, shiftKey: true })
+    expect(await screen.findByRole('dialog', { name: 'Go to anything' })).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'p', ctrlKey: true })
+    await waitFor(() => expect(palette()).not.toBeInTheDocument())
+  })
+
+  it('leaves Ctrl+Shift+K to Push', async () => {
+    const onPush = vi.fn()
+    renderHeader({ onPush })
+
+    fireEvent.keyDown(window, { key: 'K', ctrlKey: true, shiftKey: true })
+    await waitFor(() => expect(onPush).toHaveBeenCalled())
+    expect(palette()).not.toBeInTheDocument()
+  })
+})
+
+describe('HeaderBar sync cluster', () => {
+  it('shows Fetch, Pull and Push with their counts, each with a menu, and no Prune checkbox', async () => {
+    renderHeader()
+
+    const cluster = document.querySelector('.header-bar-sync-cluster')!
+    await vi.waitFor(() => expect(cluster).toHaveTextContent('FetchPull 1Push 2'))
+    expect(screen.queryByRole('checkbox', { name: 'Prune' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fetch' })).toHaveAttribute(
+      'title',
+      'Fetched 26m ago. Fetch (Ctrl Shift T)',
+    )
+    expect(screen.queryByText(/fetched 26m ago/)).not.toBeInTheDocument()
+  })
+
+  it('shows the Inbox button when given a toggle, pressed while the Inbox is open', async () => {
+    const onToggleInbox = vi.fn()
+    renderHeader({ inboxOpen: true, onToggleInbox } as never)
+    const button = await screen.findByRole('button', { name: 'Inbox' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(button)
+    expect(onToggleInbox).toHaveBeenCalled()
+
+    cleanup()
+    renderHeader({ onToggleInbox, inboxUnseen: 3 } as never)
+    expect(await screen.findByRole('button', { name: 'Inbox, 3 new' })).toHaveTextContent('3')
+  })
+
+  it('colors Pull only while behind and Push only while ahead, on both segments', async () => {
+    renderHeader()
+    await screen.findByRole('button', { name: 'Pull 1' })
+    for (const name of ['Pull 1', 'Pull options', 'Push 2', 'Push options']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('header-bar-sync-due')
+    }
+    expect(screen.getByRole('button', { name: 'Fetch' })).not.toHaveClass('header-bar-sync-due')
+    cleanup()
+
+    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', ahead: 0, behind: 1 } as never)
+    renderHeader()
+    await screen.findByRole('button', { name: 'Pull 1' })
+    expect(screen.getByRole('button', { name: 'Pull options' })).toHaveClass('header-bar-sync-due')
+    expect(screen.getByRole('button', { name: 'Push' })).not.toHaveClass('header-bar-sync-due')
+    expect(screen.getByRole('button', { name: 'Push options' })).not.toHaveClass('header-bar-sync-due')
+  })
+
+  it('opens a chevron’s menu with its right edge at the chevron’s right edge', async () => {
+    const rect = { left: 500, right: 540, top: 10, bottom: 30, width: 40, height: 20 }
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ ...rect, x: 500, y: 10, toJSON: () => rect })
+    renderHeader()
+    await userEvent.click(await screen.findByRole('button', { name: 'Push options' }))
+    const items = await menu()
+    expect(items.style.left).toBe(`${540 - 40}px`)
+  })
+
+  it('says a fetch failed in two words, with the sentence and the Git output behind them', async () => {
+    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin' }] as never)
+    vi.mocked(RemoteService.Fetch).mockRejectedValue(
+      Object.assign(new Error('Can’t reach the remote host. Check the network connection.'), {
+        cause: { Command: 'git fetch origin', ExitCode: 128, Detail: 'fatal: unable to access' },
+      }),
+    )
+    renderHeader()
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch' }))
+    const details = (await screen.findByText('Fetch failed')).closest('details')
+    expect(details).not.toHaveAttribute('open')
+    expect(details).toHaveTextContent('Can’t reach the remote host. Check the network connection.')
+    expect(screen.getByText(/git fetch origin/, { selector: 'pre' })).toHaveTextContent('exit 128')
+  })
+
+  it('fetches origin from the button, and prunes or fetches every remote from the menu', async () => {
+    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin' }] as never)
+    vi.mocked(RemoteService.Fetch).mockResolvedValue()
+    vi.mocked(RemoteService.FetchPrune).mockResolvedValue()
+    vi.mocked(RemoteService.FetchAll).mockResolvedValue()
+    renderHeader()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch' }))
+    await vi.waitFor(() => expect(RemoteService.Fetch).toHaveBeenCalledWith(REPO, 'origin', null))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch options' }))
+    expect([...(await menu()).querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Fetch and prune',
+      'Fetch all remotes',
+    ])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Fetch and prune' }))
+    await vi.waitFor(() => expect(RemoteService.FetchPrune).toHaveBeenCalledWith(REPO, 'origin', null))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch options' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Fetch all remotes' }))
+    await vi.waitFor(() => expect(RemoteService.FetchAll).toHaveBeenCalledWith(REPO, null))
+  })
+
+  it('offers tags, upstream and force-push from the Push menu', async () => {
+    const handlers = renderHeader()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Push options' }))
+    const items = await menu()
+    expect([...items.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Push tags',
+      'Set upstream…',
+      'Force-push (with lease)…',
+    ])
+    expect(within(items).getByRole('menuitem', { name: 'Force-push (with lease)…' })).toHaveClass(
+      'context-menu-item-destructive',
+    )
+    await userEvent.click(within(items).getByRole('menuitem', { name: 'Push tags' }))
+    expect(handlers.onPushTags).toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Push options' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Set upstream…' }))
+    expect(handlers.onPushSetUpstream).toHaveBeenCalled()
+  })
+
+  it('pulls, rebasing on shift-click, and merges or rebases from the menu', async () => {
+    const handlers = renderHeader()
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole('button', { name: /^Pull( [0-9]+)?$/ }))
+    expect(handlers.onPull).toHaveBeenCalled()
+    await user.keyboard('{Shift>}')
+    await user.click(screen.getByRole('button', { name: /^Pull( [0-9]+)?$/ }))
+    await user.keyboard('{/Shift}')
+    expect(handlers.onPullRebase).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: 'Pull options' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Pull (merge)' }))
+    expect(handlers.onPullMerge).toHaveBeenCalled()
+  })
+})
+
+describe('HeaderBar during a merge', () => {
+  it('badges the repository chip with the operation', async () => {
+    renderHeader({ operation: 'merge' })
+
+    expect(await screen.findByText('merging')).toHaveClass('header-bar-mode')
+  })
+})
+
+describe('HeaderBar sync cluster during a merge', () => {
+  it('disables Fetch, Pull and Push with the reason', async () => {
+    renderHeader({ operation: 'merge' })
+
+    const fetch = screen.getByRole('button', { name: 'Fetch' })
+    expect(fetch).toBeDisabled()
+    expect(fetch).toHaveAttribute('title', 'Finish the merge first')
+    expect(screen.getByRole('button', { name: 'Push options' })).toBeDisabled()
+  })
+})
+
+describe('HeaderBar repository pane', () => {
+  it('switches between recent repositories and opens the dialog for anything else', async () => {
+    vi.mocked(RepositoryService.GetRepoSummaries).mockResolvedValue([])
+    renderHeader()
+
+    await userEvent.click(screen.getByText('app', { selector: '.header-bar-repo-name' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Open another…' }))
+
+    expect(await screen.findByRole('dialog', { name: 'Open repository' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clone' })).toBeInTheDocument()
+  })
+})

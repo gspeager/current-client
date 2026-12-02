@@ -1,0 +1,61 @@
+@use '../../styles/patterns';
+
+.settings-group-title {
+  margin: 0;
+  @include patterns.eyebrow;
+  color: var(--outline);
+}
+
+.settings-row {
+  display: grid;
+  // The control column takes what it needs, up to half the row, so a long path can't squeeze the label.
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+  padding: var(--space-sm) 0;
+
+  > .settings-error {
+    grid-column: 1 / -1;
+  }
+}
+
+.settings-group[hidden] {
+  display: none;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+// Rows in a group are separated by the in-panel divider from design-system.md §6.
+.settings-group-rows {
+  display: flex;
+  flex-direction: column;
+
+  > .settings-row + .settings-row {
+    border-top: 1px solid var(--surface-highest);
+  }
+}
+
+.settings-row-stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-row-label {
+  color: var(--on-surface);
+  font: var(--ui-md);
+}
+
+.settings-row-control {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-xs);
+  min-width: 0;
+
+  .settings-row-stacked & {
+    align-items: stretch;
+  }
+}

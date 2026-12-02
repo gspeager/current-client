@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,6 +21,7 @@ func TestLargeRepoTiming(t *testing.T) {
 	}
 	const files, commits, modified, bigLines = 20000, 50000, 5000, 20000
 	const tagEvery = 500
+	const signedCommits = 100
 	// Topic branches off older commits; every other one edits a file main changes later, so it conflicts.
 	const topics = 50
 	subjectPrefixes := []string{"feat: ", "fix(diff): ", "chore: ", "", "docs: ", "feat(history)!: ", "refactor: "}
@@ -95,6 +97,24 @@ func TestLargeRepoTiming(t *testing.T) {
 	run(in, "fast-import", "--quiet")
 	in.Close()
 	run(nil, "checkout", "-q", "-f", "main")
+	// The newest commits are signed, as a host's merges are, so the first page
+	// would show it if History checked signatures: a process each, seconds on Windows.
+	keys := t.TempDir()
+	key := filepath.Join(keys, "key")
+	if out, err := exec.Command("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "timing", "-f", key).CombinedOutput(); err != nil {
+		t.Fatalf("ssh-keygen: %v\n%s", err, out)
+	}
+	pub, _ := os.ReadFile(key + ".pub")
+	signers := filepath.Join(keys, "allowed_signers")
+	os.WriteFile(signers, []byte("timing@example.com "+string(pub)), 0o644)
+	run(nil, "config", "user.name", "Timing")
+	run(nil, "config", "user.email", "timing@example.com")
+	run(nil, "config", "gpg.format", "ssh")
+	run(nil, "config", "user.signingkey", key)
+	run(nil, "config", "gpg.ssh.allowedSignersFile", signers)
+	for s := 0; s < signedCommits; s++ {
+		run(nil, "commit", "-q", "-S", "--allow-empty", "-m", fmt.Sprintf("fix: signed %d", s))
+	}
 	for i := 0; i < modified; i++ {
 		os.WriteFile(filepath.Join(dir, path(i)), []byte("modified in working tree\n"), 0o644)
 	}
@@ -103,7 +123,7 @@ func TestLargeRepoTiming(t *testing.T) {
 		fmt.Fprintf(&big, "rewritten line %d\n", l)
 	}
 	os.WriteFile(filepath.Join(dir, "big.txt"), []byte(big.String()), 0o644)
-	t.Logf("setup: %s (%d commits, %d files, %d modified, big.txt %d lines rewritten)", time.Since(start).Round(time.Second), commits, files+1, modified, bigLines)
+	t.Logf("setup: %s (%d commits, %d of them signed, %d files, %d modified, big.txt %d lines rewritten)", time.Since(start).Round(time.Second), commits+signedCommits, signedCommits, files+1, modified, bigLines)
 
 	timeIt := func(name string, fn func() (int, error)) {
 		s := time.Now()
@@ -116,16 +136,23 @@ func TestLargeRepoTiming(t *testing.T) {
 	timeIt("GetStatus (5,001 modified)", func() (int, error) { r, err := (&StatusService{}).GetStatus(dir); return len(r), err })
 	// History opens on all branches.
 	timeIt("GetHistory first page (200, all)", func() (int, error) {
-		r, err := history.GetHistory(dir, 200, 0, HistoryFilterInfo{Ref: "--all"})
+		r, err := history.GetHistory(context.Background(), dir, 200, 0, HistoryFilterInfo{Ref: "--all"})
 		firstPage = r
 		return len(r), err
 	})
+	timeIt("CommitSignature (detail panel)", func() (int, error) {
+		status, err := history.CommitSignature(dir, firstPage[0].SHA)
+		if status != "verified" {
+			err = fmt.Errorf("got %q, want verified", status)
+		}
+		return 1, err
+	})
 	timeIt("GetHistory first page (200, current)", func() (int, error) {
-		r, err := history.GetHistory(dir, 200, 0, HistoryFilterInfo{})
+		r, err := history.GetHistory(context.Background(), dir, 200, 0, HistoryFilterInfo{})
 		return len(r), err
 	})
 	timeIt("GetHistory page at 40,000 (all)", func() (int, error) {
-		r, err := history.GetHistory(dir, 200, 40000, HistoryFilterInfo{Ref: "--all"})
+		r, err := history.GetHistory(context.Background(), dir, 200, 40000, HistoryFilterInfo{Ref: "--all"})
 		return len(r), err
 	})
 	timeIt("ComputeGraphLayout (200)", func() (int, error) {
@@ -168,7 +195,7 @@ func TestLargeRepoTiming(t *testing.T) {
 
 	timeIt("FollowsConventionalCommits", func() (int, error) { _, err := history.FollowsConventionalCommits(dir); return 1, err })
 	timeIt("GetHistory type fix, first page", func() (int, error) {
-		r, err := history.GetHistory(dir, 200, 0, HistoryFilterInfo{Type: "fix"})
+		r, err := history.GetHistory(context.Background(), dir, 200, 0, HistoryFilterInfo{Type: "fix"})
 		return len(r), err
 	})
 	changelog := &ChangelogService{}

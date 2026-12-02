@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import BranchPill from '../../components/git/BranchPill'
 import { useRef, useState } from 'react'
 import { Monitor, Moon, Rows3, Rows4, Sun } from 'lucide-react'
@@ -10,6 +11,7 @@ import { LANE_THEME_NAMES, LANE_THEMES, toLaneThemeName, type LaneThemeName } fr
 import type { useSettings } from './useSettings'
 import DiagnosticsSection from './DiagnosticsSection'
 import GitSettingsSection from './GitSettingsSection'
+import TerminalCommandRow from './TerminalCommandRow'
 import UpdateSection from './UpdateSection'
 import IdentityColorSettings from './IdentityColorSettings'
 import IdentitySettings from './IdentitySettings'
@@ -19,6 +21,7 @@ import Modal from '../../components/chrome/Modal'
 import PathSettingRow from './PathSettingRow'
 import RiskRuleSettings from './RiskRuleSettings'
 import SettingsRow, { SettingsGroup, SettingsSectionContext } from './SettingsRow'
+import './settings.scss'
 import './SettingsPanel.scss'
 
 const LANE_THEME_LABELS: Record<LaneThemeName, string> = {
@@ -146,7 +149,7 @@ function SettingsPanel({
             <button
               key={title}
               type="button"
-              className={title === section ? 'settings-rail-item settings-rail-item-active' : 'settings-rail-item'}
+              className={clsx('settings-rail-item', title === section && 'settings-rail-item-active')}
               aria-current={title === section ? 'true' : undefined}
               onClick={() => {
                 setSection(title)
@@ -280,6 +283,7 @@ function SettingsPanel({
                 fallback="Not set"
                 onChoose={choosePath(SettingsService.PickDefaultRepoLocation, setDefaultRepoLocation, () => undefined)}
               />
+              <TerminalCommandRow />
             </SettingsGroup>
 
             <SettingsGroup title="Diff">

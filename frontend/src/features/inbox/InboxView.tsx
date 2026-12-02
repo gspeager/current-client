@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRovingRows } from '../../lib/useRovingRows'
 import {
@@ -86,8 +87,8 @@ function targetOf(path: string, row: InboxRow): InboxTarget {
   }
 }
 
-// Three questions, in the order they matter: what waits on you, what is
-// yours in flight, and what could be tidied.
+// Three questions, in the order they matter: what waits on the user, what of
+// theirs is in flight, and what could be tidied.
 const GROUPS: { name: string; kinds: string[] }[] = [
   { name: 'Waiting', kinds: ['review', 'changes-requested', 'ci-failed', 'todo'] },
   { name: 'In progress', kinds: ['dirty', 'operation', 'conflict', 'unpushed', 'assigned', 'undeployed'] },
@@ -138,7 +139,7 @@ function describe(row: InboxRow): { subject: string; reason: string } {
   }
 }
 
-// Everything waiting on you across the open repositories: local facts from
+// Everything waiting on the user across the open repositories: local facts from
 // Git, host facts from the last refresh's cache, each row a jump to it.
 function InboxView({ paths, activePath = null, refreshKey, onGo, onRefreshed, onClose }: InboxViewProps) {
   const setRows = useRovingRows('.inbox-row')
@@ -263,7 +264,7 @@ function InboxRepoSection({ repo, open, onToggle, onGo, onRefreshed }: InboxRepo
           return (
             <section
               key={group.name}
-              className={tidyUp ? 'inbox-group inbox-group-quiet' : 'inbox-group'}
+              className={clsx('inbox-group', tidyUp && 'inbox-group-quiet')}
               aria-label={`${repo.name}: ${group.name}`}
             >
               <h4 className="inbox-group-label">

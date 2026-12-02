@@ -3,7 +3,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-modal);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,6 +14,18 @@
 .modal-overlay-top {
   align-items: flex-start;
   padding-top: 15vh;
+}
+
+// Over the title bar's controls and down to the status bar, so no line of either is cut through.
+.modal-overlay-sheet {
+  align-items: flex-start;
+  padding-top: var(--space-sm);
+  padding-bottom: var(--h-status-bar);
+}
+
+// The macOS window buttons are drawn over everything, so nothing reaches their row.
+.current-client[data-platform='mac'] :is(.modal-overlay-center, .modal-overlay-sheet) {
+  padding-top: var(--h-title-bar);
 }
 
 .modal-panel {
@@ -28,7 +40,9 @@
   box-shadow: var(--elev-modal);
   color: var(--on-surface);
 
-  &:focus {
+  // Above the ring every element with a tabindex gets: a dialog is its own frame.
+  &:focus,
+  &[role='dialog']:focus-visible {
     outline: none;
   }
 }
@@ -72,4 +86,27 @@
   margin-left: auto;
   width: var(--h-chip);
   height: var(--h-chip);
+}
+
+// What a dialog holds, drawn in a view that fills the window. Positioned, as a
+// dialog's panel is, so what's placed absolutely inside stays inside, such as a
+// row's hidden label scrolled out of a list.
+.modal-in-place {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.modal-in-place-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--h-action);
+  padding: 0 var(--space-md);
+  border-bottom: var(--border-structure);
 }

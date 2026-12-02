@@ -18,7 +18,6 @@ type CommitInfo struct {
 	Date        string       `json:"date"`
 	Subject     string       `json:"subject"`
 	Body        string       `json:"body"`
-	Signature   string       `json:"signature"` // "none", "verified", or "unverified"
 	CoAuthors   []AuthorInfo `json:"coAuthors"`
 }
 
@@ -40,8 +39,8 @@ type HistoryFilterInfo struct {
 	FirstParent bool   `json:"firstParent"`
 }
 
-func (s *HistoryService) GetHistory(repoPath string, limit, skip int, filter HistoryFilterInfo) ([]CommitInfo, error) {
-	entries, err := git.History(context.Background(), repoPath, limit, skip, git.HistoryFilter(filter))
+func (s *HistoryService) GetHistory(ctx context.Context, repoPath string, limit, skip int, filter HistoryFilterInfo) ([]CommitInfo, error) {
+	entries, err := git.History(ctx, repoPath, limit, skip, git.HistoryFilter(filter))
 	if err != nil {
 		return nil, err
 	}
@@ -107,6 +106,13 @@ func (s *HistoryService) GetCommitPosition(repoPath, sha string) (int, error) {
 	return git.CommitPosition(context.Background(), repoPath, sha)
 }
 
+// CommitSignature is "none", "verified" or "unverified". Lists leave it out,
+// since checking runs gpg or ssh-keygen for each signed commit.
+func (s *HistoryService) CommitSignature(repoPath, sha string) (string, error) {
+	status, err := git.CommitSignature(context.Background(), repoPath, sha)
+	return string(status), err
+}
+
 func (s *HistoryService) BranchesContaining(repoPath, sha string) ([]string, error) {
 	return git.BranchesContaining(context.Background(), repoPath, sha)
 }
@@ -133,7 +139,6 @@ func commitInfos(entries []git.HistoryEntry) []CommitInfo {
 			Date:        e.Date.Format(time.RFC3339),
 			Subject:     e.Subject,
 			Body:        e.Body,
-			Signature:   string(e.Signature),
 			CoAuthors:   mapSlice(git.CoAuthors(e.Trailers), func(a git.Author) AuthorInfo { return AuthorInfo(a) }),
 		}
 	})

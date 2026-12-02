@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gspeager/current-client/core/gitexec"
 )
 
 type HistoryEntry struct {
@@ -17,8 +19,11 @@ type HistoryEntry struct {
 	Date        time.Time
 	Subject     string
 	Body        string
-	Signature   SignatureStatus
-	Trailers    []Trailer
+	// Signature is left empty by History, SearchHistory and FileHistory:
+	// checking it starts gpg or ssh-keygen for every signed commit, seconds a
+	// page on Windows. Use CommitSignature for one commit.
+	Signature SignatureStatus
+	Trailers  []Trailer
 }
 
 // SignatureStatus collapses git's %G? codes: anything short of a good,
@@ -42,18 +47,29 @@ func parseSignatureStatus(code string) SignatureStatus {
 	}
 }
 
-// %aN/%aE apply .mailmap, matching shortlog and blame.
-const historyFormat = "%H\x1f%P\x1f%aN\x1f%aE\x1f%at\x1f%s\x1f%b\x1f%G?"
+// CommitSignature checks one commit's signature, which runs gpg or ssh-keygen
+// when the commit is signed.
+func CommitSignature(ctx context.Context, repoPath, sha string) (SignatureStatus, error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "show", "-s", "--format=%G?", sha, "--")
+	if err != nil {
+		return SignatureNone, err
+	}
+	return parseSignatureStatus(strings.TrimSpace(result.Stdout)), nil
+}
 
-// HistoryFilter.Ref is empty for HEAD, "--all" for every ref, or a branch name.
-// Type is empty for every commit, a Conventional Commits type, or
-// BreakingType for breaking changes of any type.
+// %aN/%aE apply .mailmap, matching shortlog and blame. No %G?: see
+// HistoryEntry.Signature.
+const historyFormat = "%H\x1f%P\x1f%aN\x1f%aE\x1f%at\x1f%s\x1f%b"
+
 type HistoryFilter struct {
+	// "" for HEAD, "--all" for every ref, or a branch name.
 	Ref    string
 	Since  string
 	Until  string
 	Author string
-	Type   string
+	// "" for every commit, a Conventional Commits type, or BreakingType for
+	// breaking changes of any type.
+	Type string
 	// FirstParent follows only each merge's first parent, so a side branch's
 	// commits are left out.
 	FirstParent bool
@@ -113,7 +129,7 @@ func CommitPosition(ctx context.Context, repoPath, sha string) (int, error) {
 
 // CountCommits takes rev-list arguments, such as "a..b" or "b", "^a", "^c".
 func CountCommits(ctx context.Context, repoPath string, revs ...string) (int, error) {
-	result, err := runResult(ctx, repoPath, append([]string{"rev-list", "--count"}, revs...)...)
+	result, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list", "--count"}, revs...)...)
 	if err != nil {
 		return 0, err
 	}
@@ -130,7 +146,7 @@ func FileHistory(ctx context.Context, repoPath, path string, limit, skip int) ([
 
 // An empty repository has no history rather than an error.
 func logHistory(ctx context.Context, repoPath string, args ...string) ([]HistoryEntry, error) {
-	result, err := runResult(ctx, repoPath, append([]string{"log", "-z", "--pretty=format:" + historyFormat}, args...)...)
+	result, err := gitexec.RunIn(ctx, repoPath, append([]string{"log", "-z", "--pretty=format:" + historyFormat}, args...)...)
 	if err != nil {
 		if hasNoCommits(ctx, repoPath) {
 			return nil, nil
@@ -168,7 +184,7 @@ func splitRecords(output string, n int, what string) ([][]string, error) {
 }
 
 func parseHistory(output string) ([]HistoryEntry, error) {
-	records, err := splitRecords(output, 8, "commit")
+	records, err := splitRecords(output, 7, "commit")
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +206,6 @@ func parseHistory(output string) ([]HistoryEntry, error) {
 			Date:        time.Unix(ts, 0),
 			Subject:     fields[5],
 			Body:        strings.TrimRight(fields[6], "\n"),
-			Signature:   parseSignatureStatus(fields[7]),
 			Trailers:    ParseTrailers(fields[6]),
 		})
 	}
@@ -225,7 +240,7 @@ func filterArgs(filter HistoryFilter) []string {
 // parser, and dropping it after git paged would leave pages short.
 func typedHistory(ctx context.Context, repoPath string, limit, skip int, filter HistoryFilter) ([]HistoryEntry, error) {
 	args := []string{"log", "-z", "-E", "-i", "--format=%H\x1f%s\x1f%b", "--grep=" + typeGrep(filter.Type)}
-	result, err := runResult(ctx, repoPath, append(args, filterArgs(filter)...)...)
+	result, err := gitexec.RunIn(ctx, repoPath, append(args, filterArgs(filter)...)...)
 	if err != nil {
 		if hasNoCommits(ctx, repoPath) {
 			return nil, nil
@@ -295,7 +310,7 @@ func revRange(ctx context.Context, repoPath, from, to string) (string, error) {
 // The ^{commit} suffix also keeps a ref that starts with "-" from reading as
 // an option.
 func ResolveCommit(ctx context.Context, repoPath, ref string) (string, error) {
-	result, err := runResult(ctx, repoPath, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
+	result, err := gitexec.RunIn(ctx, repoPath, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
 	if err != nil {
 		return "", fmt.Errorf("%s is not a commit", ref)
 	}

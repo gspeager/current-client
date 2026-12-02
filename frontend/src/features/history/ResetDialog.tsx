@@ -1,8 +1,10 @@
+import clsx from 'clsx'
 import { useState } from 'react'
 import type { CommitInfo } from '@current-client-bindings/app'
 import Modal from '../../components/chrome/Modal'
 import { useBranchStatus } from '../../lib/useBranchStatus'
 import { shortSha } from '../../lib/text'
+import '../../components/chrome/dialog.scss'
 import './ResetDialog.scss'
 
 export type ResetMode = 'soft' | 'mixed' | 'hard'
@@ -44,10 +46,7 @@ function ResetDialog({ repoPath, commit, onClose, onReset }: ResetDialogProps) {
         </p>
         <div className="reset-dialog-modes" role="radiogroup" aria-label="Reset mode">
           {MODES.map((m) => (
-            <label
-              key={m.mode}
-              className={mode === m.mode ? 'reset-dialog-mode reset-dialog-mode-on' : 'reset-dialog-mode'}
-            >
+            <label key={m.mode} className={clsx('reset-dialog-mode', mode === m.mode && 'reset-dialog-mode-on')}>
               <input
                 type="radio"
                 name="reset-mode"

@@ -15,13 +15,16 @@ Current Client runs entirely on your machine and connects only to the servers yo
 
 - Stage and unstage whole files, single hunks or single lines.
 - Split and unified diffs, with word-level changes highlighted.
-- A commit graph with search across the full history, blame and file history.
+- Handoff: a branch's whole change against its target before it goes to peers, committed, uncommitted or both, with what would conflict, task results and what was rewritten along the way. Read through it file by file, with ticks that clear when a file changes and private notes on files and lines.
+- A commit graph with search across the full history, filters typed in the search box such as `author:` and `since:`, blame and file history.
 - Search across every file's contents, now or at any commit.
 - Undo the last operation — a commit, amend, merge, pull, rebase, reset or branch switch — after a preview of what will move.
+- See which Git hooks run, Husky's and those set in config included, and turn one off without deleting it.
 - An Inbox of what waits on you across every open repository: uncommitted work, stopped operations, unpushed, stale and merged branches, and with host integration on, reviews, failing CI, assigned issues and the host's to-do list, with a standup summary to copy.
-- Conflict prediction: branches that would conflict with yours are marked, with the files, before you merge (Git 2.38 or newer).
+- Conflict prediction: branches that would conflict with yours are marked, with the files, before you merge, and a grid shows every pair of branches (Git 2.38 or newer).
 - Code owners from the repository's `CODEOWNERS`, read locally: each changed file's owners in Changes, and the owners of a branch's changes suggested as reviewers when creating a merge request.
-- Repository tabs, to keep several repositories open at once, and worktrees for several branches of one.
+- Repository tabs, to keep several repositories open at once and find a file, branch, commit, note or line of code in any of them, and worktrees for several branches of one, with a board of them all and which would conflict.
+- Explore, a map of the code by folder, lines and commits, and of any change. Save it, or the commit graph, as an image. Structure shows the parts of the code and what uses what, from Go, TypeScript, JavaScript, Python, C# and Swift. Timeline shows when and where the code changed, folder by folder or author by author, today, this week or over any change.
 - An activity dashboard: commit calendar and velocity, contributors, file churn, languages, and stale branches or unpushed commits.
 - A changelog writer that turns Conventional Commits into a Keep a Changelog `CHANGELOG.md`, or Markdown, HTML or PDF, and a Releases tab that keeps the next release's checklist current and takes it from tag to published release.
 - Jira issue keys in commits and branch names link to your team's Jira site, and with that site's integration turned on, its issues show in hover cards, the issue panel, the Inbox and the new-branch picker.
@@ -72,7 +75,7 @@ Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 
-Current Client is a Go ([Wails v3](https://v3.wails.io/)) app with a React and TypeScript frontend. [CONTRIBUTING.md](CONTRIBUTING.md) covers building, testing and the rules every change follows. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Current Client is a Go ([Wails v3](https://wails.io/)) app with a React and TypeScript frontend. [CONTRIBUTING.md](CONTRIBUTING.md) covers building, testing and the rules every change follows. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Using Current Client in another app
 

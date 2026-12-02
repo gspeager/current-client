@@ -1,0 +1,283 @@
+@use '../../styles/patterns';
+
+// As wide and as tall as the window, whatever its worktrees need.
+.worktree-board-panel {
+  width: 100%;
+  height: 100%;
+}
+
+// Two regions, each with its own scroll: the columns, and the collisions under them.
+.worktree-board {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--space-md);
+  min-height: 0;
+  padding: var(--space-md);
+  overflow: hidden;
+
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+.worktree-board-new {
+  @include patterns.micro-button;
+  margin-left: var(--space-sm);
+  color: var(--on-surface-variant);
+
+  &:hover {
+    background: var(--surface-container);
+    color: var(--on-surface);
+  }
+}
+
+// Six columns at 1400px, all of one height, which is the height the rest leaves.
+.worktree-board > .worktree-board-columns {
+  flex: 1 1 auto;
+  display: grid;
+  grid-auto-columns: minmax(212px, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-sm);
+  min-height: calc(var(--h-row-double) * 3);
+  overflow-x: auto;
+}
+
+.worktree-board-cues {
+  display: flex;
+  justify-content: space-between;
+  margin: calc(var(--space-sm) * -1) 0;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    height: var(--h-micro);
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--outline);
+    font: var(--ui-xs);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--on-surface);
+    }
+
+    &[data-shown='false'] {
+      visibility: hidden;
+    }
+  }
+}
+
+.worktree-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-sm);
+  overflow: hidden;
+  background: var(--surface);
+  border: var(--border-structure);
+  border-radius: var(--radius);
+
+  // Only the file list gives way, and is cut to the rows that fit.
+  > * {
+    flex-shrink: 0;
+  }
+}
+
+.worktree-column-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--h-chip);
+}
+
+.worktree-column-name {
+  @include patterns.truncate;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--ui-md);
+  font-weight: 600;
+}
+
+// One line: a badge with no room beside the whole branch name wraps out of sight,
+// before the name is cut.
+.worktree-column-branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  height: var(--h-chip);
+  overflow: hidden;
+
+  > * {
+    max-width: 100%;
+  }
+}
+
+.worktree-column-detached {
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.worktree-column-running {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+// One height whatever a line holds, so the rows under it line up across columns.
+.worktree-column-facts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--h-micro);
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-sm);
+}
+
+// In place of the commits ahead and behind, in the column of the base itself.
+.worktree-column-base {
+  color: var(--outline);
+}
+
+.worktree-column-base-name {
+  font: var(--data-sm);
+}
+
+.worktree-column-counts {
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.worktree-column-tasks {
+  @include patterns.list-reset;
+  font: var(--ui-xs);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: var(--h-row-tree);
+  }
+
+  button {
+    @include patterns.icon-button;
+  }
+}
+
+.worktree-column-task-name {
+  @include patterns.truncate;
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface);
+  font: var(--data-sm);
+}
+
+.worktree-column-result {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--outline);
+}
+
+.worktree-column > .worktree-column-files {
+  flex: 1 1 calc(var(--rows) * var(--h-row-tree));
+  min-height: var(--h-row-tree);
+  @include patterns.list-reset;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: var(--h-row-tree);
+  }
+}
+
+// The width of a status badge, so every path starts on one line. A dot stands for
+// work that's committed, which has no status letter.
+.worktree-column-committed {
+  flex-shrink: 0;
+  display: inline-flex;
+  justify-content: center;
+  width: 20px;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--outline);
+  }
+}
+
+.worktree-column-colliding {
+  color: var(--error);
+}
+
+.worktree-column-warning {
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
+.worktree-column-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--space-2xs);
+
+  button {
+    @include patterns.icon-button;
+    @include patterns.hit-target(1px);
+    width: var(--h-chip);
+    height: var(--h-chip);
+  }
+}
+
+.worktree-board > .worktree-board-collisions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-height: 45vh;
+  padding-top: var(--space-md);
+  border-top: var(--border-structure);
+
+  > .conflict-grid {
+    flex-shrink: 1;
+  }
+}
+
+.worktree-column-conflicts {
+  color: var(--error);
+}
+
+.worktree-column-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  align-self: flex-start;
+  min-height: var(--h-micro);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+    text-decoration: underline;
+  }
+}
