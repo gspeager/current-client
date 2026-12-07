@@ -275,6 +275,7 @@ func TestAStoppedRunLeavesTheLastResult(t *testing.T) {
 	if err := s.Run(repo, "custom:pass", "stopped"); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { s.Stop("stopped") })
 	if _, _, running := taskResults.Of(key, "custom:pass"); !running {
 		t.Fatal("a started task isn't running")
 	}

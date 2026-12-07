@@ -415,13 +415,15 @@ describe('HistoryView', () => {
     expect(HostService.ReviewThreadsAt).toHaveBeenCalledWith(REPO, 'b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1')
   })
 
-  it('opens a resizable inspector, and says how many commits there are', async () => {
+  it('opens a resizable inspector with the commit actions, and says how many commits there are', async () => {
     vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
     renderHistory()
 
     await userEvent.click(await screen.findByRole('row', { name: /Initial commit/ }))
 
     expect(screen.getByRole('separator', { name: 'Resize commit detail' })).toBeInTheDocument()
+    const inspector = document.querySelector<HTMLElement>('.history-inspector')!
+    expect(within(inspector).getByRole('button', { name: 'Check out' })).toBeInTheDocument()
     expect(await screen.findByText('2 commits · stashes hidden')).toBeInTheDocument()
   })
 
