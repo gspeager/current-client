@@ -128,11 +128,6 @@ func signedInRemote(t *testing.T) (repo, bare string) {
 	if err != nil {
 		t.Skip("git-http-backend not available")
 	}
-	// Git offers a working sign-in to the machine's helper, such as osxkeychain.
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 	root := t.TempDir()
 	bare = filepath.Join(root, "group", "app.git")

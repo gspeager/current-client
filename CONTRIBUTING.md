@@ -53,7 +53,7 @@ wails3 task notices:check
 wails3 task api:check
 ```
 
-Add tests with your change: Go unit tests for parsing and logic, integration tests against real temporary Git repositories (never a hosted account), and component tests for UI behavior. Tests share their Git helpers through `internal/gittest`, the one `internal/` package `core/`'s tests may import, since tests aren't built into `core/`.
+Add tests with your change: Go unit tests for parsing and logic, integration tests against real temporary Git repositories (never a hosted account), and component tests for UI behavior. Tests share their Git helpers through `internal/gittest`, the one `internal/` package `core/`'s tests may import, since tests aren't built into `core/`. A package whose tests run git starts them with `func TestMain(m *testing.M) { gittest.Main(m) }`, so your own Git config (a `diff.tool`, signing, a hooks path, a credential helper) can't change a result; a test that needs a global setting writes it to the `.gitconfig` in `gittest.Home(t)`.
 
 ## How the code is organized
 

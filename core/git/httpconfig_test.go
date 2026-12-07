@@ -5,10 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func TestHTTPConfigForMatchesGitsURLRules(t *testing.T) {
-	home := t.TempDir()
+	home := gittest.Home(t)
 	config := `[http "https://gitlab.example.com"]
 	sslCAInfo = /etc/ssl/corp.pem
 	proxy = http://proxy.example.com:3128
@@ -20,9 +22,6 @@ func TestHTTPConfigForMatchesGitsURLRules(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_SSL_CAINFO", "")
 	t.Setenv("GIT_SSL_NO_VERIFY", "")
 

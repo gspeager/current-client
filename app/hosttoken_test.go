@@ -19,7 +19,7 @@ func TestSaveTokenRecordsOnlyThatOneExists(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(gitConfig), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
 	var s HostService
 	remote := git.Remote{Name: "origin", FetchURL: "git@gitlab.example.com:group/repo.git"}
 

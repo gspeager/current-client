@@ -16,12 +16,7 @@ import (
 // a HOME that holds only globalConfig.
 func isolatedConfigRepo(t *testing.T, globalConfig string) (repo, home string) {
 	t.Helper()
-	home = t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", "")
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	t.Setenv("GIT_CONFIG_GLOBAL", "")
-	os.Unsetenv("GIT_CONFIG_GLOBAL")
+	home = gittest.Home(t)
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(globalConfig), 0o644); err != nil {
 		t.Fatal(err)
 	}

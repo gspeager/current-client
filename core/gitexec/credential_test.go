@@ -56,15 +56,12 @@ func gitServer(t *testing.T) string {
 // osxkeychain) out of the test, and gives it a store helper in its own file.
 func isolateGitConfig(t *testing.T) (storeFile string) {
 	t.Helper()
-	home := t.TempDir()
+	home := gittest.Home(t)
 	storeFile = filepath.Join(home, "credentials")
 	config := "[credential]\n\thelper = store --file=" + filepath.ToSlash(storeFile) + "\n"
 	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	return storeFile
 }
 
