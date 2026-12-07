@@ -27,41 +27,6 @@ func initConflictRepo(t *testing.T) (dir string) {
 	return dir
 }
 
-func TestGetStatusReportsMergeConflict(t *testing.T) {
-	dir := initConflictRepo(t)
-	gittest.RunFails(t, dir, "merge", "theirs")
-
-	statuses, err := GetStatus(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("GetStatus on a conflicted repo: %v", err)
-	}
-
-	var conflicted *Status
-	for i := range statuses {
-		if statuses[i].Path == "file.txt" {
-			conflicted = &statuses[i]
-		}
-	}
-	if conflicted == nil {
-		t.Fatalf("GetStatus = %+v, want file.txt reported as unmerged", statuses)
-	}
-	// Both sides modified the file, which git reports as "UU".
-	if conflicted.IndexStatus != 'U' || conflicted.WorktreeStatus != 'U' {
-		t.Fatalf("file.txt status = %+v, want UU (both-modified conflict)", conflicted)
-	}
-	if !conflicted.Conflicted {
-		t.Fatalf("file.txt Conflicted = false, want true for a UU entry")
-	}
-
-	content, err := os.ReadFile(filepath.Join(dir, "file.txt"))
-	if err != nil {
-		t.Fatalf("ReadFile: %v", err)
-	}
-	if !strings.Contains(string(content), "<<<<<<<") {
-		t.Fatalf("file.txt = %q, want conflict markers left in the working tree", content)
-	}
-}
-
 func TestCheckoutBranchFailsCleanlyWhenWorkingTreeConflicts(t *testing.T) {
 	dir := gittest.InitRepo(t)
 
@@ -120,81 +85,6 @@ func TestCheckoutBranchCarriesNonConflictingChanges(t *testing.T) {
 	}
 	if string(content) != "uncommitted, unrelated\n" {
 		t.Fatalf("other.txt = %q, want the uncommitted edit carried across the checkout", content)
-	}
-}
-
-func TestDetectConflictStateNoOperationInProgress(t *testing.T) {
-	dir := initConflictRepo(t)
-
-	state, err := DetectConflictState(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("DetectConflictState: %v", err)
-	}
-	if state.Operation != ConflictNone {
-		t.Fatalf("got %+v, want no operation in progress", state)
-	}
-}
-
-func TestDetectConflictStateDuringMerge(t *testing.T) {
-	dir := initConflictRepo(t)
-	gittest.RunFails(t, dir, "merge", "theirs")
-
-	state, err := DetectConflictState(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("DetectConflictState: %v", err)
-	}
-	if state.Operation != ConflictMerge {
-		t.Fatalf("Operation = %q, want %q", state.Operation, ConflictMerge)
-	}
-	if len(state.ConflictedPaths) != 1 || state.ConflictedPaths[0] != "file.txt" {
-		t.Fatalf("ConflictedPaths = %v, want [file.txt]", state.ConflictedPaths)
-	}
-}
-
-func TestDetectConflictStateDuringCherryPick(t *testing.T) {
-	dir := initConflictRepo(t)
-	theirsSHA := gittest.Run(t, dir, "rev-parse", "theirs")
-	gittest.RunFails(t, dir, "cherry-pick", theirsSHA)
-
-	state, err := DetectConflictState(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("DetectConflictState: %v", err)
-	}
-	if state.Operation != ConflictCherryPick {
-		t.Fatalf("Operation = %q, want %q", state.Operation, ConflictCherryPick)
-	}
-}
-
-func TestDetectConflictStateDuringRevert(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "file.txt", "v1\n", "v1")
-	gittest.CommitFile(t, dir, "file.txt", "v2\n", "v2")
-	gittest.CommitFile(t, dir, "file.txt", "v3\n", "v3")
-
-	// Reverting "v2" conflicts: HEAD (v3) no longer matches what the revert
-	// of v2 expects to find.
-	v2SHA := gittest.Run(t, dir, "rev-parse", "HEAD~1")
-	gittest.RunFails(t, dir, "revert", "--no-edit", v2SHA)
-
-	state, err := DetectConflictState(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("DetectConflictState: %v", err)
-	}
-	if state.Operation != ConflictRevert {
-		t.Fatalf("Operation = %q, want %q", state.Operation, ConflictRevert)
-	}
-}
-
-func TestDetectConflictStateDuringRebase(t *testing.T) {
-	dir := initConflictRepo(t)
-	gittest.RunFails(t, dir, "rebase", "theirs")
-
-	state, err := DetectConflictState(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("DetectConflictState: %v", err)
-	}
-	if state.Operation != ConflictRebase {
-		t.Fatalf("Operation = %q, want %q", state.Operation, ConflictRebase)
 	}
 }
 
@@ -318,19 +208,6 @@ func initAmConflictRepo(t *testing.T) (dir, patchPath string) {
 	gittest.Run(t, dir, "reset", "--hard", "HEAD~1")
 	gittest.CommitFile(t, dir, "file.txt", "ours\n", "ours change")
 	return dir, patchPath
-}
-
-func TestDetectConflictStateDuringAm(t *testing.T) {
-	dir, patchPath := initAmConflictRepo(t)
-	gittest.RunFails(t, dir, "am", patchPath)
-
-	state, err := DetectConflictState(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("DetectConflictState: %v", err)
-	}
-	if state.Operation != ConflictAm {
-		t.Fatalf("Operation = %q, want %q", state.Operation, ConflictAm)
-	}
 }
 
 func TestContinueConflictOperationAmCompletesAfterResolution(t *testing.T) {

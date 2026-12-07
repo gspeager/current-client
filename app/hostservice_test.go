@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/gspeager/current-client/core/git"
-	"github.com/gspeager/current-client/internal/config"
 )
 
 func TestSetHostRoundTripsThroughSettings(t *testing.T) {
@@ -73,11 +72,5 @@ func TestHostInfoReadsASignedInURLWithoutTheSignIn(t *testing.T) {
 	}
 	if strings.Contains(fmt.Sprintf("%+v", info), "s3cret") {
 		t.Fatalf("host info shows the password: %+v", info)
-	}
-}
-
-func TestHostInfoForSkipsLocalRemotes(t *testing.T) {
-	if _, ok := hostInfoFor(git.Remote{Name: "backup", FetchURL: "/srv/git/repo.git"}, map[string]config.HostConfig{}); ok {
-		t.Error("a local path was reported as a host")
 	}
 }

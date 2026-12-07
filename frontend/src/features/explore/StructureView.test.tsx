@@ -124,7 +124,6 @@ it('goes into a card and back up by keyboard, keeping the focus on the cards', a
 it('is one tab stop, moved by the arrow keys', async () => {
   levels({ '': top() })
   render(<Harness />)
-  act(() => document.querySelector<HTMLElement>('.structure-card')?.focus())
   const first = await card(/^app,/)
   act(() => first.focus())
   await userEvent.keyboard('{ArrowRight}')

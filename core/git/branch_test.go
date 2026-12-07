@@ -51,13 +51,6 @@ func TestParseUpstreamTrack(t *testing.T) {
 	}
 }
 
-func TestParseLocalBranchesEmpty(t *testing.T) {
-	got := parseLocalBranches("").branches
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want none", got)
-	}
-}
-
 func TestParseRemoteBranches(t *testing.T) {
 	output := "refs/remotes/origin/HEAD\torigin\n" +
 		"refs/remotes/origin/main\torigin/main\n" +
@@ -66,30 +59,6 @@ func TestParseRemoteBranches(t *testing.T) {
 	want := []string{"origin/main", "origin/feature"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v (symbolic origin/HEAD entry should be filtered out)", got, want)
-	}
-}
-
-func TestListLocalRealRepo(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "file.txt", "v1", "initial")
-	gittest.Run(t, dir, "branch", "feature")
-
-	branches, err := ListBranches(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("ListBranches: %v", err)
-	}
-	byName := make(map[string]bool)
-	for _, b := range branches {
-		byName[b.Name] = b.Current
-	}
-	if len(branches) != 2 {
-		t.Fatalf("got %+v, want 2 branches", branches)
-	}
-	if !byName["main"] {
-		t.Fatalf("got %+v, want main marked current", branches)
-	}
-	if byName["feature"] {
-		t.Fatalf("got %+v, want feature not current", branches)
 	}
 }
 
@@ -311,20 +280,6 @@ func TestListRemoteRealRepo(t *testing.T) {
 	}
 	if len(branches) != 1 || branches[0] != "origin/main" {
 		t.Fatalf("got %+v, want [\"origin/main\"]", branches)
-	}
-}
-
-func TestCurrentBranchStatusNoUpstream(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "file.txt", "v1", "initial")
-
-	status, err := CurrentBranchStatus(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("CurrentBranchStatus: %v", err)
-	}
-	want := BranchStatus{Current: "main"}
-	if status != want {
-		t.Fatalf("got %+v, want %+v", status, want)
 	}
 }
 

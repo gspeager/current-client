@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NotesService, type NoteInfo } from '@current-client-bindings/app'
 import NotesDialogs from './NotesDialogs'
@@ -113,7 +113,8 @@ describe('notes', () => {
   it('shows no mark without a note', async () => {
     vi.mocked(NotesService.List).mockResolvedValue([])
     render(<Harness />)
-    await vi.waitFor(() => expect(NotesService.List).toHaveBeenCalled())
+    await act(async () => {})
+    expect(NotesService.List).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: /^Note:/ })).not.toBeInTheDocument()
   })
 })

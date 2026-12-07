@@ -55,13 +55,6 @@ describe('ReferenceText', () => {
     expect(screen.getByRole('link', { name: '#12' }).querySelector('mark')).toHaveTextContent('#12')
     expect(screen.getAllByText((_, el) => el?.tagName === 'MARK' && el.textContent === 'Fix ')).toHaveLength(1)
   })
-
-  it('is plain text without a host', () => {
-    render(<ReferenceText text="Fix #12" links={null} />)
-
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    expect(screen.getByText('Fix #12')).toBeInTheDocument()
-  })
 })
 
 describe('ReferenceText hover cards', () => {

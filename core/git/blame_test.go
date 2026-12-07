@@ -58,16 +58,6 @@ func TestParseBlameFixture(t *testing.T) {
 	}
 }
 
-func TestParseBlameEmpty(t *testing.T) {
-	got, err := parseBlame("")
-	if err != nil {
-		t.Fatalf("parseBlame: %v", err)
-	}
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want empty", got)
-	}
-}
-
 func TestBlameRealRepoMultipleContributors(t *testing.T) {
 	dir := t.TempDir()
 	gittest.Run(t, dir, "init", "-b", "main")

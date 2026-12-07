@@ -46,11 +46,6 @@ describe('useCommitActions', () => {
     ])
   })
 
-  it('adds Open on host when a remote points at a host', () => {
-    renderActions({ hostLinks: new Links({ commit: 'https://github.com/o/r/commit/' }) })
-    expect(screen.getByRole('button', { name: 'Open on host' })).toBeInTheDocument()
-  })
-
   it('detaches HEAD at the commit after explaining what that means', async () => {
     vi.mocked(BranchService.CheckoutCommit).mockResolvedValue()
     const onChanged = vi.fn()

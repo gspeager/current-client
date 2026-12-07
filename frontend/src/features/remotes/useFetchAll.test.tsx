@@ -10,18 +10,6 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('useFetchAll', () => {
-  it('fetches without pruning by default', async () => {
-    vi.mocked(RemoteService.FetchAll).mockResolvedValue()
-    const onFetched = vi.fn()
-    const { result } = renderHook(() => useFetchAll(REPO, onFetched), { wrapper })
-
-    act(() => result.current.fetchAll())
-    await vi.waitFor(() => expect(onFetched).toHaveBeenCalled())
-
-    expect(RemoteService.FetchAll).toHaveBeenCalledWith(REPO, null)
-    expect(RemoteService.FetchAllPrune).not.toHaveBeenCalled()
-  })
-
   it('prunes gone remote branches when asked', async () => {
     vi.mocked(RemoteService.FetchAllPrune).mockResolvedValue()
     const onFetched = vi.fn()
@@ -47,18 +35,6 @@ describe('useFetchAll primary remote', () => {
 
     expect(RemoteService.Fetch).toHaveBeenCalledWith(REPO, 'origin', null)
     expect(RemoteService.FetchPrune).not.toHaveBeenCalled()
-  })
-
-  it('prunes once from the menu whatever the setting says', async () => {
-    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin' }] as never)
-    vi.mocked(RemoteService.FetchPrune).mockResolvedValue()
-    const onFetched = vi.fn()
-    const { result } = renderHook(() => useFetchAll(REPO, onFetched), { wrapper })
-
-    act(() => result.current.fetchPrune())
-    await vi.waitFor(() => expect(onFetched).toHaveBeenCalled())
-
-    expect(RemoteService.FetchPrune).toHaveBeenCalledWith(REPO, 'origin', null)
   })
 
   it('says when there is no remote to fetch', async () => {

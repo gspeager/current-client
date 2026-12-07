@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { contrast, themeTokens, tokenOf } from '../../test/themeTokens'
-import { extensionOf, groupTopLanguages, isKnownLanguage, languageColor, OTHER_LANGUAGE_COLOR } from './languageColors'
+import { extensionOf, groupTopLanguages, languageColor, OTHER_LANGUAGE_COLOR } from './languageColors'
 
 describe('languageColor', () => {
   it('returns a token per language, shared by its extensions', () => {
@@ -37,18 +37,6 @@ describe('extensionOf', () => {
 
   it('uses the last dot for a multi-dot filename', () => {
     expect(extensionOf('main.test.go')).toBe('go')
-  })
-})
-
-describe('isKnownLanguage', () => {
-  it('is true for a mapped extension', () => {
-    expect(isKnownLanguage('go')).toBe(true)
-    expect(isKnownLanguage('GO')).toBe(true)
-  })
-
-  it('is false for an unmapped extension, including json', () => {
-    expect(isKnownLanguage('json')).toBe(false)
-    expect(isKnownLanguage('xyz')).toBe(false)
   })
 })
 

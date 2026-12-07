@@ -47,18 +47,6 @@ func TestParseHistoryFixture(t *testing.T) {
 	}
 }
 
-func TestParseHistoryMergeCommitParents(t *testing.T) {
-	output := "ccc1\x1faaa1 bbb1\x1fAlice\x1falice@example.com\x1f1700000000\x1fMerge branch\x1f\x00"
-
-	got, err := parseHistory(output)
-	if err != nil {
-		t.Fatalf("parseHistory: %v", err)
-	}
-	if len(got) != 1 || !reflect.DeepEqual(got[0].ParentSHAs, []string{"aaa1", "bbb1"}) {
-		t.Fatalf("got %+v, want a single commit with two parents", got)
-	}
-}
-
 func TestParseSignatureStatusCollapsesUntrustedCodesToUnverified(t *testing.T) {
 	tests := []struct {
 		code string

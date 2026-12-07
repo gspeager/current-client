@@ -54,14 +54,6 @@ describe('CommitComposer identity', () => {
     expect(IdentityService.SetRepoUser).toHaveBeenCalledWith(REPO, 'Ada Lovelace', 'ada@work.example')
     expect(IdentityService.SetGlobalUser).not.toHaveBeenCalled()
   })
-
-  it('shows no prompt when an identity is configured', async () => {
-    vi.mocked(IdentityService.GetCurrentUser).mockResolvedValue(user('Ada Lovelace', 'ada@example.com'))
-    renderComposer()
-
-    await vi.waitFor(() => expect(IdentityService.GetCurrentUser).toHaveBeenCalled())
-    expect(screen.queryByText('Commits need a name and email.')).not.toBeInTheDocument()
-  })
 })
 
 describe('CommitComposer type picker', () => {

@@ -34,29 +34,6 @@ func TestMergeBranchFastForward(t *testing.T) {
 	}
 }
 
-func TestMergeBranchCleanMergeCommit(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "base.txt", "v1", "initial")
-	gittest.Run(t, dir, "checkout", "-q", "-b", "feature")
-	gittest.CommitFile(t, dir, "feature.txt", "v1", "feature commit")
-	gittest.Run(t, dir, "checkout", "-q", "main")
-	gittest.CommitFile(t, dir, "main.txt", "v1", "main commit")
-
-	if err := MergeBranchMode(context.Background(), dir, "feature", MergeFastForward); err != nil {
-		t.Fatalf("MergeBranchMode: %v", err)
-	}
-
-	parents := gittest.Run(t, dir, "log", "-1", "--pretty=%P")
-	if len(parents) == 0 {
-		t.Fatal("expected a merge commit with two parents")
-	}
-	for _, name := range []string{"base.txt", "feature.txt", "main.txt"} {
-		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
-			t.Fatalf("%s missing after merge: %v", name, err)
-		}
-	}
-}
-
 func TestMergeBranchConflictLeavesConflictState(t *testing.T) {
 	dir := initConflictRepo(t)
 

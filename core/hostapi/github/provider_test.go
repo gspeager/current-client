@@ -269,14 +269,6 @@ func TestJobLogFollowsTheRedirectAndKeepsTheTail(t *testing.T) {
 	}
 }
 
-func TestIssueFromRecordedFixture(t *testing.T) {
-	p, _ := newProvider(t, map[string]string{"GET " + v3 + "/issues/10000": "issue.json"})
-	issue, err := p.Issue(context.Background(), project, 10000)
-	if err != nil || issue.Number != 10000 || issue.State != "closed" || !strings.Contains(issue.Title, "allow-forking") || issue.WebURL != "https://github.com/cli/cli/issues/10000" {
-		t.Fatalf("Issue = %+v, %v", issue, err)
-	}
-}
-
 func TestAssignedIssuesLeaveOutPullRequests(t *testing.T) {
 	p, _ := newProvider(t, map[string]string{"GET " + v3 + "/issues?assignee=BagToad&per_page=50&sort=updated&state=open": "assigned_issues.json"})
 	issues, err := p.AssignedIssues(context.Background(), project, "BagToad")

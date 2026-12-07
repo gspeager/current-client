@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChangedFile, CommitInfo, HistoryService } from '@current-client-bindings/app'
 import { Copy } from 'lucide-react'
@@ -50,10 +50,12 @@ describe('CommitDetailPanel', () => {
     vi.mocked(HistoryService.CommitSignature).mockResolvedValue('none')
     renderPanel()
 
-    await vi.waitFor(() => expect(HistoryService.CommitSignature).toHaveBeenCalled())
+    await act(async () => {})
+    expect(HistoryService.CommitSignature).toHaveBeenCalled()
     expect(screen.queryByText('Verified')).toBeNull()
     expect(screen.queryByText('Unverified')).toBeNull()
   })
+
   it('shows the first two actions as buttons and the rest under More, in order', async () => {
     renderPanel()
 

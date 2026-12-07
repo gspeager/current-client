@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SubmoduleService, type SubmoduleInfo } from '@current-client-bindings/app'
 import SubmodulesPanel from './SubmodulesPanel'
@@ -30,7 +30,8 @@ describe('SubmodulesPanel', () => {
   it('shows nothing in a repository without submodules', async () => {
     const { container } = renderPanel([])
 
-    await vi.waitFor(() => expect(SubmoduleService.List).toHaveBeenCalled())
+    await act(async () => {})
+    expect(SubmoduleService.List).toHaveBeenCalled()
     expect(container).toBeEmptyDOMElement()
   })
 

@@ -2,6 +2,8 @@ package diff
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/gspeager/current-client/internal/gittest"
@@ -33,25 +35,24 @@ func TestConfiguredDiffToolFallsBackToMergeTool(t *testing.T) {
 	}
 }
 
-func TestOpenInExternalToolLaunchesConfiguredTool(t *testing.T) {
+func TestOpenInExternalToolGivesTheToolTheChosenSide(t *testing.T) {
 	dir := initExternalToolRepo(t)
-	gittest.WriteFile(t, dir, "file.txt", "v2\n")
-	gittest.Run(t, dir, "config", "difftool.faketool.cmd", "true")
-	gittest.Run(t, dir, "config", "diff.tool", "faketool")
-
-	if err := OpenInExternalTool(context.Background(), dir, "file.txt", false); err != nil {
-		t.Fatalf("OpenInExternalTool: %v", err)
-	}
-}
-
-func TestOpenInExternalToolCachedUsesIndexDiff(t *testing.T) {
-	dir := initExternalToolRepo(t)
-	gittest.WriteFile(t, dir, "file.txt", "v2\n")
+	gittest.WriteFile(t, dir, "file.txt", "staged\n")
 	gittest.Run(t, dir, "add", "file.txt")
-	gittest.Run(t, dir, "config", "difftool.faketool.cmd", "true")
+	gittest.WriteFile(t, dir, "file.txt", "working\n")
+	seen := filepath.Join(t.TempDir(), "seen")
+	gittest.Run(t, dir, "config", "difftool.faketool.cmd", `cat "$REMOTE" > '`+filepath.ToSlash(seen)+`'`)
 	gittest.Run(t, dir, "config", "diff.tool", "faketool")
 
-	if err := OpenInExternalTool(context.Background(), dir, "file.txt", true); err != nil {
-		t.Fatalf("OpenInExternalTool (cached): %v", err)
+	for _, tt := range []struct {
+		cached bool
+		want   string
+	}{{false, "working\n"}, {true, "staged\n"}} {
+		if err := OpenInExternalTool(context.Background(), dir, "file.txt", tt.cached); err != nil {
+			t.Fatalf("OpenInExternalTool (cached %v): %v", tt.cached, err)
+		}
+		if got, err := os.ReadFile(seen); err != nil || string(got) != tt.want {
+			t.Errorf("cached %v: the tool was given %q, %v; want %q", tt.cached, got, err, tt.want)
+		}
 	}
 }

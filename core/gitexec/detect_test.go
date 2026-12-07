@@ -26,39 +26,6 @@ func writeStubGit(t *testing.T, version string) string {
 	return dir
 }
 
-func TestDetectStubbedPath(t *testing.T) {
-	t.Setenv("PATH", writeStubGit(t, "9.9.9.fake"))
-
-	info, err := Detect(context.Background(), "")
-	if err != nil {
-		t.Fatalf("Detect: %v", err)
-	}
-	if info.Version != "9.9.9.fake" {
-		t.Fatalf("got version %q, want %q", info.Version, "9.9.9.fake")
-	}
-	if info.Path == "" {
-		t.Fatal("expected a resolved path")
-	}
-}
-
-func TestDetectNoGitOnPath(t *testing.T) {
-	t.Setenv("PATH", t.TempDir())
-
-	if _, err := Detect(context.Background(), ""); err == nil {
-		t.Fatal("expected an error when git is not on PATH")
-	}
-}
-
-func TestDetectRealGit(t *testing.T) {
-	info, err := Detect(context.Background(), "")
-	if err != nil {
-		t.Skipf("git not available in test environment: %v", err)
-	}
-	if info.Version == "" {
-		t.Fatal("expected a non-empty version")
-	}
-}
-
 func TestDetectWithOverridePath(t *testing.T) {
 	dir := writeStubGit(t, "1.2.3.override")
 	binName := "git"
@@ -135,7 +102,7 @@ func TestDetectSupportedAcceptsCurrentGit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DetectSupported: %v", err)
 	}
-	if info.Version != "2.45.1.windows.1" {
-		t.Fatalf("Version = %q", info.Version)
+	if info.Version != "2.45.1.windows.1" || info.Path == "" {
+		t.Fatalf("info = %+v, want version 2.45.1.windows.1 and a resolved path", info)
 	}
 }

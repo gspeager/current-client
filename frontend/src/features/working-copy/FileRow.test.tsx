@@ -21,7 +21,7 @@ describe('FileRow staging interactions', () => {
     expect(onToggleChecked).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the file’s code owners, all of them on hover', () => {
+  it('shows the file’s code owners, all of them on hover', async () => {
     render(
       <FileRow
         status="M"
@@ -33,7 +33,11 @@ describe('FileRow staging interactions', () => {
         owners={['@alice', '@web/team']}
       />,
     )
-    expect(document.querySelector('.file-row-owners')).toHaveAttribute('title', 'Owners: @alice, @web/team')
+    await userEvent.hover(screen.getByRole('button', { name: 'src/app.ts' }))
+    expect(screen.getByRole('img', { name: 'Owners: @alice, @web/team' })).toHaveAttribute(
+      'title',
+      'Owners: @alice, @web/team',
+    )
   })
 
   it('labels the checkbox for unstaging once the file is checked', () => {

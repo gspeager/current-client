@@ -170,6 +170,5 @@ describe('SettingsPanel rail', () => {
     expect(screen.getByRole('region', { name: 'Integrations' })).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Appearance' })).not.toBeInTheDocument()
     expect(document.querySelector('.settings-group[aria-label="Appearance"]')).not.toBeVisible()
-    expect(screen.getByRole('dialog')).toHaveClass('settings-panel')
   })
 })

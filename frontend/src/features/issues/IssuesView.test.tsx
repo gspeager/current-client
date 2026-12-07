@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HostService, IssueDetails, IssueList } from '@current-client-bindings/app'
 import { IssuePanelContext } from '../../lib/issuePanel'
@@ -139,7 +139,8 @@ describe('IssuesView', () => {
   it('renders nothing while no host or tracker lists issues', async () => {
     vi.mocked(HostService.MyIssues).mockResolvedValue(new IssueList({ enabled: false, sources: [], issues: [] }))
     renderView()
-    await waitFor(() => expect(HostService.MyIssues).toHaveBeenCalled())
+    await act(async () => {})
+    expect(HostService.MyIssues).toHaveBeenCalled()
     expect(screen.queryByRole('region', { name: 'Issues' })).not.toBeInTheDocument()
   })
 })

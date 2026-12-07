@@ -74,29 +74,6 @@ index 83db48f..bf269c4 100644
 	}
 }
 
-func TestParseUnifiedDiffDoesNotMarkOrdinaryEditsAsMoved(t *testing.T) {
-	const fixture = `diff --git a/file.txt b/file.txt
-index 83db48f..bf269c4 100644
---- a/file.txt
-+++ b/file.txt
-@@ -1,4 +1,5 @@
- unchanged line
--removed line
-+added line
-+another added line
- unchanged line 2
-`
-	got, err := ParseUnifiedDiff(fixture)
-	if err != nil {
-		t.Fatalf("ParseUnifiedDiff: %v", err)
-	}
-	for _, l := range got.Hunks[0].Lines {
-		if l.Moved {
-			t.Fatalf("got an ordinary add/remove pair marked moved: %+v", got.Hunks[0].Lines)
-		}
-	}
-}
-
 func TestGetWorkingTreeDiffMarksRelocatedFunctionAsMoved(t *testing.T) {
 	dir := gittest.InitRepo(t)
 

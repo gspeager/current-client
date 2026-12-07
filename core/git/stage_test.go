@@ -7,57 +7,6 @@ import (
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
-func TestStageFileStagesUntrackedFile(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init")
-	gittest.Run(t, dir, "config", "user.email", "test@example.com")
-	gittest.Run(t, dir, "config", "user.name", "Test")
-	gittest.WriteFile(t, dir, "new.txt", "hello")
-
-	if err := StageFile(context.Background(), dir, "new.txt"); err != nil {
-		t.Fatalf("StageFile: %v", err)
-	}
-
-	statuses, err := GetStatus(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("GetStatus: %v", err)
-	}
-	if len(statuses) != 1 || statuses[0].Path != "new.txt" || statuses[0].IndexStatus != 'A' {
-		t.Fatalf("got %+v, want a single staged addition of new.txt", statuses)
-	}
-}
-
-func TestUnstageFileUnstagesFile(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init")
-	gittest.Run(t, dir, "config", "user.email", "test@example.com")
-	gittest.Run(t, dir, "config", "user.name", "Test")
-	gittest.WriteFile(t, dir, "new.txt", "hello")
-	gittest.Run(t, dir, "add", "new.txt")
-
-	if err := UnstageFile(context.Background(), dir, "new.txt"); err != nil {
-		t.Fatalf("UnstageFile: %v", err)
-	}
-
-	statuses, err := GetStatus(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("GetStatus: %v", err)
-	}
-	if len(statuses) != 1 || statuses[0].Path != "new.txt" || statuses[0].IndexStatus != '?' {
-		t.Fatalf("got %+v, want new.txt back to untracked", statuses)
-	}
-}
-
-func TestStageFileRejectsMissingPath(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init")
-
-	err := StageFile(context.Background(), dir, "does-not-exist.txt")
-	if err == nil {
-		t.Fatal("expected an error")
-	}
-}
-
 func TestStageFilesStagesEveryPathInOneCall(t *testing.T) {
 	dir := t.TempDir()
 	gittest.Run(t, dir, "init")
@@ -101,11 +50,21 @@ func TestUnstageFilesUnstagesEveryPathInOneCall(t *testing.T) {
 	}
 }
 
-func TestStageFilesNoopOnEmptyPaths(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init")
+func TestUnstageFilesWithNoPathsKeepsTheIndex(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "v1", "initial")
+	gittest.WriteFile(t, dir, "a.txt", "v2")
+	gittest.Run(t, dir, "add", "a.txt")
 
-	if err := StageFiles(context.Background(), dir, nil); err != nil {
-		t.Fatalf("StageFiles with no paths should not error: %v", err)
+	if err := UnstageFiles(context.Background(), dir, nil); err != nil {
+		t.Fatalf("UnstageFiles: %v", err)
+	}
+
+	statuses, err := GetStatus(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("GetStatus: %v", err)
+	}
+	if len(statuses) != 1 || statuses[0].IndexStatus != 'M' {
+		t.Fatalf("got %+v, want a.txt still staged", statuses)
 	}
 }

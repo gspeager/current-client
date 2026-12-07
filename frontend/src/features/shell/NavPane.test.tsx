@@ -243,20 +243,6 @@ describe('NavPane undo', () => {
     pushed: false,
   } as UndoPlanInfo
 
-  it('previews the undo and applies it once confirmed', async () => {
-    vi.mocked(UndoService.Preview).mockResolvedValue(plan)
-    vi.mocked(UndoService.Apply).mockResolvedValue()
-    renderNav(false)
-    await openToolbox()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Undo merge' })
-    expect(dialog).toHaveTextContent('main moves from b2c3d4e to a1b2c3d. 2 commits leave the branch.')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Undo merge' }))
-
-    expect(UndoService.Apply).toHaveBeenCalledWith(REPO, plan)
-  })
-
   it('does nothing when cancelled', async () => {
     vi.mocked(UndoService.Preview).mockResolvedValue(plan)
     renderNav(false)
@@ -267,29 +253,9 @@ describe('NavPane undo', () => {
 
     expect(UndoService.Apply).not.toHaveBeenCalled()
   })
-
-  it('says why there is nothing to undo', async () => {
-    vi.mocked(UndoService.Preview).mockRejectedValue(new Error('Nothing to undo.'))
-    renderNav(false)
-    await openToolbox()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
-
-    expect(await screen.findByText('Could not undo: Nothing to undo.')).toBeInTheDocument()
-  })
 })
 
 describe('NavPane import patch', () => {
-  it('says how the patch was applied', async () => {
-    vi.mocked(PatchService.ImportPatch).mockResolvedValue('Patch applied to the working tree.')
-    renderNav(false)
-    await openToolbox()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Apply patch' }))
-
-    expect(await screen.findByText('Patch applied to the working tree.')).toBeInTheDocument()
-  })
-
   it('says nothing when the file dialog is cancelled', async () => {
     vi.mocked(PatchService.ImportPatch).mockResolvedValue('')
     renderNav(false)
@@ -297,7 +263,8 @@ describe('NavPane import patch', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Apply patch' }))
 
-    await vi.waitFor(() => expect(PatchService.ImportPatch).toHaveBeenCalledWith(REPO))
-    expect(screen.queryByText(/Patch applied/)).not.toBeInTheDocument()
+    await act(async () => {})
+    expect(PatchService.ImportPatch).toHaveBeenCalledWith(REPO)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { FileDiff, GitService } from '@current-client-bindings/app'
 import DiffViewer from './DiffViewer'
 import { lfsPointerChange } from './lfsPointer'
@@ -67,7 +67,8 @@ describe('DiffViewer for a file stored in Git LFS', () => {
 
     expect(screen.getByText('1.5 KB → 3.0 MB')).toBeInTheDocument()
     expect(screen.queryByText('oid sha256:aaaa')).not.toBeInTheDocument()
-    await vi.waitFor(() => expect(GitService.LFSInstalled).toHaveBeenCalled())
+    await act(async () => {})
+    expect(GitService.LFSInstalled).toHaveBeenCalled()
     expect(screen.queryByText(/isn't installed/)).not.toBeInTheDocument()
   })
 

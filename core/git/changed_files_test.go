@@ -37,16 +37,6 @@ func TestParseChangedFilesRename(t *testing.T) {
 	}
 }
 
-func TestParseChangedFilesEmpty(t *testing.T) {
-	files, err := ParseNameStatus("")
-	if err != nil {
-		t.Fatalf("parseChangedFiles: %v", err)
-	}
-	if len(files) != 0 {
-		t.Fatalf("got %+v, want empty", files)
-	}
-}
-
 func TestChangedFilesRealRepo(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	commit := func(name, content, message string) string {

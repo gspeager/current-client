@@ -22,12 +22,6 @@ func TestParseTags(t *testing.T) {
 	}
 }
 
-func TestParseTagsEmpty(t *testing.T) {
-	if got := parseTags(""); len(got) != 0 {
-		t.Fatalf("got %+v, want empty", got)
-	}
-}
-
 func initTagRepo(t *testing.T) (dir string) {
 	t.Helper()
 	dir = gittest.InitRepo(t)

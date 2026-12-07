@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"testing"
 	"time"
 
@@ -106,8 +107,7 @@ func TestChecklistAndCustomCommands(t *testing.T) {
 	}
 }
 
-// runTask approves and runs a task, and waits for its result.
-func runTask(t *testing.T, worktree, id string) {
+func approveTask(t *testing.T, worktree, id string) {
 	t.Helper()
 	var s TaskService
 	list, err := s.List(worktree)
@@ -121,9 +121,15 @@ func runTask(t *testing.T, worktree, id string) {
 			}
 		}
 	}
+}
+
+// runTask approves and runs a task, and waits for its result.
+func runTask(t *testing.T, worktree, id string) {
+	t.Helper()
+	approveTask(t, worktree, id)
 	key := git.PathKey(worktree)
 	before, _, _ := taskResults.Of(key, id)
-	if err := s.Run(worktree, id, t.Name()+id+time.Now().String()); err != nil {
+	if err := new(TaskService).Run(worktree, id, t.Name()+id+time.Now().String()); err != nil {
 		t.Fatal(err)
 	}
 	deadline := time.Now().Add(20 * time.Second)
@@ -256,13 +262,36 @@ func TestAStoppedRunLeavesTheLastResult(t *testing.T) {
 	repo := taskRepo(t)
 	runTask(t, repo, "custom:pass")
 	key := git.PathKey(repo)
-	taskResults.Started(key, "custom:pass")
-	if _, _, running := taskResults.Of(key, "custom:pass"); !running {
-		t.Error("a started task isn't running")
+	last, _, _ := taskResults.Of(key, "custom:pass")
+	slow := "sleep 30"
+	if runtime.GOOS == "windows" {
+		slow = "ping -n 30 127.0.0.1"
 	}
-	taskResults.Ended(key, "custom:pass", nil)
-	if _, has, running := taskResults.Of(key, "custom:pass"); !has || running {
-		t.Errorf("has = %v, running = %v", has, running)
+	var s TaskService
+	if err := s.AddCustom(repo, "pass", slow); err != nil {
+		t.Fatal(err)
+	}
+	approveTask(t, repo, "custom:pass")
+	if err := s.Run(repo, "custom:pass", "stopped"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, running := taskResults.Of(key, "custom:pass"); !running {
+		t.Fatal("a started task isn't running")
+	}
+	s.Stop("stopped")
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		got, has, running := taskResults.Of(key, "custom:pass")
+		if !running {
+			if !has || !got.At.Equal(last.At) || got.Command != "exit 0" {
+				t.Errorf("after a stop = %+v, %v; want the last result %+v", got, has, last)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the stopped task is still running")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 

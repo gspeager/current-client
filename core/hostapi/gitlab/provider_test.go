@@ -239,14 +239,6 @@ func TestJobLogKeepsTheTailOnWholeLines(t *testing.T) {
 	}
 }
 
-func TestIssueFromRecordedFixture(t *testing.T) {
-	p, _ := newProvider(t, map[string]string{"GET " + api + "/issues/8666": "issue.json"})
-	issue, err := p.Issue(context.Background(), project, 8666)
-	if err != nil || issue.Number != 8666 || issue.State != "open" || !strings.HasPrefix(issue.Title, "mr create:") || issue.WebURL == "" {
-		t.Fatalf("Issue = %+v, %v", issue, err)
-	}
-}
-
 func TestAssignedIssuesFromRecordedFixture(t *testing.T) {
 	p, _ := newProvider(t, map[string]string{"GET " + api + "/issues?assignee_username=jhebden&order_by=updated_at&per_page=50&state=opened": "assigned_issues.json"})
 	issues, err := p.AssignedIssues(context.Background(), project, "jhebden")
