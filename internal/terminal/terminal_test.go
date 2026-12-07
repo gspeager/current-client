@@ -318,7 +318,7 @@ func TestWindowsShellChoices(t *testing.T) {
 	if name, _ := windowsShell("cmd", ""); name != "cmd.exe" {
 		t.Fatalf("cmd = %q", name)
 	}
-	if name, args := windowsShell("", ""); !strings.HasSuffix(name, "powershell.exe") && !strings.HasSuffix(name, "pwsh.exe") && len(args) != 1 {
+	if name, args := windowsShell("", ""); !(strings.HasSuffix(name, "powershell.exe") || strings.HasSuffix(name, "pwsh.exe")) || len(args) != 1 || args[0] != "-NoLogo" {
 		t.Fatalf("default = %q %v", name, args)
 	}
 	root := t.TempDir()

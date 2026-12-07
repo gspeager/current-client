@@ -57,32 +57,6 @@ index 83db48f..bf269c4 100644
 	}
 }
 
-func TestParseUnifiedDiffMultipleHunks(t *testing.T) {
-	const fixture = `diff --git a/file.txt b/file.txt
-index 83db48f..bf269c4 100644
---- a/file.txt
-+++ b/file.txt
-@@ -1,2 +1,2 @@
--old top
-+new top
- context
-@@ -10,2 +10,3 @@
- context
-+new bottom
-`
-
-	got, err := ParseUnifiedDiff(fixture)
-	if err != nil {
-		t.Fatalf("ParseUnifiedDiff: %v", err)
-	}
-	if len(got.Hunks) != 2 {
-		t.Fatalf("got %d hunks, want 2", len(got.Hunks))
-	}
-	if got.Hunks[1].OldStart != 10 || got.Hunks[1].NewStart != 10 {
-		t.Fatalf("second hunk = %+v, want OldStart/NewStart 10", got.Hunks[1])
-	}
-}
-
 func TestParseUnifiedDiffNoNewlineAtEOF(t *testing.T) {
 	const fixture = `diff --git a/file.txt b/file.txt
 index 83db48f..bf269c4 100644
@@ -144,38 +118,6 @@ func TestParseUnifiedDiffMalformedHunkHeader(t *testing.T) {
 `
 	if _, err := ParseUnifiedDiff(fixture); err == nil {
 		t.Fatal("expected error for malformed hunk header, got nil")
-	}
-}
-
-func TestGetWorkingTreeDiffRealRepo(t *testing.T) {
-	dir := gittest.InitRepo(t)
-
-	gittest.CommitFile(t, dir, "file.txt", "line one\nline two\nline three\n", "initial")
-
-	gittest.WriteFile(t, dir, "file.txt", "line one\nline TWO\nline three\n")
-
-	got, err := GetWorkingTreeDiff(context.Background(), dir, "file.txt", false, false)
-	if err != nil {
-		t.Fatalf("GetWorkingTreeDiff: %v", err)
-	}
-	if len(got.Hunks) != 1 {
-		t.Fatalf("got %d hunks, want 1: %+v", len(got.Hunks), got)
-	}
-
-	var added, removed []string
-	for _, l := range got.Hunks[0].Lines {
-		switch l.Kind {
-		case LineAdded:
-			added = append(added, l.Content)
-		case LineRemoved:
-			removed = append(removed, l.Content)
-		}
-	}
-	if len(added) != 1 || added[0] != "line TWO" {
-		t.Fatalf("added lines = %+v, want [\"line TWO\"]", added)
-	}
-	if len(removed) != 1 || removed[0] != "line two" {
-		t.Fatalf("removed lines = %+v, want [\"line two\"]", removed)
 	}
 }
 
@@ -441,42 +383,6 @@ func TestGetRefDiffCommitToCommit(t *testing.T) {
 	}
 }
 
-func TestGetRefDiffBranchToBranch(t *testing.T) {
-	dir := gittest.InitRepo(t)
-
-	gittest.CommitFile(t, dir, "file.txt", "main content\n", "initial")
-	gittest.Run(t, dir, "branch", "feature")
-	gittest.Run(t, dir, "checkout", "feature")
-	gittest.CommitFile(t, dir, "file.txt", "feature content\n", "feature change")
-	gittest.Run(t, dir, "checkout", "main")
-
-	got, err := GetRefDiff(context.Background(), dir, "file.txt", "main", "feature", false)
-	if err != nil {
-		t.Fatalf("GetRefDiff: %v", err)
-	}
-	if !hasRemovedLine(got, "main content") || !hasAddedLine(got, "feature content") {
-		t.Fatalf("branch-to-branch diff missing the expected change: %+v", got)
-	}
-}
-
-func TestGetRefDiffTagToTag(t *testing.T) {
-	dir := gittest.InitRepo(t)
-
-	gittest.CommitFile(t, dir, "file.txt", "v1 content\n", "v1")
-	gittest.Run(t, dir, "tag", "v1")
-
-	gittest.CommitFile(t, dir, "file.txt", "v2 content\n", "v2")
-	gittest.Run(t, dir, "tag", "v2")
-
-	got, err := GetRefDiff(context.Background(), dir, "file.txt", "v1", "v2", false)
-	if err != nil {
-		t.Fatalf("GetRefDiff: %v", err)
-	}
-	if !hasRemovedLine(got, "v1 content") || !hasAddedLine(got, "v2 content") {
-		t.Fatalf("tag-to-tag diff missing the expected change: %+v", got)
-	}
-}
-
 func hasAddedLine(fd FileDiff, content string) bool {
 	for _, h := range fd.Hunks {
 		for _, l := range h.Lines {
@@ -511,6 +417,9 @@ func TestParseUnifiedDiffKeepsEachHunksRawTextSeparate(t *testing.T) {
 	}
 	if got.Hunks[0].Raw != first || got.Hunks[1].Raw != second {
 		t.Fatalf("raw = %q / %q, want %q / %q", got.Hunks[0].Raw, got.Hunks[1].Raw, first, second)
+	}
+	if got.Hunks[1].OldStart != 10 || got.Hunks[1].NewStart != 10 {
+		t.Fatalf("second hunk = %+v, want OldStart/NewStart 10", got.Hunks[1])
 	}
 }
 

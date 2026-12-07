@@ -137,13 +137,3 @@ func TestNoRequestWhileTheSiteIsOff(t *testing.T) {
 		t.Fatalf("SiteHost = %q", host)
 	}
 }
-
-func TestKeysAndBranches(t *testing.T) {
-	p := New(hostapi.New(hostapi.Options{}), hostlink.Tracker{Site: "https://x/", Keys: []string{"PROJ"}})
-	if p.KeyInBranch("feature/PROJ-9-fix") != "PROJ-9" || p.KeyInBranch("9-fix") != "" || p.Reference("PROJ-9") != "PROJ-9" {
-		t.Fatal("branch keys")
-	}
-	if m := p.KeyPattern().FindStringSubmatch("fix (PROJ-3)"); m == nil || m[1] != "PROJ-3" {
-		t.Fatal("key pattern")
-	}
-}

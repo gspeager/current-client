@@ -55,11 +55,16 @@ func IdentityKey(name, email string) string {
 	return name
 }
 
+// Tuned so every hue clears MinContrastRatio against BadgeInk.
+const (
+	defaultSaturation = 0.60
+	defaultLightness  = 0.66
+)
+
 func DefaultColor(name, email string) string {
 	sum := sha256.Sum256([]byte(IdentityKey(name, email)))
 	hue := float64(sum[0]) * 360 / 256
-	// Tuned so every hue clears MinContrastRatio against BadgeInk.
-	return hslToHex(hue, 0.60, 0.66)
+	return hslToHex(hue, defaultSaturation, defaultLightness)
 }
 
 func hslToHex(h, s, l float64) string {

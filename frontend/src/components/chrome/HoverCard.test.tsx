@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HoverCard from './HoverCard'
 
@@ -28,13 +28,16 @@ describe('HoverCard', () => {
     await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument())
   })
 
-  it('is just the anchor without a card', () => {
+  it('is just the anchor without a card', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     render(
       <HoverCard card={null}>
-        <span>plain</span>
+        <button type="button">plain</button>
       </HoverCard>,
     )
-    expect(screen.getByText('plain')).toBeInTheDocument()
+    await userEvent.hover(screen.getByRole('button', { name: 'plain' }))
+    await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
 })

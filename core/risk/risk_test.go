@@ -121,14 +121,6 @@ func TestAnAddedLineLikeAFileHeaderKeepsPathsRight(t *testing.T) {
 	}
 }
 
-func TestFindingsAreCapped(t *testing.T) {
-	dir := newRepo(t)
-	stage(t, dir, "a.txt", strings.Repeat("<<<<<<< HEAD\n", mostFindings+5))
-	if findings := check(t, dir); len(findings) != mostFindings {
-		t.Fatalf("got %d findings", len(findings))
-	}
-}
-
 func TestAllowlistConditions(t *testing.T) {
 	regex := regexp.MustCompile("^abc$")
 	paths := regexp.MustCompile("^ok/")

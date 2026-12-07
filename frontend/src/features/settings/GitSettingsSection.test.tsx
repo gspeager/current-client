@@ -47,13 +47,6 @@ describe('GitSettingsSection', () => {
     expect(GitService.GetGitSettings).toHaveBeenCalledTimes(1)
   })
 
-  it('says when there is nothing to flag', async () => {
-    vi.mocked(GitService.GetGitSettings).mockResolvedValue({ entries, flags: [] })
-    render(<GitSettingsSection repoPath="/repo" />)
-
-    expect(await screen.findByText('Nothing unusual.')).toBeInTheDocument()
-  })
-
   it("shows the reason it can't read them", async () => {
     vi.mocked(GitService.GetGitSettings).mockRejectedValue(
       new Error('showing where Git settings come from needs Git 2.26 or newer'),

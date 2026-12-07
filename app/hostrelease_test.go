@@ -3,6 +3,8 @@
 package app
 
 import (
+	"encoding/json"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
@@ -41,19 +43,34 @@ func TestReleaseDraftFromTheChangelogAtTheTag(t *testing.T) {
 	}
 }
 
+type bodyRecorder struct {
+	*routeTransport
+	sent map[string]string
+}
+
+func (b *bodyRecorder) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Body != nil {
+		json.NewDecoder(req.Body).Decode(&b.sent)
+	}
+	return b.routeTransport.RoundTrip(req)
+}
+
 func TestPublishReleaseSendsOneRequest(t *testing.T) {
 	repo := enabledGitLab(t)
 	api := "/api/v4/projects/group%2Fapp"
-	transport := &routeTransport{routes: map[string]string{
+	transport := &bodyRecorder{routeTransport: &routeTransport{routes: map[string]string{
 		api + "/releases": `{"tag_name": "v0.3.0", "name": "v0.3.0", "_links": {"self": "https://gitlab.example.com/group/app/-/releases/v0.3.0"}}`,
-	}, hits: map[string]int{}}
+	}, hits: map[string]int{}}}
 	swapHostClient(t, transport)
 	var s HostService
 	if !s.CanPublishReleases(repo) {
 		t.Fatal("GitLab should publish releases")
 	}
-	published, err := s.PublishRelease(repo, NewReleaseInput{Tag: "v0.3.0", Name: " ", Notes: "- Issues."})
-	if err != nil || published.Name != "v0.3.0" || transport.hits[api+"/releases"] != 1 {
-		t.Fatalf("PublishRelease = %+v, %v, hits %v", published, err, transport.hits)
+	_, err := s.PublishRelease(repo, NewReleaseInput{Tag: "v0.3.0", Name: " ", Notes: "- Issues."})
+	if err != nil || transport.hits[api+"/releases"] != 1 {
+		t.Fatalf("PublishRelease = %v, hits %v", err, transport.hits)
+	}
+	if transport.sent["tag_name"] != "v0.3.0" || transport.sent["name"] != "v0.3.0" {
+		t.Fatalf("sent %v, want a blank name to fall back to the tag", transport.sent)
 	}
 }

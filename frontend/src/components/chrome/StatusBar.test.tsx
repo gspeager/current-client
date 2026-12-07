@@ -123,17 +123,9 @@ describe('StatusBar', () => {
     render(<StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" />)
 
     expect(await screen.findByText('Current Client 0.1.0')).toBeInTheDocument()
-    expect(screen.queryByText(/requests/)).not.toBeInTheDocument()
-  })
-
-  it('shows the app version next to the Git version', async () => {
-    vi.mocked(PlatformService.AppVersion).mockResolvedValue('0.1.0')
-    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', upstream: '' } as never)
-
-    render(<StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" />)
-
-    expect(await screen.findByText('Current Client 0.1.0')).toBeInTheDocument()
     expect(screen.getByText('git 2.47.0')).toBeInTheDocument()
+    expect(screen.queryByText('API on')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /integration on/ })).not.toBeInTheDocument()
   })
 
   it('says where HEAD is when it is detached', async () => {

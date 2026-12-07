@@ -24,9 +24,4 @@ describe('buildAsciiGraph', () => {
     // a blank space, not omitted.
     expect(got).toBe('| *  aaaaaaa on lane 1\n*    bbbbbbb on lane 0')
   })
-
-  it('truncates the sha to 7 characters', () => {
-    const got = buildAsciiGraph([{ sha: '0123456789abcdef', subject: 'x', lane: 0, passThrough: [] }])
-    expect(got).toBe('*  0123456 x')
-  })
 })

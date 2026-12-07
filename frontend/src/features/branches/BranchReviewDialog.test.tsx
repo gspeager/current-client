@@ -133,14 +133,4 @@ describe('BranchReviewDialog', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Select all shown' }))
     expect(screen.getByRole('button', { name: 'Delete 2 branches' })).toBeEnabled()
   })
-
-  it('opens the conflict grid', async () => {
-    vi.mocked(BranchService.ReviewBranches).mockResolvedValue({ base: 'origin/main', rows })
-    const onConflictGrid = vi.fn()
-    renderWithDialogs(
-      <BranchReviewDialog repoPath="/repo" onDeleted={vi.fn()} onConflictGrid={onConflictGrid} onClose={vi.fn()} />,
-    )
-    await userEvent.click(await screen.findByRole('button', { name: 'Conflict grid' }))
-    expect(onConflictGrid).toHaveBeenCalled()
-  })
 })

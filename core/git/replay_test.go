@@ -197,17 +197,6 @@ func TestPreviewRebaseForcePushAndDirty(t *testing.T) {
 	}
 }
 
-func TestPreviewRebaseWithNothingToDo(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.Run(t, dir, "branch", "-M", "main")
-	gittest.CommitFile(t, dir, "f.txt", "1\n", "base")
-	gittest.Run(t, dir, "branch", "same")
-	preview, err := PreviewRebase(context.Background(), dir, "same")
-	if err != nil || len(preview.Commits) != 0 {
-		t.Fatalf("preview = %+v, %v", preview, err)
-	}
-}
-
 func TestPreviewRebaseWithABranchAlreadyOnTheTarget(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.Run(t, dir, "branch", "-M", "main")

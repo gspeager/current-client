@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlatformService } from '@current-client-bindings/app'
 import { Launcher } from '@current-client-bindings/internal/platform'
@@ -55,6 +55,7 @@ it('only reports a command a package installed', async () => {
 it('is left out of an app that embeds Current Client', async () => {
   vi.mocked(PlatformService.TerminalCommand).mockResolvedValue(new Launcher())
   const { container } = render(<TerminalCommandRow />)
-  await vi.waitFor(() => expect(PlatformService.TerminalCommand).toHaveBeenCalled())
+  await act(async () => {})
+  expect(PlatformService.TerminalCommand).toHaveBeenCalled()
   expect(container).toBeEmptyDOMElement()
 })

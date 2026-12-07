@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CommitService, type FileStatus } from '@current-client-bindings/app'
 import RiskReport from './RiskReport'
@@ -36,7 +36,8 @@ describe('RiskReport', () => {
     const { container, rerender } = render(
       <RiskReport repoPath="/repo" staged={staged} rulesOff={[]} onOpen={vi.fn()} />,
     )
-    await vi.waitFor(() => expect(CommitService.GetRiskReport).toHaveBeenCalled())
+    await act(async () => {})
+    expect(CommitService.GetRiskReport).toHaveBeenCalled()
     expect(container).toBeEmptyDOMElement()
 
     vi.mocked(CommitService.GetRiskReport).mockClear()

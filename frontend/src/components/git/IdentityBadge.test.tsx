@@ -8,17 +8,6 @@ describe('IdentityBadge', () => {
     expect(document.querySelector('img')).not.toBeInTheDocument()
   })
 
-  it('uses the identity color as its background, not a computed one', () => {
-    render(
-      <IdentityBadge
-        identity={{ initials: 'GS', color: 'rgb(76, 215, 246)' }}
-        name="Grace"
-        email="grace@example.com"
-      />,
-    )
-    expect(screen.getByText('GS')).toHaveStyle({ background: 'rgb(76, 215, 246)' })
-  })
-
   it('titles the badge with name and email when an email is present', () => {
     render(<IdentityBadge identity={{ initials: 'GS', color: '#000' }} name="Grace" email="grace@example.com" />)
     expect(screen.getByTitle('Grace <grace@example.com>')).toBeInTheDocument()

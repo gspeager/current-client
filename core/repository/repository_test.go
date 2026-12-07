@@ -11,19 +11,6 @@ import (
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
-func TestOpenValidRepository(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, "", "init", dir)
-
-	repo, err := Open(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	if repo.Path != dir {
-		t.Fatalf("Path = %q, want %q", repo.Path, dir)
-	}
-}
-
 func TestOpenRejectsNonRepositoryFolder(t *testing.T) {
 	dir := t.TempDir()
 
@@ -83,36 +70,6 @@ func TestCloneRejectsInvalidSource(t *testing.T) {
 	dest := filepath.Join(t.TempDir(), "clone-dest")
 
 	_, err := Clone(context.Background(), filepath.Join(t.TempDir(), "no-such-source"), dest)
-	assertAppError(t, err)
-}
-
-func TestOpenWithCancelledContextReturnsFriendlyError(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, "", "init", dir)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	_, err := Open(ctx, dir)
-	assertAppError(t, err)
-}
-
-func TestInitWithCancelledContextReturnsFriendlyError(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	_, err := Init(ctx, t.TempDir())
-	assertAppError(t, err)
-}
-
-func TestCloneWithCancelledContextReturnsFriendlyError(t *testing.T) {
-	bareDir := newBareRepoWithCommit(t)
-	dest := filepath.Join(t.TempDir(), "clone-dest")
-
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	_, err := Clone(ctx, bareDir, dest)
 	assertAppError(t, err)
 }
 

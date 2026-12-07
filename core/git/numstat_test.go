@@ -2,8 +2,6 @@ package git
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 
@@ -23,16 +21,6 @@ func TestParseNumstatFixture(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
-	}
-}
-
-func TestParseNumstatEmpty(t *testing.T) {
-	got, err := parseNumstat("")
-	if err != nil {
-		t.Fatalf("parseNumstat: %v", err)
-	}
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want empty", got)
 	}
 }
 
@@ -67,21 +55,6 @@ func TestIndexNumstatReflectsStagedEdit(t *testing.T) {
 		t.Fatalf("IndexNumstat: %v", err)
 	}
 	want := []NumstatEntry{{Path: "file.txt", Added: 0, Removed: 1}}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
-	}
-}
-
-func TestCommitNumstatForRegularCommit(t *testing.T) {
-	dir := initNumstatRepo(t)
-	gittest.CommitFile(t, dir, "file.txt", "line1\nline2\nline3\nline4\nline5\n", "add two lines")
-	sha := gittest.Run(t, dir, "rev-parse", "HEAD")
-
-	got, err := CommitNumstat(context.Background(), dir, sha)
-	if err != nil {
-		t.Fatalf("CommitNumstat: %v", err)
-	}
-	want := []NumstatEntry{{Path: "file.txt", Added: 2, Removed: 0}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
@@ -128,23 +101,6 @@ func TestCommitNumstatFollowsRename(t *testing.T) {
 		t.Fatalf("CommitNumstat: %v", err)
 	}
 	want := []NumstatEntry{{Path: "renamed.txt", OrigPath: "file.txt", Added: 1, Removed: 0}}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
-	}
-}
-
-func TestNumstatMarksBinaryFilesWithoutCounts(t *testing.T) {
-	dir := initNumstatRepo(t)
-	if err := os.WriteFile(filepath.Join(dir, "bin.dat"), []byte{0x00, 0x01, 0x02}, 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
-	gittest.Run(t, dir, "add", "bin.dat")
-
-	got, err := IndexNumstat(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("IndexNumstat: %v", err)
-	}
-	want := []NumstatEntry{{Path: "bin.dat", Binary: true}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}

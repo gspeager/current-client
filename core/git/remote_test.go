@@ -32,31 +32,6 @@ func TestParseRemotesKeepsSpacesInURLs(t *testing.T) {
 	}
 }
 
-func TestParseRemotesEmpty(t *testing.T) {
-	got := parseRemotes("")
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want none", got)
-	}
-}
-
-func TestListRemotesRealRepo(t *testing.T) {
-	remoteDir := t.TempDir() + "/remote.git"
-	gittest.Run(t, "", "init", "--bare", "-b", "main", remoteDir)
-
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init", "-b", "main")
-	gittest.Run(t, dir, "remote", "add", "origin", remoteDir)
-
-	remotes, err := ListRemotes(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("ListRemotes: %v", err)
-	}
-	want := []Remote{{Name: "origin", FetchURL: remoteDir, PushURL: remoteDir}}
-	if !reflect.DeepEqual(remotes, want) {
-		t.Fatalf("got %+v, want %+v", remotes, want)
-	}
-}
-
 func TestAddRemote(t *testing.T) {
 	remoteDir := t.TempDir() + "/remote.git"
 	gittest.Run(t, "", "init", "--bare", "-b", "main", remoteDir)

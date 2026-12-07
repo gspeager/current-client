@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, fireEvent, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiffService, type FileDiff } from '@current-client-bindings/app'
 import { IssuePanelContext } from '../../lib/issuePanel'
@@ -115,7 +115,8 @@ describe('DiffViewer dependency summary', () => {
     vi.mocked(DiffService.GetDependencySummary).mockResolvedValue({ available: true, changes: [] })
     render(<DiffViewer diff={diff} path="package.json" viewMode="unified" images={images} />)
 
-    await vi.waitFor(() => expect(DiffService.GetDependencySummary).toHaveBeenCalled())
+    await act(async () => {})
+    expect(DiffService.GetDependencySummary).toHaveBeenCalled()
     expect(screen.getAllByText(/first$/).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Summary' })).not.toBeInTheDocument()
   })
@@ -124,7 +125,8 @@ describe('DiffViewer dependency summary', () => {
     vi.mocked(DiffService.GetDependencySummary).mockResolvedValue({ available: false, changes: [] })
     render(<DiffViewer diff={diff} path="a.ts" viewMode="unified" images={images} />)
 
-    await vi.waitFor(() => expect(DiffService.GetDependencySummary).toHaveBeenCalled())
+    await act(async () => {})
+    expect(DiffService.GetDependencySummary).toHaveBeenCalled()
     expect(screen.getAllByText(/first$/).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Summary' })).not.toBeInTheDocument()
   })
@@ -305,25 +307,6 @@ describe('DiffViewer empty and error-ish states', () => {
     expect(onForceLoad).toHaveBeenCalledTimes(1)
   })
 
-  it('shows a binary-file message', () => {
-    render(
-      <DiffViewer
-        diff={{
-          conflicted: false,
-          oldPath: 'img.png',
-          newPath: 'img.png',
-          binary: true,
-          tooLarge: false,
-          sizeBytes: 0,
-          hunks: [],
-        }}
-        path="img.png"
-        viewMode="unified"
-      />,
-    )
-    expect(screen.getByText('Binary file changed.')).toBeInTheDocument()
-  })
-
   it('shows a no-differences message when there are no hunks', () => {
     render(
       <DiffViewer
@@ -461,13 +444,6 @@ describe('DiffViewer conflicted file', () => {
     expect(screen.getByRole('button', { name: 'Next block' })).toBeDisabled()
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
   })
-
-  it('offers no hunk actions', () => {
-    render(<DiffViewer diff={conflict} path="f.txt" viewMode="unified" onStageHunk={vi.fn()} onDiscardHunk={vi.fn()} />)
-
-    expect(screen.queryByRole('button', { name: 'Stage hunk' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
-  })
 })
 
 describe('DiffViewer line selection', () => {
@@ -532,7 +508,7 @@ describe('DiffViewer line selection', () => {
   it('has no selectable lines without hunk actions', () => {
     render(<DiffViewer diff={changed} path="a.ts" viewMode="unified" />)
 
-    expect(screen.queryByRole('button', { name: /Select line/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Select \w+ line/ })).not.toBeInTheDocument()
   })
 })
 

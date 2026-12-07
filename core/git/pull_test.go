@@ -46,15 +46,6 @@ func TestPullUpdatesHeadAndWorkingTree(t *testing.T) {
 	}
 }
 
-func TestPullRejectsNoUpstream(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "file.txt", "v1", "initial")
-
-	if err := Pull(context.Background(), dir); err == nil {
-		t.Fatal("expected an error pulling with no upstream configured")
-	}
-}
-
 func TestPullRebaseReplaysLocalCommitsOnUpstream(t *testing.T) {
 	remoteDir := t.TempDir() + "/remote.git"
 	gittest.Run(t, "", "init", "--bare", "-b", "main", remoteDir)

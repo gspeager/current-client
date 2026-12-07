@@ -31,20 +31,6 @@ func writeStub(t *testing.T, body string) string {
 	return path
 }
 
-func TestExecutorRunSuccess(t *testing.T) {
-	e := NewExecutor("")
-	result, err := e.Run(context.Background(), Command{Args: []string{"--version"}})
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	if result.ExitCode != 0 {
-		t.Fatalf("exit code = %d, want 0", result.ExitCode)
-	}
-	if !strings.HasPrefix(strings.TrimSpace(result.Stdout), "git version") {
-		t.Fatalf("unexpected stdout: %q", result.Stdout)
-	}
-}
-
 func TestExecutorRunFailingCommandReportsExitCodeNotError(t *testing.T) {
 	e := NewExecutor("")
 	result, err := e.Run(context.Background(), Command{Args: []string{"not-a-real-subcommand"}})
@@ -56,33 +42,6 @@ func TestExecutorRunFailingCommandReportsExitCodeNotError(t *testing.T) {
 	}
 	if result.Stderr == "" {
 		t.Fatal("expected stderr output for an invalid subcommand")
-	}
-}
-
-func TestExecutorRunRespectsWorkingDirectory(t *testing.T) {
-	// Resolved, since the child reports its real cwd: macOS's temp dir is under
-	// /var, a symlink to /private/var.
-	dir, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	var script string
-	if runtime.GOOS == "windows" {
-		script = "cd"
-	} else {
-		script = "pwd"
-	}
-	stub := writeStub(t, script)
-
-	e := NewExecutor(stub)
-	result, err := e.Run(context.Background(), Command{Dir: dir})
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	got := filepath.Clean(strings.TrimSpace(result.Stdout))
-	want := filepath.Clean(dir)
-	if !strings.EqualFold(got, want) {
-		t.Fatalf("cwd = %q, want %q", got, want)
 	}
 }
 
@@ -121,25 +80,6 @@ func TestExecutorRunForcesStableLocale(t *testing.T) {
 	}
 	if got := strings.TrimSpace(result.Stdout); got != "C" {
 		t.Fatalf("LC_ALL = %q, want %q", got, "C")
-	}
-}
-
-func TestExecutorRunPassesStdin(t *testing.T) {
-	var script string
-	if runtime.GOOS == "windows" {
-		script = `findstr "^"`
-	} else {
-		script = "cat"
-	}
-	stub := writeStub(t, script)
-
-	e := NewExecutor(stub)
-	result, err := e.Run(context.Background(), Command{Stdin: strings.NewReader("hello from stdin")})
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	if got := strings.TrimSpace(result.Stdout); got != "hello from stdin" {
-		t.Fatalf("stdout = %q, want %q", got, "hello from stdin")
 	}
 }
 

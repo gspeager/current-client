@@ -215,17 +215,6 @@ func TestWrapResultConflictReadsStdout(t *testing.T) {
 	}
 }
 
-func TestWrapResultUnknownFailureFallsBackToGenericMessage(t *testing.T) {
-	stderr := "some completely novel git error we've never seen before"
-	err := WrapResult(Result{Stderr: stderr})
-	if err.Message == "" || err.Message == stderr {
-		t.Fatalf("expected a generic friendly message, got %q", err.Message)
-	}
-	if err.Detail != stderr {
-		t.Fatalf("expected raw detail preserved for unknown errors, got %q", err.Detail)
-	}
-}
-
 func TestWrapResultUnknownFailureNamesGitsReason(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -255,17 +244,14 @@ func TestWrapResultUnknownFailureNamesGitsReason(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := WrapResult(Result{Stderr: tt.stderr}).Message; got != tt.wantMsg {
-				t.Fatalf("Message = %q, want %q", got, tt.wantMsg)
+			err := WrapResult(Result{Stderr: tt.stderr})
+			if err.Message != tt.wantMsg {
+				t.Fatalf("Message = %q, want %q", err.Message, tt.wantMsg)
+			}
+			if err.Detail != tt.stderr {
+				t.Fatalf("Detail = %q, want the raw stderr", err.Detail)
 			}
 		})
-	}
-}
-
-func TestWrapRunErrorClassifiesCancellation(t *testing.T) {
-	err := WrapRunError(context.Canceled)
-	if err.Message != "The operation was cancelled." {
-		t.Fatalf("Message = %q", err.Message)
 	}
 }
 
