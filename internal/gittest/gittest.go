@@ -90,6 +90,53 @@ func CommitAt(t testing.TB, dir, name, content, message, when string) {
 	}
 }
 
+// Main runs a package's tests with the developer's own Git configuration shut
+// out. HOME is an empty temporary folder with XDG_CONFIG_HOME at its .config,
+// so no ignore or attributes file of the machine's applies; the global config
+// is an empty .gitconfig in it; and the system config, which on macOS names the
+// osxkeychain credential helper, isn't read. A diff.tool, alias,
+// init.defaultBranch, hooks path, signing key or credential helper set on the
+// machine can't change a result or reach the real keychain. Every package whose
+// tests run git calls it:
+//
+//	func TestMain(m *testing.M) { gittest.Main(m) }
+func Main(m *testing.M) {
+	home, err := os.MkdirTemp("", "gittest-home-")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gittest:", err)
+		os.Exit(1)
+	}
+	global := filepath.Join(home, ".gitconfig")
+	if err := os.WriteFile(global, nil, 0o600); err != nil {
+		fmt.Fprintln(os.Stderr, "gittest:", err)
+		os.Exit(1)
+	}
+	for key, value := range map[string]string{
+		"HOME":                home,
+		"XDG_CONFIG_HOME":     filepath.Join(home, ".config"),
+		"GIT_CONFIG_GLOBAL":   global,
+		"GIT_CONFIG_NOSYSTEM": "1",
+	} {
+		os.Setenv(key, value)
+	}
+	code := m.Run()
+	os.RemoveAll(home)
+	os.Exit(code)
+}
+
+// Home gives a test its own empty HOME whose .gitconfig is Git's global
+// config, for a test that writes global settings, such as a credential helper,
+// to that file.
+func Home(t testing.TB) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	return home
+}
+
 // DaysAgo is a date days before now, as CommitAt takes it.
 func DaysAgo(days int) string {
 	return fmt.Sprintf("%d +0000", time.Now().AddDate(0, 0, -days).Unix())
