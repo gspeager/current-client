@@ -307,9 +307,13 @@ function WorkingTreeFileList({
       ...fileTools.pathItems(f.path, !untracked),
       { label: noteMenuLabel(notes, 'file', f.path), onClick: () => notes.edit({ kind: 'file', target: f.path }) },
     ]
+    const inHead =
+      section !== 'conflicted' && !['A', 'C'].includes(f.indexStatus) && !['A', '?'].includes(f.worktreeStatus)
+    if (onOpenOnHost && inHead) {
+      items.push({ label: 'Open on host', onClick: () => onOpenOnHost(f.origPath || f.path) })
+    }
     if (untracked) {
       items.push({ label: 'Add to .gitignore', onClick: () => actions.addToGitignore(f.path) })
-      if (onOpenOnHost) items.push({ label: 'Open on host', onClick: () => onOpenOnHost(f.path) })
       const ext = fileExtension(f.path)
       if (ext) {
         items.push({ label: `Add *.${ext} to .gitignore`, onClick: () => actions.addToGitignore(`*.${ext}`) })

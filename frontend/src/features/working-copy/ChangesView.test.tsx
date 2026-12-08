@@ -6,12 +6,15 @@ import {
   DiffService,
   FileContent,
   FileDiff,
+  HistoryService,
   PlatformService,
+  RemoteService,
   SettingsService,
   StashService,
   StatusService,
   type FileStatus,
 } from '@current-client-bindings/app'
+import { Links } from '@current-client-bindings/core/hostlink'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { isStagedStatus, isUnstagedStatus } from './fileStatus'
 import { giveElementsLayout } from '../../test/bindings'
@@ -467,6 +470,53 @@ describe('ChangesView stashing', () => {
       keepIndex: false,
       paths: ['src/b.ts'],
     })
+  })
+})
+
+describe('ChangesView Open on host', () => {
+  beforeEach(() => {
+    vi.mocked(RemoteService.HostLinks).mockResolvedValue(new Links({ blob: 'https://github.com/o/r/blob/' }))
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue([{ sha: 'abc123', subject: 'Last' } as never])
+    vi.mocked(PlatformService.OpenWebPage).mockResolvedValue()
+  })
+
+  const menuFor = async (name: string) => {
+    await userEvent.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name }) })
+    return screen.getByRole('menu')
+  }
+
+  it('opens a tracked file as HEAD has it on the host', async () => {
+    renderChanges([
+      file('src/a.ts'),
+      file('src/new.ts', { indexStatus: 'R', worktreeStatus: '.', origPath: 'src/old.ts' }),
+    ])
+    await screen.findByRole('button', { name: 'src/a.ts' })
+    await vi.waitFor(() => expect(HistoryService.GetHistory).toHaveBeenCalled())
+
+    await userEvent.click(within(await menuFor('src/a.ts')).getByRole('menuitem', { name: 'Open on host' }))
+    expect(PlatformService.OpenWebPage).toHaveBeenCalledWith('https://github.com/o/r/blob/abc123/src/a.ts')
+
+    await userEvent.click(
+      within(await menuFor('src/old.ts → src/new.ts')).getByRole('menuitem', { name: 'Open on host' }),
+    )
+    expect(PlatformService.OpenWebPage).toHaveBeenLastCalledWith('https://github.com/o/r/blob/abc123/src/old.ts')
+  })
+
+  it('offers nothing on the host for a file HEAD doesn’t have', async () => {
+    renderChanges([
+      file('notes.txt', { worktreeStatus: '?' }),
+      file('src/added.ts', { indexStatus: 'A', worktreeStatus: '.' }),
+      file('src/intent.ts', { worktreeStatus: 'A' }),
+      file('src/copy.ts', { indexStatus: 'C', worktreeStatus: '.', origPath: 'src/a.ts' }),
+      file('src/theirs.ts', { indexStatus: 'U', worktreeStatus: 'A', conflicted: true }),
+    ])
+    await vi.waitFor(() => expect(HistoryService.GetHistory).toHaveBeenCalled())
+
+    expect(within(await menuFor('notes.txt')).queryByRole('menuitem', { name: 'Open on host' })).toBeNull()
+    for (const name of ['src/added.ts', 'src/intent.ts', 'src/a.ts → src/copy.ts', 'src/theirs.ts']) {
+      await userEvent.keyboard('{Escape}')
+      expect(within(await menuFor(name)).queryByRole('menuitem', { name: 'Open on host' })).toBeNull()
+    }
   })
 })
 
