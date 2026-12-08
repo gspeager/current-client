@@ -13,7 +13,7 @@ type NewIssue = (draft?: IssueDraft) => void
 // The open repository's issues. open is set while the host is on: a
 // reference, a branch's issue card or a change's Closes list opens the issue
 // panel through it instead of the host's page. create is there when the
-// host takes issue writes: GitLab and GitHub. tracker is the issue tracker
+// host takes issue writes: GitLab, GitHub, Gitea and Forgejo. tracker is the issue tracker
 // beside the host, such as a Jira site, host on or off.
 export const IssuePanelContext = createContext<{
   open?: OpenIssue

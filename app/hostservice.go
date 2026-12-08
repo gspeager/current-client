@@ -172,7 +172,7 @@ func (s *HostService) Remove(hostname string) error {
 // SetHost's empty values return to what the remote URL gives.
 func (s *HostService) SetHost(hostname, provider, apiURL string) error {
 	switch hostlink.Style(provider) {
-	case "", hostlink.GitHub, hostlink.GitLab:
+	case "", hostlink.GitHub, hostlink.GitLab, hostlink.Gitea, hostlink.Forgejo:
 	default:
 		return &gitexec.AppError{Message: "Unknown provider.", Detail: provider}
 	}

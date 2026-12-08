@@ -1,5 +1,5 @@
-import { Links } from '@current-client-bindings/core/hostlink'
-import { branchPage, commitPage, filePage, remoteBranchName, repositoryPage, tagPage } from './hostPages'
+import { Links, Style } from '@current-client-bindings/core/hostlink'
+import { branchPage, commitPage, filePage, hostName, remoteBranchName, repositoryPage, tagPage } from './hostPages'
 
 const github = new Links({
   project: 'https://github.com/o/r',
@@ -27,6 +27,12 @@ describe('host pages', () => {
     expect(tagPage(github, 'v1.2.0')).toBe('https://github.com/o/r/releases/tag/v1.2.0')
     expect(tagPage(gitlab, 'v1.2.0')).toBe('https://gitlab.com/g/s/r/-/tags/v1.2.0')
     expect(repositoryPage(gitlab)).toBe('https://gitlab.com/g/s/r')
+  })
+
+  it('names the host by its provider, else by its address', () => {
+    expect(hostName(new Links({ style: Style.Forgejo, root: 'https://codeberg.org/' }))).toBe('Forgejo')
+    expect(hostName(new Links({ style: Style.Gitea, root: 'https://gitea.example.com/' }))).toBe('Gitea')
+    expect(hostName(new Links({ root: 'https://git.example.com:8443/' }))).toBe('git.example.com:8443')
   })
 
   it('strips the remote from an upstream, longest remote name first', () => {

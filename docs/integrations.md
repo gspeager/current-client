@@ -1,6 +1,6 @@
 # Host integration
 
-Current Client can show what a Git host knows about a repository: merge requests / pull requests, CI results, review threads and issues, from GitLab (gitlab.com or Self-Managed) and GitHub (github.com or Enterprise Server), and the issues in a team's Jira or OpenProject site. This guide says exactly when it talks to a host or tracker, what it asks for, what it keeps and how to turn it off or keep it off. It covers 0.8.0 in full: every endpoint, its trigger and its scope, the refresh and cache model, what works at each level of access, credentials, certificates and proxies, the managed policy, the build without the code, and what Diagnostics may contain.
+Current Client can show what a Git host knows about a repository: merge requests / pull requests, CI results, review threads and issues, from GitLab (gitlab.com or Self-Managed), GitHub (github.com or Enterprise Server) and Gitea or Forgejo (self-hosted, or Codeberg), and the issues in a team's Jira or OpenProject site. This guide says exactly when it talks to a host or tracker, what it asks for, what it keeps and how to turn it off or keep it off. It covers 0.8.0 in full: every endpoint, its trigger and its scope, the refresh and cache model, what works at each level of access, credentials, certificates and proxies, the managed policy, the build without the code, and what Diagnostics may contain.
 
 The rules it works under are the [privacy rules](../CONTRIBUTING.md#privacy-rules): the only destinations are the host the repository's remotes already point at and an issue tracker the user configures by its address, and nothing is contacted until someone turns integration on for that host or tracker. The same opt-in, off-by-default and `policy.json` lock apply to both.
 
@@ -16,7 +16,7 @@ The set of enabled hosts is decided by the app, not by `core/`. `core/` cannot r
 
 A repository's host is worked out from its remote URLs alone: HTTPS, `ssh://` and scp-like `git@host:group/repo.git` forms, with ports and nested GitLab groups. An SSH alias from `~/.ssh/config` (`git@work:group/repo`) is resolved with `ssh -G`, which prints the configured hostname without connecting. Nothing probes the server.
 
-github.com and gitlab.com are recognized by name. Any other host is taken for GitLab when its name contains "gitlab" or the project path has nested groups, and for GitHub otherwise. The type can be changed per host in Settings → Integrations, and the links the app builds for that host follow the choice.
+github.com and gitlab.com are recognized by name, and codeberg.org as Forgejo. Any other host is taken for Forgejo when its name contains "forgejo", for Gitea when it contains "gitea", for GitLab when it contains "gitlab" or the project path has nested groups, and for GitHub otherwise. The type can be changed per host in Settings → Integrations, and the links the app builds for that host follow the choice.
 
 The API address is derived from the type, and can be edited for unusual installs such as a custom port or GitLab served under a relative URL:
 
@@ -25,6 +25,7 @@ The API address is derived from the type, and can be edited for unusual installs
 | gitlab.com, GitLab Self-Managed | `https://<host>/api/v4` |
 | github.com | `https://api.github.com` |
 | GitHub Enterprise Server | `https://<host>/api/v3` |
+| Gitea, Forgejo, Codeberg | `https://<host>/api/v1` |
 
 Settings and the host indicator show the address actually contacted, `api.github.com` rather than `github.com`.
 
@@ -78,7 +79,7 @@ A change's details list what the last refresh knows about merging it, from the c
 
 ## Protected branches
 
-With the host on, a push, force-push, push that sets an upstream, or deletion on the remote of a branch the host protects is confirmed first, naming the branch, the rule when it is a wildcard (`release/*`, matched in the app) and what the host forbids: direct pushes, pushes except by some roles, force-pushes, deleting it. The action is allowed after the warning; the host enforces. The rules come from a refresh and the cache: nothing is asked at push time, and with no rules cached, or the host unreachable, the push runs as it does without the host. On GitLab the endpoint needs the Maintainer role, and a 403 means no warning rather than an error.
+With the host on, a push, force-push, push that sets an upstream, or deletion on the remote of a branch the host protects is confirmed first, naming the branch, the rule when it is a wildcard (`release/*`, matched in the app) and what the host forbids: direct pushes, pushes except by some roles, force-pushes, deleting it. The action is allowed after the warning; the host enforces. The rules come from a refresh and the cache: nothing is asked at push time, and with no rules cached, or the host unreachable, the push runs as it does without the host. On GitLab the endpoint needs the Maintainer role, and a 403 means no warning rather than an error. On Gitea and Forgejo the warning comes from each branch's own answer, which says whether it is protected and whether your account may push to it: a protected branch is named as forbidding force-pushes and deletion, and direct pushes when the account may not push.
 
 ## The merge request / pull request tab
 
@@ -239,6 +240,35 @@ Under `https://api.github.com` or the server's `/api/v3`. A classic token needs 
 | `POST /repos/:owner/:repo/issues/:number/comments` | **Comment** in an issue's panel | issues: write |
 | `PATCH /repos/:owner/:repo/issues/:number` | **Close issue** or **Reopen issue** in an issue's panel | issues: write |
 
+### Gitea and Forgejo (self-hosted and Codeberg)
+
+Under the server's `/api/v1`; Gitea and Forgejo answer the same. The token's scopes are the server's own: `read:repository` and `read:issue` to read, `read:user` to know who you are, `write:repository` and `write:issue` to write. Lists are read 50 at a time.
+
+| Endpoint | When | Scope |
+| --- | --- | --- |
+| `GET /user` | Test connection; once per session on the first refresh or the first **From an issue**, to know whose changes are **Mine** and whose issues to list | `read:user` |
+| `GET /repos/:owner/:repo/pulls?state=open` | Refresh: the open pull requests, paged up to the cap | `read:repository` |
+| `GET /repos/:owner/:repo/pulls/:number` | Once per local branch whose pull request left the open list, to learn whether it was merged | `read:repository` |
+| `GET /repos/:owner/:repo/pulls?state=closed&sort=recentupdate` | The tab's **Closed** filter, once until the next refresh; one page | `read:repository` |
+| `GET /repos/:owner/:repo/pulls/:number/reviews` | Refresh, for each open pull request, at most 50; every page, since this list has no `Link` header. Review requests are reviews of their own here | `read:repository` |
+| `GET /repos/:owner/:repo/pulls/:number/reviews/:id/comments` | With the reviews, for the checked-out branch's pull request on refresh and a change's **Threads** tab: one request per submitted review that has comments | `read:repository` |
+| `GET /repos/:owner/:repo/pulls/:number/files` and `…/commits` | A change's **Files** or **Commits** tab, once per change until the next refresh | `read:repository` |
+| `GET /repos/:owner/:repo/commits/:sha/status` | Refresh, for open pull requests' heads and the local branches' tips (at most 25); as commits scroll into view, once per commit until the next refresh; clicking a CI mark or a change's **Checks** tab for the job list. A commit's statuses, Actions jobs among them, are read as one result | `read:repository` |
+| `GET /repos/:owner/:repo/issues/:number` | When a History page with `#n` references loads, each number once until the next refresh, at most 50 at a time; opening an issue's panel, once per issue until the next refresh | `read:issue` |
+| `GET /repos/:owner/:repo/issues/:number/comments` | Opening an issue's panel, once per issue until the next refresh | `read:issue` |
+| `GET /repos/:owner/:repo/issues?type=issues&sort=recentupdate&assigned_by=&state=open` | Refresh, for the Inbox's assigned issues; the new-branch form's **From an issue** when the cache has none; one page | `read:issue` |
+| `GET /repos/:owner/:repo/issues?type=issues&sort=recentupdate&state=open` or `state=closed` | The Issues tab's **All** or **Closed**, the first time each is chosen, then until the next refresh; one page. Forgejo sorts it by last update; Gitea ignores `sort` and lists the newest first | `read:issue` |
+| `GET /repos/:owner/:repo/branches/:branch` | Refresh, once per local branch's upstream, at most 25 | `read:repository` |
+| `POST /repos/:owner/:repo/pulls` | Create pull request; a draft's title starts with `WIP:` | `write:repository` |
+| `GET /repos/:owner/:repo` | **Merge…** on a pull request's details, when the dialog opens: the allowed merge styles, the default one first, and whether the head branch is deleted by default | `read:repository` |
+| `POST /repos/:owner/:repo/pulls/:number/merge` | **Merge** in that dialog, with the head the last refresh saw, so a pull request that moved since is refused rather than merged | `write:repository` |
+| `GET /repos/:owner/:repo/tags/:tag` and `POST /repos/:owner/:repo/releases` | **Publish release** for a tag, after the tag is pushed; the tag is checked first, since the server would make a missing one | `read:repository`, `write:repository` |
+| `GET /repos/:owner/:repo/labels`, `GET /orgs/:owner/labels` and `POST /repos/:owner/:repo/issues` | **Create issue** in the New issue dialog: labels are sent by id, so the repository's and its organization's labels are read first, and a label neither has is refused | `read:issue`, `write:issue` |
+| `POST /repos/:owner/:repo/issues/:number/comments` | **Comment** in an issue's panel | `write:issue` |
+| `PATCH /repos/:owner/:repo/issues/:number` | **Close issue** or **Reopen issue** in an issue's panel | `write:issue` |
+
+Not offered on Gitea and Forgejo: replying, resolving, line comments and reviews from the app, re-running jobs, job logs (a failed job opens on the server), environments and the to-do list. The API doesn't say when the code under a review comment changed, so no thread is shown as outdated. Code owners aren't read, since their `CODEOWNERS` lines are regular expressions rather than the patterns GitHub and GitLab use.
+
 Avatar URLs in these answers are never decoded.
 
 ## What works at each level
@@ -271,7 +301,7 @@ Avatar URLs in these answers are never decoded.
 | Warn before pushing to a protected branch | no | yes | yes |
 | Managed policy: lock a host off or force it on | applies | applies | applies |
 
-"Off" means the host is never contacted for it. A read-only token is GitLab `read_api`, or GitHub fine-grained read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.
+"Off" means the host is never contacted for it. A read-only token is GitLab `read_api`, GitHub fine-grained read access to pull requests, checks, commit statuses, actions, contents, issues and deployments, or Gitea and Forgejo `read:repository`, `read:issue` and `read:user`. What Gitea and Forgejo leave out is listed under their endpoints.
 
 ## Credentials
 
@@ -282,7 +312,7 @@ Current Client stores no credentials of its own. Two ways to a token, both throu
 
 The token is saved under its own key, `https://current-client-api@api.<host>`, not under the host itself. A fetch or push asks the helper for the host alone, and a helper answers with any entry it has for that host, so a read-only token stored under the host would be tried for a push, rejected, and erased by Git. No Git operation ever asks for `api.<host>`, so the two can't collide. The token reaches Git on standard input, never on a command line, and never appears in logs or Diagnostics.
 
-**Scopes.** Read-only is enough for everything but the writes (creating, reviewing and merging a merge request / pull request, writing to issues, re-running CI, publishing releases, and **Done** in the Inbox): GitLab `read_api`; GitHub fine-grained read access to pull requests, checks, commit statuses, actions, contents, issues and deployments. The per-endpoint tables above name the scope each feature needs.
+**Scopes.** Read-only is enough for everything but the writes (creating, reviewing and merging a merge request / pull request, writing to issues, re-running CI, publishing releases, and **Done** in the Inbox): GitLab `read_api`; GitHub fine-grained read access to pull requests, checks, commit statuses, actions, contents, issues and deployments; Gitea and Forgejo `read:repository`, `read:issue` and `read:user`. The per-endpoint tables above name the scope each feature needs.
 
 **Errors** are plain messages, never the host's answer: a rejected token (401) says "The token for `<host>` was rejected. Update it in Settings → Integrations."; a missing scope (403) names the scope the action needs, and on GitHub the fine-grained permission too: "The token for `<host>` lacks the repo scope this needs, or for a fine-grained token, write access to Contents. Update it in Settings → Integrations." A rejected token is forgotten so the next request asks Git again, which is how a sign-in renewed in Git Credential Manager gets picked up.
 

@@ -4,6 +4,11 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- **Gitea and Forgejo hosts,** self-hosted or on Codeberg. Turn integration on for one as for GitHub or GitLab: pull requests with their reviews, threads, files and commits, commit statuses as CI, the conflict forecast, protected-branch warnings, issues to read, create, comment on and close, merging and creating pull requests, and publishing a release from a tag. Codeberg and hosts named for Gitea or Forgejo are recognized; any other can be set in Settings → Integrations → **Provider**. Review writes, re-runs, job logs and environments aren't offered there yet. ([#166](https://github.com/gspeager/current-client/issues/166))
+- For Go code that embeds `core/`: the `hostapi/gitea` provider, `hostlink.Gitea` and `hostlink.Forgejo`, and `hostapi.PipelineIDForSHA`, `hostapi.SHAForPipelineID` and `hostapi.CombineCI`, which name a commit's checks by its SHA on a host without pipeline ids. ([#166](https://github.com/gspeager/current-client/issues/166))
+
 ### Fixed
 
 - **The prompt to turn on a host's integration uses the host's word,** pull requests on GitHub and merge requests on GitLab, and the Hosts hint in Settings names both. ([#564](https://github.com/gspeager/current-client/issues/564))

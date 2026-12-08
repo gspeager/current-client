@@ -3,7 +3,7 @@ import { useEventCallback } from 'usehooks-ts'
 import { HostService } from '@current-client-bindings/app'
 import { changeNoun } from '../../lib/changeNoun'
 import { useDialogs } from '../../lib/useDialogs'
-import { providerLabel } from './IntegrationsSection'
+import { providerLabel } from '../../lib/hostPages'
 
 // Asks once per host, when a repository on it is opened, whether to turn its
 // integration on. Finding the host reads the remote URL only; nothing is

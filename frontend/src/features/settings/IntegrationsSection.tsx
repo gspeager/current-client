@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { HostService, type HostInfo } from '@current-client-bindings/app'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
+import { PROVIDER_LABELS } from '../../lib/hostPages'
 import {
   blurOnEnter,
   ConnectionActions,
@@ -12,10 +13,12 @@ import {
 import './settings.scss'
 import './IntegrationsSection.scss'
 
-const PROVIDER_LABELS: Record<string, string> = { github: 'GitHub', gitlab: 'GitLab' }
-
-export function providerLabel(provider: string): string {
-  return PROVIDER_LABELS[provider] ?? provider
+const TOKEN_LABELS: Record<string, string> = {
+  github:
+    'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
+  gitlab: 'Personal access token. Read-only scope is enough: read_api.',
+  gitea: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
+  forgejo: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
 }
 
 interface IntegrationsSectionProps {
@@ -85,10 +88,7 @@ function HostRow({ host, run }: HostRowProps) {
     dialogs
       .prompt({
         title: `API token for ${host.hostname}`,
-        label:
-          host.provider === 'gitlab'
-            ? 'Personal access token. Read-only scope is enough: read_api.'
-            : 'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
+        label: TOKEN_LABELS[host.provider] ?? TOKEN_LABELS.github,
         confirmLabel: 'Save',
         secret: true,
       })
@@ -134,8 +134,11 @@ function HostRow({ host, run }: HostRowProps) {
             onChange={(e) => void setProvider(e.target.value)}
             aria-label={`Provider for ${host.hostname}`}
           >
-            <option value="github">GitHub</option>
-            <option value="gitlab">GitLab</option>
+            {Object.entries(PROVIDER_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="settings-host-field settings-host-field-wide">
