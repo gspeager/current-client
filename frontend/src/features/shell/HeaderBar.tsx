@@ -289,6 +289,7 @@ function HeaderBar({
   })
   const overflowTabs = inactiveTabs.filter((path) => !fitting.includes(path))
   const shownTabs = repo.tabs.filter((path) => !overflowTabs.includes(path))
+  const closeTab = onCloseTab ?? repo.closeTab
 
   useWindowKeydown((e) => {
     const quickOpen = (matchesShortcut(e, 'mod+K') || matchesShortcut(e, 'mod+P')) && commandOnMac(e)
@@ -362,7 +363,7 @@ function HeaderBar({
                     onClick={(e) => {
                       e.preventDefault()
                       e.stopPropagation()
-                      repo.closeTab(path)
+                      closeTab(path)
                     }}
                   >
                     <X size={11} strokeWidth={1.75} />
@@ -396,7 +397,7 @@ function HeaderBar({
               path={path}
               summary={repo.tabSummaries[path]}
               onFocus={() => repo.openRecent(path)}
-              onClose={() => (onCloseTab ?? repo.closeTab)(path)}
+              onClose={() => closeTab(path)}
               terminalRunning={terminalsRunning?.includes(path)}
               onDragStart={() => setDragPath(path)}
               onDragOver={(e) => e.preventDefault()}
