@@ -11,11 +11,9 @@ import (
 type PushPreviewInfo struct {
 	Preview git.PushPreview `json:"preview"`
 	// Secrets are in commits the push sends, even one a later commit removed.
-	Secrets []risk.CommitSecret `json:"secrets"`
-	// PushedSecrets are in commits a force-push takes off the remote: already published.
-	PushedSecrets []risk.CommitSecret `json:"pushedSecrets"`
-	// SecretsNotRead is a push of more commits than secrets are looked for in.
-	SecretsNotRead bool `json:"secretsNotRead"`
+	Secrets risk.AddedSecrets `json:"secrets"`
+	// PushedSecrets are in commits a force-push takes off the remote: published already.
+	PushedSecrets risk.AddedSecrets `json:"pushedSecrets"`
 	// Show is false for an ordinary fast-forward push when Settings asks for
 	// the preview only when something stands out.
 	Show bool `json:"show"`
@@ -29,21 +27,15 @@ func (s *RemoteService) PreviewPush(ctx context.Context, repoPath, kind, remote,
 		return PushPreviewInfo{}, err
 	}
 	cfg := configOrDefault()
-	info := PushPreviewInfo{Preview: p, Secrets: []risk.CommitSecret{}, PushedSecrets: []risk.CommitSecret{}}
+	none := risk.AddedSecrets{Found: []risk.CommitSecret{}}
+	info := PushPreviewInfo{Preview: p, Secrets: none, PushedSecrets: none}
 	if !slices.Contains(cfg.RiskRulesOff, risk.RuleSecret) {
-		if info.Secrets, info.SecretsNotRead, err = risk.SecretsAdded(ctx, repoPath, p.SendRange...); err != nil {
+		if info.Secrets, info.PushedSecrets, err = risk.PushSecrets(ctx, repoPath, p.SendRange, p.DropRange); err != nil {
 			return PushPreviewInfo{}, err
 		}
-		if len(p.DropRange) > 0 {
-			var tooMany bool
-			if info.PushedSecrets, tooMany, err = risk.SecretsAdded(ctx, repoPath, p.DropRange...); err != nil {
-				return PushPreviewInfo{}, err
-			}
-			info.SecretsNotRead = info.SecretsNotRead || tooMany
-		}
 	}
-	notable := p.Force || p.NewBranch || len(p.Tags) > 0 || len(p.PrePush) > 0 || len(p.Callouts) > 0 ||
-		len(info.Secrets) > 0 || len(info.PushedSecrets) > 0
+	secrets := info.Secrets.Count > 0 || info.PushedSecrets.Count > 0 || info.Secrets.CommitsNotRead || info.PushedSecrets.CommitsNotRead
+	notable := p.Force || p.NewBranch || len(p.Tags) > 0 || len(p.PrePush) > 0 || len(p.Callouts) > 0 || secrets
 	info.Show = notable || !cfg.PushPreviewNotableOnly
 	return info, nil
 }

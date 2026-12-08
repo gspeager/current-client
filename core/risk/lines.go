@@ -213,29 +213,74 @@ type addedSecret struct {
 	secret string
 }
 
-// SecretsAdded finds the secrets the commits git log lists for revs add, even
-// one a later commit removed. Past mostCommits it reads none and says tooMany.
-func SecretsAdded(ctx context.Context, repoPath string, revs ...string) (secrets []CommitSecret, tooMany bool, err error) {
-	secrets = []CommitSecret{}
+// AddedSecrets is what the commits of a range add that looks like a secret.
+type AddedSecrets struct {
+	// Found stops at mostFindings; Count is all of them.
+	Found []CommitSecret `json:"found"`
+	Count int            `json:"count"`
+	// CommitsNotRead is past mostCommits, where none are read.
+	CommitsNotRead bool `json:"commitsNotRead"`
+}
+
+// PushSecrets finds the secrets the commits a push sends add, even one a later
+// commit removed, and those the commits a force-push drops added, which were
+// published already. One in both is listed only as published.
+func PushSecrets(ctx context.Context, repoPath string, send, dropped []string) (sent, published AddedSecrets, err error) {
 	c := change{repoPath: repoPath}
+	known := map[string]bool{}
+	published = AddedSecrets{Found: []CommitSecret{}}
+	if len(dropped) > 0 {
+		if published, err = c.addedSecrets(ctx, dropped, known); err != nil {
+			return AddedSecrets{}, AddedSecrets{}, err
+		}
+	}
+	sent, err = c.addedSecrets(ctx, send, known)
+	return sent, published, err
+}
+
+// addedSecrets leaves out the values in known, and adds those it finds.
+func (c change) addedSecrets(ctx context.Context, revs []string, known map[string]bool) (AddedSecrets, error) {
+	found := AddedSecrets{Found: []CommitSecret{}}
 	count, err := c.run(ctx, "", append([]string{"rev-list", "--count"}, revs...)...)
 	if err != nil {
-		return nil, false, err
+		return found, err
 	}
 	if n, _ := strconv.Atoi(strings.TrimSpace(count)); n > mostCommits {
-		return secrets, true, nil
+		found.CommitsNotRead = true
+		return found, nil
 	}
 	added, err := secretsAdded(ctx, c, revs...)
-	for _, a := range added {
-		secrets = append(secrets, a.CommitSecret)
+	if err != nil {
+		return found, err
 	}
-	return secrets, false, err
+	var values []string
+	for _, a := range added {
+		if known[a.secret] {
+			continue
+		}
+		values = append(values, a.secret)
+		if found.Count++; len(found.Found) < mostFindings {
+			found.Found = append(found.Found, a.CommitSecret)
+		}
+	}
+	for _, v := range values {
+		known[v] = true
+	}
+	return found, nil
 }
 
 // secretsAdded is each secret a commit of revs adds, once per file, from the
 // oldest commit that adds it. One the commit also removes was moved, not added.
+// A merge shows what its resolution added with --remerge-diff (Git 2.36);
+// before that, merges show nothing.
 func secretsAdded(ctx context.Context, c change, revs ...string) ([]addedSecret, error) {
-	output, err := c.run(ctx, "", diffArgs("log", append([]string{"-p", "--reverse", "--format=%x01%H %h"}, revs...)...)...)
+	log := func(merges ...string) (string, error) {
+		return c.run(ctx, "", diffArgs("log", append(append([]string{"-p", "--reverse", "--format=%x01%H %h"}, merges...), revs...)...)...)
+	}
+	output, err := log("--remerge-diff")
+	if err != nil {
+		output, err = log()
+	}
 	if err != nil {
 		return nil, err
 	}

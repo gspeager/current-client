@@ -147,6 +147,8 @@ export function useRemoteSync(
         title: 'Push tags',
         confirmLabel: 'Push tags',
         ...links,
+        // Tidy up works on the current branch; tags can point anywhere.
+        onTidyUp: undefined,
       })
       if (!confirmed) return
       await pushOp.run(

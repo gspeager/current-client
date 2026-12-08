@@ -85,14 +85,10 @@
 
 .push-preview-sha-link {
   padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  cursor: pointer;
+  @include patterns.link-button;
 
   &:hover {
     color: var(--on-surface);
-    text-decoration: underline;
   }
 }
 

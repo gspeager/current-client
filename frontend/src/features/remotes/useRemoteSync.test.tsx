@@ -40,9 +40,8 @@ function pendingPush() {
 function preview(show: boolean, over: Record<string, unknown> = {}, secrets: Record<string, unknown> = {}) {
   return {
     show,
-    secrets: [],
-    pushedSecrets: [],
-    secretsNotRead: false,
+    secrets: { found: [], count: 0, commitsNotRead: false },
+    pushedSecrets: { found: [], count: 0, commitsNotRead: false },
     ...secrets,
     preview: {
       remote: 'origin',
@@ -164,8 +163,16 @@ describe('useRemoteSync', () => {
         true,
         {},
         {
-          secrets: [{ commit: 'c0ffee1234', path: 'b.env', line: 2, message }],
-          pushedSecrets: [{ commit: 'deadbeef99', path: 'old.env', line: 1, message }],
+          secrets: {
+            found: [{ commit: 'c0ffee1234', path: 'b.env', line: 2, message }],
+            count: 1,
+            commitsNotRead: false,
+          },
+          pushedSecrets: {
+            found: [{ commit: 'deadbeef99', path: 'old.env', line: 1, message }],
+            count: 1,
+            commitsNotRead: false,
+          },
         },
       ),
     )

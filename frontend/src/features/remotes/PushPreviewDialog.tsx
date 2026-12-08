@@ -84,7 +84,7 @@ function PushPreviewDialog({
     open()
   }
   const secretRow = (s: CommitSecret) => (
-    <li key={`${s.commit}-${s.path}-${s.line}`} className="push-preview-commit">
+    <li key={`${s.commit}-${s.path}-${s.line}-${s.message}`} className="push-preview-commit">
       {onOpenCommit ? (
         <button
           type="button"
@@ -125,12 +125,16 @@ function PushPreviewDialog({
             ))}
           </ul>
         )}
-        {info.secrets.length > 0 && (
+        {info.secrets.count > 0 && (
           <section className="push-preview-section" aria-label="Secrets">
-            <h3 className="push-preview-heading">Secrets · {info.secrets.length}</h3>
-            <ul className="push-preview-list">{info.secrets.map(secretRow)}</ul>
+            <h3 className="push-preview-heading">Secrets · {info.secrets.count}</h3>
+            <ul className="push-preview-list">
+              {info.secrets.found.map(secretRow)}
+              {more(info.secrets.found.length, info.secrets.count)}
+            </ul>
             <p className="push-preview-note">
-              In what this push publishes, even where a later commit removed it. Tidy up history takes it out first.
+              In what this push publishes, even where a later commit removed it.
+              {onTidyUp && ' Tidy up history takes it out first.'}
             </p>
             {onTidyUp && (
               <button type="button" className="push-preview-link" onClick={leaveFor(onTidyUp)}>
@@ -139,16 +143,19 @@ function PushPreviewDialog({
             )}
           </section>
         )}
-        {info.pushedSecrets.length > 0 && (
+        {info.pushedSecrets.count > 0 && (
           <section className="push-preview-section" aria-label="Secrets already pushed">
-            <h3 className="push-preview-heading">Already on the remote · {info.pushedSecrets.length}</h3>
-            <ul className="push-preview-list">{info.pushedSecrets.map(secretRow)}</ul>
+            <h3 className="push-preview-heading">Already on the remote · {info.pushedSecrets.count}</h3>
+            <ul className="push-preview-list">
+              {info.pushedSecrets.found.map(secretRow)}
+              {more(info.pushedSecrets.found.length, info.pushedSecrets.count)}
+            </ul>
             <p className="push-preview-note">
               These were published already. Rewriting history doesn't take them back: rotate each one.
             </p>
           </section>
         )}
-        {info.secretsNotRead && (
+        {(info.secrets.commitsNotRead || info.pushedSecrets.commitsNotRead) && (
           <p className="push-preview-more">Secrets aren't looked for in more than 500 commits.</p>
         )}
         <section className="push-preview-section" aria-label="Commits">

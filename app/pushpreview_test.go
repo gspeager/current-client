@@ -66,7 +66,7 @@ func TestPushPreviewListsSecretsInWhatGoesAndWhatAForcePushDrops(t *testing.T) {
 	gittest.CommitFile(t, repo, "pushed.env", "TOKEN="+token+"\n", "pushed key")
 	gittest.Run(t, repo, "push", "-q", "-u", "origin", "main")
 	gittest.Run(t, repo, "reset", "-q", "--hard", "HEAD~1")
-	gittest.CommitFile(t, repo, "b.env", "x\nTOKEN="+token+"\n", "add key")
+	gittest.CommitFile(t, repo, "b.env", "x\nTOKEN="+strings.Replace(token, "aB3", "zZ9", 1)+"\n", "add key")
 	added := strings.TrimSpace(gittest.Run(t, repo, "rev-parse", "HEAD"))
 	gittest.CommitFile(t, repo, "b.env", "x\n", "remove key")
 	remotes := &RemoteService{}
@@ -75,13 +75,14 @@ func TestPushPreviewListsSecretsInWhatGoesAndWhatAForcePushDrops(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(info.Secrets) != 1 || info.Secrets[0].Commit != added || info.Secrets[0].Path != "b.env" || info.Secrets[0].Line != 2 {
-		t.Fatalf("secrets = %+v", info.Secrets)
+	sent, pushed := info.Secrets.Found, info.PushedSecrets.Found
+	if len(sent) != 1 || sent[0].Commit != added || sent[0].Path != "b.env" || sent[0].Line != 2 {
+		t.Fatalf("secrets = %+v", sent)
 	}
-	if len(info.PushedSecrets) != 1 || info.PushedSecrets[0].Path != "pushed.env" {
-		t.Fatalf("pushed secrets = %+v", info.PushedSecrets)
+	if len(pushed) != 1 || pushed[0].Path != "pushed.env" {
+		t.Fatalf("pushed secrets = %+v", pushed)
 	}
-	for _, s := range append(info.Secrets, info.PushedSecrets...) {
+	for _, s := range append(sent, pushed...) {
 		if strings.Contains(s.Message, token) {
 			t.Fatalf("not masked: %q", s.Message)
 		}
@@ -90,7 +91,7 @@ func TestPushPreviewListsSecretsInWhatGoesAndWhatAForcePushDrops(t *testing.T) {
 	if err := new(SettingsService).SetRiskRulesOff([]string{"secret"}); err != nil {
 		t.Fatal(err)
 	}
-	if info, _ := remotes.PreviewPush(context.Background(), repo, "force", "", ""); len(info.Secrets)+len(info.PushedSecrets) != 0 {
+	if info, _ := remotes.PreviewPush(context.Background(), repo, "force", "", ""); info.Secrets.Count+info.PushedSecrets.Count != 0 {
 		t.Fatalf("looked for secrets with the rule off: %+v", info)
 	}
 }
