@@ -27,6 +27,11 @@ func (s *UpdateService) Check(ctx context.Context) (update.Result, error) {
 	if err != nil {
 		outcome = "Failed"
 	}
-	record(ctx, ledger.Entry{Kind: ledger.App, Destination: update.ReleasesURL, Action: "Check for updates", Outcome: outcome})
+	record(ctx, ledger.Entry{
+		Kind:        ledger.App,
+		Destination: "github.com",
+		Action:      "Check for updates: HEAD " + update.ReleasesURL + "/latest, GET " + update.ReleasesURL + ".atom",
+		Outcome:     outcome,
+	})
 	return result, err
 }

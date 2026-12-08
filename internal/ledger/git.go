@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,7 +22,7 @@ func GitEntry(ctx context.Context, cmd gitexec.Command, result gitexec.Result, e
 	return Entry{
 		Kind:        Git,
 		Destination: destination(context.WithoutCancel(ctx), cmd.Dir, sub, rest),
-		Action:      gitexec.RedactSecrets("git " + strings.Join(cmd.Args, " ")),
+		Action:      mask("git " + strings.Join(cmd.Args, " ")),
 		Outcome:     gitOutcome(ctx, result, err),
 	}, true
 }
@@ -60,7 +61,7 @@ func destination(ctx context.Context, dir, sub string, args []string) string {
 		}
 	}
 	if sub == "clone" && len(positional) > 0 {
-		return gitexec.RedactSecrets(positional[0])
+		return mask(positional[0])
 	}
 	if sub == "submodule" {
 		return "The submodules' remotes"
@@ -68,11 +69,13 @@ func destination(ctx context.Context, dir, sub string, args []string) string {
 	remotes, _ := git.ListRemotes(ctx, dir)
 	address := func(r git.Remote) string {
 		if sub == "push" && r.PushURL != "" {
-			return gitexec.RedactSecrets(r.PushURL)
+			return mask(r.PushURL)
 		}
-		return gitexec.RedactSecrets(r.FetchURL)
+		return mask(r.FetchURL)
 	}
-	if slices.Contains(args, "--all") {
+	// fetch --all and remote update reach every remote; push --all means
+	// every branch.
+	if (sub == "remote" && len(positional) == 0) || ((sub == "fetch" || sub == "pull") && slices.Contains(args, "--all")) {
 		addresses := make([]string, 0, len(remotes))
 		for _, r := range remotes {
 			addresses = append(addresses, address(r))
@@ -82,30 +85,39 @@ func destination(ctx context.Context, dir, sub string, args []string) string {
 	name := ""
 	if len(positional) > 0 {
 		name = positional[0]
-	} else if status, err := git.CurrentBranchStatus(ctx, dir); err == nil && status.Upstream != "" {
-		name = longestRemotePrefix(remotes, status.Upstream)
-	}
-	if name == "" {
-		name = "origin"
+	} else {
+		name = branchRemote(ctx, dir, sub == "push")
 	}
 	for _, r := range remotes {
 		if r.Name == name {
 			return address(r)
 		}
 	}
-	return gitexec.RedactSecrets(name)
+	return mask(name)
 }
 
-// longestRemotePrefix names the remote of "origin/main", or of a branch on a
-// remote whose own name has a slash.
-func longestRemotePrefix(remotes []git.Remote, upstream string) string {
-	best := ""
-	for _, r := range remotes {
-		if strings.HasPrefix(upstream, r.Name+"/") && len(r.Name) > len(best) {
-			best = r.Name
+// branchRemote is the remote the current branch fetches from, or for a push
+// the one it pushes to (pushRemote, remote.pushDefault), else origin.
+func branchRemote(ctx context.Context, dir string, push bool) string {
+	field := "%(upstream:remotename)"
+	if push {
+		field = "%(push:remotename)"
+	}
+	if head, err := gitexec.RunIn(ctx, dir, "symbolic-ref", "-q", "HEAD"); err == nil {
+		if out, err := gitexec.RunIn(ctx, dir, "for-each-ref", "--format="+field, strings.TrimSpace(head.Stdout)); err == nil {
+			if name := strings.TrimSpace(out.Stdout); name != "" {
+				return name
+			}
 		}
 	}
-	return best
+	return "origin"
+}
+
+var queryPattern = regexp.MustCompile(`(\w+://[^\s?]+)\?\S*`)
+
+// mask hides a URL's sign-in, tokens and its query, which can carry a key.
+func mask(text string) string {
+	return queryPattern.ReplaceAllString(gitexec.RedactSecrets(text), "${1}?"+gitexec.RedactedSecret)
 }
 
 func gitOutcome(ctx context.Context, result gitexec.Result, err error) string {

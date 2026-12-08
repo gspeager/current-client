@@ -28,7 +28,6 @@ interface StatusBarProps {
   gitVersion: string | null
   integration?: HostIndicator | null
   lastFetchedAt?: Date | null
-  // Opens Settings at a section.
   onOpenSettings?: (section: string) => void
   onToggleTerminal?: () => void
   onOpenShortcuts?: () => void

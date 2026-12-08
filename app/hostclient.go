@@ -96,5 +96,5 @@ func observeHostRequest(ctx context.Context, o hostapi.Observed) {
 	if o.Err != nil {
 		outcome = "No answer"
 	}
-	record(ctx, ledger.Entry{Kind: ledger.Host, Destination: o.Host.Name, Action: o.Method + " " + o.Path, Outcome: outcome})
+	record(ctx, ledger.Entry{Kind: ledger.Host, Destination: o.Address, Action: o.Method + " " + o.Path, Outcome: outcome})
 }

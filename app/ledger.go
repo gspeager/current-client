@@ -25,7 +25,7 @@ func record(ctx context.Context, e ledger.Entry) {
 }
 
 func init() {
-	gitexec.SetObserver(func(ctx context.Context, cmd gitexec.Command, result gitexec.Result, err error) {
+	gitexec.AddObserver(func(ctx context.Context, cmd gitexec.Command, result gitexec.Result, err error) {
 		if e, ok := ledger.GitEntry(ctx, cmd, result, err); ok {
 			record(ctx, e)
 		}

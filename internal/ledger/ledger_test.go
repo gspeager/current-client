@@ -56,6 +56,7 @@ func TestGitEntryNamesTheAddressGitContactsWithoutItsPassword(t *testing.T) {
 	gittest.Run(t, repo, "remote", "add", "origin", "https://deploy:s3cret@git.example.com/a.git")
 	gittest.Run(t, repo, "remote", "set-url", "--push", "origin", "https://push.example.com/a.git")
 	gittest.Run(t, repo, "remote", "add", "team", "/srv/git/team.git")
+	gittest.Run(t, repo, "remote", "add", "fork", "https://git.example.com/fork.git?key=hidden")
 
 	tests := []struct {
 		args        []string
@@ -64,17 +65,28 @@ func TestGitEntryNamesTheAddressGitContactsWithoutItsPassword(t *testing.T) {
 		{[]string{"fetch", "team"}, "/srv/git/team.git"},
 		{[]string{"fetch"}, "https://" + gitexec.RedactedSecret + "@git.example.com/a.git"},
 		{[]string{"push"}, "https://push.example.com/a.git"},
-		{[]string{"fetch", "--all"}, "https://" + gitexec.RedactedSecret + "@git.example.com/a.git, /srv/git/team.git"},
-		{[]string{"clone", "--", "https://me:tok@example.com/b.git", "b"}, "https://" + gitexec.RedactedSecret + "@example.com/b.git"},
+		{[]string{"push", "--all", "team"}, "/srv/git/team.git"},
+		{[]string{"fetch", "fork"}, "https://git.example.com/fork.git?" + gitexec.RedactedSecret},
+		{[]string{"fetch", "--all"}, "https://git.example.com/fork.git?" + gitexec.RedactedSecret + ", https://" + gitexec.RedactedSecret + "@git.example.com/a.git, /srv/git/team.git"},
+		{[]string{"remote", "update"}, "https://git.example.com/fork.git?" + gitexec.RedactedSecret + ", https://" + gitexec.RedactedSecret + "@git.example.com/a.git, /srv/git/team.git"},
+		{[]string{"clone", "--", "https://me:tok@example.com/b.git?key=k", "b"}, "https://" + gitexec.RedactedSecret + "@example.com/b.git?" + gitexec.RedactedSecret},
 	}
 	for _, tt := range tests {
 		e, ok := GitEntry(context.Background(), gitexec.Command{Dir: repo, Args: tt.args}, gitexec.Result{}, nil)
 		if !ok || e.Kind != Git || e.Destination != tt.destination || e.Outcome != "Done" {
 			t.Errorf("GitEntry(%q) = %+v, want destination %q", tt.args, e, tt.destination)
 		}
-		if strings.Contains(e.Action, "s3cret") || strings.Contains(e.Action, "tok@") {
-			t.Errorf("action keeps a password: %q", e.Action)
-		}
+	}
+	clone, _ := GitEntry(context.Background(), gitexec.Command{Args: []string{"clone", "--", "https://me:tok@example.com/b.git?key=k", "b"}}, gitexec.Result{}, nil)
+	if strings.Contains(clone.Action, "tok@") || strings.Contains(clone.Action, "key=k") {
+		t.Errorf("action keeps a secret: %q", clone.Action)
+	}
+
+	gittest.Run(t, repo, "config", "branch.main.remote", "origin")
+	gittest.Run(t, repo, "config", "branch.main.merge", "refs/heads/main")
+	gittest.Run(t, repo, "config", "remote.pushDefault", "team")
+	if e, _ := GitEntry(context.Background(), gitexec.Command{Dir: repo, Args: []string{"push"}}, gitexec.Result{}, nil); e.Destination != "/srv/git/team.git" {
+		t.Errorf("push with remote.pushDefault went to %q", e.Destination)
 	}
 }
 

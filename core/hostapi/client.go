@@ -67,13 +67,15 @@ type Options struct {
 }
 
 // Observed is one request: the host's status, or 0 and the error when there
-// was no answer. Path leaves out the query.
+// was no answer. Address is the host and port it went to; Path leaves out the
+// query.
 type Observed struct {
-	Host   Host
-	Method string
-	Path   string
-	Status int
-	Err    error
+	Host    Host
+	Address string
+	Method  string
+	Path    string
+	Status  int
+	Err     error
 }
 
 type Client struct {
@@ -313,7 +315,7 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	defer c.track(host.Name, -1)
 	raw, err := httpClient.Do(req.WithContext(ctx))
 	if c.opts.Observe != nil {
-		observed := Observed{Host: host, Method: req.Method, Path: req.URL.Path, Err: err}
+		observed := Observed{Host: host, Address: req.URL.Host, Method: req.Method, Path: req.URL.Path, Err: err}
 		if raw != nil {
 			observed.Status = raw.StatusCode
 		}
