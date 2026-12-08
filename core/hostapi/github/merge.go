@@ -19,7 +19,7 @@ type repository struct {
 
 func (p *Provider) MergeOptions(ctx context.Context, project string) (hostapi.MergeOptions, error) {
 	var repo repository
-	if err := p.get(ctx, scope, repoPath(project), nil, &repo); err != nil {
+	if err := p.get(ctx, contentsWrite, repoPath(project), nil, &repo); err != nil {
 		return hostapi.MergeOptions{}, err
 	}
 	options := hostapi.MergeOptions{DeleteBranch: repo.DeleteBranchAfter, DeleteBranchFixed: true}
@@ -41,8 +41,8 @@ func (p *Provider) Merge(ctx context.Context, project string, number int, how ho
 	if how.HeadSHA != "" {
 		body["sha"] = how.HeadSHA
 	}
-	err := p.send(ctx, scope, http.MethodPut, repoPath(project, "pulls", strconv.Itoa(number), "merge"), body, nil)
-	return hostapi.WithScope(hostapi.RefusedMerge(err, p.host.Name, mergeRefusals), scope)
+	err := p.send(ctx, contentsWrite, http.MethodPut, repoPath(project, "pulls", strconv.Itoa(number), "merge"), body, nil)
+	return refused(hostapi.RefusedMerge(err, p.host.Name, mergeRefusals), contentsWrite)
 }
 
 var mergeRefusals = map[int]string{

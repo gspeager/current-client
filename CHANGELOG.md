@@ -11,6 +11,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 - **Open on host in Changes is offered for tracked files,** opening the file as the last commit has it, and no longer for a file the host doesn't have there: untracked, added, copied or conflicted. A commit's file menu leaves it out for a file the commit deletes. ([#561](https://github.com/gspeager/current-client/issues/561))
 - **⌘⇧Z (Ctrl+Shift+Z) in a text field redoes your typing,** as it does elsewhere on macOS, instead of opening Undo last operation. Outside a text field it still undoes the last operation, and while a merge or rebase is under way it does nothing, as the Undo action is unavailable then. On a Mac, Ctrl+K and Ctrl+B are left to text fields too; Go to anything and the sidebar take ⌘K and ⌘B. ([#560](https://github.com/gspeager/current-client/issues/560))
 - **Closing the repository tab you're in asks first when its terminal is running something,** as closing any other tab does, and ends its shells. They used to keep running until the app quit. ([#559](https://github.com/gspeager/current-client/issues/559))
+- **A GitHub token missing a permission is told which one,** for a classic token the `repo` scope and for a fine-grained one the permission the action needs, such as write access to Actions for **Re-run job** or write access to Contents for **Merge…**. It used to name only `repo`. ([#562](https://github.com/gspeager/current-client/issues/562))
 
 ## [0.7.0] - 2026-12-01
 

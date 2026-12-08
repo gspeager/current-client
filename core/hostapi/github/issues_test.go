@@ -45,7 +45,7 @@ func TestIssueWriteRefusalNamesTheScope(t *testing.T) {
 	p, _ := newProvider(t, map[string]string{"POST " + v3 + "/issues/31/comments": "403"})
 	_, err := p.CommentOnIssue(context.Background(), project, "31", "Hi")
 	var hostErr *hostapi.HostError
-	if !errors.As(err, &hostErr) || hostErr.Scope != scope {
+	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != "write access to Issues" {
 		t.Fatalf("err = %v", err)
 	}
 	if _, err := p.CommentOnIssue(context.Background(), project, "../31", "Hi"); err == nil {
