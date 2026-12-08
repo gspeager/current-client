@@ -191,7 +191,7 @@ func TestPreviewPushNamesThePrePushHooksThatRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(p.PrePush) != 1 || p.PrePush[0].Name != "pre-push" || p.PrePush[0].Run != path {
+	if len(p.PrePush) != 1 || p.PrePush[0].Name != "pre-push" || p.PrePush[0].Path != path {
 		t.Fatalf("pre-push hooks = %+v", p.PrePush)
 	}
 

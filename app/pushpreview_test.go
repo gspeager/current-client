@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/gspeager/current-client/internal/gittest"
@@ -34,6 +36,16 @@ func TestPushPreviewShowsAPlainPushOnlyWhileSettingsAskForEveryPush(t *testing.T
 	}
 	if show("push", "", "") {
 		t.Fatal("a plain fast-forward push is still previewed")
+	}
+	hook := filepath.Join(repo, ".git", "hooks", "pre-push")
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if !show("push", "", "") {
+		t.Fatal("a push that runs a pre-push hook isn't previewed")
+	}
+	if err := os.Remove(hook); err != nil {
+		t.Fatal(err)
 	}
 	gittest.Run(t, repo, "switch", "-c", "feature")
 	if !show("set-upstream", "origin", "feature") {

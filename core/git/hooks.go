@@ -116,6 +116,8 @@ func directoryHooks(dir string) ([]Hook, error) {
 		return nil, err
 	}
 	husky := strings.Contains(filepath.ToSlash(dir), ".husky")
+	// Husky 9 points core.hooksPath at .husky/_: a shim per event that runs .husky/<event>, if there is one.
+	huskyShims := filepath.Base(dir) == "_" && filepath.Base(filepath.Dir(dir)) == ".husky"
 	var hooks []Hook
 	for _, entry := range entries {
 		event := strings.TrimSuffix(entry.Name(), hookOff)
@@ -128,6 +130,12 @@ func directoryHooks(dir string) ([]Hook, error) {
 			continue
 		}
 		hook := Hook{Event: event, Name: event, Path: path, On: event == entry.Name() && runnable(path, info)}
+		if huskyShims {
+			hook.Path = filepath.Join(filepath.Dir(dir), event)
+			if _, err := os.Stat(hook.Path); err != nil {
+				continue
+			}
+		}
 		if husky {
 			hook.Manager = "Husky"
 		} else {

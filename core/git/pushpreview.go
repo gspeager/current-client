@@ -52,10 +52,11 @@ type PushCommit struct {
 	AuthorEmail string `json:"authorEmail"`
 }
 
-// PushHook is a pre-push hook: a file's path, or a config hook's command.
+// PushHook is a pre-push hook: a file's Path, or a config hook's Command.
 type PushHook struct {
 	Name    string `json:"name"`
-	Run     string `json:"run"`
+	Path    string `json:"path"`
+	Command string `json:"command"`
 	Manager string `json:"manager"`
 }
 
@@ -167,9 +168,11 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	if hooks, err := ReadHooks(ctx, repoPath); err == nil {
 		for _, h := range hooks.List {
 			if h.Event == "pre-push" && h.On {
-				p.PrePush = append(p.PrePush, PushHook{Name: h.Name, Run: cmp.Or(h.Command, h.Path), Manager: h.Manager})
+				p.PrePush = append(p.PrePush, PushHook{Name: h.Name, Path: h.Path, Command: h.Command, Manager: h.Manager})
 			}
 		}
+	} else {
+		p.Callouts = append(p.Callouts, "The pre-push hooks couldn't be read, so any that run aren't listed: "+err.Error())
 	}
 	// A first push of a long history would read every file and object.
 	if p.CommitCount > PushDetailCap {

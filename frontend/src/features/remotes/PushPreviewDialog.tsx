@@ -134,9 +134,9 @@ function PushPreviewDialog({
             <h3 className="push-preview-heading">Runs first · {p.prePush.length}</h3>
             <ul className="push-preview-list">
               {p.prePush.map((h) => (
-                <li key={`${h.name}-${h.run}`} className="push-preview-object">
+                <li key={`${h.name}-${h.path}`} className="push-preview-object">
                   <span className="push-preview-hook">{h.name}</span>
-                  <PathText path={h.run} />
+                  {h.command ? <span className="push-preview-command">{h.command}</span> : <PathText path={h.path} />}
                   {h.manager && <span className="push-preview-size">{h.manager}</span>}
                 </li>
               ))}

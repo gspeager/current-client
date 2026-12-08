@@ -90,6 +90,7 @@ describe('useRemoteSync', () => {
     const commits = within(dialog).getByRole('region', { name: 'Commits' })
     expect(commits).toHaveTextContent(/Commits · 3.*a1b2c3d.*Add coupons.*ada@home\.example.*2 more/)
     expect(within(dialog).getByRole('region', { name: 'Largest files' })).toHaveTextContent('2.0 KB')
+    expect(within(dialog).queryByRole('region', { name: 'Runs first' })).not.toBeInTheDocument()
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'push', '', '')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(RemoteService.Push).not.toHaveBeenCalled()
@@ -121,7 +122,12 @@ describe('useRemoteSync', () => {
 
   it('names the pre-push hooks that run first, and opens Hooks in place of pushing', async () => {
     vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
-      preview(true, { prePush: [{ name: 'pre-push', run: '/repos/app/.husky/pre-push', manager: 'Husky' }] }),
+      preview(true, {
+        prePush: [
+          { name: 'pre-push', path: '/repos/app/.husky/pre-push', command: '', manager: 'Husky' },
+          { name: 'lint', path: '', command: 'npm run lint', manager: '' },
+        ],
+      }),
     )
     const onOpenHooks = vi.fn()
     const { result } = renderHook(() => useRemoteSync(REPO, vi.fn(), undefined, undefined, undefined, onOpenHooks), {
@@ -131,7 +137,7 @@ describe('useRemoteSync', () => {
     act(() => void result.current.push())
     const dialog = await screen.findByRole('dialog', { name: 'Push' })
     expect(within(dialog).getByRole('region', { name: 'Runs first' })).toHaveTextContent(
-      'Runs first · 1pre-push/repos/app/.husky/pre-pushHusky',
+      'Runs first · 2pre-push/repos/app/.husky/pre-pushHuskylintnpm run lint',
     )
     await userEvent.click(within(dialog).getByRole('button', { name: 'Open Hooks' }))
 

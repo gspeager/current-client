@@ -101,6 +101,11 @@
   color: var(--on-surface);
 }
 
+.push-preview-command {
+  flex: 1;
+  @include patterns.truncate;
+}
+
 .push-preview-link {
   align-self: flex-start;
   height: var(--h-chip);
