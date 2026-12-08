@@ -343,6 +343,9 @@ func addressCallouts(ctx context.Context, repoPath, remote string, pushes []stri
 		if err != nil || !(strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https")) {
 			continue
 		}
+		if off := SSLVerifyOff(ctx, repoPath, push); off != "" {
+			callouts = append(callouts, fmt.Sprintf("Git doesn't check the certificate of %s (%s), so a server posing as it would go unnoticed.", masked[i], off))
+		}
 		if strings.EqualFold(u.Scheme, "http") {
 			callouts = append(callouts, fmt.Sprintf("%s is http://, so the push and any sign-in go unencrypted.", masked[i]))
 		}

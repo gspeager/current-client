@@ -65,3 +65,27 @@ func gitBool(value string) bool {
 	}
 	return true
 }
+
+// SSLVerifyOff names where Git is told not to check the certificate of an
+// https URL's server: "environment" for GIT_SSL_NO_VERIFY, else the config
+// scope of http.sslVerify=false, or "" when Git checks it.
+func SSLVerifyOff(ctx context.Context, repoPath, rawURL string) string {
+	if !strings.HasPrefix(strings.ToLower(rawURL), "https://") {
+		return ""
+	}
+	if os.Getenv("GIT_SSL_NO_VERIFY") != "" {
+		return "environment"
+	}
+	result, err := gitexec.Run(ctx, gitexec.Command{
+		Dir:  repoPath,
+		Args: []string{"config", "--show-scope", "--get-urlmatch", "http.sslVerify", rawURL},
+	})
+	if err != nil || result.ExitCode != 0 {
+		return ""
+	}
+	scope, value, _ := strings.Cut(strings.TrimSpace(result.Stdout), "\t")
+	if gitBool(value) {
+		return ""
+	}
+	return scope
+}

@@ -195,6 +195,14 @@ function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false }: R
                   ) : (
                     <PathText path={r.fetchUrl} className="remote-row-path" />
                   )}
+                  {r.sslVerifyOff && (
+                    <span
+                      className="remote-row-unchecked"
+                      title={`Git doesn't check this server's certificate: http.sslVerify is false in the ${r.sslVerifyOff} config.`}
+                    >
+                      Certificate unchecked
+                    </span>
+                  )}
                   <RowActionButtons actions={remoteActions(r)} className="remote-row-actions" />
                 </li>
               ))}

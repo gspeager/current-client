@@ -17,6 +17,9 @@ type RemoteInfo struct {
 	Name     string `json:"name"`
 	FetchURL string `json:"fetchUrl"`
 	PushURL  string `json:"pushUrl"`
+	// SSLVerifyOff is where Git is told not to check the fetch address's
+	// certificate, "" when it checks.
+	SSLVerifyOff string `json:"sslVerifyOff"`
 }
 
 // List's URLs are for showing, with any sign-in hidden. Whatever talks to a
@@ -27,7 +30,12 @@ func (s *RemoteService) List(repoPath string) ([]RemoteInfo, error) {
 		return nil, err
 	}
 	return mapSlice(remotes, func(r git.Remote) RemoteInfo {
-		return RemoteInfo{Name: r.Name, FetchURL: gitexec.RedactSecrets(r.FetchURL), PushURL: gitexec.RedactSecrets(r.PushURL)}
+		return RemoteInfo{
+			Name:         r.Name,
+			FetchURL:     gitexec.RedactSecrets(r.FetchURL),
+			PushURL:      gitexec.RedactSecrets(r.PushURL),
+			SSLVerifyOff: git.SSLVerifyOff(context.Background(), repoPath, r.FetchURL),
+		}
 	}), nil
 }
 

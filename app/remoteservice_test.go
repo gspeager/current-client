@@ -203,3 +203,22 @@ func TestHostLinksComeFromASignedInURLWithoutTheSignIn(t *testing.T) {
 		t.Fatalf("links show the password: %s", sent)
 	}
 }
+
+func TestRemotesSayWhereGitStopsCheckingTheCertificate(t *testing.T) {
+	repo := gittest.InitRepo(t)
+	gittest.Run(t, repo, "remote", "add", "origin", "https://git.example.com/a.git")
+	gittest.Run(t, repo, "remote", "add", "mirror", "https://mirror.example.com/a.git")
+	gittest.Run(t, repo, "config", "http.https://git.example.com/.sslVerify", "false")
+
+	remotes, err := (&RemoteService{}).List(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, r := range remotes {
+		got[r.Name] = r.SSLVerifyOff
+	}
+	if got["origin"] != "local" || got["mirror"] != "" {
+		t.Fatalf("sslVerifyOff = %v", got)
+	}
+}

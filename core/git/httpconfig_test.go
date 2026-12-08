@@ -53,3 +53,22 @@ func TestParseHTTPConfigBooleans(t *testing.T) {
 		}
 	}
 }
+
+func TestSSLVerifyOffNamesWhereGitStopsCheckingCertificates(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.Run(t, dir, "config", "http.https://git.example.com/.sslVerify", "false")
+	ctx := context.Background()
+
+	if got := SSLVerifyOff(ctx, dir, "https://git.example.com/a.git"); got != "local" {
+		t.Fatalf("matching URL = %q", got)
+	}
+	for _, url := range []string{"https://other.example.com/a.git", "http://git.example.com/a.git", "git@git.example.com:a.git"} {
+		if got := SSLVerifyOff(ctx, dir, url); got != "" {
+			t.Errorf("%s = %q", url, got)
+		}
+	}
+	t.Setenv("GIT_SSL_NO_VERIFY", "1")
+	if got := SSLVerifyOff(ctx, dir, "https://other.example.com/a.git"); got != "environment" {
+		t.Fatalf("GIT_SSL_NO_VERIFY = %q", got)
+	}
+}
