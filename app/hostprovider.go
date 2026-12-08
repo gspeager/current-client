@@ -5,6 +5,7 @@ package app
 import (
 	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/core/hostapi"
+	"github.com/gspeager/current-client/core/hostapi/gitea"
 	"github.com/gspeager/current-client/core/hostapi/github"
 	"github.com/gspeager/current-client/core/hostapi/gitlab"
 	"github.com/gspeager/current-client/core/hostlink"
@@ -37,6 +38,8 @@ func providerFor(info HostInfo) hostapi.Provider {
 		return gitlab.New(hostClient, host)
 	case hostlink.GitHub:
 		return github.New(hostClient, host)
+	case hostlink.Gitea, hostlink.Forgejo:
+		return gitea.New(hostClient, host)
 	}
 	return nil
 }
