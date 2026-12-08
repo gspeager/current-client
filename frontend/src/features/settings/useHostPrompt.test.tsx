@@ -5,7 +5,7 @@ import { DialogContext, type Dialogs } from '../../lib/useDialogs'
 import { useHostPrompt } from './useHostPrompt'
 
 function withDialogs(confirm: Dialogs['confirm']) {
-  const dialogs: Dialogs = { confirm, prompt: vi.fn(), signIn: vi.fn() }
+  const dialogs: Dialogs = { confirm, prompt: vi.fn(), signIn: vi.fn(), show: vi.fn() }
   return ({ children }: { children: ReactNode }) => (
     <DialogContext.Provider value={dialogs}>{children}</DialogContext.Provider>
   )

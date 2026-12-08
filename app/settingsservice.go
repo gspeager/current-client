@@ -26,6 +26,7 @@ type Settings struct {
 	DiffNoWrap                  bool                  `json:"diffNoWrap"`
 	Density                     string                `json:"density"`
 	PruneOnFetch                bool                  `json:"pruneOnFetch"`
+	PreviewEveryPush            bool                  `json:"previewEveryPush"`
 	HistoryBranchFilter         string                `json:"historyBranchFilter"`
 	HistoryFirstParent          bool                  `json:"historyFirstParent"`
 	DisableConventionalCommits  bool                  `json:"disableConventionalCommits"`
@@ -72,6 +73,7 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		DiffNoWrap:                  cfg.DiffNoWrap,
 		Density:                     normalizeDensity(cfg.Density),
 		PruneOnFetch:                cfg.PruneOnFetch,
+		PreviewEveryPush:            !cfg.PushPreviewNotableOnly,
 		HistoryBranchFilter:         cfg.HistoryBranchFilter,
 		HistoryFirstParent:          cfg.HistoryFirstParent,
 		DisableConventionalCommits:  cfg.DisableConventionalCommits,
@@ -164,6 +166,10 @@ func (s *SettingsService) SetHistoryFirstParent(on bool) error {
 
 func (s *SettingsService) SetPruneOnFetch(prune bool) error {
 	return updateConfig(func(cfg *config.Config) { cfg.PruneOnFetch = prune })
+}
+
+func (s *SettingsService) SetPreviewEveryPush(on bool) error {
+	return updateConfig(func(cfg *config.Config) { cfg.PushPreviewNotableOnly = !on })
 }
 
 func (s *SettingsService) SetDiffExpanded(expanded bool) error {

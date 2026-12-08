@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import type { SignIn, SignInOptions } from './signIn'
 
 export interface ConfirmOptions {
@@ -32,6 +32,8 @@ export interface Dialogs {
   // Resolves with the trimmed (and transformed) value, or null when cancelled.
   prompt: (options: PromptOptions) => Promise<string | null>
   signIn: (options: SignInOptions) => Promise<SignIn | null>
+  // A dialog of the caller's own, which answers through settle.
+  show: <T>(render: (settle: (value: T) => void) => ReactNode) => Promise<T>
 }
 
 export const DialogContext = createContext<Dialogs | null>(null)

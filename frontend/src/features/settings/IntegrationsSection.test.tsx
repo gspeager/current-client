@@ -22,6 +22,7 @@ function renderSection(dialogs: Partial<Dialogs> = {}) {
     confirm: vi.fn().mockResolvedValue(true),
     prompt: vi.fn().mockResolvedValue(null),
     signIn: vi.fn().mockResolvedValue(null),
+    show: vi.fn(),
     ...dialogs,
   }
   render(
