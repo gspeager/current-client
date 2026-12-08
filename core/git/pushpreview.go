@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -135,9 +136,12 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			p.NewBranch = true
 		}
 	}
-	if push, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", p.Remote); err == nil {
-		raw := strings.TrimSpace(push.Stdout)
-		p.Address = gitexec.RedactSecrets(raw)
+	if push, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", "--all", p.Remote); err == nil {
+		pushes := strings.Fields(push.Stdout)
+		if len(pushes) > 0 {
+			p.Address = gitexec.RedactSecrets(pushes[0])
+		}
+		p.Callouts = append(p.Callouts, addressCallouts(ctx, repoPath, p.Remote, pushes)...)
 	}
 
 	// What no remote-tracking ref has: a merge of the target that brought
@@ -313,4 +317,52 @@ func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string) []s
 		return nil
 	}
 	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s.", own, strings.Join(others, ", "))}
+}
+
+func addressCallouts(ctx context.Context, repoPath, remote string, pushes []string) []string {
+	var callouts []string
+	masked := make([]string, len(pushes))
+	for i, push := range pushes {
+		masked[i] = gitexec.RedactSecrets(push)
+	}
+	if len(pushes) > 1 {
+		callouts = append(callouts, fmt.Sprintf("Git pushes to each of %d addresses: %s.", len(pushes), strings.Join(masked, ", ")))
+	}
+	if fetch, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--all", remote); err == nil {
+		fetches := strings.Fields(fetch.Stdout)
+		if !sameAddresses(pushes, fetches) {
+			for i, f := range fetches {
+				fetches[i] = gitexec.RedactSecrets(f)
+			}
+			callouts = append(callouts, fmt.Sprintf("Git pushes to %s, not the fetch address %s, by the remote's pushurl or a pushInsteadOf rule.",
+				strings.Join(masked, ", "), strings.Join(fetches, ", ")))
+		}
+	}
+	for i, push := range pushes {
+		u, err := url.Parse(push)
+		if err != nil || !(strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https")) {
+			continue
+		}
+		if strings.EqualFold(u.Scheme, "http") {
+			callouts = append(callouts, fmt.Sprintf("%s is http://, so the push and any sign-in go unencrypted.", masked[i]))
+		}
+		password, _ := u.User.Password()
+		if name := u.User.Username(); password != "" || gitexec.RedactSecrets(name) != name {
+			callouts = append(callouts, fmt.Sprintf("%s holds a password or token, which Git keeps in its config file in plain text. A credential helper keeps it out.", masked[i]))
+		}
+	}
+	return callouts
+}
+
+// sameAddresses ignores case, a trailing slash and .git, which reach the same repository.
+func sameAddresses(a, b []string) bool {
+	normal := func(addresses []string) []string {
+		out := make([]string, len(addresses))
+		for i, address := range addresses {
+			out[i] = strings.ToLower(strings.TrimSuffix(strings.TrimSuffix(address, "/"), ".git"))
+		}
+		slices.Sort(out)
+		return out
+	}
+	return slices.Equal(normal(a), normal(b))
 }

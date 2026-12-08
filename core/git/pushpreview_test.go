@@ -207,3 +207,57 @@ func TestPreviewPushNamesThePrePushHooksThatRun(t *testing.T) {
 		t.Fatalf("a hook turned off still listed: %+v", p.PrePush)
 	}
 }
+
+func TestPreviewPushNamesTheAddressGitReallyPushesTo(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	gittest.CommitFile(t, dir, "b.txt", "b", "second")
+	gittest.Run(t, dir, "config", "url.http://deploy:s3cret@mirror.example.com/.pushInsteadOf", remote)
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	masked := "http://" + gitexec.RedactedSecret + "@mirror.example.com/"
+	if p.Address != masked {
+		t.Fatalf("address = %q", p.Address)
+	}
+	want := []string{
+		"Git pushes to " + masked + ", not the fetch address " + remote + ", by the remote's pushurl or a pushInsteadOf rule.",
+		masked + " is http://, so the push and any sign-in go unencrypted.",
+		masked + " holds a password or token, which Git keeps in its config file in plain text. A credential helper keeps it out.",
+	}
+	if !slices.Equal(p.Callouts, want) {
+		t.Fatalf("callouts = %q", p.Callouts)
+	}
+	for _, c := range p.Callouts {
+		if strings.Contains(c, "s3cret") {
+			t.Fatalf("a callout shows the password: %q", c)
+		}
+	}
+}
+
+func TestPreviewPushChecksEveryPushurl(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	token := "ghp_" + strings.Repeat("x", 20)
+	gittest.Run(t, dir, "config", "remote.origin.pushurl", remote+"/")
+	if p, _ := PreviewPush(context.Background(), dir, PushPlain, "", ""); len(p.Callouts) != 0 {
+		t.Fatalf("the fetch address with a slash differs: %q", p.Callouts)
+	}
+
+	gittest.Run(t, dir, "config", "--add", "remote.origin.pushurl", "https://"+token+"@mirror.example.com/r.git")
+	gittest.Run(t, dir, "config", "--add", "remote.origin.pushurl", "https://x-access-token:@other.example.com/r.git")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mirror := "https://" + gitexec.RedactedSecret + "@mirror.example.com/r.git"
+	all := remote + "/, " + mirror + ", https://" + gitexec.RedactedSecret + "@other.example.com/r.git"
+	want := []string{
+		"Git pushes to each of 3 addresses: " + all + ".",
+		"Git pushes to " + all + ", not the fetch address " + remote + ", by the remote's pushurl or a pushInsteadOf rule.",
+		mirror + " holds a password or token, which Git keeps in its config file in plain text. A credential helper keeps it out.",
+	}
+	if !slices.Equal(p.Callouts, want) {
+		t.Fatalf("callouts = %q", p.Callouts)
+	}
+}
