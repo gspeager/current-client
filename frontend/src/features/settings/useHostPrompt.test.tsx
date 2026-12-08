@@ -37,6 +37,24 @@ describe('useHostPrompt', () => {
     expect(onChanged).toHaveBeenCalled()
   })
 
+  it('says pull requests for a GitHub host', async () => {
+    vi.mocked(HostService.Detect).mockResolvedValue([
+      new HostInfo({ hostname: 'github.com', provider: 'github', apiUrl: 'https://api.github.com' }),
+    ])
+    const confirm = vi.fn().mockResolvedValue(false)
+
+    renderHook(() => useHostPrompt('/repos/app', vi.fn()), { wrapper: withDialogs(confirm) })
+
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message:
+            'Turns on GitHub integration for github.com. Current Client calls its API only when pull requests are opened or refreshed. Nothing is sent until then.',
+        }),
+      ),
+    )
+  })
+
   it('remembers Not now', async () => {
     vi.mocked(HostService.Detect).mockResolvedValue([gitlab])
     vi.mocked(HostService.Dismiss).mockResolvedValue()
