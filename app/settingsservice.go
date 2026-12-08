@@ -181,11 +181,10 @@ func (s *SettingsService) SetOffline(on bool) error {
 	if _, managed := policy.Offline(false); managed {
 		return &gitexec.AppError{Message: "Offline is managed by organization policy."}
 	}
-	if err := updateConfig(func(cfg *config.Config) { cfg.Offline = on }); err != nil {
-		return err
-	}
-	applyOffline(on)
-	return nil
+	return updateConfig(func(cfg *config.Config) {
+		cfg.Offline = on
+		applyOffline(on)
+	})
 }
 
 func (s *SettingsService) SetDiffExpanded(expanded bool) error {

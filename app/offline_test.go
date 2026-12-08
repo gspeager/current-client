@@ -3,8 +3,10 @@ package app
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 
+	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/internal/gittest"
 	"github.com/gspeager/current-client/internal/policy"
 )
@@ -47,6 +49,41 @@ func TestOfflineRefusesTheNetworkButNotARemoteOnDisk(t *testing.T) {
 	}
 	if got, _ := settings.GetSettings(); got.Offline || offline.Load() {
 		t.Fatal("still offline")
+	}
+}
+
+func TestOfflineChecksTheAddressesGitWouldUse(t *testing.T) {
+	useTempSettings(t)
+	disk := gittest.InitRepo(t)
+	gittest.CommitFile(t, disk, "a.txt", "a", "first")
+	if err := (&SettingsService{}).SetOffline(true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { (&SettingsService{}).SetOffline(false) })
+
+	sole := gittest.InitRepo(t)
+	gittest.Run(t, sole, "remote", "add", "web", "https://git.example.com/a.git")
+	if err := (&RemoteService{}).Pull(context.Background(), sole, nil); err == nil || err.Error() != errOffline.Message {
+		t.Fatalf("pull from the only remote, not called origin: %v", err)
+	}
+
+	two := gittest.InitRepo(t)
+	gittest.Run(t, two, "remote", "add", "origin", disk)
+	gittest.Run(t, two, "config", "--add", "remote.origin.pushurl", "https://git.example.com/a.git")
+	gittest.Run(t, two, "config", "--add", "remote.origin.pushurl", disk)
+	if err := refuseOfflineGit(context.Background(), gitexec.Command{Dir: two, Args: []string{"push", "origin", "main"}}); err != errOffline {
+		t.Fatalf("push to an https push URL and a path: %v", err)
+	}
+	if err := refuseOfflineGit(context.Background(), gitexec.Command{Dir: two, Args: []string{"fetch", "origin"}}); err != nil {
+		t.Fatalf("fetch from a path: %v", err)
+	}
+	if err := refuseOfflineGit(context.Background(), gitexec.Command{Dir: two, Args: []string{"ls-remote", "--get-url", "origin"}}); err != nil {
+		t.Fatalf("ls-remote --get-url: %v", err)
+	}
+
+	gittest.Run(t, two, "config", "fetch.recurseSubmodules", "true")
+	if got := gittest.Run(t, two, "config", "fetch.recurseSubmodules"); strings.TrimSpace(got) != "false" {
+		t.Fatalf("fetch.recurseSubmodules = %q while offline", got)
 	}
 }
 

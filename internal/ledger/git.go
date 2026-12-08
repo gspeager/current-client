@@ -52,8 +52,10 @@ func networkCommand(args []string) (sub string, rest []string, ok bool) {
 	}
 	sub, rest = args[0], args[1:]
 	switch sub {
-	case "fetch", "pull", "push", "clone", "ls-remote":
+	case "fetch", "pull", "push", "clone":
 		return sub, rest, true
+	case "ls-remote":
+		return sub, rest, !slices.Contains(rest, "--get-url")
 	case "remote":
 		return sub, rest[min(1, len(rest)):], len(rest) > 0 && slices.Contains([]string{"update", "prune", "show"}, rest[0])
 	case "submodule":
@@ -75,6 +77,9 @@ func destination(ctx context.Context, dir, sub string, args []string) string {
 	return strings.Join(found, ", ")
 }
 
+// addresses are the URLs Git contacts, with insteadOf applied, as Git
+// resolves them: `remote get-url` for a configured remote, every push URL for
+// a push, and `ls-remote --get-url` for a URL or path given in its place.
 func addresses(ctx context.Context, dir, sub string, args []string) []string {
 	var positional []string
 	for _, arg := range args {
@@ -82,45 +87,71 @@ func addresses(ctx context.Context, dir, sub string, args []string) []string {
 			positional = append(positional, arg)
 		}
 	}
-	if sub == "clone" {
-		return positional[:min(1, len(positional))]
-	}
-	if sub == "submodule" {
+	switch sub {
+	case "clone":
+		if len(positional) == 0 {
+			return nil
+		}
+		return getURL(ctx, dir, positional[0])
+	case "submodule":
 		return nil
 	}
 	remotes, _ := git.ListRemotes(ctx, dir)
-	address := func(r git.Remote) string {
-		if sub == "push" && r.PushURL != "" {
-			return r.PushURL
+	names := make([]string, 0, len(remotes))
+	for _, r := range remotes {
+		names = append(names, r.Name)
+	}
+	urls := func(name string) []string {
+		args := []string{"remote", "get-url", "--all", name}
+		if sub == "push" {
+			args = []string{"remote", "get-url", "--push", "--all", name}
 		}
-		return r.FetchURL
+		if !slices.Contains(names, name) {
+			return getURL(ctx, dir, name)
+		}
+		out, err := gitexec.RunIn(ctx, dir, args...)
+		if err != nil {
+			return nil
+		}
+		return strings.Split(strings.TrimRight(out.Stdout, "\n"), "\n")
 	}
 	// fetch --all and remote update reach every remote; push --all means
 	// every branch.
 	if (sub == "remote" && len(positional) == 0) || ((sub == "fetch" || sub == "pull") && slices.Contains(args, "--all")) {
-		all := make([]string, 0, len(remotes))
-		for _, r := range remotes {
-			all = append(all, address(r))
+		var all []string
+		for _, name := range names {
+			all = append(all, urls(name)...)
 		}
 		return all
 	}
-	name := ""
-	if len(positional) > 0 {
-		name = positional[0]
-	} else {
-		name = branchRemote(ctx, dir, sub == "push")
-	}
-	for _, r := range remotes {
-		if r.Name == name {
-			return []string{address(r)}
+	if slices.Contains(args, "--multiple") {
+		var each []string
+		for _, name := range positional {
+			each = append(each, urls(name)...)
 		}
+		return each
 	}
-	return []string{name}
+	if len(positional) > 0 {
+		return urls(positional[0])
+	}
+	if name := branchRemote(ctx, dir, sub == "push", names); name != "" {
+		return urls(name)
+	}
+	return nil
+}
+
+func getURL(ctx context.Context, dir, name string) []string {
+	out, err := gitexec.RunIn(ctx, dir, "ls-remote", "--get-url", name)
+	if err != nil {
+		return []string{name}
+	}
+	return []string{strings.TrimSpace(out.Stdout)}
 }
 
 // branchRemote is the remote the current branch fetches from, or for a push
-// the one it pushes to (pushRemote, remote.pushDefault), else origin.
-func branchRemote(ctx context.Context, dir string, push bool) string {
+// the one it pushes to (pushRemote, remote.pushDefault), else origin, else
+// the only remote, as Git picks; "" when Git has none to pick.
+func branchRemote(ctx context.Context, dir string, push bool, names []string) string {
 	field := "%(upstream:remotename)"
 	if push {
 		field = "%(push:remotename)"
@@ -132,7 +163,13 @@ func branchRemote(ctx context.Context, dir string, push bool) string {
 			}
 		}
 	}
-	return "origin"
+	switch {
+	case slices.Contains(names, "origin"):
+		return "origin"
+	case len(names) == 1:
+		return names[0]
+	}
+	return ""
 }
 
 var queryPattern = regexp.MustCompile(`(\w+://[^\s?]+)\?\S*`)

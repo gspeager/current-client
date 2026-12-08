@@ -40,6 +40,7 @@ func TestAGateRefusesACommandBeforeGitStarts(t *testing.T) {
 		}
 		return nil
 	})
+	t.Cleanup(removeGate)
 	var seen error
 	removeObserver := AddObserver(func(_ context.Context, cmd Command, _ Result, err error) {
 		if cmd.Args[0] == "init" {
@@ -54,6 +55,10 @@ func TestAGateRefusesACommandBeforeGitStarts(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
 		t.Fatal("git ran")
+	}
+	_, err := Run(context.Background(), Command{Dir: dir, Args: []string{"init", "-q"}})
+	if !errors.Is(err, refusal) || WrapRunError(err).Message != "refused" {
+		t.Fatalf("Run = %v, wrapped %q", err, WrapRunError(err).Message)
 	}
 	removeGate()
 	if _, err := RunIn(context.Background(), dir, "init", "-q"); err != nil {

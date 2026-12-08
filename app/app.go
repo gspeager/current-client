@@ -62,11 +62,11 @@ func Startup() (width, height int) {
 	platform.UseLoginShellPath()
 	policy.Load()
 	cfg, _, err := loadCurrentConfig()
+	applyOffline(cfg.Offline)
 	if err != nil {
 		return 0, 0
 	}
 	gitexec.SetDefaultBinary(cfg.GitExecutablePath)
-	applyOffline(cfg.Offline)
 	return cfg.WindowWidth, cfg.WindowHeight
 }
 

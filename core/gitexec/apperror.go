@@ -158,6 +158,10 @@ func WrapRunError(err error) *AppError {
 	if errors.As(err, &appErr) {
 		return appErr
 	}
+	var gated refusal
+	if errors.As(err, &gated) {
+		return &AppError{Message: gated.Error()}
+	}
 	if errors.Is(err, context.Canceled) {
 		return &AppError{Message: "The operation was cancelled.", Detail: err.Error()}
 	}

@@ -1,6 +1,9 @@
 package hostlink
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
 
 func TestParse(t *testing.T) {
 	tests := []struct {
@@ -141,13 +144,18 @@ func TestOnDisk(t *testing.T) {
 	cases := map[string]bool{
 		"/srv/git/a.git":              true,
 		"../a.git":                    true,
-		`C:\repos\a.git`:              true,
+		"./x:y/a.git":                 true,
 		"file:///srv/git/a.git":       true,
 		"FILE:///srv/git/a.git":       true,
 		"git@github.com:me/a.git":     false,
+		"x:me/a.git":                  false,
 		"https://github.com/me/a.git": false,
 		"ssh://git@host/a.git":        false,
 		"":                            false,
+	}
+	if runtime.GOOS == "windows" {
+		cases[`C:\repos\a.git`] = true
+		cases[`\\server\share\a.git`] = false
 	}
 	for url, want := range cases {
 		if got := OnDisk(url); got != want {

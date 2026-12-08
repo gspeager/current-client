@@ -305,7 +305,7 @@ function SettingsPanel({
                 hint={
                   values.offlineManaged
                     ? 'Managed by organization policy.'
-                    : 'Refuses every connection: fetch, pull, push, clone, host and tracker APIs, and Check for updates. A remote on disk still works.'
+                    : "Refuses the app's connections: fetch, pull, push and clone, host and tracker APIs, and Check for updates. A remote on disk still works. The terminal panel, tasks and Git hooks aren't stopped."
                 }
               >
                 <Switch
