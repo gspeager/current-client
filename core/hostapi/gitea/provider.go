@@ -5,6 +5,7 @@
 package gitea
 
 import (
+	"cmp"
 	"context"
 	"net/url"
 	"strconv"
@@ -16,7 +17,8 @@ import (
 // ruleBranchCap bounds the per-branch requests a refresh makes.
 const ruleBranchCap = 25
 
-// Both mark a draft by its title's prefix, "WIP:" or "[WIP]" by default.
+// Both mark a draft by its title's prefix, "WIP:" or "[WIP]" by default,
+// and send the answer as draft.
 const draftPrefix = "WIP: "
 
 func isDraft(title string) bool {
@@ -90,7 +92,7 @@ func (p *Provider) ChangeFiles(ctx context.Context, project string, number int) 
 }
 
 func (p *Provider) ChangeCommits(ctx context.Context, project string, number int) ([]hostapi.ChangeCommit, error) {
-	page, _, err := getAll[pullCommit](ctx, p, repoRead, pullPath(project, number, "commits"), url.Values{})
+	page, _, err := getAll[pullCommit](ctx, p, repoRead, pullPath(project, number, "commits"), url.Values{"verification": {"false"}, "files": {"false"}})
 	if err != nil {
 		return nil, err
 	}
@@ -102,9 +104,10 @@ func (p *Provider) ChangeCommits(ctx context.Context, project string, number int
 	return commits, nil
 }
 
-// Threads reads each review's line comments and groups them by where they
-// were left, as the host's own conversations are. The API doesn't say when
-// the code under a comment changed, so none is outdated.
+// Threads reads each submitted review's line comments and groups them by
+// where they were left, as the host's own conversations are; the resolver is
+// kept on a conversation's first comment. The API doesn't say when the code
+// under a comment changed, so none is outdated.
 func (p *Provider) Threads(ctx context.Context, project string, number int, _ string) ([]hostapi.Thread, error) {
 	reviews, err := p.reviews(ctx, project, number)
 	if err != nil {
@@ -113,7 +116,7 @@ func (p *Provider) Threads(ctx context.Context, project string, number int, _ st
 	var threads []hostapi.Thread
 	index := map[string]int{}
 	for _, r := range reviews {
-		if r.Comments == 0 {
+		if r.Comments == 0 || r.State == "PENDING" {
 			continue
 		}
 		var comments []reviewComment
@@ -125,7 +128,7 @@ func (p *Provider) Threads(ctx context.Context, project string, number int, _ st
 			where := c.Path + ":" + strconv.Itoa(c.Line) + ":" + strconv.Itoa(c.OldLine)
 			if i, ok := index[where]; ok {
 				threads[i].Notes = append(threads[i].Notes, note)
-				threads[i].Resolved = c.Resolver != nil
+				threads[i].Resolved = threads[i].Resolved || c.Resolver != nil
 				continue
 			}
 			index[where] = len(threads)
@@ -139,13 +142,14 @@ func (p *Provider) Threads(ctx context.Context, project string, number int, _ st
 }
 
 func (p *Provider) reviews(ctx context.Context, project string, number int) ([]review, error) {
-	reviews, _, err := getAll[review](ctx, p, repoRead, pullPath(project, number, "reviews"), url.Values{})
-	return reviews, err
+	return getCounted[review](ctx, p, repoRead, pullPath(project, number, "reviews"))
 }
 
 // Reviews keeps each reviewer's latest verdict, where a later comment
-// doesn't undo an approval or a request for changes. A reviewer asked again
-// is shown as requested, as the host does.
+// doesn't undo an approval or a request for changes. A request is a review
+// of its own here, so a reviewer asked again is shown as requested, as the
+// host does. The list's requested_reviewers is everyone with a verdict too,
+// so it isn't read.
 func (p *Provider) Reviews(ctx context.Context, project string, change hostapi.Change) ([]hostapi.Review, error) {
 	page, err := p.reviews(ctx, project, change.Number)
 	if err != nil {
@@ -158,9 +162,6 @@ func (p *Provider) Reviews(ctx context.Context, project string, change hostapi.C
 			continue
 		}
 		reviews = hostapi.SetReview(reviews, hostapi.Review{Reviewer: toUser(r.User), State: state})
-	}
-	for _, requested := range change.Reviews {
-		reviews = hostapi.SetReview(reviews, requested)
 	}
 	return reviews, nil
 }
@@ -206,9 +207,9 @@ func (p *Provider) CreateChange(ctx context.Context, project string, change host
 }
 
 // BranchRules asks about each named branch, which any reader may, unlike
-// the protection rules themselves. A protected branch can't be deleted or,
-// unless its rule allows it, force-pushed; whether this token may push to it
-// comes with the branch.
+// the protection rules themselves. A protected branch can't be deleted, and
+// is taken as refusing force-pushes, which a rule allows only by exception;
+// whether this account may push to it comes with the branch.
 func (p *Provider) BranchRules(ctx context.Context, project string, branches []string) ([]hostapi.BranchRule, error) {
 	if len(branches) > ruleBranchCap {
 		branches = branches[:ruleBranchCap]
@@ -240,17 +241,18 @@ func (p *Provider) CurrentUser(ctx context.Context) (hostapi.User, error) {
 
 func toChange(pr pullRequest) hostapi.Change {
 	c := hostapi.Change{
-		Number:         pr.Number,
-		Title:          pr.Title,
-		Description:    pr.Body,
-		State:          changeState(pr),
-		Draft:          pr.Draft || isDraft(pr.Title),
-		SourceBranch:   pr.Head.Ref,
-		TargetBranch:   pr.Base.Ref,
-		Author:         toUser(pr.User),
-		HeadSHA:        pr.Head.SHA,
-		HasConflicts:   pr.State == "open" && !pr.Mergeable,
-		ConflictsKnown: pr.State == "open",
+		Number:       pr.Number,
+		Title:        pr.Title,
+		Description:  pr.Body,
+		State:        changeState(pr),
+		Draft:        pr.Draft,
+		SourceBranch: cmp.Or(pr.Head.Label, pr.Head.Ref),
+		TargetBranch: pr.Base.Ref,
+		Author:       toUser(pr.User),
+		HeadSHA:      pr.Head.SHA,
+		// mergeable is also false for a draft and while the host checks.
+		HasConflicts:   pr.State == "open" && !pr.Draft && !pr.Mergeable,
+		ConflictsKnown: pr.State == "open" && !pr.Draft,
 		UpdatedAt:      pr.UpdatedAt,
 		WebURL:         pr.HTMLURL,
 	}
@@ -259,9 +261,6 @@ func toChange(pr pullRequest) hostapi.Change {
 	}
 	for _, l := range pr.Labels {
 		c.Labels = append(c.Labels, l.Name)
-	}
-	for _, r := range pr.Reviewers {
-		c.Reviews = append(c.Reviews, hostapi.Review{Reviewer: toUser(r), State: hostapi.ReviewRequested})
 	}
 	if pr.Head.Repo != nil && pr.Base.Repo != nil && pr.Head.Repo.FullName != pr.Base.Repo.FullName {
 		c.SourceProject = pr.Head.Repo.FullName

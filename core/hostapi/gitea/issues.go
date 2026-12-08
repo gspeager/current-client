@@ -13,8 +13,9 @@ import (
 
 var _ hostapi.IssueWriter = (*Provider)(nil)
 
-// CreateIssue names labels by id, so the names given are looked up first;
-// one the project doesn't have is refused rather than left off.
+// CreateIssue names labels by id, so the names given are looked up first,
+// the repository's and its organization's; one neither has is refused rather
+// than left off.
 func (p *Provider) CreateIssue(ctx context.Context, project string, input hostapi.NewIssue) (hostapi.Issue, error) {
 	body := map[string]any{"title": input.Title, "body": input.Description}
 	if len(input.Labels) > 0 {
@@ -32,10 +33,17 @@ func (p *Provider) CreateIssue(ctx context.Context, project string, input hostap
 }
 
 func (p *Provider) labelIDs(ctx context.Context, project string, names []string) ([]int64, error) {
-	labels, _, err := getAll[label](ctx, p, issueRead, repoPath(project, "labels"), url.Values{})
+	labels, err := getCounted[label](ctx, p, issueRead, repoPath(project, "labels"))
 	if err != nil {
 		return nil, err
 	}
+	owner, _, _ := strings.Cut(project, "/")
+	// A user's repository has no organization: 404.
+	orgLabels, err := getCounted[label](ctx, p, issueRead, "orgs/"+owner+"/labels")
+	if err != nil && !hostapi.IsNotFound(err) {
+		return nil, err
+	}
+	labels = append(labels, orgLabels...)
 	byName := map[string]int64{}
 	for _, l := range labels {
 		byName[strings.ToLower(l.Name)] = l.ID
@@ -106,7 +114,8 @@ func (p *Provider) ProjectIssues(ctx context.Context, project string, open bool)
 }
 
 // listIssues asks for issues alone; pull requests are issues too. Forgejo
-// sorts by last update when asked, and Gitea by its own default.
+// sorts by last update when asked; Gitea has no sort here and lists the
+// newest first.
 func (p *Provider) listIssues(ctx context.Context, project string, query url.Values) ([]hostapi.Issue, error) {
 	query.Set("type", "issues")
 	query.Set("sort", "recentupdate")

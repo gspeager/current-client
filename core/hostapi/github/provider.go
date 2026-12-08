@@ -317,11 +317,6 @@ func toThread(c reviewComment, headSHA string, first hostapi.Note) hostapi.Threa
 	return thread
 }
 
-// GitHub has no pipeline id, so a commit's is its SHA's first hex digits:
-// 13 of them, 52 bits, so the id survives being a JavaScript number in the
-// frontend (a 53-bit mantissa) and comes back exact.
-const pipelineIDChars = 13
-
 // webRoot is the web pages' address: github.com for its own API host, else
 // the Enterprise Server itself, which serves the API under /api/v3.
 func (p *Provider) webRoot() string {

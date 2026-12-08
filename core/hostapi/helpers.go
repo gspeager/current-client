@@ -3,7 +3,9 @@ package hostapi
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"net/http"
+	"strconv"
 )
 
 // StatusOf is the status of a HostError, or 0 for any other error.
@@ -51,4 +53,38 @@ func TailLog(body []byte, maxBytes int) (log string, truncated bool) {
 // Retryable is whether a job that ended this way is worth running again.
 func Retryable(status CIStatus) bool {
 	return status == CIFailed || status == CICanceled
+}
+
+// A host without pipeline ids, such as GitHub or Gitea, names a commit's
+// checks by its SHA's first 13 hex digits: 52 bits, so the id survives being
+// a JavaScript number in the frontend (a 53-bit mantissa) and comes back
+// exact.
+const shaPipelineChars = 13
+
+func PipelineIDForSHA(sha string) (int64, error) {
+	if len(sha) < shaPipelineChars {
+		return 0, fmt.Errorf("%q is not a full commit id", sha)
+	}
+	return strconv.ParseInt(sha[:shaPipelineChars], 16, 64)
+}
+
+// SHAForPipelineID is the abbreviated commit PipelineIDForSHA was made from,
+// which a host resolves like any short SHA.
+func SHAForPipelineID(id int64) string {
+	return fmt.Sprintf("%0*x", shaPipelineChars, id)
+}
+
+// CombineCI reads several results as one, the way a host's own merge box
+// does: a failure first, then anything still going, then a cancellation.
+func CombineCI(statuses []CIStatus) CIStatus {
+	seen := map[CIStatus]bool{}
+	for _, s := range statuses {
+		seen[s] = true
+	}
+	for _, s := range []CIStatus{CIFailed, CIRunning, CIPending, CICanceled, CISuccess, CISkipped} {
+		if seen[s] {
+			return s
+		}
+	}
+	return CIUnknown
 }

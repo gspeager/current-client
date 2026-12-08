@@ -244,8 +244,8 @@ func TestCombineReadsSeveralResultsAsOne(t *testing.T) {
 		{nil, hostapi.CIUnknown},
 	}
 	for _, c := range cases {
-		if got := combine(c.in); got != c.want {
-			t.Errorf("combine(%v) = %q, want %q", c.in, got, c.want)
+		if got := hostapi.CombineCI(c.in); got != c.want {
+			t.Errorf("CombineCI(%v) = %q, want %q", c.in, got, c.want)
 		}
 	}
 	run := checkRun{Status: "completed", Conclusion: "failure"}

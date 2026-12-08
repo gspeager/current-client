@@ -18,6 +18,7 @@ const TOKEN_LABELS: Record<string, string> = {
     'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
   gitlab: 'Personal access token. Read-only scope is enough: read_api.',
   gitea: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
+  forgejo: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
 }
 
 interface IntegrationsSectionProps {
@@ -87,7 +88,7 @@ function HostRow({ host, run }: HostRowProps) {
     dialogs
       .prompt({
         title: `API token for ${host.hostname}`,
-        label: TOKEN_LABELS[host.provider === 'forgejo' ? 'gitea' : host.provider] ?? TOKEN_LABELS.github,
+        label: TOKEN_LABELS[host.provider] ?? TOKEN_LABELS.github,
         confirmLabel: 'Save',
         secret: true,
       })

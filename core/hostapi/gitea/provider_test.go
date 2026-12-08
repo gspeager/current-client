@@ -25,11 +25,12 @@ const (
 type request struct{ Method, Path, Body string }
 
 // server answers "METHOD /path?query" with a JSON body, or a status such as
-// "409" alone.
+// "409" alone; totals give a route an X-Total-Count.
 type server struct {
 	mu       sync.Mutex
 	requests []request
 	routes   map[string]string
+	totals   map[string]string
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +50,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
 		return
+	}
+	if total, ok := s.totals[key]; ok {
+		w.Header().Set("X-Total-Count", total)
 	}
 	w.Write([]byte(route))
 }
@@ -70,10 +74,10 @@ func newProvider(t *testing.T, routes map[string]string) (*Provider, *server) {
 }
 
 const pulls = `[
-	{"number": 7, "title": "WIP: Coupons", "state": "open", "mergeable": false, "user": {"login": "ada", "full_name": "Ada L"},
-	 "head": {"ref": "coupons", "sha": "abc", "repo": {"full_name": "bob/shop"}}, "base": {"ref": "main", "repo": {"full_name": "ada/shop"}},
+	{"number": 7, "title": "WIP: Coupons", "state": "open", "draft": true, "mergeable": false, "user": {"login": "ada", "full_name": "Ada L"},
+	 "head": {"label": "coupons", "ref": "coupons", "sha": "abc", "repo": {"full_name": "bob/shop"}}, "base": {"ref": "main", "repo": {"full_name": "ada/shop"}},
 	 "labels": [{"id": 1, "name": "feature"}], "requested_reviewers": [{"login": "cy"}], "html_url": "https://gitea.example.com/ada/shop/pulls/7"},
-	{"number": 6, "title": "Wiping the cache", "state": "open", "mergeable": true, "user": {"login": "bob"},
+	{"number": 6, "title": "Wiping the cache", "state": "open", "mergeable": false, "user": {"login": "bob"},
 	 "head": {"ref": "cache", "repo": {"full_name": "ada/shop"}}, "base": {"ref": "main", "repo": {"full_name": "ada/shop"}}}
 ]`
 
@@ -84,23 +88,25 @@ func TestOpenChangesReadDraftsForksAndConflicts(t *testing.T) {
 		t.Fatalf("OpenChanges = %+v, %v, %v", changes, truncated, err)
 	}
 	fork, own := changes[0], changes[1]
-	if !fork.Draft || fork.SourceProject != "bob/shop" || !fork.HasConflicts || !fork.ConflictsKnown ||
-		fork.Author != (hostapi.User{Name: "Ada L", Username: "ada"}) || fork.Labels[0] != "feature" ||
-		fork.Reviews[0] != (hostapi.Review{Reviewer: hostapi.User{Name: "cy", Username: "cy"}, State: hostapi.ReviewRequested}) {
+	// A draft is never mergeable, so it says nothing about conflicts; the
+	// requested reviewers include those who already reviewed, so they're left
+	// to Reviews.
+	if !fork.Draft || fork.SourceProject != "bob/shop" || fork.HasConflicts || fork.ConflictsKnown ||
+		fork.Author != (hostapi.User{Name: "Ada L", Username: "ada"}) || fork.Labels[0] != "feature" || len(fork.Reviews) != 0 {
 		t.Fatalf("fork = %+v", fork)
 	}
-	if own.Draft || own.SourceProject != "" || own.HasConflicts {
+	if own.Draft || own.SourceProject != "" || !own.HasConflicts || !own.ConflictsKnown {
 		t.Fatalf("own = %+v", own)
 	}
 }
 
 func TestChangeKeepsTheMergeCommitOnlyOnceMerged(t *testing.T) {
 	p, _ := newProvider(t, map[string]string{
-		"GET " + api + "/pulls/3": `{"number": 3, "state": "closed", "merged": true, "merge_commit_sha": "m3"}`,
+		"GET " + api + "/pulls/3": `{"number": 3, "state": "closed", "merged": true, "merge_commit_sha": "m3", "head": {"label": "coupons", "ref": "refs/pull/3/head"}}`,
 		"GET " + api + "/pulls/4": `{"number": 4, "state": "open", "merge_commit_sha": "test", "mergeable": true}`,
 	})
 	merged, err := p.Change(context.Background(), project, 3)
-	if err != nil || merged.State != hostapi.ChangeMerged || merged.MergeCommitSHA != "m3" || merged.ConflictsKnown {
+	if err != nil || merged.State != hostapi.ChangeMerged || merged.MergeCommitSHA != "m3" || merged.ConflictsKnown || merged.SourceBranch != "coupons" {
 		t.Fatalf("merged = %+v, %v", merged, err)
 	}
 	open, _ := p.Change(context.Background(), project, 4)
@@ -110,20 +116,21 @@ func TestChangeKeepsTheMergeCommitOnlyOnceMerged(t *testing.T) {
 }
 
 const reviews = `[
+	{"id": 0, "user": {"login": "cy"}, "state": "REQUEST_REVIEW"},
 	{"id": 1, "user": {"login": "cy"}, "state": "APPROVED", "comments_count": 1},
 	{"id": 2, "user": {"login": "cy"}, "state": "COMMENT", "comments_count": 1},
 	{"id": 3, "user": {"login": "dee"}, "state": "REQUEST_CHANGES", "dismissed": true},
-	{"id": 4, "user": {"login": "eve"}, "state": "PENDING", "comments_count": 1}
+	{"id": 4, "user": {"login": "eve"}, "state": "PENDING", "comments_count": 1},
+	{"id": 5, "user": {"login": "fay"}, "state": "REQUEST_REVIEW"}
 ]`
 
 func TestReviewsKeepEachVerdictAndWhoIsAsked(t *testing.T) {
-	p, _ := newProvider(t, map[string]string{"GET " + api + "/pulls/7/reviews?limit=50": reviews})
-	asked := hostapi.Review{Reviewer: hostapi.User{Name: "fay", Username: "fay"}, State: hostapi.ReviewRequested}
-	got, err := p.Reviews(context.Background(), project, hostapi.Change{Number: 7, Reviews: []hostapi.Review{asked}})
+	p, _ := newProvider(t, map[string]string{"GET " + api + "/pulls/7/reviews?limit=50&page=1": reviews})
+	got, err := p.Reviews(context.Background(), project, hostapi.Change{Number: 7})
 	want := []hostapi.Review{
 		{Reviewer: hostapi.User{Name: "cy", Username: "cy"}, State: hostapi.ReviewApproved},
 		{Reviewer: hostapi.User{Name: "dee", Username: "dee"}, State: hostapi.ReviewCommented},
-		asked,
+		{Reviewer: hostapi.User{Name: "fay", Username: "fay"}, State: hostapi.ReviewRequested},
 	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("Reviews = %+v, %v", got, err)
@@ -132,11 +139,10 @@ func TestReviewsKeepEachVerdictAndWhoIsAsked(t *testing.T) {
 
 func TestThreadsGroupCommentsByWhereTheyWereLeft(t *testing.T) {
 	p, s := newProvider(t, map[string]string{
-		"GET " + api + "/pulls/7/reviews?limit=50":   reviews,
-		"GET " + api + "/pulls/7/reviews/1/comments": `[{"id": 10, "path": "app.go", "position": 4, "body": "Why?", "user": {"login": "cy"}}]`,
-		"GET " + api + "/pulls/7/reviews/2/comments": `[{"id": 11, "path": "app.go", "position": 4, "body": "Fixed", "user": {"login": "ada"}, "resolver": {"login": "cy"}},
+		"GET " + api + "/pulls/7/reviews?limit=50&page=1": reviews,
+		"GET " + api + "/pulls/7/reviews/1/comments":      `[{"id": 10, "path": "app.go", "position": 4, "body": "Why?", "user": {"login": "cy"}, "resolver": {"login": "cy"}}]`,
+		"GET " + api + "/pulls/7/reviews/2/comments": `[{"id": 11, "path": "app.go", "position": 4, "body": "Fixed", "user": {"login": "ada"}},
 			{"id": 12, "path": "old.go", "original_position": 9, "body": "Gone", "user": {"login": "cy"}}]`,
-		"GET " + api + "/pulls/7/reviews/4/comments": `[]`,
 	})
 	threads, err := p.Threads(context.Background(), project, 7, "")
 	if err != nil || len(threads) != 2 {
@@ -149,8 +155,8 @@ func TestThreadsGroupCommentsByWhereTheyWereLeft(t *testing.T) {
 		t.Errorf("second = %+v", threads[1])
 	}
 	for _, r := range s.requests {
-		if strings.HasSuffix(r.Path, "/reviews/3/comments") {
-			t.Error("a review without comments was asked for them")
+		if strings.HasSuffix(r.Path, "/reviews/3/comments") || strings.HasSuffix(r.Path, "/reviews/4/comments") {
+			t.Errorf("asked for %s: a review without comments, or one not yet submitted", r.Path)
 		}
 	}
 }
@@ -159,9 +165,9 @@ func TestPipelineIsTheCommitsStatuses(t *testing.T) {
 	sha := "0123456789abcdef0123456789abcdef01234567"
 	statuses := `{"statuses": [{"id": 5, "context": "build", "status": "success", "target_url": "https://ci/5"}, {"id": 6, "context": "lint", "status": "failure"}]}`
 	p, _ := newProvider(t, map[string]string{
-		"GET " + api + "/commits/" + sha + "/status":      statuses,
-		"GET " + api + "/commits/" + sha[:13] + "/status": statuses,
-		"GET " + api + "/commits/feedfacefeedface/status": `{"statuses": []}`,
+		"GET " + api + "/commits/" + sha + "/status?limit=50":      statuses,
+		"GET " + api + "/commits/" + sha[:13] + "/status?limit=50": statuses,
+		"GET " + api + "/commits/feedfacefeedface/status?limit=50": `{"statuses": []}`,
 	})
 	pipeline, ok, err := p.LatestPipeline(context.Background(), project, sha)
 	if err != nil || !ok || pipeline.Status != hostapi.CIFailed || !strings.HasSuffix(pipeline.WebURL, "/ada/shop/commit/"+sha) {
@@ -196,8 +202,9 @@ func TestIssuesLeaveOutPullRequests(t *testing.T) {
 
 func TestCreateIssueNamesLabelsById(t *testing.T) {
 	p, s := newProvider(t, map[string]string{
-		"GET " + api + "/labels?limit=50": `[{"id": 3, "name": "Bug"}, {"id": 4, "name": "ui"}]`,
-		"POST " + api + "/issues":         `{"number": 9, "title": "Broken", "state": "open"}`,
+		"GET " + api + "/labels?limit=50&page=1":      `[{"id": 3, "name": "Bug"}]`,
+		"GET /api/v1/orgs/ada/labels?limit=50&page=1": `[{"id": 4, "name": "ui"}]`,
+		"POST " + api + "/issues":                     `{"number": 9, "title": "Broken", "state": "open"}`,
 	})
 	created, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "Broken", Labels: []string{"bug", "ui"}})
 	if err != nil || created.Number != 9 {
@@ -266,7 +273,7 @@ func TestBranchRulesReadEachBranch(t *testing.T) {
 }
 
 func TestCreateChangeMarksADraftByItsTitle(t *testing.T) {
-	p, s := newProvider(t, map[string]string{"POST " + api + "/pulls": `{"number": 9, "title": "WIP: Coupons", "state": "open"}`})
+	p, s := newProvider(t, map[string]string{"POST " + api + "/pulls": `{"number": 9, "title": "WIP: Coupons", "state": "open", "draft": true}`})
 	change, err := p.CreateChange(context.Background(), project, hostapi.NewChange{SourceBranch: "coupons", TargetBranch: "main", Title: "Coupons", Draft: true})
 	if err != nil || !change.Draft || !strings.Contains(s.last().Body, `"title":"WIP: Coupons"`) {
 		t.Fatalf("CreateChange = %+v, %v; sent %s", change, err, s.last().Body)
@@ -278,5 +285,22 @@ func TestARefusalNamesTheScope(t *testing.T) {
 	_, err := p.CommentOnIssue(context.Background(), project, "2", "Thanks")
 	if err == nil || !strings.Contains(err.Error(), "write:issue") {
 		t.Fatalf("CommentOnIssue = %v", err)
+	}
+}
+
+func TestReviewsReadEveryPage(t *testing.T) {
+	var first []string
+	for i := range 50 {
+		first = append(first, `{"id": `+strconv.Itoa(i)+`, "user": {"login": "cy"}, "state": "COMMENT"}`)
+	}
+	path := "GET " + api + "/pulls/7/reviews?limit=50&page="
+	p, s := newProvider(t, map[string]string{
+		path + "1": "[" + strings.Join(first, ",") + "]",
+		path + "2": `[{"id": 50, "user": {"login": "cy"}, "state": "APPROVED"}]`,
+	})
+	s.totals = map[string]string{path + "1": "51", path + "2": "51"}
+	got, err := p.Reviews(context.Background(), project, hostapi.Change{Number: 7})
+	if err != nil || len(got) != 1 || got[0].State != hostapi.ReviewApproved {
+		t.Fatalf("Reviews = %+v, %v", got, err)
 	}
 }

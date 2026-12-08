@@ -39,7 +39,8 @@ func (p *Provider) MergeOptions(ctx context.Context, project string) (hostapi.Me
 }
 
 // Merge names the head it was decided on, so a pull request that moved
-// since the last refresh is refused (409) rather than merged blind.
+// since the last refresh is refused (409) rather than merged blind. 409
+// also covers conflicts and a rejected push; 423 an archived repository.
 func (p *Provider) Merge(ctx context.Context, project string, number int, how hostapi.MergeRequest) error {
 	body := map[string]any{"Do": how.Method, "delete_branch_after_merge": how.DeleteBranch}
 	if how.HeadSHA != "" {
@@ -50,7 +51,7 @@ func (p *Provider) Merge(ctx context.Context, project string, number int, how ho
 }
 
 var mergeRefusals = map[int]string{
-	http.StatusMethodNotAllowed: "it isn't mergeable yet, so a required check, review or rule is in the way, or it conflicts",
-	http.StatusConflict:         "its head moved since the last refresh; refresh and look again",
-	http.StatusLocked:           "the repository is being changed; try again shortly",
+	http.StatusMethodNotAllowed: "it isn't mergeable: it's a draft or already merged, a required check, review or rule is in the way, or this account may not merge it",
+	http.StatusConflict:         "it conflicts, its head moved since the last refresh, or the push to its target was rejected; refresh and look again",
+	http.StatusLocked:           "the repository is archived",
 }

@@ -8,10 +8,13 @@ type user struct {
 	FullName string `json:"full_name"`
 }
 
+// branchRef's ref is refs/pull/N/head once the branch is deleted; its
+// label stays the branch's name.
 type branchRef struct {
-	Ref  string `json:"ref"`
-	SHA  string `json:"sha"`
-	Repo *struct {
+	Label string `json:"label"`
+	Ref   string `json:"ref"`
+	SHA   string `json:"sha"`
+	Repo  *struct {
 		FullName string `json:"full_name"`
 	} `json:"repo"`
 }
@@ -29,7 +32,6 @@ type pullRequest struct {
 	Base      branchRef `json:"base"`
 	User      user      `json:"user"`
 	Labels    []label   `json:"labels"`
-	Reviewers []user    `json:"requested_reviewers"`
 	UpdatedAt time.Time `json:"updated_at"`
 	HTMLURL   string    `json:"html_url"`
 }

@@ -79,7 +79,7 @@ A change's details list what the last refresh knows about merging it, from the c
 
 ## Protected branches
 
-With the host on, a push, force-push, push that sets an upstream, or deletion on the remote of a branch the host protects is confirmed first, naming the branch, the rule when it is a wildcard (`release/*`, matched in the app) and what the host forbids: direct pushes, pushes except by some roles, force-pushes, deleting it. The action is allowed after the warning; the host enforces. The rules come from a refresh and the cache: nothing is asked at push time, and with no rules cached, or the host unreachable, the push runs as it does without the host. On GitLab the endpoint needs the Maintainer role, and a 403 means no warning rather than an error. On Gitea and Forgejo the warning comes from each branch's own answer, which says whether it is protected and whether this token may push to it: a protected branch is named as forbidding force-pushes and deletion, and direct pushes when the token may not push.
+With the host on, a push, force-push, push that sets an upstream, or deletion on the remote of a branch the host protects is confirmed first, naming the branch, the rule when it is a wildcard (`release/*`, matched in the app) and what the host forbids: direct pushes, pushes except by some roles, force-pushes, deleting it. The action is allowed after the warning; the host enforces. The rules come from a refresh and the cache: nothing is asked at push time, and with no rules cached, or the host unreachable, the push runs as it does without the host. On GitLab the endpoint needs the Maintainer role, and a 403 means no warning rather than an error. On Gitea and Forgejo the warning comes from each branch's own answer, which says whether it is protected and whether your account may push to it: a protected branch is named as forbidding force-pushes and deletion, and direct pushes when the account may not push.
 
 ## The merge request / pull request tab
 
@@ -250,20 +250,20 @@ Under the server's `/api/v1`; Gitea and Forgejo answer the same. The token's sco
 | `GET /repos/:owner/:repo/pulls?state=open` | Refresh: the open pull requests, paged up to the cap | `read:repository` |
 | `GET /repos/:owner/:repo/pulls/:number` | Once per local branch whose pull request left the open list, to learn whether it was merged | `read:repository` |
 | `GET /repos/:owner/:repo/pulls?state=closed&sort=recentupdate` | The tab's **Closed** filter, once until the next refresh; one page | `read:repository` |
-| `GET /repos/:owner/:repo/pulls/:number/reviews` | Refresh, for each open pull request, at most 50; requested reviewers come with the open list | `read:repository` |
-| `GET /repos/:owner/:repo/pulls/:number/reviews/:id/comments` | With the reviews, for the checked-out branch's pull request on refresh and a change's **Threads** tab: one request per review that has comments | `read:repository` |
+| `GET /repos/:owner/:repo/pulls/:number/reviews` | Refresh, for each open pull request, at most 50; every page, since this list has no `Link` header. Review requests are reviews of their own here | `read:repository` |
+| `GET /repos/:owner/:repo/pulls/:number/reviews/:id/comments` | With the reviews, for the checked-out branch's pull request on refresh and a change's **Threads** tab: one request per submitted review that has comments | `read:repository` |
 | `GET /repos/:owner/:repo/pulls/:number/files` and `…/commits` | A change's **Files** or **Commits** tab, once per change until the next refresh | `read:repository` |
 | `GET /repos/:owner/:repo/commits/:sha/status` | Refresh, for open pull requests' heads and the local branches' tips (at most 25); as commits scroll into view, once per commit until the next refresh; clicking a CI mark or a change's **Checks** tab for the job list. A commit's statuses, Actions jobs among them, are read as one result | `read:repository` |
 | `GET /repos/:owner/:repo/issues/:number` | When a History page with `#n` references loads, each number once until the next refresh, at most 50 at a time; opening an issue's panel, once per issue until the next refresh | `read:issue` |
 | `GET /repos/:owner/:repo/issues/:number/comments` | Opening an issue's panel, once per issue until the next refresh | `read:issue` |
-| `GET /repos/:owner/:repo/issues?type=issues&assigned_by=&state=open` | Refresh, for the Inbox's assigned issues; the new-branch form's **From an issue** when the cache has none; one page | `read:issue` |
-| `GET /repos/:owner/:repo/issues?type=issues&state=open` or `state=closed` | The Issues tab's **All** or **Closed**, the first time each is chosen, then until the next refresh; one page | `read:issue` |
+| `GET /repos/:owner/:repo/issues?type=issues&sort=recentupdate&assigned_by=&state=open` | Refresh, for the Inbox's assigned issues; the new-branch form's **From an issue** when the cache has none; one page | `read:issue` |
+| `GET /repos/:owner/:repo/issues?type=issues&sort=recentupdate&state=open` or `state=closed` | The Issues tab's **All** or **Closed**, the first time each is chosen, then until the next refresh; one page. Forgejo sorts it by last update; Gitea ignores `sort` and lists the newest first | `read:issue` |
 | `GET /repos/:owner/:repo/branches/:branch` | Refresh, once per local branch's upstream, at most 25 | `read:repository` |
 | `POST /repos/:owner/:repo/pulls` | Create pull request; a draft's title starts with `WIP:` | `write:repository` |
 | `GET /repos/:owner/:repo` | **Merge…** on a pull request's details, when the dialog opens: the allowed merge styles, the default one first, and whether the head branch is deleted by default | `read:repository` |
 | `POST /repos/:owner/:repo/pulls/:number/merge` | **Merge** in that dialog, with the head the last refresh saw, so a pull request that moved since is refused rather than merged | `write:repository` |
 | `GET /repos/:owner/:repo/tags/:tag` and `POST /repos/:owner/:repo/releases` | **Publish release** for a tag, after the tag is pushed; the tag is checked first, since the server would make a missing one | `read:repository`, `write:repository` |
-| `GET /repos/:owner/:repo/labels` and `POST /repos/:owner/:repo/issues` | **Create issue** in the New issue dialog: labels are sent by id, so the project's labels are read first, and a label it doesn't have is refused | `read:issue`, `write:issue` |
+| `GET /repos/:owner/:repo/labels`, `GET /orgs/:owner/labels` and `POST /repos/:owner/:repo/issues` | **Create issue** in the New issue dialog: labels are sent by id, so the repository's and its organization's labels are read first, and a label neither has is refused | `read:issue`, `write:issue` |
 | `POST /repos/:owner/:repo/issues/:number/comments` | **Comment** in an issue's panel | `write:issue` |
 | `PATCH /repos/:owner/:repo/issues/:number` | **Close issue** or **Reopen issue** in an issue's panel | `write:issue` |
 
