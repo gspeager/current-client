@@ -92,6 +92,29 @@ describe('IntegrationsSection', () => {
     expect(screen.getByText('Token saved with Git’s credential helper.')).toBeInTheDocument()
   })
 
+  it('names the read permissions for each host’s provider', async () => {
+    vi.mocked(HostService.List).mockResolvedValue([
+      host({}),
+      host({ hostname: 'github.com', provider: 'github', apiUrl: 'https://api.github.com' }),
+    ])
+    const prompt = vi.fn().mockResolvedValue(null)
+    renderSection({ prompt })
+
+    await userEvent.click(
+      within(await screen.findByLabelText('gitlab.example.com')).getByRole('button', { name: 'Set token…' }),
+    )
+    expect(prompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({ label: 'Personal access token. Read-only scope is enough: read_api.' }),
+    )
+    await userEvent.click(within(screen.getByLabelText('github.com')).getByRole('button', { name: 'Set token…' }))
+    expect(prompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        label:
+          'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
+      }),
+    )
+  })
+
   it('tests the connection of a host that is on and shows the answer', async () => {
     vi.mocked(HostService.List).mockResolvedValue([host({ enabled: true })])
     vi.mocked(HostService.TestConnection).mockResolvedValue('Connected to https://gitlab.example.com/api/v4 as ada.')

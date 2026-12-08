@@ -17,9 +17,7 @@ import (
 // warning reads, arrived in 3.11. Earlier versions get everything else.
 const MinimumEnterpriseVersion = "3.11"
 
-// A classic token needs the repo scope; a fine-grained one, read access to
-// pull requests, checks, contents and issues, and write access to pull
-// requests for creating one.
+// A classic token's scope; docs/integrations.md maps it to fine-grained permissions.
 const scope = "repo"
 
 // ruleBranchCap bounds the per-branch rules requests a refresh makes.

@@ -202,7 +202,7 @@ Under `<site>/api/v3`. Its project filter takes only numeric ids, so a tracker w
 
 ### GitHub (github.com and Enterprise Server 3.11 or newer)
 
-Under `https://api.github.com` or the server's `/api/v3`. A classic token needs the `repo` scope; a fine-grained one, read access to pull requests, checks, contents and issues, write access to pull requests for creating, reviewing and merging one, write access to issues for creating, commenting on and closing one, write access to actions for re-running a job, and write access to contents for publishing a release. The two differ only in address; Enterprise Server before 3.11 has no repository rulesets, so it gets everything but the protected-branch warning.
+Under `https://api.github.com` or the server's `/api/v3`. A classic token needs the `repo` scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments, write access to pull requests for creating, reviewing and merging one, write access to issues for creating, commenting on and closing one, write access to actions for re-running a job, and write access to contents for publishing a release. The two differ only in address; Enterprise Server before 3.11 has no repository rulesets, so it gets everything but the protected-branch warning.
 
 | Endpoint | When | Access |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ Avatar URLs in these answers are never decoded.
 | Warn before pushing to a protected branch | no | yes | yes |
 | Managed policy: lock a host off or force it on | applies | applies | applies |
 
-"Off" means the host is never contacted for it. A read-only token is GitLab `read_api`, or GitHub fine-grained read access to pull requests, checks, contents and issues.
+"Off" means the host is never contacted for it. A read-only token is GitLab `read_api`, or GitHub fine-grained read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.
 
 ## Credentials
 
@@ -280,7 +280,7 @@ Current Client stores no credentials of its own. Two ways to a token, both throu
 
 The token is saved under its own key, `https://current-client-api@api.<host>`, not under the host itself. A fetch or push asks the helper for the host alone, and a helper answers with any entry it has for that host, so a read-only token stored under the host would be tried for a push, rejected, and erased by Git. No Git operation ever asks for `api.<host>`, so the two can't collide. The token reaches Git on standard input, never on a command line, and never appears in logs or Diagnostics.
 
-**Scopes.** Read-only is enough for everything but the writes (creating, reviewing and merging a merge request / pull request, writing to issues, re-running CI, publishing releases, and **Done** in the Inbox): GitLab `read_api`; GitHub fine-grained read access to pull requests, checks, contents and issues. The per-endpoint table below names the scope each feature needs.
+**Scopes.** Read-only is enough for everything but the writes (creating, reviewing and merging a merge request / pull request, writing to issues, re-running CI, publishing releases, and **Done** in the Inbox): GitLab `read_api`; GitHub fine-grained read access to pull requests, checks, commit statuses, actions, contents, issues and deployments. The per-endpoint table below names the scope each feature needs.
 
 **Errors** are plain messages, never the host's answer: a rejected token (401) says "The token for `<host>` was rejected. Update it in Settings → Integrations."; a missing scope (403) names the scope the action needs. A rejected token is forgotten so the next request asks Git again, which is how a sign-in renewed in Git Credential Manager gets picked up.
 
