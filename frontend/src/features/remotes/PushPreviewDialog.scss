@@ -83,6 +83,19 @@
   color: var(--outline);
 }
 
+.push-preview-sha-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+    text-decoration: underline;
+  }
+}
+
 .push-preview-subject {
   flex: 1;
   color: var(--on-surface);

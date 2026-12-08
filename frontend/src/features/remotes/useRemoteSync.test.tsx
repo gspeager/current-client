@@ -37,9 +37,13 @@ function pendingPush() {
   return { promise, cancel }
 }
 
-function preview(show: boolean, over: Record<string, unknown> = {}) {
+function preview(show: boolean, over: Record<string, unknown> = {}, secrets: Record<string, unknown> = {}) {
   return {
     show,
+    secrets: [],
+    pushedSecrets: [],
+    secretsNotRead: false,
+    ...secrets,
     preview: {
       remote: 'origin',
       address: 'git@example.com:acme/app.git',
@@ -134,9 +138,12 @@ describe('useRemoteSync', () => {
       }),
     )
     const onOpenHooks = vi.fn()
-    const { result } = renderHook(() => useRemoteSync(REPO, vi.fn(), undefined, undefined, undefined, onOpenHooks), {
-      wrapper,
-    })
+    const { result } = renderHook(
+      () => useRemoteSync(REPO, vi.fn(), undefined, undefined, undefined, { onOpenHooks }),
+      {
+        wrapper,
+      },
+    )
 
     act(() => void result.current.push())
     const dialog = await screen.findByRole('dialog', { name: 'Push' })
@@ -147,6 +154,42 @@ describe('useRemoteSync', () => {
 
     expect(onOpenHooks).toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(RemoteService.Push).not.toHaveBeenCalled()
+  })
+
+  it('lists secrets in what goes, opens their commit or Tidy up, and says to rotate published ones', async () => {
+    const message = 'Looks like github pat: ghp_…'
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
+      preview(
+        true,
+        {},
+        {
+          secrets: [{ commit: 'c0ffee1234', path: 'b.env', line: 2, message }],
+          pushedSecrets: [{ commit: 'deadbeef99', path: 'old.env', line: 1, message }],
+        },
+      ),
+    )
+    const onOpenCommit = vi.fn()
+    const onTidyUp = vi.fn()
+    const { result } = renderHook(
+      () => useRemoteSync(REPO, vi.fn(), undefined, undefined, undefined, { onOpenCommit, onTidyUp }),
+      { wrapper },
+    )
+
+    act(() => void result.current.push())
+    let dialog = await screen.findByRole('dialog', { name: 'Push' })
+    expect(within(dialog).getByRole('region', { name: 'Secrets' })).toHaveTextContent(/c0ffee1.*b\.env:2.*github pat/)
+    expect(within(dialog).getByRole('region', { name: 'Secrets already pushed' })).toHaveTextContent(
+      /deadbee.*old\.env:1.*rotate each one/,
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'c0ffee1' }))
+    expect(onOpenCommit).toHaveBeenCalledWith('c0ffee1234')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    act(() => void result.current.push())
+    dialog = await screen.findByRole('dialog', { name: 'Push' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Tidy up history' }))
+    expect(onTidyUp).toHaveBeenCalled()
     expect(RemoteService.Push).not.toHaveBeenCalled()
   })
 
