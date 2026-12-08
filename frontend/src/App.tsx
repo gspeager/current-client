@@ -714,7 +714,6 @@ function App({
                     void tasks.runChecklist('commit')
                     if (result) setActionResult({ text: result, undoable: true })
                   }}
-                  defaultIgnoreWhitespace={prefs.diffIgnoreWhitespaceDefault}
                   diffExpanded={prefs.diffExpanded}
                   onDiffExpandedChange={settings.setDiffExpanded}
                   initialSelectedPath={restored.selectedFilePath}

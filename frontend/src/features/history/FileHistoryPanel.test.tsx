@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CommitInfo, DiffService, FileDiff, HistoryService } from '@current-client-bindings/app'
 import FileHistoryPanel from './FileHistoryPanel'
+import { IgnoreWhitespaceContext } from '../diff/ignoreWhitespace'
 import { REPO } from '../../test/factories'
 
 describe('FileHistoryPanel', () => {
@@ -33,5 +34,26 @@ describe('FileHistoryPanel', () => {
 
     await screen.findByText('run()')
     expect(baseElement.querySelector('.file-history-diff > .diff-view-fill')).not.toBeNull()
+  })
+
+  it('starts from Settings’ whitespace choice, which the panel can change', async () => {
+    vi.mocked(HistoryService.GetFileHistory).mockResolvedValue([
+      new CommitInfo({ sha: 'a1b2c3d', parentShas: ['0f9e8d7'], subject: 'feat: run', authorName: 'Ada', date: '' }),
+    ])
+    vi.mocked(DiffService.GetRefDiff).mockResolvedValue(new FileDiff({ newPath: 'src/app.ts' }))
+    render(
+      <IgnoreWhitespaceContext.Provider value>
+        <FileHistoryPanel repoPath={REPO} path="src/app.ts" onClose={vi.fn()} />
+      </IgnoreWhitespaceContext.Provider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: /feat: run/ }))
+    await vi.waitFor(() =>
+      expect(DiffService.GetRefDiff).toHaveBeenCalledWith(REPO, 'src/app.ts', '0f9e8d7', 'a1b2c3d', false, true),
+    )
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ignore whitespace' }))
+    await vi.waitFor(() =>
+      expect(DiffService.GetRefDiff).toHaveBeenLastCalledWith(REPO, 'src/app.ts', '0f9e8d7', 'a1b2c3d', false, false),
+    )
   })
 })

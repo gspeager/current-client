@@ -8,6 +8,7 @@ import CommitComposer from './CommitComposer'
 import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
+import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import RiskReport from './RiskReport'
 import WorkingTreeFileList from './WorkingTreeFileList'
@@ -39,7 +40,6 @@ interface ChangesViewProps {
   onPushRequested?: () => void
   onBranchChanged?: () => void
   onCommitted?: (result?: string) => void
-  defaultIgnoreWhitespace?: boolean
   // The diff takes the file list's space too while a file is open.
   diffExpanded?: boolean
   onDiffExpandedChange?: (expanded: boolean) => void
@@ -71,7 +71,6 @@ function ChangesView({
   onPushRequested,
   onBranchChanged,
   onCommitted,
-  defaultIgnoreWhitespace = false,
   diffExpanded = false,
   onDiffExpandedChange,
   initialSelectedPath = null,
@@ -95,7 +94,7 @@ function ChangesView({
   // A staged file's diff is HEAD→index; an unstaged file's is index→working tree.
   const [openSection, setOpenSection] = useState<WorkingTreeSection>('unstaged')
   const [forcedPath, setForcedPath] = useState<string | null>(null)
-  const [ignoreWhitespace, setIgnoreWhitespace] = useState(defaultIgnoreWhitespace)
+  const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [viewMode, setViewMode] = useState<DiffViewMode>(() =>
     window.innerWidth >= WIDE_ENOUGH_FOR_SPLIT ? 'split' : 'unified',
   )
