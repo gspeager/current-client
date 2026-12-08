@@ -183,14 +183,110 @@ func removedSecrets(ctx context.Context, c change, head string, left map[string]
 	if n, _ := strconv.Atoi(strings.TrimSpace(count)); n < 2 && c.to == head || n > mostCommits {
 		return nil, n > mostCommits, nil
 	}
-	output, err := c.run(ctx, "", diffArgs("log", "-p", "--format=%x01%h", commits)...)
+	added, err := secretsAdded(ctx, c, commits)
 	if err != nil {
 		return nil, false, err
+	}
+	for _, a := range added {
+		if !left[a.secret] {
+			findings = append(findings, Finding{
+				Rule:    RuleSecret,
+				Path:    a.Path,
+				Message: fmt.Sprintf("%s, added in %s and removed since.", a.Message, a.short),
+			})
+		}
+	}
+	return findings, false, nil
+}
+
+// CommitSecret is a secret a commit adds, at its line in that commit.
+type CommitSecret struct {
+	Commit  string `json:"commit"`
+	Path    string `json:"path"`
+	Line    int    `json:"line"`
+	Message string `json:"message"`
+}
+
+type addedSecret struct {
+	CommitSecret
+	short  string
+	secret string
+}
+
+// AddedSecrets is what the commits of a range add that looks like a secret.
+type AddedSecrets struct {
+	// Found stops at mostFindings; Count is all of them.
+	Found []CommitSecret `json:"found"`
+	Count int            `json:"count"`
+	// CommitsNotRead is past mostCommits, where none are read.
+	CommitsNotRead bool `json:"commitsNotRead"`
+}
+
+// PushSecrets finds the secrets the commits a push sends add, even one a later
+// commit removed, and those the commits a force-push drops added, which were
+// published already. One in both is listed only as published.
+func PushSecrets(ctx context.Context, repoPath string, send, dropped []string) (sent, published AddedSecrets, err error) {
+	c := change{repoPath: repoPath}
+	known := map[string]bool{}
+	published = AddedSecrets{Found: []CommitSecret{}}
+	if len(dropped) > 0 {
+		if published, err = c.addedSecrets(ctx, dropped, known); err != nil {
+			return AddedSecrets{}, AddedSecrets{}, err
+		}
+	}
+	sent, err = c.addedSecrets(ctx, send, known)
+	return sent, published, err
+}
+
+// addedSecrets leaves out the values in known, and adds those it finds.
+func (c change) addedSecrets(ctx context.Context, revs []string, known map[string]bool) (AddedSecrets, error) {
+	found := AddedSecrets{Found: []CommitSecret{}}
+	count, err := c.run(ctx, "", append([]string{"rev-list", "--count"}, revs...)...)
+	if err != nil {
+		return found, err
+	}
+	if n, _ := strconv.Atoi(strings.TrimSpace(count)); n > mostCommits {
+		found.CommitsNotRead = true
+		return found, nil
+	}
+	added, err := secretsAdded(ctx, c, revs...)
+	if err != nil {
+		return found, err
+	}
+	var values []string
+	for _, a := range added {
+		if known[a.secret] {
+			continue
+		}
+		values = append(values, a.secret)
+		if found.Count++; len(found.Found) < mostFindings {
+			found.Found = append(found.Found, a.CommitSecret)
+		}
+	}
+	for _, v := range values {
+		known[v] = true
+	}
+	return found, nil
+}
+
+// secretsAdded is each secret a commit of revs adds, once per file, from the
+// oldest commit that adds it. One the commit also removes was moved, not added.
+// A merge shows what its resolution added with --remerge-diff (Git 2.36);
+// before that, merges show nothing.
+func secretsAdded(ctx context.Context, c change, revs ...string) ([]addedSecret, error) {
+	log := func(merges ...string) (string, error) {
+		return c.run(ctx, "", diffArgs("log", append(append([]string{"-p", "--reverse", "--format=%x01%H %h"}, merges...), revs...)...)...)
+	}
+	output, err := log("--remerge-diff")
+	if err != nil {
+		output, err = log()
+	}
+	if err != nil {
+		return nil, err
 	}
 	var lines []addedLine
 	var commitOf []string
 	commit := ""
-	// What each commit removed, to tell a secret that was there before.
 	removed := map[string]*strings.Builder{}
 	parseLines(output, func(line addedLine, added bool) {
 		if added {
@@ -203,27 +299,29 @@ func removedSecrets(ctx context.Context, c change, head string, left map[string]
 		}
 		removed[commit].WriteString(line.text + "\n")
 	}, func(line string) {
-		if sha, ok := strings.CutPrefix(line, "\x01"); ok {
-			commit = sha
+		if shas, ok := strings.CutPrefix(line, "\x01"); ok {
+			commit = shas
 		}
 	})
+	var added []addedSecret
 	seen := map[string]bool{}
 	for i, matches := range secretsInAll(lines) {
 		for _, match := range matches {
 			key := lines[i].path + "\x00" + match.secret
-			if left[match.secret] || seen[key] {
+			if seen[key] {
 				continue
 			}
 			if text := removed[commitOf[i]]; text != nil && strings.Contains(text.String(), match.secret) {
 				continue
 			}
 			seen[key] = true
-			findings = append(findings, Finding{
-				Rule:    RuleSecret,
-				Path:    lines[i].path,
-				Message: fmt.Sprintf("%s, added in %s and removed since.", match.message(), commitOf[i]),
+			full, short, _ := strings.Cut(commitOf[i], " ")
+			added = append(added, addedSecret{
+				CommitSecret: CommitSecret{Commit: full, Path: lines[i].path, Line: lines[i].line, Message: match.message()},
+				short:        short,
+				secret:       match.secret,
 			})
 		}
 	}
-	return findings, false, nil
+	return added, nil
 }

@@ -52,6 +52,9 @@ type PushPreview struct {
 	TrackedAt *time.Time `json:"trackedAt"`
 	// Callouts are what deserves a second look before pushing, as sentences.
 	Callouts []string `json:"callouts"`
+	// SendRange and DropRange are git log's arguments for what's sent and dropped.
+	SendRange []string `json:"-"`
+	DropRange []string `json:"-"`
 }
 
 type PushCommit struct {
@@ -149,6 +152,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			switch {
 			case isAncestor(ctx, repoPath, base, tip):
 			case p.Force:
+				p.DropRange = []string{tip + ".." + tracking}
 				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip); err != nil {
 					return PushPreview{}, err
 				}
@@ -173,12 +177,13 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		p.Callouts = append(p.Callouts, addressCallouts(ctx, repoPath, p.Remote, pushes)...)
 	}
 
-	// What no remote-tracking ref has: a merge of the target that brought
-	// others' commits sends only the merge.
-	rangeArgs := []string{tip, "--not", "--remotes"}
+	// What the destination's remote-tracking refs don't have: a merge of the
+	// target sends only the merge, and a first push to another remote all of it.
+	notThere := "--remotes=" + p.Remote
+	rangeArgs := []string{tip, "--not", notThere}
 	followTags := kind != PushAllTags && configTrue(configValue(ctx, repoPath, "--bool", "push.followTags"))
 	if kind == PushAllTags {
-		rangeArgs = []string{"--tags", "--not", "--remotes"}
+		rangeArgs = []string{"--tags", "--not", notThere}
 		tags, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(refname:short)", "refs/tags")
 		if err != nil {
 			return PushPreview{}, err
@@ -189,6 +194,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		p.Tags = followedTags(ctx, repoPath, rangeArgs)
 	}
 
+	p.SendRange = rangeArgs
 	count, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list", "--count"}, rangeArgs...)...)
 	if err != nil {
 		return PushPreview{}, err

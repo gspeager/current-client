@@ -1,5 +1,6 @@
-import { RemoteService } from '@current-client-bindings/app'
+import { RemoteService, type PushPreviewInfo } from '@current-client-bindings/app'
 import type { PushCommit, PushPreview } from '@current-client-bindings/core/git'
+import type { CommitSecret } from '@current-client-bindings/core/risk'
 import DialogActions from '../../components/chrome/DialogActions'
 import Modal from '../../components/chrome/Modal'
 import PathText from '../../components/git/PathText'
@@ -10,14 +11,19 @@ import './PushPreviewDialog.scss'
 
 export type PushKind = 'push' | 'set-upstream' | 'force' | 'tags'
 
-export interface PushPreviewOptions {
+export interface PushPreviewLinks {
+  // Each opens its view in place of pushing.
+  onOpenHooks?: () => void
+  onOpenCommit?: (sha: string) => void
+  onTidyUp?: () => void
+}
+
+export interface PushPreviewOptions extends PushPreviewLinks {
   title: string
   confirmLabel: string
   destructive?: boolean
   // Shown above what the preview found, such as the host's branch protection.
   notice?: string
-  // Opens the Hooks view in place of pushing.
-  onOpenHooks?: () => void
 }
 
 // Reads what the push would send and asks with it, or goes ahead at once when
@@ -34,9 +40,7 @@ export async function confirmPush(
 ): Promise<PushPreview | null> {
   const info = await RemoteService.PreviewPush(repoPath, kind, remote, branch)
   if (!info.show && !options.notice) return info.preview
-  const push = await show<boolean>((settle) => (
-    <PushPreviewDialog preview={info.preview} {...options} onSettle={settle} />
-  ))
+  const push = await show<boolean>((settle) => <PushPreviewDialog info={info} {...options} onSettle={settle} />)
   return push ? info.preview : null
 }
 
@@ -64,14 +68,41 @@ function more(shown: number, total: number) {
 }
 
 function PushPreviewDialog({
-  preview: p,
+  info,
   title,
   confirmLabel,
   destructive = false,
   notice,
   onOpenHooks,
+  onOpenCommit,
+  onTidyUp,
   onSettle,
-}: PushPreviewOptions & { preview: PushPreview; onSettle: (push: boolean) => void }) {
+}: PushPreviewOptions & { info: PushPreviewInfo; onSettle: (push: boolean) => void }) {
+  const p = info.preview
+  const leaveFor = (open: () => void) => () => {
+    onSettle(false)
+    open()
+  }
+  const secretRow = (s: CommitSecret) => (
+    <li key={`${s.commit}-${s.path}-${s.line}-${s.message}`} className="push-preview-commit">
+      {onOpenCommit ? (
+        <button
+          type="button"
+          className="push-preview-sha push-preview-sha-link"
+          title="Open the commit"
+          onClick={leaveFor(() => onOpenCommit(s.commit))}
+        >
+          {s.commit.slice(0, 7)}
+        </button>
+      ) : (
+        <span className="push-preview-sha">{s.commit.slice(0, 7)}</span>
+      )}
+      <PathText path={s.line ? `${s.path}:${s.line}` : s.path} />
+      <span className="push-preview-email" title={s.message}>
+        {s.message}
+      </span>
+    </li>
+  )
   const callouts = [notice, ...p.callouts].filter(Boolean)
   const destination = p.remoteBranch ? `${p.remote}/${p.remoteBranch}` : p.remote
   return (
@@ -93,6 +124,39 @@ function PushPreviewDialog({
               <li key={c}>{c}</li>
             ))}
           </ul>
+        )}
+        {info.secrets.count > 0 && (
+          <section className="push-preview-section" aria-label="Secrets">
+            <h3 className="push-preview-heading">Secrets · {info.secrets.count}</h3>
+            <ul className="push-preview-list">
+              {info.secrets.found.map(secretRow)}
+              {more(info.secrets.found.length, info.secrets.count)}
+            </ul>
+            <p className="push-preview-note">
+              In what this push publishes, even where a later commit removed it.
+              {onTidyUp && ' Tidy up history takes it out first.'}
+            </p>
+            {onTidyUp && (
+              <button type="button" className="push-preview-link" onClick={leaveFor(onTidyUp)}>
+                Tidy up history
+              </button>
+            )}
+          </section>
+        )}
+        {info.pushedSecrets.count > 0 && (
+          <section className="push-preview-section" aria-label="Secrets already pushed">
+            <h3 className="push-preview-heading">Already on the remote · {info.pushedSecrets.count}</h3>
+            <ul className="push-preview-list">
+              {info.pushedSecrets.found.map(secretRow)}
+              {more(info.pushedSecrets.found.length, info.pushedSecrets.count)}
+            </ul>
+            <p className="push-preview-note">
+              These were published already. Rewriting history doesn't take them back: rotate each one.
+            </p>
+          </section>
+        )}
+        {(info.secrets.commitsNotRead || info.pushedSecrets.commitsNotRead) && (
+          <p className="push-preview-more">Secrets aren't looked for in more than 500 commits.</p>
         )}
         <section className="push-preview-section" aria-label="Commits">
           <h3 className="push-preview-heading">Commits · {p.commitCount}</h3>
@@ -174,14 +238,7 @@ function PushPreviewDialog({
               ))}
             </ul>
             {onOpenHooks && (
-              <button
-                type="button"
-                className="push-preview-link"
-                onClick={() => {
-                  onSettle(false)
-                  onOpenHooks()
-                }}
-              >
+              <button type="button" className="push-preview-link" onClick={leaveFor(onOpenHooks)}>
                 Open Hooks
               </button>
             )}

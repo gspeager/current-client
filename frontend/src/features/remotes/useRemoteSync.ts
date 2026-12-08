@@ -6,7 +6,7 @@ import { errorMessage } from '../../lib/errors'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
-import { confirmPush, type PushKind, type PushPreviewOptions } from './PushPreviewDialog'
+import { confirmPush, type PushKind, type PushPreviewLinks, type PushPreviewOptions } from './PushPreviewDialog'
 
 const NO_UPSTREAM = 'This branch has no upstream configured.'
 // Matches core/gitexec's divergedMessage.
@@ -19,7 +19,7 @@ export function useRemoteSync(
   // After every kind of push, including a force-push, which has no report.
   afterPush?: () => void,
   onResult?: (result: ActionResult) => void,
-  onOpenHooks?: () => void,
+  links?: PushPreviewLinks,
 ) {
   // then, when given, replaces onPushed so the caller can carry on (the
   // sidebar opens the create form).
@@ -62,7 +62,7 @@ export function useRemoteSync(
         title: 'Push and set upstream',
         confirmLabel: 'Push',
         notice: protection || undefined,
-        onOpenHooks,
+        ...links,
       })
       if (!confirmed) return
       await pushOp.run(
@@ -84,7 +84,7 @@ export function useRemoteSync(
         title: protection ? 'Push to a protected branch' : 'Push',
         confirmLabel: protection ? 'Push anyway' : 'Push',
         notice: protection || undefined,
-        onOpenHooks,
+        ...links,
       })
       if (!confirmed) return
     } catch (err: unknown) {
@@ -117,7 +117,7 @@ export function useRemoteSync(
         title: 'Force-push',
         confirmLabel: 'Force-push',
         destructive: true,
-        onOpenHooks,
+        ...links,
         notice: [
           'This rewrites remote history and can discard commits other people have pushed. What it overwrites, as of the last fetch, stays in Recover.',
           protection,
@@ -146,7 +146,9 @@ export function useRemoteSync(
       const confirmed = await preview(repoPath, 'tags', remote, '', {
         title: 'Push tags',
         confirmLabel: 'Push tags',
-        onOpenHooks,
+        ...links,
+        // Tidy up works on the current branch; tags can point anywhere.
+        onTidyUp: undefined,
       })
       if (!confirmed) return
       await pushOp.run(

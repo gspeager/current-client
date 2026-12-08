@@ -166,7 +166,11 @@ function App({
     setPushed,
     () => void tasks.runChecklist('push'),
     setActionResult,
-    () => workspace.actions.find((a) => a.id === 'hooks')?.run(),
+    {
+      onOpenHooks: () => workspace.actions.find((a) => a.id === 'hooks')?.run(),
+      onOpenCommit: (sha) => nav.openCommitAnywhere(sha),
+      onTidyUp: () => requestSidebar('tidy-up'),
+    },
   )
   // Starting another sync retires the last outcome, which may no longer hold.
   useEffect(() => {

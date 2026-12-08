@@ -350,3 +350,18 @@ func TestPreviewPushSaysWhenGitWontCheckTheCertificate(t *testing.T) {
 		t.Fatalf("callouts = %q", p.Callouts)
 	}
 }
+
+func TestPreviewPushToAnotherRemoteSendsWhatOnlyTheFirstOneHas(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	public := t.TempDir() + "/public.git"
+	gittest.Run(t, "", "init", "--bare", "-b", "main", public)
+	gittest.Run(t, dir, "remote", "add", "public", public)
+
+	p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "public", "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.NewBranch || p.CommitCount != 1 || !slices.Equal(subjects(p), []string{"first"}) {
+		t.Fatalf("to public = %+v", p)
+	}
+}

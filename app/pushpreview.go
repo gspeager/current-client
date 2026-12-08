@@ -2,12 +2,18 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/risk"
 )
 
 type PushPreviewInfo struct {
 	Preview git.PushPreview `json:"preview"`
+	// Secrets are in commits the push sends, even one a later commit removed.
+	Secrets risk.AddedSecrets `json:"secrets"`
+	// PushedSecrets are in commits a force-push takes off the remote: published already.
+	PushedSecrets risk.AddedSecrets `json:"pushedSecrets"`
 	// Show is false for an ordinary fast-forward push when Settings asks for
 	// the preview only when something stands out.
 	Show bool `json:"show"`
@@ -20,6 +26,16 @@ func (s *RemoteService) PreviewPush(ctx context.Context, repoPath, kind, remote,
 	if err != nil {
 		return PushPreviewInfo{}, err
 	}
-	notable := p.Force || p.NewBranch || len(p.Tags) > 0 || len(p.PrePush) > 0 || len(p.Callouts) > 0
-	return PushPreviewInfo{Preview: p, Show: notable || !configOrDefault().PushPreviewNotableOnly}, nil
+	cfg := configOrDefault()
+	none := risk.AddedSecrets{Found: []risk.CommitSecret{}}
+	info := PushPreviewInfo{Preview: p, Secrets: none, PushedSecrets: none}
+	if !slices.Contains(cfg.RiskRulesOff, risk.RuleSecret) {
+		if info.Secrets, info.PushedSecrets, err = risk.PushSecrets(ctx, repoPath, p.SendRange, p.DropRange); err != nil {
+			return PushPreviewInfo{}, err
+		}
+	}
+	secrets := info.Secrets.Count > 0 || info.PushedSecrets.Count > 0 || info.Secrets.CommitsNotRead || info.PushedSecrets.CommitsNotRead
+	notable := p.Force || p.NewBranch || len(p.Tags) > 0 || len(p.PrePush) > 0 || len(p.Callouts) > 0 || secrets
+	info.Show = notable || !cfg.PushPreviewNotableOnly
+	return info, nil
 }

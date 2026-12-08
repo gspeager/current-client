@@ -394,3 +394,38 @@ func TestTooManyCommitsToReadEach(t *testing.T) {
 		t.Error("the limit itself should be read")
 	}
 }
+
+func TestPushSecretsReadsEachCommitAndMergeAndListsPublishedOnesOnce(t *testing.T) {
+	dir := newRepo(t)
+	base := gittest.Run(t, dir, "rev-parse", "HEAD")
+	commit := func(name, content, message string) {
+		stage(t, dir, name, content)
+		gittest.Run(t, dir, "commit", "-q", "-m", message)
+	}
+	gittest.Run(t, dir, "switch", "-q", "-c", "old")
+	commit("old.env", fakeGitHubToken+"\n", "published")
+	gittest.Run(t, dir, "switch", "-q", "-")
+	commit("old.env", fakeGitHubToken+"\n", "rebased copy")
+	commit("gone.env", strings.Replace(fakeGitHubToken, "aB3", "zZ9", 1)+"\n", "add")
+	commit("gone.env", "x\n", "remove")
+	gittest.Run(t, dir, "switch", "-q", "-c", "side")
+	commit("side.txt", "s\n", "side")
+	gittest.Run(t, dir, "switch", "-q", "-")
+	gittest.Run(t, dir, "merge", "-q", "--no-ff", "--no-commit", "side")
+	commit("k.env", strings.Replace(fakeGitHubToken, "dE6", "xY1", 1)+"\n", "merge")
+
+	sent, published, err := PushSecrets(context.Background(), dir, []string{"HEAD", "--not", base}, []string{"HEAD..old"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(published.Found) != 1 || published.Found[0].Path != "old.env" {
+		t.Fatalf("published = %+v", published)
+	}
+	var paths []string
+	for _, s := range sent.Found {
+		paths = append(paths, s.Path)
+	}
+	if !slices.Equal(paths, []string{"gone.env", "k.env"}) || sent.Count != 2 {
+		t.Fatalf("sent = %+v", sent)
+	}
+}

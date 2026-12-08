@@ -83,6 +83,15 @@
   color: var(--outline);
 }
 
+.push-preview-sha-link {
+  padding: 0;
+  @include patterns.link-button;
+
+  &:hover {
+    color: var(--on-surface);
+  }
+}
+
 .push-preview-subject {
   flex: 1;
   color: var(--on-surface);
