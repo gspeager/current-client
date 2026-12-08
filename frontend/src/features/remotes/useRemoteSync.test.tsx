@@ -57,6 +57,9 @@ function preview(show: boolean, over: Record<string, unknown> = {}) {
       callouts: [],
       followTags: false,
       partial: false,
+      dropped: [],
+      droppedCount: 0,
+      fetchedAt: null,
       ...over,
     },
   } as never
@@ -224,7 +227,26 @@ describe('useRemoteSync', () => {
     } as BranchStatusInfo)
     vi.mocked(RemoteService.ForcePush).mockResolvedValue()
     vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
-      preview(true, { remote: 'team/origin', branch: 'feature', remoteBranch: 'feat-x', force: true }),
+      preview(true, {
+        remote: 'team/origin',
+        branch: 'feature',
+        remoteBranch: 'feat-x',
+        force: true,
+        dropped: [
+          {
+            commit: { sha: 'aaaaaaa1', subject: 'Old fix', authorName: 'Ada', authorEmail: 'ada@example.com' },
+            replaced: true,
+            others: false,
+          },
+          {
+            commit: { sha: 'bbbbbbb2', subject: 'Their fix', authorName: 'Bo', authorEmail: 'bo@example.com' },
+            replaced: false,
+            others: true,
+          },
+        ],
+        droppedCount: 2,
+        fetchedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+      }),
     )
     const onSynced = vi.fn()
     const { result } = renderHook(() => useRemoteSync(REPO, onSynced), { wrapper })
@@ -233,6 +255,12 @@ describe('useRemoteSync', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Force-push' })
     expect(dialog).toHaveTextContent('feature to team/origin/feat-xForce')
     expect(dialog).toHaveTextContent('This rewrites remote history')
+    expect(within(dialog).getByRole('region', { name: 'Leaves the remote' })).toHaveTextContent(
+      /Leaves team\/origin\/feat-x · 2.*Old fix.*Replaced.*Their fix.*Lost.*Other author/,
+    )
+    expect(dialog).toHaveTextContent(
+      'As of the last fetch, 2h ago. The force-push is refused if the remote branch moved since.',
+    )
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'force', '', '')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Force-push' }))
 

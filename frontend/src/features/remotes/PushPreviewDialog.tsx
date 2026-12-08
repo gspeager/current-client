@@ -1,9 +1,10 @@
 import { RemoteService } from '@current-client-bindings/app'
-import type { PushPreview } from '@current-client-bindings/core/git'
+import type { PushCommit, PushPreview } from '@current-client-bindings/core/git'
 import DialogActions from '../../components/chrome/DialogActions'
 import Modal from '../../components/chrome/Modal'
 import PathText from '../../components/git/PathText'
 import { formatSize } from '../../lib/fileSize'
+import { relativeTime } from '../../lib/relativeTime'
 import type { Dialogs } from '../../lib/useDialogs'
 import './PushPreviewDialog.scss'
 
@@ -33,6 +34,25 @@ export async function confirmPush(
   const info = await RemoteService.PreviewPush(repoPath, kind, remote, branch)
   if (!info.show && !options.notice) return true
   return show<boolean>((settle) => <PushPreviewDialog preview={info.preview} {...options} onSettle={settle} />)
+}
+
+function commitRow(c: PushCommit, marks: string[] = []) {
+  return (
+    <li key={c.sha} className="push-preview-commit">
+      <span className="push-preview-sha">{c.sha.slice(0, 7)}</span>
+      <span className="push-preview-subject" title={c.subject}>
+        {c.subject}
+      </span>
+      {marks.map((m) => (
+        <span key={m} className="push-preview-kind">
+          {m}
+        </span>
+      ))}
+      <span className="push-preview-email" title={c.authorName}>
+        {c.authorEmail}
+      </span>
+    </li>
+  )
 }
 
 function more(shown: number, total: number) {
@@ -76,21 +96,27 @@ function PushPreviewDialog({
             <p className="push-preview-empty">No commits to send.</p>
           ) : (
             <ul className="push-preview-list">
-              {p.commits.map((c) => (
-                <li key={c.sha} className="push-preview-commit">
-                  <span className="push-preview-sha">{c.sha.slice(0, 7)}</span>
-                  <span className="push-preview-subject" title={c.subject}>
-                    {c.subject}
-                  </span>
-                  <span className="push-preview-email" title={c.authorName}>
-                    {c.authorEmail}
-                  </span>
-                </li>
-              ))}
+              {p.commits.map((c) => commitRow(c))}
               {more(p.commits.length, p.commitCount)}
             </ul>
           )}
         </section>
+        {p.droppedCount > 0 && (
+          <section className="push-preview-section" aria-label="Leaves the remote">
+            <h3 className="push-preview-heading">
+              Leaves {destination} · {p.droppedCount}
+            </h3>
+            <ul className="push-preview-list">
+              {p.dropped.map((d) =>
+                commitRow(d.commit, [d.replaced ? 'Replaced' : 'Lost', ...(d.others ? ['Other author'] : [])]),
+              )}
+              {more(p.dropped.length, p.droppedCount)}
+            </ul>
+            <p className="push-preview-note">
+              Replaced is the same change as a commit this branch has, as after a rebase.
+            </p>
+          </section>
+        )}
         {p.partial && <p className="push-preview-more">Files and sizes aren't read for more than 2,000 commits.</p>}
         {p.fileCount > 0 && (
           <section className="push-preview-section" aria-label="Files">
@@ -155,7 +181,12 @@ function PushPreviewDialog({
             )}
           </section>
         )}
-        <p className="push-preview-note">As of the last fetch. Nothing was contacted to read this.</p>
+        <p className="push-preview-note">
+          {p.force && p.fetchedAt
+            ? `As of the last fetch, ${relativeTime(new Date(p.fetchedAt))}. The force-push is refused if the remote branch moved since.`
+            : 'As of the last fetch.'}{' '}
+          Nothing was contacted to read this.
+        </p>
         <DialogActions onCancel={() => onSettle(false)} onConfirm={() => onSettle(true)} destructive={destructive}>
           {confirmLabel}
         </DialogActions>
