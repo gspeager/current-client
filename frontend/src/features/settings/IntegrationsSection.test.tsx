@@ -96,6 +96,7 @@ describe('IntegrationsSection', () => {
     vi.mocked(HostService.List).mockResolvedValue([
       host({}),
       host({ hostname: 'github.com', provider: 'github', apiUrl: 'https://api.github.com' }),
+      host({ hostname: 'codeberg.org', provider: 'forgejo', apiUrl: 'https://codeberg.org/api/v1' }),
     ])
     const prompt = vi.fn().mockResolvedValue(null)
     renderSection({ prompt })
@@ -111,6 +112,12 @@ describe('IntegrationsSection', () => {
       expect.objectContaining({
         label:
           'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
+      }),
+    )
+    await userEvent.click(within(screen.getByLabelText('codeberg.org')).getByRole('button', { name: 'Set token…' }))
+    expect(prompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        label: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
       }),
     )
   })

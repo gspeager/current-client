@@ -1,5 +1,5 @@
 import { createLucideIcon, ExternalLink, type LucideIcon } from 'lucide-react'
-import { siGithub, siGitlab, siJira, siOpenproject } from 'simple-icons'
+import { siForgejo, siGitea, siGithub, siGitlab, siJira, siOpenproject } from 'simple-icons'
 import type { TrackerLinks } from '@current-client-bindings/app'
 import type { Links } from '@current-client-bindings/core/hostlink'
 import { trackerProvider } from '../../lib/hostReferences'
@@ -15,6 +15,8 @@ const logo = (name: string, d: string) =>
 const LOGOS: Record<string, LucideIcon> = {
   github: logo('github', siGithub.path),
   gitlab: logo('gitlab', siGitlab.path),
+  gitea: logo('gitea', siGitea.path),
+  forgejo: logo('forgejo', siForgejo.path),
   jira: logo('jira', siJira.path),
   openproject: logo('openproject', siOpenproject.path),
 }

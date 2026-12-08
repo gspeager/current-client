@@ -11,9 +11,9 @@ const github = new Links({ issue: 'https://github.com/o/r/issues/', style: Style
 
 describe('host logos', () => {
   it('has one for each host and tracker, and the external-link icon for the rest', () => {
-    for (const provider of ['github', 'gitlab', 'jira', 'openproject'])
+    for (const provider of ['github', 'gitlab', 'gitea', 'forgejo', 'jira', 'openproject'])
       expect(hostLogo(provider)).not.toBe(ExternalLink)
-    expect(hostLogo('gitea')).toBe(ExternalLink)
+    expect(hostLogo('bitbucket')).toBe(ExternalLink)
     expect(hostLogo(undefined)).toBe(ExternalLink)
   })
 

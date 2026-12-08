@@ -35,10 +35,19 @@ export function remoteBranchName(upstream: string, remotes: string[]): string {
   return upstream
 }
 
+export const PROVIDER_LABELS: Record<string, string> = {
+  github: 'GitHub',
+  gitlab: 'GitLab',
+  gitea: 'Gitea',
+  forgejo: 'Forgejo',
+}
+
+export function providerLabel(provider: string): string {
+  return PROVIDER_LABELS[provider] ?? provider
+}
+
 export function hostName(links: Links): string {
-  if (links.style === 'github') return 'GitHub'
-  if (links.style === 'gitlab') return 'GitLab'
-  return urlHost(links.root) ?? 'host'
+  return PROVIDER_LABELS[links.style] ?? urlHost(links.root) ?? 'host'
 }
 
 export function urlHost(url: string): string | null {
