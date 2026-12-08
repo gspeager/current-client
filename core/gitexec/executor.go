@@ -69,6 +69,12 @@ func (e *Executor) Run(ctx context.Context, cmd Command) (Result, error) {
 	if e.binary == "git" && CommandLineToolsMissing() {
 		return Result{}, ErrCommandLineToolsMissing
 	}
+	result, err := e.run(ctx, cmd)
+	notify(ctx, cmd, result, err)
+	return result, err
+}
+
+func (e *Executor) run(ctx context.Context, cmd Command) (Result, error) {
 	args := cmd.Args
 	var credEnv []string
 	if cred, ok := credentialFrom(ctx); ok {

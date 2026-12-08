@@ -892,7 +892,7 @@ function App({
           gitVersion={gitVersion}
           integration={integration}
           lastFetchedAt={lastFetchedAt}
-          onOpenSettings={() => openSettings()}
+          onOpenSettings={openSettings}
         />
       </div>
       {repo.repoPath && <NotesDialogs repoPath={repo.repoPath} state={notesState} onOpen={openNote} />}

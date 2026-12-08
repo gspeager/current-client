@@ -166,7 +166,7 @@ describe('CurrentClientApp embedding', () => {
         theme: 'dark',
         autoFetchIntervalMinutes: 5,
       } as Settings)
-      vi.mocked(RemoteService.FetchAll).mockResolvedValue()
+      vi.mocked(RemoteService.AutoFetchAll).mockResolvedValue()
       vi.mocked(BranchService.ListLocal).mockResolvedValue([])
       const onActiveRepoChange = vi.fn()
       const app = (active: boolean) => <CurrentClientApp active={active} onActiveRepoChange={onActiveRepoChange} />
@@ -174,7 +174,7 @@ describe('CurrentClientApp embedding', () => {
 
       await waitFor(() => expect(onActiveRepoChange).toHaveBeenLastCalledWith('/repos/app'))
       await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000))
-      expect(RemoteService.FetchAll).toHaveBeenCalledWith('/repos/app', null)
+      expect(RemoteService.AutoFetchAll).toHaveBeenCalledWith('/repos/app')
       for (const read of [
         StatusService.GetStatus,
         BranchService.ListLocal,

@@ -12,6 +12,7 @@ import (
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostapi/hostapitest"
 	"github.com/gspeager/current-client/internal/config"
+	"github.com/gspeager/current-client/internal/ledger"
 )
 
 func TestHostClientSendsOnlyWhileSettingsEnableTheHost(t *testing.T) {
@@ -35,6 +36,9 @@ func TestHostClientSendsOnlyWhileSettingsEnableTheHost(t *testing.T) {
 	}
 	if sent.Load() != 1 {
 		t.Fatalf("%d requests sent, want 1", sent.Load())
+	}
+	if c := (&PlatformService{}).Connections()[0]; c.Kind != ledger.Host || c.Destination != host.Name || c.Action != "GET /api/v4/projects" {
+		t.Fatalf("connection = %+v", c)
 	}
 }
 

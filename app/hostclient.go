@@ -5,9 +5,11 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"strconv"
 
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostlink"
+	"github.com/gspeager/current-client/internal/ledger"
 	"github.com/gspeager/current-client/internal/policy"
 )
 
@@ -28,7 +30,7 @@ var trackerCredentials = &hostapi.GitCredentials{OwnKeyOnly: true, Saved: func(h
 }}
 
 func newHostClient(transport hostapi.Transport) *hostapi.Client {
-	return hostapi.New(hostapi.Options{Enabled: hostEnabled, Tokens: apiTokens{}, Transport: transport})
+	return hostapi.New(hostapi.Options{Enabled: hostEnabled, Tokens: apiTokens{}, Transport: transport, Observe: observeHostRequest})
 }
 
 // hostEnabled is a code host's switch, or an issue tracker's for a tracker's
@@ -87,4 +89,12 @@ func trackerSiteByHost(hostName string) (hostlink.Tracker, bool) {
 		}
 	}
 	return hostlink.Tracker{}, false
+}
+
+func observeHostRequest(ctx context.Context, o hostapi.Observed) {
+	outcome := strconv.Itoa(o.Status)
+	if o.Err != nil {
+		outcome = "No answer"
+	}
+	record(ctx, ledger.Entry{Kind: ledger.Host, Destination: o.Host.Name, Action: o.Method + " " + o.Path, Outcome: outcome})
 }
