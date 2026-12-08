@@ -165,9 +165,9 @@ function IssuesView({
                           {listed.issue.status}
                         </span>
                       )}
-                      <span className="host-change-row-time issues-row-source">
+                      <span className="host-change-row-time issues-row-source" title={listed.source}>
                         <SourceLogo size={14} strokeWidth={1.75} aria-hidden="true" />
-                        {listed.source}
+                        <span className="issues-row-source-name">{listed.source}</span>
                       </span>
                     </span>
                     <span className="host-change-row-title">{listed.issue.title}</span>
