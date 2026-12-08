@@ -32,6 +32,14 @@
   color: var(--on-surface);
 }
 
+// A command can run to several lines, such as config to be written.
+.dialog-command {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .dialog-field {
   display: flex;
   flex-direction: column;

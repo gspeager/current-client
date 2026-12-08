@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/gspeager/current-client/core/identity"
 )
 
 const CurrentVersion = 1
@@ -67,10 +69,16 @@ type TaskChecklist struct {
 	BeforePush   []string `json:"beforePush,omitempty"`
 }
 
+type IdentityRule struct {
+	identity.Rule
+	Written bool `json:"written,omitempty"`
+}
+
 type Config struct {
 	Version            int               `json:"version"`
 	RecentRepositories []string          `json:"recentRepositories,omitempty"`
 	IdentityColors     map[string]string `json:"identityColors,omitempty"`
+	IdentityRules      []IdentityRule    `json:"identityRules,omitempty"`
 
 	Theme                       string `json:"theme,omitempty"`               // "system", "dark" (default) or "light"
 	GitExecutablePath           string `json:"gitExecutablePath,omitempty"`   // empty = auto-detect via PATH

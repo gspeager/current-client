@@ -71,8 +71,8 @@ func TestVersionAtLeast(t *testing.T) {
 		{"not a version", false},
 	}
 	for _, tt := range tests {
-		if got := versionAtLeast(tt.version, "2.23"); got != tt.want {
-			t.Errorf("versionAtLeast(%q, 2.23) = %v, want %v", tt.version, got, tt.want)
+		if got := VersionAtLeast(tt.version, "2.23"); got != tt.want {
+			t.Errorf("VersionAtLeast(%q, 2.23) = %v, want %v", tt.version, got, tt.want)
 		}
 	}
 }

@@ -502,6 +502,7 @@ function App({
     <SettingsPanel
       settings={settings}
       repoPath={repo.repoPath}
+      repoPaths={repo.tabs}
       hostIntegration={host.hostIntegration}
       updateCheck={!hideUpdateCheck}
       initialGroup={settingsGroup}

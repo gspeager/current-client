@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/gspeager/current-client/core/gitexec"
+	"github.com/gspeager/current-client/core/identity"
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
@@ -40,7 +41,7 @@ func TestPreviewPushListsWhatAPlainPushSends(t *testing.T) {
 	gittest.CommitFile(t, dir, "b.txt", "bb", "second")
 	gittest.CommitFile(t, dir, "big.txt", strings.Repeat("x", 1000), "third")
 
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,14 +73,14 @@ func TestPreviewPushSaysAPushBehindTheRemoteIsRefusedAndAForceIsAForce(t *testin
 	gittest.Run(t, dir, "fetch")
 	gittest.CommitFile(t, dir, "d.txt", "d", "mine")
 
-	plain, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	plain, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if plain.Force || len(plain.Callouts) != 1 || !strings.Contains(plain.Callouts[0], "will be refused") {
 		t.Fatalf("plain = %+v", plain)
 	}
-	force, err := PreviewPush(context.Background(), dir, PushForce, "", "")
+	force, err := PreviewPush(context.Background(), dir, PushForce, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +111,7 @@ func TestPreviewForcePushTellsReplacedCommitsFromLostOnesAndMarksOthers(t *testi
 	gittest.CommitFile(t, dir, "z.txt", "z", "z")
 	gittest.Run(t, dir, "cherry-pick", "origin/main~2")
 
-	p, err := PreviewPush(context.Background(), dir, PushForce, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushForce, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +147,7 @@ func TestPreviewForcePushLeavesOutMergesAndKnowsGitsOwnAuthor(t *testing.T) {
 	gittest.Run(t, dir, "config", "author.email", "TEST@example.com")
 	gittest.CommitFile(t, dir, "z.txt", "z", "z")
 
-	p, err := PreviewPush(context.Background(), dir, PushForce, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushForce, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,10 +168,10 @@ func TestPreviewPushOfANewBranchSendsOnlyWhatNoRemoteHas(t *testing.T) {
 	gittest.Run(t, dir, "switch", "-c", "feature")
 	gittest.CommitFile(t, dir, "f.txt", "f", "feature work")
 
-	if _, err := PreviewPush(context.Background(), dir, PushPlain, "", ""); err == nil || err.Error() != "This branch has no upstream configured." {
+	if _, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil); err == nil || err.Error() != "This branch has no upstream configured." {
 		t.Fatalf("plain push without upstream: %v", err)
 	}
-	p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "origin", "feature")
+	p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "origin", "feature", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +189,7 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 	gittest.Run(t, dir, "tag", "light")
 	gittest.Run(t, dir, "config", "push.followTags", "true")
 
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,19 +201,38 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 		t.Fatalf("followed tags = %v", p.Tags)
 	}
 
-	tags, err := PreviewPush(context.Background(), dir, PushAllTags, "origin", "")
+	tags, err := PreviewPush(context.Background(), dir, PushAllTags, "origin", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(tags.Tags, []string{"light", "v1.0"}) || tags.CommitCount != 1 || tags.RemoteBranch != "" {
 		t.Fatalf("tags push = %+v", tags)
 	}
+
+	gittest.Run(t, dir, "remote", "set-url", "--push", "origin", "git@github.com:acme/app.git")
+	emailCallout := func(rules []identity.Rule) string {
+		p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", rules)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(p.Callouts, func(c string) bool { return strings.HasPrefix(c, "Commits carry") })
+		if i < 0 {
+			return ""
+		}
+		return p.Callouts[i]
+	}
+	if got := emailCallout([]identity.Rule{{Pattern: "github.com/acme", Email: "me@acme.example"}}); got != "Commits carry an email other than me@acme.example, the identity for github.com/acme: me@home.example." {
+		t.Errorf("with a rule: %q", got)
+	}
+	if got := emailCallout([]identity.Rule{{Pattern: "gitlab.example.com", Email: "me@acme.example"}}); !strings.Contains(got, "Git's user.email") {
+		t.Errorf("with a rule for another host: %q", got)
+	}
 }
 
 func TestPreviewPushNeedsABranch(t *testing.T) {
 	dir, _ := pushedRepo(t)
 	gittest.Run(t, dir, "switch", "--detach")
-	_, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	_, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	var appErr *gitexec.AppError
 	if !errors.As(err, &appErr) || appErr.Message != "Check out a branch to push it." {
 		t.Fatalf("detached: %v", err)
@@ -224,7 +244,7 @@ func TestPreviewPushOfAnUpstreamWithAnotherNameSaysGitWontPushIt(t *testing.T) {
 	gittest.Run(t, dir, "switch", "-q", "-c", "fix", "--track", "origin/main")
 	gittest.CommitFile(t, dir, "f.txt", "f", "fix")
 
-	_, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	_, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	want := "Plain git push sends this branch nowhere under push.default=simple: its upstream, origin/main, has another name."
 	if err == nil || err.Error() != want {
 		t.Fatalf("err = %v", err)
@@ -245,7 +265,7 @@ func TestPreviewPushAfterMergingTheTargetSendsOnlyTheMerge(t *testing.T) {
 	gittest.Run(t, dir, "fetch", "-q")
 	gittest.Run(t, dir, "merge", "-q", "--no-edit", "origin/main")
 
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +281,7 @@ func TestPreviewPushNamesThePrePushHooksThatRun(t *testing.T) {
 	path := writeHook(t, hooksDir, "pre-push", "#!/bin/sh\nnpm test\n")
 	writeHook(t, hooksDir, "pre-commit", "#!/bin/sh\n")
 
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +297,7 @@ func TestPreviewPushNamesThePrePushHooksThatRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if p, _ := PreviewPush(context.Background(), dir, PushPlain, "", ""); len(p.PrePush) != 0 {
+	if p, _ := PreviewPush(context.Background(), dir, PushPlain, "", "", nil); len(p.PrePush) != 0 {
 		t.Fatalf("a hook turned off still listed: %+v", p.PrePush)
 	}
 }
@@ -287,7 +307,7 @@ func TestPreviewPushNamesTheAddressGitReallyPushesTo(t *testing.T) {
 	gittest.CommitFile(t, dir, "b.txt", "b", "second")
 	gittest.Run(t, dir, "config", "url.http://deploy:s3cret@mirror.example.com/.pushInsteadOf", remote)
 
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -314,13 +334,13 @@ func TestPreviewPushChecksEveryPushurl(t *testing.T) {
 	dir, remote := pushedRepo(t)
 	token := "ghp_" + strings.Repeat("x", 20)
 	gittest.Run(t, dir, "config", "remote.origin.pushurl", remote+"/")
-	if p, _ := PreviewPush(context.Background(), dir, PushPlain, "", ""); len(p.Callouts) != 0 {
+	if p, _ := PreviewPush(context.Background(), dir, PushPlain, "", "", nil); len(p.Callouts) != 0 {
 		t.Fatalf("the fetch address with a slash differs: %q", p.Callouts)
 	}
 
 	gittest.Run(t, dir, "config", "--add", "remote.origin.pushurl", "https://"+token+"@mirror.example.com/r.git")
 	gittest.Run(t, dir, "config", "--add", "remote.origin.pushurl", "https://x-access-token:@other.example.com/r.git")
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -341,7 +361,7 @@ func TestPreviewPushSaysWhenGitWontCheckTheCertificate(t *testing.T) {
 	gittest.Run(t, dir, "remote", "set-url", "--push", "origin", "https://git.example.com/a.git")
 	gittest.Run(t, dir, "config", "http.sslVerify", "false")
 
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,7 +377,7 @@ func TestPreviewPushToAnotherRemoteSendsWhatOnlyTheFirstOneHas(t *testing.T) {
 	gittest.Run(t, "", "init", "--bare", "-b", "main", public)
 	gittest.Run(t, dir, "remote", "add", "public", public)
 
-	p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "public", "main")
+	p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "public", "main", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

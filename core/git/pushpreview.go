@@ -8,9 +8,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gspeager/current-client/core/gitexec"
+	"github.com/gspeager/current-client/core/identity"
 )
 
 type PushKind string
@@ -96,10 +98,23 @@ const (
 // PreviewPush reads what a push of the current branch would send: kind
 // PushPlain to its push destination (as plain `git push` would), PushSetUpstream
 // to remote/branch, PushForce to its upstream, or PushAllTags every tag to remote.
-// `git push --dry-run` isn't used, since it contacts the remote.
-func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string) (PushPreview, error) {
+// `git push --dry-run` isn't used, since it contacts the remote. The rule
+// matching the remote's push address names the email to expect.
+func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string, rules []identity.Rule) (PushPreview, error) {
 	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Dropped: []PushDropped{}, Callouts: []string{}}
 	tip := "HEAD"
+	// Read once p.Remote is settled.
+	pushes := sync.OnceValue(func() []string {
+		out, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", "--all", p.Remote)
+		if err != nil {
+			return nil
+		}
+		return strings.Fields(out.Stdout)
+	})
+	rule := func() identity.Rule {
+		rule, _ := identity.RuleFor(rules, pushes())
+		return rule
+	}
 	if kind != PushAllTags {
 		head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
 		if err != nil {
@@ -153,7 +168,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			case isAncestor(ctx, repoPath, base, tip):
 			case p.Force:
 				p.DropRange = []string{tip + ".." + tracking}
-				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip); err != nil {
+				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip, rule().Email); err != nil {
 					return PushPreview{}, err
 				}
 				switch lost := lostByOthers(p.Dropped); {
@@ -169,8 +184,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			p.NewBranch = true
 		}
 	}
-	if push, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", "--all", p.Remote); err == nil {
-		pushes := strings.Fields(push.Stdout)
+	if pushes := pushes(); pushes != nil {
 		if len(pushes) > 0 {
 			p.Address = gitexec.RedactSecrets(pushes[0])
 		}
@@ -203,7 +217,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	if p.Commits, err = pushCommits(ctx, repoPath, rangeArgs); err != nil {
 		return PushPreview{}, err
 	}
-	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs)...)
+	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs, rule())...)
 	if hooks, err := ReadHooks(ctx, repoPath); err == nil {
 		for _, h := range hooks.List {
 			if h.Event == "pre-push" && h.On {
@@ -263,7 +277,7 @@ func trackedAt(ctx context.Context, repoPath, ref string) *time.Time {
 // droppedCommits is what tracking has and tip doesn't, newest first. A change
 // tip carries under another SHA, by patch-id, is Replaced. Merges are left out:
 // they have no patch-id, and their parents are listed.
-func droppedCommits(ctx context.Context, repoPath, tracking, tip string) ([]PushDropped, int, error) {
+func droppedCommits(ctx context.Context, repoPath, tracking, tip, ruleEmail string) ([]PushDropped, int, error) {
 	count, err := gitexec.RunIn(ctx, repoPath, "rev-list", "--count", "--no-merges", tip+".."+tracking)
 	if err != nil {
 		return nil, 0, err
@@ -274,20 +288,14 @@ func droppedCommits(ctx context.Context, repoPath, tracking, tip string) ([]Push
 	if err != nil {
 		return nil, 0, err
 	}
-	// Git's own identity, which follows author.email and GIT_AUTHOR_EMAIL, and
-	// makes one up when user.email is unset.
-	own := ""
-	if ident, err := gitexec.RunIn(ctx, repoPath, "var", "GIT_AUTHOR_IDENT"); err == nil {
-		_, email, _ := strings.Cut(ident.Stdout, "<")
-		own, _, _ = strings.Cut(email, ">")
-	}
+	own := CommitEmail(ctx, repoPath)
 	dropped := []PushDropped{}
 	for _, record := range strings.Split(out.Stdout, "\x00") {
 		if f := strings.Split(record, "\x1f"); len(f) == 5 {
 			dropped = append(dropped, PushDropped{
 				Commit:   PushCommit{SHA: f[1], Subject: f[2], AuthorName: f[3], AuthorEmail: f[4]},
 				Replaced: f[0] == "=",
-				Others:   own != "" && !strings.EqualFold(f[4], own),
+				Others:   own != "" && !strings.EqualFold(f[4], own) && !strings.EqualFold(f[4], ruleEmail),
 			})
 		}
 	}
@@ -388,10 +396,10 @@ func followedTags(ctx context.Context, repoPath string, rangeArgs []string) []st
 	return tags
 }
 
-// emailCallouts names the addresses the push publishes besides Git's
-// user.email, from every commit it sends.
-func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string) []string {
-	own := configValue(ctx, repoPath, "user.email")
+// emailCallouts names the addresses the push publishes besides the rule's
+// email, or Git's user.email with no rule, from every commit it sends.
+func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rule identity.Rule) []string {
+	own := cmp.Or(rule.Email, configValue(ctx, repoPath, "user.email"))
 	if own == "" {
 		return nil
 	}
@@ -407,6 +415,9 @@ func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string) []s
 	}
 	if len(others) == 0 {
 		return nil
+	}
+	if rule.Email != "" {
+		return []string{fmt.Sprintf("Commits carry an email other than %s, the identity for %s: %s.", own, rule.Pattern, strings.Join(others, ", "))}
 	}
 	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s.", own, strings.Join(others, ", "))}
 }

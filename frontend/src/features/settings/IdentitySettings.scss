@@ -13,3 +13,34 @@
     font: var(--data-sm);
   }
 }
+
+.settings-identity-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+}
+
+.settings-identity-rule {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.settings-identity-pattern,
+.settings-identity-email {
+  font: var(--data-sm);
+}
+
+.settings-identity-pattern {
+  color: var(--on-surface);
+}
