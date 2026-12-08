@@ -3,6 +3,9 @@ package git
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -174,5 +177,33 @@ func TestPreviewPushAfterMergingTheTargetSendsOnlyTheMerge(t *testing.T) {
 	}
 	if p.CommitCount != 1 || !strings.HasPrefix(p.Commits[0].Subject, "Merge") || len(p.Callouts) != 0 || p.FileCount != 0 {
 		t.Fatalf("after merging main: %+v", p)
+	}
+}
+
+func TestPreviewPushNamesThePrePushHooksThatRun(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.CommitFile(t, dir, "b.txt", "b", "second")
+	hooksDir := filepath.Join(dir, ".git", "hooks")
+	path := writeHook(t, hooksDir, "pre-push", "#!/bin/sh\nnpm test\n")
+	writeHook(t, hooksDir, "pre-commit", "#!/bin/sh\n")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.PrePush) != 1 || p.PrePush[0].Name != "pre-push" || p.PrePush[0].Path != path {
+		t.Fatalf("pre-push hooks = %+v", p.PrePush)
+	}
+
+	if err := os.Chmod(path, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		if err := os.Rename(path, path+hookOff); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p, _ := PreviewPush(context.Background(), dir, PushPlain, "", ""); len(p.PrePush) != 0 {
+		t.Fatalf("a hook turned off still listed: %+v", p.PrePush)
 	}
 }

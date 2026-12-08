@@ -20,6 +20,6 @@ func (s *RemoteService) PreviewPush(ctx context.Context, repoPath, kind, remote,
 	if err != nil {
 		return PushPreviewInfo{}, err
 	}
-	notable := p.Force || p.NewBranch || len(p.Tags) > 0 || len(p.Callouts) > 0
+	notable := p.Force || p.NewBranch || len(p.Tags) > 0 || len(p.PrePush) > 0 || len(p.Callouts) > 0
 	return PushPreviewInfo{Preview: p, Show: notable || !configOrDefault().PushPreviewNotableOnly}, nil
 }

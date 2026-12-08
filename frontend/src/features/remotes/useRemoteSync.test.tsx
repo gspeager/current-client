@@ -53,6 +53,7 @@ function preview(show: boolean, over: Record<string, unknown> = {}) {
       fileCount: 0,
       largest: [],
       tags: [],
+      prePush: [],
       callouts: [],
       followTags: false,
       partial: false,
@@ -89,6 +90,7 @@ describe('useRemoteSync', () => {
     const commits = within(dialog).getByRole('region', { name: 'Commits' })
     expect(commits).toHaveTextContent(/Commits · 3.*a1b2c3d.*Add coupons.*ada@home\.example.*2 more/)
     expect(within(dialog).getByRole('region', { name: 'Largest files' })).toHaveTextContent('2.0 KB')
+    expect(within(dialog).queryByRole('region', { name: 'Runs first' })).not.toBeInTheDocument()
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'push', '', '')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(RemoteService.Push).not.toHaveBeenCalled()
@@ -116,6 +118,32 @@ describe('useRemoteSync', () => {
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'tags', 'origin', '')
     expect(RemoteService.PushTags).toHaveBeenCalledWith(REPO, 'origin', null)
+  })
+
+  it('names the pre-push hooks that run first, and opens Hooks in place of pushing', async () => {
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
+      preview(true, {
+        prePush: [
+          { name: 'pre-push', path: '/repos/app/.husky/pre-push', command: '', manager: 'Husky' },
+          { name: 'lint', path: '', command: 'npm run lint', manager: '' },
+        ],
+      }),
+    )
+    const onOpenHooks = vi.fn()
+    const { result } = renderHook(() => useRemoteSync(REPO, vi.fn(), undefined, undefined, undefined, onOpenHooks), {
+      wrapper,
+    })
+
+    act(() => void result.current.push())
+    const dialog = await screen.findByRole('dialog', { name: 'Push' })
+    expect(within(dialog).getByRole('region', { name: 'Runs first' })).toHaveTextContent(
+      'Runs first · 2pre-push/repos/app/.husky/pre-pushHuskylintnpm run lint',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Open Hooks' }))
+
+    expect(onOpenHooks).toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(RemoteService.Push).not.toHaveBeenCalled()
   })
 
   it('pushes and reports the sync', async () => {

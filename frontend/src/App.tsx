@@ -166,6 +166,7 @@ function App({
     setPushed,
     () => void tasks.runChecklist('push'),
     setActionResult,
+    () => workspace.actions.find((a) => a.id === 'hooks')?.run(),
   )
   // Starting another sync retires the last outcome, which may no longer hold.
   useEffect(() => {
