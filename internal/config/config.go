@@ -132,6 +132,8 @@ type Config struct {
 	HistoryFirstParent  bool   `json:"historyFirstParent,omitempty"`
 
 	PruneOnFetch bool `json:"pruneOnFetch,omitempty"`
+	// Shows the push preview only for a force, a new branch, tags or a callout.
+	PushPreviewNotableOnly bool `json:"pushPreviewNotableOnly,omitempty"`
 
 	// Hides the Changelog tab and the commit type picker.
 	DisableConventionalCommits bool `json:"disableConventionalCommits,omitempty"`

@@ -1,0 +1,143 @@
+package git
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/gspeager/current-client/core/gitexec"
+	"github.com/gspeager/current-client/internal/gittest"
+)
+
+// pushedRepo is a repository whose main is pushed to a bare remote, with
+// main tracking it.
+func pushedRepo(t *testing.T) (dir, remote string) {
+	t.Helper()
+	remote = t.TempDir() + "/remote.git"
+	gittest.Run(t, "", "init", "--bare", "-b", "main", remote)
+	dir = gittest.InitRepo(t)
+	gittest.Run(t, dir, "remote", "add", "origin", remote)
+	gittest.CommitFile(t, dir, "a.txt", "a", "first")
+	gittest.Run(t, dir, "push", "-u", "origin", "main")
+	return dir, remote
+}
+
+func subjects(p PushPreview) []string {
+	var out []string
+	for _, c := range p.Commits {
+		out = append(out, c.Subject)
+	}
+	return out
+}
+
+func TestPreviewPushListsWhatAPlainPushSends(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	gittest.CommitFile(t, dir, "b.txt", "bb", "second")
+	gittest.CommitFile(t, dir, "big.txt", strings.Repeat("x", 1000), "third")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Remote != "origin" || p.Address != remote || p.Branch != "main" || p.RemoteBranch != "main" || p.NewBranch || p.Force {
+		t.Fatalf("destination = %+v", p)
+	}
+	if p.CommitCount != 2 || !slices.Equal(subjects(p), []string{"third", "second"}) || p.Commits[0].AuthorEmail != "test@example.com" {
+		t.Fatalf("commits = %d %+v", p.CommitCount, p.Commits)
+	}
+	if p.FileCount != 2 || !slices.Equal(p.Files, []string{"big.txt", "b.txt"}) {
+		t.Fatalf("files = %d %v", p.FileCount, p.Files)
+	}
+	if len(p.Largest) != 2 || p.Largest[0] != (PushObject{Path: "big.txt", Size: 1000}) || p.Largest[1].Path != "b.txt" {
+		t.Fatalf("largest = %+v", p.Largest)
+	}
+	if len(p.Callouts) != 0 || len(p.Tags) != 0 {
+		t.Fatalf("callouts %v, tags %v", p.Callouts, p.Tags)
+	}
+}
+
+func TestPreviewPushSaysAPushBehindTheRemoteIsRefusedAndAForceIsAForce(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	other := t.TempDir()
+	gittest.Run(t, "", "clone", remote, other)
+	gittest.Run(t, other, "config", "user.email", "test@example.com")
+	gittest.Run(t, other, "config", "user.name", "Test")
+	gittest.CommitFile(t, other, "c.txt", "c", "theirs")
+	gittest.Run(t, other, "push")
+	gittest.Run(t, dir, "fetch")
+	gittest.CommitFile(t, dir, "d.txt", "d", "mine")
+
+	plain, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain.Force || len(plain.Callouts) != 1 || !strings.Contains(plain.Callouts[0], "will be refused") {
+		t.Fatalf("plain = %+v", plain)
+	}
+	force, err := PreviewPush(context.Background(), dir, PushForce, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !force.Force || len(force.Callouts) != 0 || !slices.Equal(subjects(force), []string{"mine"}) {
+		t.Fatalf("force = %+v", force)
+	}
+}
+
+func TestPreviewPushOfANewBranchSendsOnlyWhatNoRemoteHas(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.Run(t, dir, "switch", "-c", "feature")
+	gittest.CommitFile(t, dir, "f.txt", "f", "feature work")
+
+	if _, err := PreviewPush(context.Background(), dir, PushPlain, "", ""); err == nil || err.Error() != "This branch has no upstream configured." {
+		t.Fatalf("plain push without upstream: %v", err)
+	}
+	p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "origin", "feature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.NewBranch || p.RemoteBranch != "feature" || p.CommitCount != 1 || p.Commits[0].Subject != "feature work" {
+		t.Fatalf("new branch = %+v", p)
+	}
+}
+
+func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.WriteFile(t, dir, "e.txt", "e")
+	gittest.Run(t, dir, "add", "e.txt")
+	gittest.Run(t, dir, "-c", "user.email=me@home.example", "commit", "-m", "from home")
+	gittest.Run(t, dir, "tag", "-a", "v1.0", "-m", "v1.0")
+	gittest.Run(t, dir, "tag", "light")
+	gittest.Run(t, dir, "config", "push.followTags", "true")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Commits carry an email other than Git's user.email (test@example.com): me@home.example."
+	if !slices.Equal(p.Callouts, []string{want}) {
+		t.Fatalf("callouts = %q", p.Callouts)
+	}
+	if !slices.Equal(p.Tags, []string{"v1.0"}) {
+		t.Fatalf("followed tags = %v", p.Tags)
+	}
+
+	tags, err := PreviewPush(context.Background(), dir, PushAllTags, "origin", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(tags.Tags, []string{"light", "v1.0"}) || tags.CommitCount != 1 || tags.RemoteBranch != "" {
+		t.Fatalf("tags push = %+v", tags)
+	}
+}
+
+func TestPreviewPushNeedsABranch(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.Run(t, dir, "switch", "--detach")
+	_, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	var appErr *gitexec.AppError
+	if !errors.As(err, &appErr) || appErr.Message != "Check out a branch to push it." {
+		t.Fatalf("detached: %v", err)
+	}
+}
