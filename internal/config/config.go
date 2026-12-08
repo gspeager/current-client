@@ -134,6 +134,8 @@ type Config struct {
 	PruneOnFetch bool `json:"pruneOnFetch,omitempty"`
 	// Shows the push preview only for a force, a new branch, tags or a callout.
 	PushPreviewNotableOnly bool `json:"pushPreviewNotableOnly,omitempty"`
+	// Offline refuses every connection to a remote, host, tracker or update check.
+	Offline bool `json:"offline,omitempty"`
 
 	// Hides the Changelog tab and the commit type picker.
 	DisableConventionalCommits bool `json:"disableConventionalCommits,omitempty"`

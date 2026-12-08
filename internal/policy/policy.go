@@ -21,6 +21,8 @@ type Policy struct {
 	Tracker   *Tracker          `json:"tracker"`
 	// Off removes the terminal panel and task runner.
 	LocalCommands *Switch `json:"localCommands"`
+	// On refuses every connection to a remote, host, tracker or update check.
+	Offline *Switch `json:"offline"`
 }
 
 // Tracker is the organization's issue tracker, the default for every
@@ -120,6 +122,16 @@ func LocalCommandsOff() bool {
 	defer mu.Unlock()
 	lock := current.LocalCommands
 	return lock != nil && lock.Enabled != nil && !*lock.Enabled
+}
+
+// Offline is the policy's Offline switch when it sets one, else the user's.
+func Offline(user bool) (on, managed bool) {
+	mu.Lock()
+	defer mu.Unlock()
+	if sw := current.Offline; sw != nil && sw.Enabled != nil {
+		return *sw.Enabled, true
+	}
+	return user, false
 }
 
 // AutoFetchMinutes is the policy's interval when it sets one, else the

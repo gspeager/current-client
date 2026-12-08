@@ -115,8 +115,12 @@ func (s *RemoteService) FetchAll(ctx context.Context, repoPath string, auth *git
 }
 
 // AutoFetchAll is FetchAll from the fetch timer, marked automatic in the
-// connections list.
+// connections list. It does nothing while Offline is on, rather than list a
+// refusal every few minutes.
 func (s *RemoteService) AutoFetchAll(ctx context.Context, repoPath string) error {
+	if offline.Load() {
+		return nil
+	}
 	return s.FetchAll(automatic(ctx), repoPath, nil)
 }
 

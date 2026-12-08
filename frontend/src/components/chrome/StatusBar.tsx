@@ -1,5 +1,5 @@
 import { operationNoun } from '../../lib/conflictWords'
-import { BookOpen, Keyboard, SquareTerminal, Undo2 } from 'lucide-react'
+import { BookOpen, CloudOff, Keyboard, SquareTerminal, Undo2 } from 'lucide-react'
 import { System } from '@wailsio/runtime'
 import { PlatformService, type HostStatusInfo } from '@current-client-bindings/app'
 import WaveMark from './WaveMark'
@@ -28,6 +28,7 @@ interface StatusBarProps {
   gitVersion: string | null
   integration?: HostIndicator | null
   lastFetchedAt?: Date | null
+  offline?: boolean
   onOpenSettings?: (section: string) => void
   onToggleTerminal?: () => void
   onOpenShortcuts?: () => void
@@ -45,6 +46,7 @@ function StatusBar({
   gitVersion,
   integration = null,
   lastFetchedAt = null,
+  offline = false,
   onOpenSettings,
 }: StatusBarProps) {
   const status = useBranchStatus(repoPath, repoVersion)
@@ -104,6 +106,20 @@ function StatusBar({
           Shortcuts
         </button>
       )}
+      {offline &&
+        (openConnections ? (
+          <button
+            type="button"
+            className="status-bar-button"
+            title="Every connection is refused. Turn it off in Settings → Network."
+            onClick={openConnections}
+          >
+            <CloudOff size={12} strokeWidth={1.75} />
+            Offline
+          </button>
+        ) : (
+          <span>Offline</span>
+        ))}
       {openConnections ? (
         <button
           type="button"

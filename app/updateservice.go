@@ -22,10 +22,15 @@ func (s *UpdateService) ReleasesURL() string {
 func (s *UpdateService) Check(ctx context.Context) (update.Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	result, err := (&update.Checker{}).Check(ctx, appVersion)
-	outcome := "Done"
-	if err != nil {
-		outcome = "Failed"
+	var result update.Result
+	err := error(errOffline)
+	outcome := "Blocked"
+	if !offline.Load() {
+		result, err = (&update.Checker{}).Check(ctx, appVersion)
+		outcome = "Done"
+		if err != nil {
+			outcome = "Failed"
+		}
 	}
 	record(ctx, ledger.Entry{
 		Kind:        ledger.App,

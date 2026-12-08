@@ -897,6 +897,7 @@ function App({
           gitVersion={gitVersion}
           integration={integration}
           lastFetchedAt={lastFetchedAt}
+          offline={settings.values.offline}
           onOpenSettings={openSettings}
         />
       </div>

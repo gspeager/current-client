@@ -347,11 +347,12 @@ An organization can fix the networked switches for every user of a machine with 
     "github.com": { "enabled": false }
   },
   "autoFetch": { "enabled": true, "intervalMinutes": 15 },
+  "offline": { "enabled": true },
   "tracker": { "site": "https://example.atlassian.net", "kind": "jira-cloud", "keys": ["PROJ", "OPS"] }
 }
 ```
 
-A host with `enabled: false` is locked off: its switch in Settings is disabled and labeled **Managed by organization policy**, the prompt to turn it on never shows, and the HTTP client refuses it whatever the user's settings say. With `enabled: true` it is forced on, with the same label. A host the file doesn't name is the user's to decide, as is everything with no file at all. `autoFetch` works the same for background fetch; forced on without an interval fetches every five minutes. `tracker` is the organization's issue tracker, of kind `jira-cloud`, `jira-data-center` or `openproject`: every repository without one of its own links its issue keys there, and Settings shows it as **Set by organization policy**. Its integration switch, like any tracker's, is locked or forced under `hosts` by the site's hostname (`"example.atlassian.net": { "enabled": false }`). A file that can't be read or parsed is ignored, as if absent. The Windows registry and macOS configuration profiles are for a later release.
+A host with `enabled: false` is locked off: its switch in Settings is disabled and labeled **Managed by organization policy**, the prompt to turn it on never shows, and the HTTP client refuses it whatever the user's settings say. With `enabled: true` it is forced on, with the same label. A host the file doesn't name is the user's to decide, as is everything with no file at all. `autoFetch` works the same for background fetch; forced on without an interval fetches every five minutes. `offline` forces **Offline** on (or off), so nothing connects but a remote on disk. `tracker` is the organization's issue tracker, of kind `jira-cloud`, `jira-data-center` or `openproject`: every repository without one of its own links its issue keys there, and Settings shows it as **Set by organization policy**. Its integration switch, like any tracker's, is locked or forced under `hosts` by the site's hostname (`"example.atlassian.net": { "enabled": false }`). A file that can't be read or parsed is ignored, as if absent. The Windows registry and macOS configuration profiles are for a later release.
 
 ## Building without host integration
 

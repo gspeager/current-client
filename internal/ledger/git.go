@@ -27,6 +27,17 @@ func GitEntry(ctx context.Context, cmd gitexec.Command, result gitexec.Result, e
 	}, true
 }
 
+// Reaches is the addresses a Git command can contact, as Git has them; false
+// for one that contacts none. A submodule update's are its submodules',
+// which it doesn't name, so they're nil.
+func Reaches(ctx context.Context, cmd gitexec.Command) ([]string, bool) {
+	sub, rest, ok := networkCommand(cmd.Args)
+	if !ok {
+		return nil, false
+	}
+	return addresses(ctx, cmd.Dir, sub, rest), true
+}
+
 // networkCommand skips Git's own options (-c key=value, -C dir) and returns
 // the subcommand and its arguments when it can reach a remote.
 func networkCommand(args []string) (sub string, rest []string, ok bool) {
@@ -41,8 +52,10 @@ func networkCommand(args []string) (sub string, rest []string, ok bool) {
 	}
 	sub, rest = args[0], args[1:]
 	switch sub {
-	case "fetch", "pull", "push", "clone", "ls-remote":
+	case "fetch", "pull", "push", "clone":
 		return sub, rest, true
+	case "ls-remote":
+		return sub, rest, !slices.Contains(rest, "--get-url")
 	case "remote":
 		return sub, rest[min(1, len(rest)):], len(rest) > 0 && slices.Contains([]string{"update", "prune", "show"}, rest[0])
 	case "submodule":
@@ -54,51 +67,91 @@ func networkCommand(args []string) (sub string, rest []string, ok bool) {
 }
 
 func destination(ctx context.Context, dir, sub string, args []string) string {
+	if sub == "submodule" {
+		return "The submodules' remotes"
+	}
+	found := addresses(ctx, dir, sub, args)
+	for i, address := range found {
+		found[i] = mask(address)
+	}
+	return strings.Join(found, ", ")
+}
+
+// addresses are the URLs Git contacts, with insteadOf applied, as Git
+// resolves them: `remote get-url` for a configured remote, every push URL for
+// a push, and `ls-remote --get-url` for a URL or path given in its place.
+func addresses(ctx context.Context, dir, sub string, args []string) []string {
 	var positional []string
 	for _, arg := range args {
 		if !strings.HasPrefix(arg, "-") {
 			positional = append(positional, arg)
 		}
 	}
-	if sub == "clone" && len(positional) > 0 {
-		return mask(positional[0])
-	}
-	if sub == "submodule" {
-		return "The submodules' remotes"
+	switch sub {
+	case "clone":
+		if len(positional) == 0 {
+			return nil
+		}
+		return getURL(ctx, dir, positional[0])
+	case "submodule":
+		return nil
 	}
 	remotes, _ := git.ListRemotes(ctx, dir)
-	address := func(r git.Remote) string {
-		if sub == "push" && r.PushURL != "" {
-			return mask(r.PushURL)
+	names := make([]string, 0, len(remotes))
+	for _, r := range remotes {
+		names = append(names, r.Name)
+	}
+	urls := func(name string) []string {
+		args := []string{"remote", "get-url", "--all", name}
+		if sub == "push" {
+			args = []string{"remote", "get-url", "--push", "--all", name}
 		}
-		return mask(r.FetchURL)
+		if !slices.Contains(names, name) {
+			return getURL(ctx, dir, name)
+		}
+		out, err := gitexec.RunIn(ctx, dir, args...)
+		if err != nil {
+			return nil
+		}
+		return strings.Split(strings.TrimRight(out.Stdout, "\n"), "\n")
 	}
 	// fetch --all and remote update reach every remote; push --all means
 	// every branch.
 	if (sub == "remote" && len(positional) == 0) || ((sub == "fetch" || sub == "pull") && slices.Contains(args, "--all")) {
-		addresses := make([]string, 0, len(remotes))
-		for _, r := range remotes {
-			addresses = append(addresses, address(r))
+		var all []string
+		for _, name := range names {
+			all = append(all, urls(name)...)
 		}
-		return strings.Join(addresses, ", ")
+		return all
 	}
-	name := ""
+	if slices.Contains(args, "--multiple") {
+		var each []string
+		for _, name := range positional {
+			each = append(each, urls(name)...)
+		}
+		return each
+	}
 	if len(positional) > 0 {
-		name = positional[0]
-	} else {
-		name = branchRemote(ctx, dir, sub == "push")
+		return urls(positional[0])
 	}
-	for _, r := range remotes {
-		if r.Name == name {
-			return address(r)
-		}
+	if name := branchRemote(ctx, dir, sub == "push", names); name != "" {
+		return urls(name)
 	}
-	return mask(name)
+	return nil
+}
+
+func getURL(ctx context.Context, dir, name string) []string {
+	out, err := gitexec.RunIn(ctx, dir, "ls-remote", "--get-url", name)
+	if err != nil {
+		return []string{name}
+	}
+	return []string{strings.TrimSpace(out.Stdout)}
 }
 
 // branchRemote is the remote the current branch fetches from, or for a push
-// the one it pushes to (pushRemote, remote.pushDefault), else origin.
-func branchRemote(ctx context.Context, dir string, push bool) string {
+// the one it pushes to (pushRemote, remote.pushDefault), else origin, else
+// the only remote, as Git picks; "" when Git has none to pick.
+func branchRemote(ctx context.Context, dir string, push bool, names []string) string {
 	field := "%(upstream:remotename)"
 	if push {
 		field = "%(push:remotename)"
@@ -110,7 +163,13 @@ func branchRemote(ctx context.Context, dir string, push bool) string {
 			}
 		}
 	}
-	return "origin"
+	switch {
+	case slices.Contains(names, "origin"):
+		return "origin"
+	case len(names) == 1:
+		return names[0]
+	}
+	return ""
 }
 
 var queryPattern = regexp.MustCompile(`(\w+://[^\s?]+)\?\S*`)
@@ -120,8 +179,21 @@ func mask(text string) string {
 	return queryPattern.ReplaceAllString(gitexec.RedactSecrets(text), "${1}?"+gitexec.RedactedSecret)
 }
 
+// Blocked is a connection refused before it was made, whose entry says so.
+type Blocked struct{ Message string }
+
+func (b *Blocked) Error() string { return b.Message }
+
+// IsBlocked is err, or what it wraps, a Blocked.
+func IsBlocked(err error) bool {
+	var blocked *Blocked
+	return errors.As(err, &blocked)
+}
+
 func gitOutcome(ctx context.Context, result gitexec.Result, err error) string {
 	switch {
+	case IsBlocked(err):
+		return "Blocked"
 	case errors.Is(err, context.Canceled) || ctx.Err() != nil:
 		return "Stopped"
 	case err != nil:

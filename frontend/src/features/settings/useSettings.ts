@@ -86,6 +86,11 @@ export function useSettings() {
     setDiffNoWrap: setter('diffNoWrap', SettingsService.SetDiffNoWrap),
     setDensity: setter('density', SettingsService.SetDensity),
     setPruneOnFetch: setter('pruneOnFetch', SettingsService.SetPruneOnFetch),
+    // Shown once saved: a switch that says Offline must be.
+    setOffline: (on: boolean) =>
+      SettingsService.SetOffline(on)
+        .then(() => patch('offline', on))
+        .catch((err: unknown) => setError(errorMessage(err))),
     setPreviewEveryPush: setter('previewEveryPush', SettingsService.SetPreviewEveryPush),
     setRiskRulesOff: setter('riskRulesOff', SettingsService.SetRiskRulesOff),
     setSnapshotLimit: setter('snapshotLimit', SettingsService.SetSnapshotLimit),
