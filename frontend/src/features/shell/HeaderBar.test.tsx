@@ -90,6 +90,43 @@ describe('HeaderBar Go to anything keys', () => {
   })
 })
 
+describe('HeaderBar undo shortcut', () => {
+  it('undoes the last operation on Ctrl+Shift+Z', async () => {
+    const onUndo = vi.fn()
+    renderHeader({ onUndo })
+
+    fireEvent.keyDown(window, { key: 'Z', ctrlKey: true, shiftKey: true })
+    expect(onUndo).toHaveBeenCalled()
+  })
+
+  it('does nothing on Ctrl+Shift+Z while a merge is under way', () => {
+    const onUndo = vi.fn()
+    renderHeader({ onUndo, operation: 'merge' })
+
+    fireEvent.keyDown(window, { key: 'Z', ctrlKey: true, shiftKey: true })
+    expect(onUndo).not.toHaveBeenCalled()
+  })
+
+  it('leaves Ctrl+Shift+Z to a text field, where it redoes the typing', () => {
+    const onUndo = vi.fn()
+    renderHeader({ onUndo })
+    const field = document.body.appendChild(document.createElement('textarea'))
+    onTestFinished(() => field.remove())
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'Z',
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    })
+    field.dispatchEvent(event)
+
+    expect(onUndo).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
+  })
+})
+
 describe('HeaderBar sync cluster', () => {
   it('shows Fetch, Pull and Push with their counts, each with a menu, and no Prune checkbox', async () => {
     renderHeader()
