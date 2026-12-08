@@ -13,7 +13,27 @@ import {
 import './settings.scss'
 import './TrackersSection.scss'
 
-const KIND_LABELS: Record<string, string> = { 'jira-cloud': 'Jira Cloud', 'jira-data-center': 'Jira Data Center' }
+const KIND_LABELS: Record<string, string> = {
+  'jira-cloud': 'Jira Cloud',
+  'jira-data-center': 'Jira Data Center',
+  openproject: 'OpenProject',
+}
+
+const TOKEN_LABELS: Record<string, string> = {
+  'jira-cloud': 'An API token for that account, from id.atlassian.com. Reading issues is all it is used for.',
+  'jira-data-center': 'A personal access token from a Jira profile. Reading issues is all it is used for.',
+  openproject: 'An API key from the account’s Access tokens page. Reading work packages is all it is used for.',
+}
+
+// OpenProject references name no project, so its identifiers only choose
+// which projects are listed.
+const projectKeys = (kind: string) =>
+  kind === 'openproject'
+    ? {
+        name: 'Project identifiers',
+        hint: 'Project identifiers, optional; without them only assigned work packages list',
+      }
+    : { name: 'Project keys', hint: 'Project keys, optional; without them any ABC-123 links' }
 
 function splitKeys(text: string): string[] {
   return text
@@ -38,8 +58,8 @@ function TrackersSection({ repoPath = null, onChanged }: { repoPath?: string | n
     <section className="settings-trackers" aria-label="Issue trackers">
       <h4 className="settings-subheading">Issue trackers</h4>
       <p className="settings-hint">
-        Issue keys such as PROJ-123 link to the tracker’s site; the link is built here. The site’s API is contacted only
-        while its switch is on, and only to read issues on a refresh or when one is opened.
+        Issue keys such as PROJ-123, or OP#123 for OpenProject, link to the tracker’s site; the link is built here. The
+        site’s API is contacted only while its switch is on, and only to read issues on a refresh or when one is opened.
       </p>
       {error && <p className="settings-error">{error}</p>}
       {list?.default && <TrackerRow tracker={list.default} openRepos={[]} run={run} />}
@@ -102,14 +122,14 @@ function AddTracker({
             className="settings-field settings-host-api"
             value={site}
             onChange={(e) => setSite(e.target.value)}
-            placeholder="https://example.atlassian.net"
+            placeholder={kind === 'openproject' ? 'https://openproject.example.com' : 'https://example.atlassian.net'}
             spellCheck={false}
             autoFocus
           />
         </label>
       </div>
       <label className="settings-host-field">
-        <span className="settings-hint">Project keys, optional; without them any ABC-123 links</span>
+        <span className="settings-hint">{projectKeys(kind).hint}</span>
         <input
           className="settings-field settings-host-api"
           value={keys}
@@ -166,9 +186,7 @@ function TrackerRow({ tracker, openRepos, run }: TrackerRowProps) {
     if (cloud && !email) return
     const token = await dialogs.prompt({
       title: `Token for ${tracker.hostName}`,
-      label: cloud
-        ? 'An API token for that account, from id.atlassian.com. Reading issues is all it is used for.'
-        : 'A personal access token from a Jira profile. Reading issues is all it is used for.',
+      label: TOKEN_LABELS[tracker.kind] ?? TOKEN_LABELS['jira-data-center'],
       confirmLabel: 'Save',
       secret: true,
     })
@@ -208,7 +226,7 @@ function TrackerRow({ tracker, openRepos, run }: TrackerRowProps) {
       ) : (
         <>
           <label className="settings-host-field">
-            <span className="settings-hint">Project keys, optional; without them any ABC-123 links</span>
+            <span className="settings-hint">{projectKeys(tracker.kind).hint}</span>
             <input
               className="settings-field settings-host-api"
               value={keys}
@@ -216,7 +234,7 @@ function TrackerRow({ tracker, openRepos, run }: TrackerRowProps) {
               onBlur={saveKeys}
               onKeyDown={blurOnEnter}
               spellCheck={false}
-              aria-label={`Project keys for ${tracker.site}`}
+              aria-label={`${projectKeys(tracker.kind).name} for ${tracker.site}`}
             />
           </label>
           <fieldset className="settings-tracker-repos">

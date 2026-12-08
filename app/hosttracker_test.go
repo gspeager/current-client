@@ -4,8 +4,12 @@ package app
 
 import (
 	"context"
+	"encoding/base64"
+	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -118,5 +122,54 @@ func TestJiraIssuePanelTitlesAssignedAndInbox(t *testing.T) {
 	}
 	if cached := hosts.TrackerIssueTitles(repo, []string{"PROJ-12"}); len(cached) != 0 {
 		t.Fatal("a refresh should clear the tracker's titles")
+	}
+}
+
+type authTransport struct {
+	*routeTransport
+	auth []string
+}
+
+func (a *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	a.auth = append(a.auth, req.Header.Get("Authorization"))
+	return a.routeTransport.RoundTrip(req)
+}
+
+func TestOpenProjectSignsInWithItsAPIKeyAndOpensReferences(t *testing.T) {
+	useTempSettings(t)
+	home := os.Getenv("HOME")
+	gitConfig := "[credential]\n\thelper = store --file=" + filepath.ToSlash(filepath.Join(home, "credentials")) + "\n"
+	os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(gitConfig), 0o600)
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
+	repo := t.TempDir()
+	gittest.Run(t, repo, "init", "-q")
+
+	var trackers TrackerService
+	added, err := trackers.Add("https://op.example.com", "openproject", []string{"web", "OP", "a b"})
+	if err != nil || !reflect.DeepEqual(added.Keys, []string{"web", "OP"}) {
+		t.Fatalf("Add = %+v, %v", added, err)
+	}
+	trackers.SetRepos(added.Site, []string{repo})
+	if err := trackers.SaveToken(added.Site, "", "k3y"); err != nil {
+		t.Fatal(err)
+	}
+	trackers.SetEnabled(added.Site, true)
+	links := trackers.Links(repo)
+	if links == nil || links.Browse+"12" != "https://op.example.com/work_packages/12" || links.KeyPrefix != "OP#" {
+		t.Fatalf("Links = %+v", links)
+	}
+
+	transport := &authTransport{routeTransport: &routeTransport{routes: map[string]string{
+		"/api/v3/work_packages/12":            `{"id": 12, "subject": "Login fails", "createdAt": "2026-10-20T10:00:00Z", "updatedAt": "2026-10-20T10:00:00Z"}`,
+		"/api/v3/work_packages/12/activities": `{"_embedded": {"elements": []}}`,
+	}, hits: map[string]int{}}}
+	swapHostClient(t, transport)
+	var hosts HostService
+	details, err := hosts.IssueDetails(repo, "OP#12")
+	if err != nil || details.Reference != "OP#12" || details.Issue.Title != "Login fails" || details.Writable {
+		t.Fatalf("IssueDetails = %+v, %v", details, err)
+	}
+	if want := "Basic " + base64.StdEncoding.EncodeToString([]byte("apikey:k3y")); len(transport.auth) == 0 || transport.auth[0] != want {
+		t.Fatalf("Authorization = %q, want %q", transport.auth, want)
 	}
 }

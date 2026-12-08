@@ -27,7 +27,7 @@ Current Client runs entirely on your machine and connects only to the servers yo
 - Explore, a map of the code by folder, lines and commits, and of any change. Save it, or the commit graph, as an image. Structure shows the parts of the code and what uses what, from Go, TypeScript, JavaScript, Python, C# and Swift. Timeline shows when and where the code changed, folder by folder or author by author, today, this week or over any change.
 - An activity dashboard: commit calendar and velocity, contributors, file churn, languages, and stale branches or unpushed commits.
 - A changelog writer that turns Conventional Commits into a Keep a Changelog `CHANGELOG.md`, or Markdown, HTML or PDF, and a Releases tab that keeps the next release's checklist current and takes it from tag to published release.
-- Jira issue keys in commits and branch names link to your team's Jira site, and with that site's integration turned on, its issues show in hover cards, the issue panel, the Inbox and the new-branch picker.
+- Jira issue keys and OpenProject references (`OP#123`) in commits and branch names link to your team's Jira or OpenProject site, and with that site's integration turned on, its issues show in hover cards, the issue panel, the Inbox and the new-branch picker.
 - Optional host integration with GitLab and GitHub, off until you turn it on per host: merge requests and pull requests on branches and in a tab with their reviews and approvals, CI results, review threads beside the code with replies, line comments and reviews from the app, a conflict forecast, re-running failed CI jobs, where each environment is deployed and what has reached it, publishing a release from a tag, creating and merging a merge request from the app, starting a branch from an issue assigned to you, and reading, creating, commenting on and closing issues in the app. [docs/integrations.md](docs/integrations.md) lists every request it makes.
 
 Current Client is pre-1.0 and has been tested most on Windows. It doesn't yet resolve conflicts inside the app or do a visual interactive rebase.
@@ -49,7 +49,7 @@ Download your platform's file from the [latest release](../../releases/latest). 
 
 ## Privacy
 
-- **Only destinations you chose.** Current Client connects to your repositories' Git remotes, the servers they're hosted on, and an issue tracker you configure by its address, such as your team's Jira site. Never to a vendor, CDN or other third party. If all your remotes and trackers are on an internal network, nothing leaves it.
+- **Only destinations you chose.** Current Client connects to your repositories' Git remotes, the servers they're hosted on, and an issue tracker you configure by its address, such as your team's Jira or OpenProject site. Never to a vendor, CDN or other third party. If all your remotes and trackers are on an internal network, nothing leaves it.
 - **Off until you turn it on.** Anything beyond the Git operations you start, such as background fetch, stays off until you enable it in Settings.
 - **Nothing else.** No telemetry, analytics, automatic update checks or crash uploads. Settings has a **Check for updates** button that contacts github.com only when you click it, reads the newest release's version and date, and downloads nothing; the releases address is shown beside it for checking from another computer.
 - **No accounts, no avatars.** People are shown as initials badges made on your machine.

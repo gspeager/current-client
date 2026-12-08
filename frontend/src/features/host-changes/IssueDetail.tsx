@@ -10,7 +10,7 @@ import LabelChip from '../../components/git/LabelChip'
 import { taskProgress } from './taskProgress'
 import { issueBranchName } from '../../lib/branchName'
 import { openWebPage } from '../../lib/hostPages'
-import { useNewIssue } from '../../lib/issuePanel'
+import { useNewIssue, useTracker } from '../../lib/issuePanel'
 import { plural } from '../../lib/plural'
 import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
@@ -46,7 +46,7 @@ function IssueDetail({
   headerAccessory,
   flush = false,
 }: IssueDetailProps) {
-  const HostIcon = hostLogo(issueProvider(issueKey, useHostLinks(repoPath)))
+  const HostIcon = hostLogo(issueProvider(issueKey, useHostLinks(repoPath), useTracker()))
   const { data, error, reload } = useAsyncData(
     () => HostService.IssueDetails(repoPath, issueKey),
     [repoPath, issueKey],

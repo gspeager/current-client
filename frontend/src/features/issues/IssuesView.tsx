@@ -7,7 +7,7 @@ import IssueDetail from '../host-changes/IssueDetail'
 import { hostLogo, issueProvider } from '../../components/git/hostLogos'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { errorMessage } from '../../lib/errors'
-import { useNewIssue } from '../../lib/issuePanel'
+import { useNewIssue, useTracker } from '../../lib/issuePanel'
 import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useClockTick } from '../../lib/useClockTick'
@@ -48,6 +48,7 @@ function IssuesView({
   })
   const newIssue = useNewIssue()
   const hostLinks = useHostLinks(repoPath)
+  const tracker = useTracker()
   const rovingRows = useRovingRows('.host-change-row', { selectOnMove: true })
   const [selected, setSelected] = useState<string | null>(selectedKey)
   useEffect(() => setSelected(selectedKey), [selectedKey])
@@ -147,7 +148,7 @@ function IssuesView({
               </li>
             )}
             {issues.map((listed) => {
-              const SourceLogo = hostLogo(issueProvider(listed.issue.key, hostLinks))
+              const SourceLogo = hostLogo(issueProvider(listed.issue.key, hostLinks, tracker))
               return (
                 <li key={`${listed.source}:${listed.issue.key}`}>
                   <button

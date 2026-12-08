@@ -41,9 +41,12 @@ type TrackerList struct {
 
 // TrackerLinks is what a repository's references link to.
 type TrackerLinks struct {
-	Site   string `json:"site"`
-	Kind   string `json:"kind"`
-	Browse string `json:"browse"`
+	Site string `json:"site"`
+	Kind string `json:"kind"`
+	// Browse plus a key without KeyPrefix is the issue's page: "OP#12" is
+	// work_packages/12.
+	Browse    string `json:"browse"`
+	KeyPrefix string `json:"keyPrefix"`
 	// KeyPattern and BranchKeyPattern are regular expressions with the key in
 	// group 1, the same in Go and JavaScript.
 	KeyPattern       string `json:"keyPattern"`
@@ -55,7 +58,7 @@ type TrackerLinks struct {
 	Reading bool `json:"reading"`
 }
 
-var errTrackerKind = &gitexec.AppError{Message: "Choose Jira Cloud or Jira Data Center."}
+var errTrackerKind = &gitexec.AppError{Message: "Choose Jira Cloud, Jira Data Center or OpenProject."}
 
 func (s *TrackerService) List() TrackerList {
 	cfg := configOrDefault()
@@ -98,7 +101,7 @@ func (s *TrackerService) Add(site, kind string, keys []string) (TrackerInfo, err
 	if !validTrackerKind(kind) {
 		return TrackerInfo{}, errTrackerKind
 	}
-	added := config.TrackerConfig{Site: site, Kind: kind, Keys: hostlink.ProjectKeys(keys)}
+	added := config.TrackerConfig{Site: site, Kind: kind, Keys: hostlink.TrackerKind(kind).ProjectKeys(keys)}
 	err = updateConfigErr(func(cfg *config.Config) error {
 		if trackerIndex(cfg, site) >= 0 {
 			return &gitexec.AppError{Message: site + " is already listed."}
@@ -111,7 +114,7 @@ func (s *TrackerService) Add(site, kind string, keys []string) (TrackerInfo, err
 
 func (s *TrackerService) SetKeys(site string, keys []string) error {
 	return updateTracker(site, func(cfg *config.Config, i int) {
-		cfg.Trackers[i].Keys = hostlink.ProjectKeys(keys)
+		cfg.Trackers[i].Keys = hostlink.TrackerKind(cfg.Trackers[i].Kind).ProjectKeys(keys)
 	})
 }
 
@@ -151,6 +154,7 @@ func (s *TrackerService) Links(repoPath string) *TrackerLinks {
 		Site:             tracker.Site,
 		Kind:             string(tracker.Kind),
 		Browse:           tracker.IssueURL(""),
+		KeyPrefix:        tracker.KeyPrefix(),
 		KeyPattern:       tracker.KeyPattern().String(),
 		BranchKeyPattern: tracker.BranchKeyPattern().String(),
 		Managed:          managed,
@@ -180,7 +184,8 @@ func defaultTracker() (hostlink.Tracker, bool) {
 	if err != nil {
 		return hostlink.Tracker{}, false
 	}
-	return hostlink.Tracker{Site: site, Kind: hostlink.TrackerKind(d.Kind), Keys: hostlink.ProjectKeys(d.Keys)}, true
+	kind := hostlink.TrackerKind(d.Kind)
+	return hostlink.Tracker{Site: site, Kind: kind, Keys: kind.ProjectKeys(d.Keys)}, true
 }
 
 // allTrackers is every tracker the app may know: the user's and the
@@ -201,7 +206,11 @@ func trackerOf(t config.TrackerConfig) hostlink.Tracker {
 }
 
 func validTrackerKind(kind string) bool {
-	return kind == string(hostlink.JiraCloud) || kind == string(hostlink.JiraDataCenter)
+	switch hostlink.TrackerKind(kind) {
+	case hostlink.JiraCloud, hostlink.JiraDataCenter, hostlink.OpenProject:
+		return true
+	}
+	return false
 }
 
 func trackerIndex(cfg *config.Config, site string) int {

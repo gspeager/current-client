@@ -50,7 +50,7 @@ func issueServices(repoPath string) []issueService {
 			services = append(services, issueService{info.Hostname, info.Project, info.Project, tracker})
 		}
 	}
-	if provider, site, ok := jiraFor(repoPath); ok {
+	if provider, site, ok := readingTracker(repoPath); ok {
 		services = append(services, issueService{hostlink.SiteHost(site.Site), "", trackerAssignedID, provider})
 	}
 	return services

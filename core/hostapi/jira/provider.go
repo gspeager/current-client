@@ -129,10 +129,7 @@ func (p *Provider) KeyPattern() *regexp.Regexp {
 }
 
 func (p *Provider) KeyInBranch(branch string) string {
-	if m := p.tracker.BranchKeyPattern().FindStringSubmatch(branch); m != nil {
-		return m[1]
-	}
-	return ""
+	return p.tracker.KeyInBranch(branch)
 }
 
 func (p *Provider) Reference(key string) string {
