@@ -112,10 +112,10 @@ func TestBusyFollowsWhatTheShellIsRunning(t *testing.T) {
 	dir := t.TempDir()
 	manager := NewManager()
 	id, r := start(t, manager, dir)
-	if err := manager.Write(id, []byte("echo ready\n")); err != nil {
+	if err := manager.Write(id, []byte("echo ready-$((1+1))\n")); err != nil {
 		t.Fatal(err)
 	}
-	r.waitFor(t, "ready")
+	r.waitFor(t, "ready-2")
 	if manager.Busy(id) || manager.AnyBusy(dir) {
 		t.Fatal("an idle shell isn't busy")
 	}
@@ -142,11 +142,11 @@ func TestCloseLeavesNoProcessBehind(t *testing.T) {
 	marker := filepath.Join(dir, "pids")
 	manager := NewManager()
 	id, r := start(t, manager, dir)
-	script := "sleep 300 & echo $! > " + marker + "; sleep 301 & echo $! >> " + marker + "; echo started\n"
+	script := "sleep 300 & echo $! > " + marker + "; sleep 301 & echo $! >> " + marker + "; echo started-$((1+1))\n"
 	if err := manager.Write(id, []byte(script)); err != nil {
 		t.Fatal(err)
 	}
-	r.waitFor(t, "started\r\n")
+	r.waitFor(t, "started-2")
 	data, err := os.ReadFile(marker)
 	if err != nil {
 		t.Fatal(err)
