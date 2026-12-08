@@ -21,7 +21,11 @@
 
 // A tracker's own status, such as Jira's In Progress: a closed set, so a square.
 .issues-row-status {
+  min-width: 0;
   margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0 var(--space-xs);
   border: var(--border-structure);
   border-radius: var(--radius-sm);

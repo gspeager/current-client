@@ -160,7 +160,11 @@ function IssuesView({
                   >
                     <span className="host-change-row-head">
                       <span className="issues-row-key">{keyOf(listed)}</span>
-                      {listed.issue.status && <span className="issues-row-status">{listed.issue.status}</span>}
+                      {listed.issue.status && (
+                        <span className="issues-row-status" title={listed.issue.status}>
+                          {listed.issue.status}
+                        </span>
+                      )}
                       <span className="host-change-row-time issues-row-source">
                         <SourceLogo size={14} strokeWidth={1.75} aria-hidden="true" />
                         {listed.source}

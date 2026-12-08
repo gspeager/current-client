@@ -80,6 +80,24 @@ describe('IssuesView', () => {
     expect(await screen.findByRole('article', { name: 'WEB-57' })).toBeInTheDocument()
   })
 
+  it('keeps a tracker status’s full text on hover', async () => {
+    vi.mocked(HostService.MyIssues).mockResolvedValue(
+      list({
+        issues: [
+          {
+            issue: { key: 'OP#12', number: 12, title: 'Invoices', state: 'open', status: 'In progress', webUrl: '' },
+            source: 'openproject.example.com',
+            branch: '',
+          },
+        ],
+      } as never),
+    )
+    renderView()
+
+    const rows = await screen.findByRole('list', { name: 'Issues list' })
+    expect(within(rows).getByText('In progress')).toHaveAttribute('title', 'In progress')
+  })
+
   it('opens on the issue it is pointed at, and creates an issue from its header', async () => {
     vi.mocked(HostService.MyIssues).mockResolvedValue(list())
     const create = renderView('WEB-57')
