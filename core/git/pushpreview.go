@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gspeager/current-client/core/gitexec"
 )
@@ -42,6 +43,11 @@ type PushPreview struct {
 	Partial bool `json:"partial"`
 	// PrePush are the pre-push hooks Git runs before sending anything.
 	PrePush []PushHook `json:"prePush"`
+	// Dropped are the remote branch's commits a force-push takes off it.
+	Dropped      []PushDropped `json:"dropped"`
+	DroppedCount int           `json:"droppedCount"`
+	// FetchedAt is the last fetch, for a force-push, whose lease covers only what was fetched.
+	FetchedAt *time.Time `json:"fetchedAt"`
 	// Callouts are what deserves a second look before pushing, as sentences.
 	Callouts []string `json:"callouts"`
 }
@@ -51,6 +57,14 @@ type PushCommit struct {
 	Subject     string `json:"subject"`
 	AuthorName  string `json:"authorName"`
 	AuthorEmail string `json:"authorEmail"`
+}
+
+type PushDropped struct {
+	Commit PushCommit `json:"commit"`
+	// Replaced is a change the pushed branch has as another commit, as after a rebase.
+	Replaced bool `json:"replaced"`
+	// Others is a commit by someone other than Git's user.email.
+	Others bool `json:"others"`
 }
 
 // PushHook is a pre-push hook: a file's Path, or a config hook's Command.
@@ -79,7 +93,10 @@ const (
 // to remote/branch, PushForce to its upstream, or PushAllTags every tag to remote.
 // `git push --dry-run` isn't used, since it contacts the remote.
 func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string) (PushPreview, error) {
-	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Callouts: []string{}}
+	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Dropped: []PushDropped{}, Callouts: []string{}}
+	if kind == PushForce {
+		p.FetchedAt, _ = LastFetchTime(ctx, repoPath)
+	}
 	tip := "HEAD"
 	if kind != PushAllTags {
 		head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
@@ -129,7 +146,19 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		p.RemoteBranch = strings.TrimPrefix(remoteRef, "refs/heads/")
 		if base, err := ResolveCommit(ctx, repoPath, tracking); err == nil {
 			p.Force = kind == PushForce
-			if !p.Force && !isAncestor(ctx, repoPath, base, tip) {
+			switch {
+			case isAncestor(ctx, repoPath, base, tip):
+			case p.Force:
+				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip); err != nil {
+					return PushPreview{}, err
+				}
+				switch lost := lostByOthers(p.Dropped); {
+				case lost == 1:
+					p.Callouts = append(p.Callouts, fmt.Sprintf("A commit by someone else leaves %s/%s and isn't in this branch.", p.Remote, p.RemoteBranch))
+				case lost > 1:
+					p.Callouts = append(p.Callouts, fmt.Sprintf("%d commits by others leave %s/%s and aren't in this branch.", lost, p.Remote, p.RemoteBranch))
+				}
+			default:
 				p.Callouts = append(p.Callouts, "The remote branch has commits this one doesn't, as of the last fetch, so the push will be refused. Pull first, or force-push.")
 			}
 		} else {
@@ -210,6 +239,43 @@ func pushCommits(ctx context.Context, repoPath string, rangeArgs []string) ([]Pu
 		}
 	}
 	return commits, nil
+}
+
+// droppedCommits is what tracking has and tip doesn't, newest first. A change
+// tip carries under another SHA, by patch-id, is Replaced.
+func droppedCommits(ctx context.Context, repoPath, tracking, tip string) ([]PushDropped, int, error) {
+	count, err := gitexec.RunIn(ctx, repoPath, "rev-list", "--count", tip+".."+tracking)
+	if err != nil {
+		return nil, 0, err
+	}
+	total, _ := strconv.Atoi(strings.TrimSpace(count.Stdout))
+	out, err := gitexec.RunIn(ctx, repoPath, "log", "-z", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
+		"--format=%m%x1f%H%x1f%s%x1f%an%x1f%ae", tip+"..."+tracking)
+	if err != nil {
+		return nil, 0, err
+	}
+	own := configValue(ctx, repoPath, "user.email")
+	dropped := []PushDropped{}
+	for _, record := range strings.Split(out.Stdout, "\x00") {
+		if f := strings.Split(record, "\x1f"); len(f) == 5 {
+			dropped = append(dropped, PushDropped{
+				Commit:   PushCommit{SHA: f[1], Subject: f[2], AuthorName: f[3], AuthorEmail: f[4]},
+				Replaced: f[0] == "=",
+				Others:   own != "" && !strings.EqualFold(f[4], own),
+			})
+		}
+	}
+	return dropped, total, nil
+}
+
+func lostByOthers(dropped []PushDropped) int {
+	lost := 0
+	for _, d := range dropped {
+		if d.Others && !d.Replaced {
+			lost++
+		}
+	}
+	return lost
 }
 
 // pushFiles is every file the commits touch, in the order first met.
