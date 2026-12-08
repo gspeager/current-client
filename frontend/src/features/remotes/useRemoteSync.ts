@@ -19,6 +19,7 @@ export function useRemoteSync(
   // After every kind of push, including a force-push, which has no report.
   afterPush?: () => void,
   onResult?: (result: ActionResult) => void,
+  onOpenHooks?: () => void,
 ) {
   // then, when given, replaces onPushed so the caller can carry on (the
   // sidebar opens the create form).
@@ -61,6 +62,7 @@ export function useRemoteSync(
         title: 'Push and set upstream',
         confirmLabel: 'Push',
         notice: protection || undefined,
+        onOpenHooks,
       })
       if (!confirmed) return
       await pushOp.run(
@@ -82,6 +84,7 @@ export function useRemoteSync(
         title: protection ? 'Push to a protected branch' : 'Push',
         confirmLabel: protection ? 'Push anyway' : 'Push',
         notice: protection || undefined,
+        onOpenHooks,
       })
       if (!confirmed) return
     } catch (err: unknown) {
@@ -114,6 +117,7 @@ export function useRemoteSync(
         title: 'Force-push',
         confirmLabel: 'Force-push',
         destructive: true,
+        onOpenHooks,
         notice: [
           'This rewrites remote history and can discard commits other people have pushed. What it overwrites, as of the last fetch, stays in Recover.',
           protection,
@@ -142,6 +146,7 @@ export function useRemoteSync(
       const confirmed = await preview(repoPath, 'tags', remote, '', {
         title: 'Push tags',
         confirmLabel: 'Push tags',
+        onOpenHooks,
       })
       if (!confirmed) return
       await pushOp.run(

@@ -15,6 +15,8 @@ export interface PushPreviewOptions {
   destructive?: boolean
   // Shown above what the preview found, such as the host's branch protection.
   notice?: string
+  // Opens the Hooks view in place of pushing.
+  onOpenHooks?: () => void
 }
 
 // Reads what the push would send and asks with it, or answers yes at once
@@ -43,6 +45,7 @@ function PushPreviewDialog({
   confirmLabel,
   destructive = false,
   notice,
+  onOpenHooks,
   onSettle,
 }: PushPreviewOptions & { preview: PushPreview; onSettle: (push: boolean) => void }) {
   const callouts = [notice, ...p.callouts].filter(Boolean)
@@ -124,6 +127,32 @@ function PushPreviewDialog({
                 ? 'Annotated tags on these commits. With push.followTags, annotated tags the remote lacks on commits it already has go too.'
                 : "Only tags the remote doesn't have yet are sent."}
             </p>
+          </section>
+        )}
+        {p.prePush.length > 0 && (
+          <section className="push-preview-section" aria-label="Runs first">
+            <h3 className="push-preview-heading">Runs first · {p.prePush.length}</h3>
+            <ul className="push-preview-list">
+              {p.prePush.map((h) => (
+                <li key={`${h.name}-${h.run}`} className="push-preview-object">
+                  <span className="push-preview-hook">{h.name}</span>
+                  <PathText path={h.run} />
+                  {h.manager && <span className="push-preview-size">{h.manager}</span>}
+                </li>
+              ))}
+            </ul>
+            {onOpenHooks && (
+              <button
+                type="button"
+                className="push-preview-link"
+                onClick={() => {
+                  onSettle(false)
+                  onOpenHooks()
+                }}
+              >
+                Open Hooks
+              </button>
+            )}
           </section>
         )}
         <p className="push-preview-note">As of the last fetch. Nothing was contacted to read this.</p>

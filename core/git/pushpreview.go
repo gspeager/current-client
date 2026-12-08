@@ -39,6 +39,8 @@ type PushPreview struct {
 	FollowTags bool `json:"followTags"`
 	// Partial is past PushDetailCap commits, with no files or sizes read.
 	Partial bool `json:"partial"`
+	// PrePush are the pre-push hooks Git runs before sending anything.
+	PrePush []PushHook `json:"prePush"`
 	// Callouts are what deserves a second look before pushing, as sentences.
 	Callouts []string `json:"callouts"`
 }
@@ -48,6 +50,13 @@ type PushCommit struct {
 	Subject     string `json:"subject"`
 	AuthorName  string `json:"authorName"`
 	AuthorEmail string `json:"authorEmail"`
+}
+
+// PushHook is a pre-push hook: a file's path, or a config hook's command.
+type PushHook struct {
+	Name    string `json:"name"`
+	Run     string `json:"run"`
+	Manager string `json:"manager"`
 }
 
 type PushObject struct {
@@ -68,7 +77,7 @@ const (
 // to remote/branch, PushForce to its upstream, or PushAllTags every tag to remote.
 // `git push --dry-run` isn't used, since it contacts the remote.
 func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string) (PushPreview, error) {
-	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, Callouts: []string{}}
+	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Callouts: []string{}}
 	tip := "HEAD"
 	if kind != PushAllTags {
 		head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
@@ -155,6 +164,13 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		return PushPreview{}, err
 	}
 	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs)...)
+	if hooks, err := ReadHooks(ctx, repoPath); err == nil {
+		for _, h := range hooks.List {
+			if h.Event == "pre-push" && h.On {
+				p.PrePush = append(p.PrePush, PushHook{Name: h.Name, Run: cmp.Or(h.Command, h.Path), Manager: h.Manager})
+			}
+		}
+	}
 	// A first push of a long history would read every file and object.
 	if p.CommitCount > PushDetailCap {
 		p.Partial = true
