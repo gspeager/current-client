@@ -35,16 +35,19 @@ type PushPreview struct {
 	FileCount    int          `json:"fileCount"`
 	Largest      []PushObject `json:"largest"`
 	Tags         []string     `json:"tags"`
+	// FollowTags is push.followTags, so annotated tags go along.
+	FollowTags bool `json:"followTags"`
+	// Partial is past PushDetailCap commits, with no files or sizes read.
+	Partial bool `json:"partial"`
 	// Callouts are what deserves a second look before pushing, as sentences.
 	Callouts []string `json:"callouts"`
 }
 
 type PushCommit struct {
-	SHA            string `json:"sha"`
-	Subject        string `json:"subject"`
-	AuthorName     string `json:"authorName"`
-	AuthorEmail    string `json:"authorEmail"`
-	CommitterEmail string `json:"committerEmail"`
+	SHA         string `json:"sha"`
+	Subject     string `json:"subject"`
+	AuthorName  string `json:"authorName"`
+	AuthorEmail string `json:"authorEmail"`
 }
 
 type PushObject struct {
@@ -53,8 +56,9 @@ type PushObject struct {
 }
 
 const (
-	PushListCap = 200
-	largestKept = 5
+	PushListCap   = 200
+	PushDetailCap = 2000
+	largestKept   = 5
 	// LargeObject is where many hosts start to warn; GitHub refuses 100 MB.
 	LargeObject = 50 << 20
 )
@@ -64,7 +68,7 @@ const (
 // to remote/branch, PushForce to its upstream, or PushAllTags every tag to remote.
 // `git push --dry-run` isn't used, since it contacts the remote.
 func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string) (PushPreview, error) {
-	p := PushPreview{Remote: remote, Tags: []string{}, Callouts: []string{}}
+	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, Callouts: []string{}}
 	tip := "HEAD"
 	if kind != PushAllTags {
 		head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
@@ -74,37 +78,62 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		tip = strings.TrimSpace(head.Stdout)
 		p.Branch = strings.TrimPrefix(tip, "refs/heads/")
 		remoteRef := "refs/heads/" + branch
+		tracking := "refs/remotes/" + remote + "/" + branch
 		switch kind {
 		case PushPlain:
 			// %(push:remoteref) is empty under push.default=simple; the
 			// remote-tracking ref of the push destination isn't.
-			out, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(push:remotename)%09%(push)", tip)
+			out, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(push:remotename)%09%(push)%09%(upstream:short)", tip)
 			if err != nil {
 				return PushPreview{}, err
 			}
-			var tracking string
-			p.Remote, tracking, _ = strings.Cut(strings.TrimSpace(out.Stdout), "\t")
-			remoteRef = "refs/heads/" + strings.TrimPrefix(tracking, "refs/remotes/"+p.Remote+"/")
-			if p.Remote == "" || p.Remote == "." || tracking == "" {
+			fields := strings.Split(strings.TrimRight(out.Stdout, "\n"), "\t")
+			if len(fields) < 3 {
 				return PushPreview{}, &gitexec.AppError{Message: "This branch has no upstream configured."}
 			}
+			p.Remote, tracking = fields[0], fields[1]
+			if p.Remote == "" || p.Remote == "." || tracking == "" {
+				if fields[2] != "" {
+					return PushPreview{}, &gitexec.AppError{Message: fmt.Sprintf(
+						"Plain git push sends this branch nowhere under push.default=%s: its upstream, %s, has another name.",
+						cmp.Or(configValue(ctx, repoPath, "push.default"), "simple"), fields[2])}
+				}
+				return PushPreview{}, &gitexec.AppError{Message: "This branch has no upstream configured."}
+			}
+			remoteRef = "refs/heads/" + strings.TrimPrefix(tracking, "refs/remotes/"+p.Remote+"/")
+			if configValue(ctx, repoPath, "push.default") == "matching" {
+				p.Callouts = append(p.Callouts, "push.default is matching, so Git also pushes every other branch whose name the remote has.")
+			}
 		case PushForce:
-			out, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(upstream:remotename)%09%(upstream:remoteref)", tip)
+			out, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(upstream:remotename)%09%(upstream:remoteref)%09%(upstream)", tip)
 			if err != nil {
 				return PushPreview{}, err
 			}
-			p.Remote, remoteRef, _ = strings.Cut(strings.TrimSpace(out.Stdout), "\t")
-			if p.Remote == "" || p.Remote == "." || remoteRef == "" {
+			fields := strings.Split(strings.TrimRight(out.Stdout, "\n"), "\t")
+			if len(fields) < 3 || fields[0] == "" || fields[0] == "." || fields[1] == "" {
 				return PushPreview{}, &gitexec.AppError{Message: "No upstream configured to force-push to."}
 			}
+			p.Remote, remoteRef, tracking = fields[0], fields[1], fields[2]
 		}
 		p.RemoteBranch = strings.TrimPrefix(remoteRef, "refs/heads/")
+		if base, err := ResolveCommit(ctx, repoPath, tracking); err == nil {
+			p.Force = kind == PushForce
+			if !p.Force && !isAncestor(ctx, repoPath, base, tip) {
+				p.Callouts = append(p.Callouts, "The remote branch has commits this one doesn't, as of the last fetch, so the push will be refused. Pull first, or force-push.")
+			}
+		} else {
+			p.NewBranch = true
+		}
 	}
-	if url, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", p.Remote); err == nil {
-		p.Address = gitexec.RedactSecrets(strings.TrimSpace(url.Stdout))
+	if push, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", p.Remote); err == nil {
+		raw := strings.TrimSpace(push.Stdout)
+		p.Address = gitexec.RedactSecrets(raw)
 	}
 
+	// What no remote-tracking ref has: a merge of the target that brought
+	// others' commits sends only the merge.
 	rangeArgs := []string{tip, "--not", "--remotes"}
+	followTags := kind != PushAllTags && configTrue(configValue(ctx, repoPath, "--bool", "push.followTags"))
 	if kind == PushAllTags {
 		rangeArgs = []string{"--tags", "--not", "--remotes"}
 		tags, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(refname:short)", "refs/tags")
@@ -112,24 +141,24 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			return PushPreview{}, err
 		}
 		p.Tags = strings.Fields(tags.Stdout)
-	} else if base, err := ResolveCommit(ctx, repoPath, "refs/remotes/"+p.Remote+"/"+p.RemoteBranch); err == nil {
-		rangeArgs = []string{tip, "^" + base}
-		p.Force = kind == PushForce
-		if !p.Force && !isAncestor(ctx, repoPath, base, tip) {
-			p.Callouts = append(p.Callouts, "The remote branch has commits this one doesn't, as of the last fetch, so the push will be refused. Pull first, or force-push.")
-		}
-	} else {
-		p.NewBranch = true
+	} else if followTags {
+		p.FollowTags = true
+		p.Tags = followedTags(ctx, repoPath, rangeArgs)
 	}
 
-	shas, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list"}, rangeArgs...)...)
+	count, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list", "--count"}, rangeArgs...)...)
 	if err != nil {
 		return PushPreview{}, err
 	}
-	sent := strings.Fields(shas.Stdout)
-	p.CommitCount = len(sent)
+	p.CommitCount, _ = strconv.Atoi(strings.TrimSpace(count.Stdout))
 	if p.Commits, err = pushCommits(ctx, repoPath, rangeArgs); err != nil {
 		return PushPreview{}, err
+	}
+	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs)...)
+	// A first push of a long history would read every file and object.
+	if p.CommitCount > PushDetailCap {
+		p.Partial = true
+		return p, nil
 	}
 	if p.Files, p.FileCount, err = pushFiles(ctx, repoPath, rangeArgs); err != nil {
 		return PushPreview{}, err
@@ -137,10 +166,6 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	if p.Largest, err = largestObjects(ctx, repoPath, rangeArgs); err != nil {
 		return PushPreview{}, err
 	}
-	if kind != PushAllTags && configTrue(configValue(ctx, repoPath, "--bool", "push.followTags")) {
-		p.Tags = followedTags(ctx, repoPath, sent)
-	}
-	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs)...)
 	for _, o := range p.Largest {
 		if o.Size >= LargeObject {
 			p.Callouts = append(p.Callouts, fmt.Sprintf("%s is %d MB. Many hosts refuse or warn on files this large; Git LFS is meant for them.", o.Path, o.Size>>20))
@@ -150,15 +175,15 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 }
 
 func pushCommits(ctx context.Context, repoPath string, rangeArgs []string) ([]PushCommit, error) {
-	args := append([]string{"log", "-z", "--format=%H%x1f%s%x1f%an%x1f%ae%x1f%ce", "-n", strconv.Itoa(PushListCap)}, rangeArgs...)
+	args := append([]string{"log", "-z", "--format=%H%x1f%s%x1f%an%x1f%ae", "-n", strconv.Itoa(PushListCap)}, rangeArgs...)
 	out, err := gitexec.RunIn(ctx, repoPath, args...)
 	if err != nil {
 		return nil, err
 	}
 	commits := []PushCommit{}
 	for _, record := range strings.Split(out.Stdout, "\x00") {
-		if f := strings.Split(record, "\x1f"); len(f) == 5 {
-			commits = append(commits, PushCommit{SHA: f[0], Subject: f[1], AuthorName: f[2], AuthorEmail: f[3], CommitterEmail: f[4]})
+		if f := strings.Split(record, "\x1f"); len(f) == 4 {
+			commits = append(commits, PushCommit{SHA: f[0], Subject: f[1], AuthorName: f[2], AuthorEmail: f[3]})
 		}
 	}
 	return commits, nil
@@ -221,21 +246,28 @@ func largestObjects(ctx context.Context, repoPath string, rangeArgs []string) ([
 	return objects[:min(largestKept, len(objects))], nil
 }
 
-// followedTags is what push.followTags sends along: annotated tags on a commit
-// the push sends.
-func followedTags(ctx context.Context, repoPath string, sent []string) []string {
-	inPush := make(map[string]bool, len(sent))
-	for _, sha := range sent {
-		inPush[sha] = true
-	}
+// followedTags is what push.followTags sends along from these commits: their
+// annotated tags. Tags on commits the remote has may go too, when the remote
+// lacks them, which can't be known without asking it.
+func followedTags(ctx context.Context, repoPath string, rangeArgs []string) []string {
 	tags := []string{}
-	out, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(objecttype) %(*objectname) %(refname:short)", "refs/tags")
+	annotated, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(objecttype) %(refname:short)", "refs/tags")
 	if err != nil {
 		return tags
 	}
-	for _, line := range strings.Split(out.Stdout, "\n") {
-		if f := strings.Fields(line); len(f) == 3 && f[0] == "tag" && inPush[f[1]] {
-			tags = append(tags, f[2])
+	isAnnotated := map[string]bool{}
+	for _, line := range strings.Split(annotated.Stdout, "\n") {
+		if kind, name, ok := strings.Cut(line, " "); ok && kind == "tag" {
+			isAnnotated[name] = true
+		}
+	}
+	decorated, err := gitexec.RunIn(ctx, repoPath, append([]string{"log", "--simplify-by-decoration", "--decorate-refs=refs/tags/", "--format=%D"}, rangeArgs...)...)
+	if err != nil {
+		return tags
+	}
+	for _, ref := range strings.FieldsFunc(decorated.Stdout, func(r rune) bool { return r == ',' || r == '\n' }) {
+		if name := strings.TrimPrefix(strings.TrimSpace(ref), "tag: "); isAnnotated[name] {
+			tags = append(tags, name)
 		}
 	}
 	return tags

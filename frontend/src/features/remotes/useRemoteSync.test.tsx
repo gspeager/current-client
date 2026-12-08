@@ -54,6 +54,8 @@ function preview(show: boolean, over: Record<string, unknown> = {}) {
       largest: [],
       tags: [],
       callouts: [],
+      followTags: false,
+      partial: false,
       ...over,
     },
   } as never

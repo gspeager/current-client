@@ -9,7 +9,7 @@ import './PushPreviewDialog.scss'
 
 export type PushKind = 'push' | 'set-upstream' | 'force' | 'tags'
 
-interface PushPreviewOptions {
+export interface PushPreviewOptions {
   title: string
   confirmLabel: string
   destructive?: boolean
@@ -88,6 +88,7 @@ function PushPreviewDialog({
             </ul>
           )}
         </section>
+        {p.partial && <p className="push-preview-more">Files and sizes aren't read for more than 2,000 commits.</p>}
         {p.fileCount > 0 && (
           <section className="push-preview-section" aria-label="Files">
             <h3 className="push-preview-heading">Files · {p.fileCount}</h3>
@@ -118,6 +119,11 @@ function PushPreviewDialog({
           <section className="push-preview-section" aria-label="Tags">
             <h3 className="push-preview-heading">Tags · {p.tags.length}</h3>
             <p className="push-preview-tags">{p.tags.join(' ')}</p>
+            <p className="push-preview-more">
+              {p.followTags
+                ? 'Annotated tags on these commits. With push.followTags, annotated tags the remote lacks on commits it already has go too.'
+                : "Only tags the remote doesn't have yet are sent."}
+            </p>
           </section>
         )}
         <p className="push-preview-note">As of the last fetch. Nothing was contacted to read this.</p>

@@ -119,7 +119,7 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 	if !slices.Equal(p.Callouts, []string{want}) {
 		t.Fatalf("callouts = %q", p.Callouts)
 	}
-	if !slices.Equal(p.Tags, []string{"v1.0"}) {
+	if !slices.Equal(p.Tags, []string{"v1.0"}) || !p.FollowTags {
 		t.Fatalf("followed tags = %v", p.Tags)
 	}
 
@@ -139,5 +139,40 @@ func TestPreviewPushNeedsABranch(t *testing.T) {
 	var appErr *gitexec.AppError
 	if !errors.As(err, &appErr) || appErr.Message != "Check out a branch to push it." {
 		t.Fatalf("detached: %v", err)
+	}
+}
+
+func TestPreviewPushOfAnUpstreamWithAnotherNameSaysGitWontPushIt(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.Run(t, dir, "switch", "-q", "-c", "fix", "--track", "origin/main")
+	gittest.CommitFile(t, dir, "f.txt", "f", "fix")
+
+	_, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	want := "Plain git push sends this branch nowhere under push.default=simple: its upstream, origin/main, has another name."
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestPreviewPushAfterMergingTheTargetSendsOnlyTheMerge(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	gittest.Run(t, dir, "switch", "-q", "-c", "feature")
+	gittest.CommitFile(t, dir, "f.txt", "f", "feature work")
+	gittest.Run(t, dir, "push", "-q", "-u", "origin", "feature")
+	other := t.TempDir()
+	gittest.Run(t, "", "clone", "-q", remote, other)
+	gittest.Run(t, other, "config", "user.email", "other@example.com")
+	gittest.Run(t, other, "config", "user.name", "Other")
+	gittest.CommitFile(t, other, "o.txt", "o", "theirs on main")
+	gittest.Run(t, other, "push", "-q")
+	gittest.Run(t, dir, "fetch", "-q")
+	gittest.Run(t, dir, "merge", "-q", "--no-edit", "origin/main")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.CommitCount != 1 || !strings.HasPrefix(p.Commits[0].Subject, "Merge") || len(p.Callouts) != 0 || p.FileCount != 0 {
+		t.Fatalf("after merging main: %+v", p)
 	}
 }

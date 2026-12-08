@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { BranchService, RemoteService, type PushResult } from '@current-client-bindings/app'
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import type { ActionResult } from '../../lib/actionResult'
@@ -5,7 +6,7 @@ import { errorMessage } from '../../lib/errors'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
-import { confirmPush } from './PushPreviewDialog'
+import { confirmPush, type PushKind, type PushPreviewOptions } from './PushPreviewDialog'
 
 const NO_UPSTREAM = 'This branch has no upstream configured.'
 // Matches core/gitexec's divergedMessage.
@@ -33,6 +34,17 @@ export function useRemoteSync(
     onResult?.({ text: 'Pulled', undoable: true })
   }
   const { show } = useDialogs()
+  // A second click while the first preview is read pushes nothing more.
+  const previewing = useRef(false)
+  const preview = async (path: string, kind: PushKind, remote: string, branch: string, options: PushPreviewOptions) => {
+    if (previewing.current) return false
+    previewing.current = true
+    try {
+      return await confirmPush(show, path, kind, remote, branch, options)
+    } finally {
+      previewing.current = false
+    }
+  }
   const pullOp = useCancellableOperation(repoPath ?? '')
   const pushOp = useCancellableOperation(repoPath ?? '')
 
@@ -45,7 +57,7 @@ export function useRemoteSync(
     try {
       const [status, remoteName] = await Promise.all([BranchService.CurrentBranchStatus(path), primaryRemoteName(path)])
       const protection = await protectionFor(path, `${remoteName}/${status.current}`, 'push')
-      const confirmed = await confirmPush(show, path, 'set-upstream', remoteName, status.current, {
+      const confirmed = await preview(path, 'set-upstream', remoteName, status.current, {
         title: 'Push and set upstream',
         confirmLabel: 'Push',
         notice: protection || undefined,
@@ -66,7 +78,7 @@ export function useRemoteSync(
     pushOp.setError(null)
     try {
       const protection = await protectionFor(repoPath, '', 'push')
-      const confirmed = await confirmPush(show, repoPath, 'push', '', '', {
+      const confirmed = await preview(repoPath, 'push', '', '', {
         title: protection ? 'Push to a protected branch' : 'Push',
         confirmLabel: protection ? 'Push anyway' : 'Push',
         notice: protection || undefined,
@@ -98,7 +110,7 @@ export function useRemoteSync(
         return
       }
       const protection = await protectionFor(repoPath, status.upstream, 'force-push')
-      const confirmed = await confirmPush(show, repoPath, 'force', '', '', {
+      const confirmed = await preview(repoPath, 'force', '', '', {
         title: 'Force-push',
         confirmLabel: 'Force-push',
         destructive: true,
@@ -127,7 +139,7 @@ export function useRemoteSync(
     if (!repoPath) return
     try {
       const remote = await primaryRemoteName(repoPath)
-      const confirmed = await confirmPush(show, repoPath, 'tags', remote, '', {
+      const confirmed = await preview(repoPath, 'tags', remote, '', {
         title: 'Push tags',
         confirmLabel: 'Push tags',
       })

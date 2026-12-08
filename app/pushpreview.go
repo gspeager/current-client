@@ -15,8 +15,8 @@ type PushPreviewInfo struct {
 
 // PreviewPush reads what a push would send; kind is "push", "set-upstream",
 // "force" or "tags". Nothing is contacted.
-func (s *RemoteService) PreviewPush(repoPath, kind, remote, branch string) (PushPreviewInfo, error) {
-	p, err := git.PreviewPush(context.Background(), repoPath, git.PushKind(kind), remote, branch)
+func (s *RemoteService) PreviewPush(ctx context.Context, repoPath, kind, remote, branch string) (PushPreviewInfo, error) {
+	p, err := git.PreviewPush(ctx, repoPath, git.PushKind(kind), remote, branch)
 	if err != nil {
 		return PushPreviewInfo{}, err
 	}

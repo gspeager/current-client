@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 
 	"github.com/gspeager/current-client/internal/gittest"
@@ -19,7 +20,7 @@ func TestPushPreviewShowsAPlainPushOnlyWhileSettingsAskForEveryPush(t *testing.T
 
 	show := func(kind, remote, branch string) bool {
 		t.Helper()
-		info, err := remotes.PreviewPush(repo, kind, remote, branch)
+		info, err := remotes.PreviewPush(context.Background(), repo, kind, remote, branch)
 		if err != nil {
 			t.Fatal(err)
 		}
