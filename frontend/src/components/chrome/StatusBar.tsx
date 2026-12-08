@@ -28,7 +28,7 @@ interface StatusBarProps {
   gitVersion: string | null
   integration?: HostIndicator | null
   lastFetchedAt?: Date | null
-  onOpenSettings?: () => void
+  onOpenSettings?: (section: string) => void
   onToggleTerminal?: () => void
   onOpenShortcuts?: () => void
 }
@@ -57,6 +57,8 @@ function StatusBar({
   const tracker = useTracker()
   const trackerHost = tracker?.reading ? tracker.hostName : null
   const trackerStatus = useHostStatus(trackerHost)
+  const openConnections = onOpenSettings && (() => onOpenSettings('Network'))
+  const fetched = lastFetchedAt ? `fetched ${relativeTime(lastFetchedAt)}` : 'not fetched yet'
   const branchLabel =
     status &&
     (status.detachedAt
@@ -102,16 +104,25 @@ function StatusBar({
           Shortcuts
         </button>
       )}
-      <span className="status-bar-fetched">
-        {lastFetchedAt ? `fetched ${relativeTime(lastFetchedAt)}` : 'not fetched yet'}
-      </span>
+      {openConnections ? (
+        <button
+          type="button"
+          className="status-bar-button"
+          title="This session's connections, in Settings → Network."
+          onClick={openConnections}
+        >
+          {fetched}
+        </button>
+      ) : (
+        <span>{fetched}</span>
+      )}
       {(integration || trackerHost) && <span className="status-bar-api-label">API on</span>}
       {integration && (
         <ServiceItem
           name={integration.apiHost}
           status={integration.status}
           about={`Integration is on for ${integration.host.hostname}. Its API is contacted on Refresh, when a list first opens, and when details need more.`}
-          onOpenSettings={onOpenSettings}
+          onOpen={openConnections}
         />
       )}
       {trackerHost && (
@@ -119,7 +130,7 @@ function StatusBar({
           name={trackerHost}
           status={trackerStatus}
           about={`Integration is on for the issue tracker ${trackerHost}. Its API is contacted on Refresh and when an issue opens.`}
-          onOpenSettings={onOpenSettings}
+          onOpen={openConnections}
         />
       )}
       <button
@@ -144,20 +155,20 @@ function ServiceItem({
   name,
   status,
   about,
-  onOpenSettings,
+  onOpen,
 }: {
   name: string
   status: HostStatusInfo | null
   about: string
-  onOpenSettings?: () => void
+  onOpen?: () => void
 }) {
   return (
     <button
       type="button"
       className={status?.inFlight ? 'status-bar-host status-bar-host-busy' : 'status-bar-host'}
-      onClick={onOpenSettings}
+      onClick={onOpen}
       aria-label={`${name}, integration on`}
-      title={`${about}\n${hostRequestLabel(status)}\nOpens Settings.`}
+      title={`${about}\n${hostRequestLabel(status)}\nOpens this session's connections.`}
     >
       <span className="status-bar-host-dot" />
       <span className="status-bar-host-name">{name}</span>

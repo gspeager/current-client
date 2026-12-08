@@ -93,6 +93,12 @@ func (s *RemoteService) FetchAll(ctx context.Context, repoPath string, auth *git
 	return syncWithRemote(ctx, repoPath, auth, func(ctx context.Context) error { return git.FetchAll(ctx, repoPath) })
 }
 
+// AutoFetchAll is FetchAll from the fetch timer, marked automatic in the
+// connections list.
+func (s *RemoteService) AutoFetchAll(ctx context.Context, repoPath string) error {
+	return s.FetchAll(automatic(ctx), repoPath, nil)
+}
+
 func (s *RemoteService) FetchAllPrune(ctx context.Context, repoPath string, auth *gitexec.Credential) error {
 	return syncWithRemote(ctx, repoPath, auth, func(ctx context.Context) error { return git.FetchAllPrune(ctx, repoPath) })
 }

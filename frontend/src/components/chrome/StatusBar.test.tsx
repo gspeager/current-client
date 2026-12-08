@@ -70,7 +70,7 @@ describe('StatusBar', () => {
     expect(indicator).toHaveTextContent(/^api\.github\.com$/)
     expect(indicator.title).toContain('no requests yet')
     await userEvent.click(indicator)
-    expect(onOpenSettings).toHaveBeenCalled()
+    expect(onOpenSettings).toHaveBeenCalledWith('Network')
   })
 
   it('shows the budget the host last reported', async () => {
@@ -165,6 +165,13 @@ describe('StatusBar', () => {
       />,
     )
     expect(screen.getByText('fetched 2m ago')).toBeInTheDocument()
+  })
+
+  it("opens this session's connections from when it was last fetched", async () => {
+    const onOpenSettings = vi.fn()
+    render(<StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" onOpenSettings={onOpenSettings} />)
+    await userEvent.click(screen.getByRole('button', { name: 'not fetched yet' }))
+    expect(onOpenSettings).toHaveBeenCalledWith('Network')
   })
 
   it('names the issue tracker while its integration is on', async () => {

@@ -62,6 +62,20 @@ type Options struct {
 	Timeout time.Duration
 	// PageCap bounds GetPages; zero means 10 pages.
 	PageCap int
+	// Observe is called after each request that reached the network.
+	Observe func(context.Context, Observed)
+}
+
+// Observed is one request: the host's status, or 0 and the error when there
+// was no answer. Address is the host and port it went to; Path leaves out the
+// query.
+type Observed struct {
+	Host    Host
+	Address string
+	Method  string
+	Path    string
+	Status  int
+	Err     error
 }
 
 type Client struct {
@@ -300,6 +314,13 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	c.track(host.Name, 1)
 	defer c.track(host.Name, -1)
 	raw, err := httpClient.Do(req.WithContext(ctx))
+	if c.opts.Observe != nil {
+		observed := Observed{Host: host, Address: req.URL.Host, Method: req.Method, Path: req.URL.Path, Err: err}
+		if raw != nil {
+			observed.Status = raw.StatusCode
+		}
+		c.opts.Observe(ctx, observed)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", host.Name, plainError(err))
 	}

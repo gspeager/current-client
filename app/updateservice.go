@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/gspeager/current-client/internal/ledger"
 	"github.com/gspeager/current-client/internal/update"
 )
 
@@ -21,5 +22,16 @@ func (s *UpdateService) ReleasesURL() string {
 func (s *UpdateService) Check(ctx context.Context) (update.Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	return (&update.Checker{}).Check(ctx, appVersion)
+	result, err := (&update.Checker{}).Check(ctx, appVersion)
+	outcome := "Done"
+	if err != nil {
+		outcome = "Failed"
+	}
+	record(ctx, ledger.Entry{
+		Kind:        ledger.App,
+		Destination: "github.com",
+		Action:      "Check for updates: HEAD " + update.ReleasesURL + "/latest, GET " + update.ReleasesURL + ".atom",
+		Outcome:     outcome,
+	})
+	return result, err
 }

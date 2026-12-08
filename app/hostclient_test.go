@@ -12,6 +12,7 @@ import (
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostapi/hostapitest"
 	"github.com/gspeager/current-client/internal/config"
+	"github.com/gspeager/current-client/internal/ledger"
 )
 
 func TestHostClientSendsOnlyWhileSettingsEnableTheHost(t *testing.T) {
@@ -36,6 +37,9 @@ func TestHostClientSendsOnlyWhileSettingsEnableTheHost(t *testing.T) {
 	if sent.Load() != 1 {
 		t.Fatalf("%d requests sent, want 1", sent.Load())
 	}
+	if c := (&PlatformService{}).Connections()[0]; c.Kind != ledger.Host || c.Destination != "gitlab.example.com" || c.Action != "GET /api/v4/projects" {
+		t.Fatalf("connection = %+v", c)
+	}
 }
 
 func setHostEnabled(t *testing.T, hostName string, enabled bool) {
@@ -58,4 +62,17 @@ type countingTransport struct{ sent *atomic.Int32 }
 func (c countingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	c.sent.Add(1)
 	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: http.NoBody}, nil
+}
+
+func TestConnectionsNameTheAPIAddressContactedNotTheHost(t *testing.T) {
+	useTempSettings(t)
+	host := hostapi.Host{Name: "github.com", API: "https://api.github.com"}
+	setHostEnabled(t, host.Name, true)
+	var sent atomic.Int32
+	if _, err := newHostClient(countingTransport{&sent}).Get(context.Background(), host, "user", nil); err != nil {
+		t.Fatal(err)
+	}
+	if c := (&PlatformService{}).Connections()[0]; c.Destination != "api.github.com" || c.Action != "GET /user" {
+		t.Fatalf("connection = %+v", c)
+	}
 }

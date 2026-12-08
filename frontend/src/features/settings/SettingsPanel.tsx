@@ -9,6 +9,7 @@ import Switch from '../../components/forms/Switch'
 import { errorMessage } from '../../lib/errors'
 import { LANE_THEME_NAMES, LANE_THEMES, toLaneThemeName, type LaneThemeName } from '../../lib/laneColor'
 import type { useSettings } from './useSettings'
+import ConnectionsSection from './ConnectionsSection'
 import DiagnosticsSection from './DiagnosticsSection'
 import GitSettingsSection from './GitSettingsSection'
 import TerminalCommandRow from './TerminalCommandRow'
@@ -325,6 +326,7 @@ function SettingsPanel({
                   ))}
                 </select>
               </SettingsRow>
+              <ConnectionsSection />
             </SettingsGroup>
 
             {hostIntegration && (
