@@ -287,11 +287,6 @@ function App({
       setShortcutsOpen(true)
       return
     }
-    if (matchesShortcut(e, 'mod+shift+Z')) {
-      e.preventDefault()
-      undoAction?.run()
-      return
-    }
     if (matchesShortcut(e, 'mod+B')) {
       e.preventDefault()
       setNavCollapsed(!navCollapsed)

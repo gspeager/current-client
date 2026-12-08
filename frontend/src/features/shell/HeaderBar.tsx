@@ -25,7 +25,7 @@ import type { ActionResult } from '../../lib/actionResult'
 import { useBranchStatus } from '../../lib/useBranchStatus'
 import BlameView from '../history/BlameView'
 import { undoActionLabel } from '../history/undoPreview'
-import { matchesShortcut, shortcutLabel, withShortcut } from '../../lib/shortcuts'
+import { isTypingTarget, matchesShortcut, shortcutLabel, withShortcut } from '../../lib/shortcuts'
 import { useCurrentUser } from '../../lib/useCurrentUser'
 import { useFetchAll } from '../remotes/useFetchAll'
 import { useLaneColors } from '../../lib/laneColor'
@@ -301,6 +301,10 @@ function HeaderBar({
     if (matchesShortcut(e, 'mod+shift+F')) {
       e.preventDefault()
       setSearchOpen(true)
+    }
+    if (onUndo && matchesShortcut(e, 'mod+shift+Z') && !isTypingTarget(e.target)) {
+      e.preventDefault()
+      onUndo()
     }
     if (operation || syncing) return
     const sync = [
