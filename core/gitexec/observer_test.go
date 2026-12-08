@@ -2,6 +2,9 @@ package gitexec
 
 import (
 	"context"
+	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -26,5 +29,34 @@ func TestObserversSeeEveryCommandWithItsResultUntilRemoved(t *testing.T) {
 	_, _ = RunIn(context.Background(), dir, "version")
 	if len(seen) != 1 || other != 2 {
 		t.Fatalf("after remove: seen %d, other %d", len(seen), other)
+	}
+}
+
+func TestAGateRefusesACommandBeforeGitStarts(t *testing.T) {
+	refusal := errors.New("refused")
+	removeGate := AddGate(func(_ context.Context, cmd Command) error {
+		if cmd.Args[0] == "init" {
+			return refusal
+		}
+		return nil
+	})
+	var seen error
+	removeObserver := AddObserver(func(_ context.Context, cmd Command, _ Result, err error) {
+		if cmd.Args[0] == "init" {
+			seen = err
+		}
+	})
+	defer removeObserver()
+
+	dir := t.TempDir()
+	if _, err := RunIn(context.Background(), dir, "init", "-q"); err != refusal || seen != refusal {
+		t.Fatalf("err = %v, observed %v", err, seen)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+		t.Fatal("git ran")
+	}
+	removeGate()
+	if _, err := RunIn(context.Background(), dir, "init", "-q"); err != nil {
+		t.Fatalf("after remove: %v", err)
 	}
 }

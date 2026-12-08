@@ -136,3 +136,22 @@ func TestNewChange(t *testing.T) {
 		}
 	}
 }
+
+func TestOnDisk(t *testing.T) {
+	cases := map[string]bool{
+		"/srv/git/a.git":              true,
+		"../a.git":                    true,
+		`C:\repos\a.git`:              true,
+		"file:///srv/git/a.git":       true,
+		"FILE:///srv/git/a.git":       true,
+		"git@github.com:me/a.git":     false,
+		"https://github.com/me/a.git": false,
+		"ssh://git@host/a.git":        false,
+		"":                            false,
+	}
+	for url, want := range cases {
+		if got := OnDisk(url); got != want {
+			t.Errorf("OnDisk(%q) = %v", url, got)
+		}
+	}
+}

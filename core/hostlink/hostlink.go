@@ -88,6 +88,16 @@ func escapeRef(ref string) string {
 // drive letters are kept out by requiring more than one character before ":".
 var scpLike = regexp.MustCompile(`^(?:[^@/:]+@)?([^@/:]{2,}):(.+)$`)
 
+// OnDisk says a remote URL is a path or a file:// URL, which Git reads with no
+// network connection.
+func OnDisk(remoteURL string) bool {
+	remoteURL = strings.TrimSpace(remoteURL)
+	if scheme, _, ok := strings.Cut(remoteURL, "://"); ok {
+		return strings.EqualFold(scheme, "file")
+	}
+	return remoteURL != "" && !scpLike.MatchString(remoteURL)
+}
+
 // Parse reads the host and project out of a remote URL in any form Git
 // accepts: HTTPS, ssh://, git://, or scp-like "git@host:group/repo.git".
 // Local paths and URLs with no project path report false.

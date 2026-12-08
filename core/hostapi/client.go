@@ -62,7 +62,10 @@ type Options struct {
 	Timeout time.Duration
 	// PageCap bounds GetPages; zero means 10 pages.
 	PageCap int
-	// Observe is called after each request that reached the network.
+	// Gate is asked before each request to an enabled host. An error refuses
+	// it: nothing is sent, and Observe sees the error with no answer.
+	Gate func(context.Context, Host) error
+	// Observe is called after each request that reached the network or a Gate.
 	Observe func(context.Context, Observed)
 }
 
@@ -118,6 +121,12 @@ func (c *Client) Status(hostName string) HostStatus {
 		return *status
 	}
 	return HostStatus{}
+}
+
+func (c *Client) observe(ctx context.Context, host Host, req *http.Request, status int, err error) {
+	if c.opts.Observe != nil {
+		c.opts.Observe(ctx, Observed{Host: host, Address: req.URL.Host, Method: req.Method, Path: req.URL.Path, Status: status, Err: err})
+	}
 }
 
 func (c *Client) track(hostName string, delta int) {
@@ -299,6 +308,13 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	if until, ok := c.waiting(host.Name); ok {
 		return nil, &RateLimitError{Host: host.Name, Until: until}
 	}
+	// Before authorize, since a credential helper can reach the network too.
+	if c.opts.Gate != nil {
+		if err := c.opts.Gate(ctx, host); err != nil {
+			c.observe(ctx, host, req, 0, err)
+			return nil, fmt.Errorf("%s: %w", host.Name, err)
+		}
+	}
 	if err := c.authorize(ctx, host.Name, req); err != nil {
 		return nil, err
 	}
@@ -314,13 +330,11 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	c.track(host.Name, 1)
 	defer c.track(host.Name, -1)
 	raw, err := httpClient.Do(req.WithContext(ctx))
-	if c.opts.Observe != nil {
-		observed := Observed{Host: host, Address: req.URL.Host, Method: req.Method, Path: req.URL.Path, Err: err}
-		if raw != nil {
-			observed.Status = raw.StatusCode
-		}
-		c.opts.Observe(ctx, observed)
+	status := 0
+	if raw != nil {
+		status = raw.StatusCode
 	}
+	c.observe(ctx, host, req, status, err)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", host.Name, plainError(err))
 	}

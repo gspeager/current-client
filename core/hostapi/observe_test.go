@@ -2,6 +2,7 @@ package hostapi
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -39,5 +40,25 @@ func TestObserveSeesEachRequestThatReachedTheHost(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("observed %+v, want %+v", got, want)
+	}
+}
+
+func TestAGateRefusesARequestBeforeTokensOrTheHost(t *testing.T) {
+	isolateGitConfig(t)
+	site := hostapitest.NewSite(t, map[string]string{"/api/projects": "[]"})
+	host := Host{Name: "git.example.com", API: site.URL + "/api"}
+	refusal := errors.New("refused")
+	var observed []error
+	client := New(Options{
+		Enabled: enabledOnly(host.Name),
+		Tokens:  tokenSourceFunc(func(string) string { t.Fatal("a token was asked for"); return "" }),
+		Gate:    func(context.Context, Host) error { return refusal },
+		Observe: func(_ context.Context, o Observed) { observed = append(observed, o.Err) },
+	})
+	if _, err := client.Get(context.Background(), host, "projects", nil); !errors.Is(err, refusal) {
+		t.Fatalf("err = %v", err)
+	}
+	if len(observed) != 1 || observed[0] != refusal || len(site.Requests()) != 0 {
+		t.Fatalf("observed %v, %d requests", observed, len(site.Requests()))
 	}
 }
