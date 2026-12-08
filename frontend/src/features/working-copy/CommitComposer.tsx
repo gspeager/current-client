@@ -21,6 +21,7 @@ import Kbd from '../../components/controls/Kbd'
 import { matchesShortcut, shortcutLabel } from '../../lib/shortcuts'
 import SplitButton from '../../components/controls/SplitButton'
 import IdentityPrompt from './IdentityPrompt'
+import IdentityRuleWarning from './IdentityRuleWarning'
 import { capitalize } from '../../lib/text'
 import './CommitComposer.scss'
 
@@ -254,6 +255,7 @@ function CommitComposer({
       </div>
       {!nothingToCommit && (
         <>
+          <IdentityRuleWarning repoPath={repoPath} refreshKey={currentUser} onUsed={reloadCurrentUser} />
           <div className="commit-composer-field">
             <input
               className="commit-composer-subject"

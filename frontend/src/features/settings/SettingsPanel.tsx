@@ -16,6 +16,7 @@ import TerminalCommandRow from './TerminalCommandRow'
 import UpdateSection from './UpdateSection'
 import IdentityColorSettings from './IdentityColorSettings'
 import IdentitySettings from './IdentitySettings'
+import IdentityRuleSettings from './IdentityRuleSettings'
 import IntegrationsSection from './IntegrationsSection'
 import TrackersSection from './TrackersSection'
 import Modal from '../../components/chrome/Modal'
@@ -42,6 +43,8 @@ const AUTO_FETCH_OPTIONS = [
 interface SettingsPanelProps {
   settings: ReturnType<typeof useSettings>
   repoPath?: string | null
+  // The open repositories.
+  repoPaths?: string[]
   // false in a build made without host integration; the group is then absent.
   hostIntegration?: boolean
   // false when an embedding app has its own releases page and version.
@@ -85,9 +88,12 @@ function AppearancePreview({ colors }: { colors: readonly string[] }) {
   )
 }
 
+const NO_REPOS: string[] = []
+
 function SettingsPanel({
   settings,
   repoPath = null,
+  repoPaths = NO_REPOS,
   hostIntegration = true,
   updateCheck = true,
   initialGroup = null,
@@ -213,6 +219,7 @@ function SettingsPanel({
 
             <SettingsGroup title="Git">
               <IdentitySettings onSaved={() => setIdentityVersion((version) => version + 1)} />
+              <IdentityRuleSettings repoPaths={repoPaths} />
               <PathSettingRow
                 label="Git executable"
                 hint="Git 2.23 or newer."

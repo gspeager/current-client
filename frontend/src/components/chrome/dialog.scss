@@ -28,8 +28,12 @@
 }
 
 .dialog-result {
+  max-height: 240px;
+  overflow: auto;
   font: var(--data-md);
   color: var(--on-surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .dialog-field {
