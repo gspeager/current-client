@@ -48,6 +48,18 @@ func SetGlobalUser(ctx context.Context, name, email string) error {
 	return setUser(ctx, "", "--global", name, email)
 }
 
+// CommitEmail is the email Git puts on a commit made now: GIT_AUTHOR_EMAIL,
+// author.email or user.email, or one Git makes up; "" when Git refuses to.
+func CommitEmail(ctx context.Context, repoPath string) string {
+	ident, err := gitexec.RunIn(ctx, repoPath, "var", "GIT_AUTHOR_IDENT")
+	if err != nil {
+		return ""
+	}
+	_, email, _ := strings.Cut(ident.Stdout, "<")
+	email, _, _ = strings.Cut(email, ">")
+	return email
+}
+
 func SetRepoUser(ctx context.Context, repoPath, name, email string) error {
 	return setUser(ctx, repoPath, "--local", name, email)
 }
