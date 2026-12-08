@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import { HostService } from '@current-client-bindings/app'
+import { changeNoun } from '../../lib/changeNoun'
 import { useDialogs } from '../../lib/useDialogs'
 import { providerLabel } from './IntegrationsSection'
 
@@ -20,7 +21,7 @@ export function useHostPrompt(repoPath: string | null, onChanged: () => void) {
         const provider = providerLabel(host.provider)
         const enable = await dialogs.confirm({
           title: `Turn on ${provider} integration?`,
-          message: `Turns on ${provider} integration for ${host.hostname}. Current Client calls its API only when merge requests are opened or refreshed. Nothing is sent until then.`,
+          message: `Turns on ${provider} integration for ${host.hostname}. Current Client calls its API only when ${changeNoun(host.provider)}s are opened or refreshed. Nothing is sent until then.`,
           confirmLabel: 'Enable',
           cancelLabel: 'Not now',
         })
