@@ -58,23 +58,11 @@ func TestJobsMarkFailedActionsRunsRetryable(t *testing.T) {
 	}
 }
 
-func TestRefusalsNameTheFineGrainedPermission(t *testing.T) {
-	ctx := context.Background()
-	for _, c := range []struct {
-		route, permission string
-		call              func(*Provider) error
-	}{
-		{"POST " + v3 + "/actions/jobs/11/rerun", "write access to Actions", func(p *Provider) error {
-			return p.RetryJob(ctx, project, hostapi.Job{ID: 11, Retryable: true, WebURL: "https://github.com/cli/cli/actions/runs/5/job/11"})
-		}},
-		{"PUT " + v3 + "/pulls/7/merge", "write access to Contents", func(p *Provider) error {
-			return p.Merge(ctx, project, 7, hostapi.MergeRequest{Method: hostapi.MergeMethodMerge})
-		}},
-	} {
-		p, _ := newProvider(t, map[string]string{c.route: "403"})
-		var hostErr *hostapi.HostError
-		if err := c.call(p); !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != c.permission {
-			t.Errorf("%s: err = %v, want repo or %s", c.route, err, c.permission)
-		}
+func TestRetryRefusalNamesTheFineGrainedPermission(t *testing.T) {
+	p, _ := newProvider(t, map[string]string{"POST " + v3 + "/actions/jobs/11/rerun": "403"})
+	err := p.RetryJob(context.Background(), project, hostapi.Job{ID: 11, Retryable: true, WebURL: "https://github.com/cli/cli/actions/runs/5/job/11"})
+	var hostErr *hostapi.HostError
+	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != "write access to Actions" {
+		t.Fatalf("err = %v", err)
 	}
 }

@@ -202,7 +202,7 @@ Under `<site>/api/v3`. Its project filter takes only numeric ids, so a tracker w
 
 ### GitHub (github.com and Enterprise Server 3.11 or newer)
 
-Under `https://api.github.com` or the server's `/api/v3`. A classic token needs the `repo` scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments, write access to pull requests for creating, reviewing and merging one, write access to issues for creating, commenting on and closing one, write access to actions for re-running a job, and write access to contents for publishing a release. The two differ only in address; Enterprise Server before 3.11 has no repository rulesets, so it gets everything but the protected-branch warning.
+Under `https://api.github.com` or the server's `/api/v3`. A classic token needs the `repo` scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments, write access to pull requests for creating and reviewing one, write access to contents for merging one, write access to issues for creating, commenting on and closing one, write access to actions for re-running a job, and write access to contents for publishing a release. The two differ only in address; Enterprise Server before 3.11 has no repository rulesets, so it gets everything but the protected-branch warning.
 
 | Endpoint | When | Access |
 | --- | --- | --- |
