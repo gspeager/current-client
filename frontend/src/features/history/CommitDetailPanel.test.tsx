@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChangedFile, CommitInfo, HistoryService } from '@current-client-bindings/app'
 import { Copy } from 'lucide-react'
+import { Links } from '@current-client-bindings/core/hostlink'
 import CommitDetailPanel from './CommitDetailPanel'
 import type { CommitAction } from './useCommitActions'
 import { renderWithDialogs } from '../../test/render'
@@ -125,6 +126,32 @@ describe('CommitDetailPanel', () => {
       'changed-file-selected',
     )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers Open on host for a file the commit has, not one it deletes', async () => {
+    vi.mocked(HistoryService.GetChangedFiles).mockResolvedValue([
+      new ChangedFile({ status: 'M', path: 'src/app.ts', added: 3, removed: 1 }),
+      new ChangedFile({ status: 'D', path: 'src/old.ts', removed: 4 }),
+    ])
+    renderWithDialogs(
+      <CommitDetailPanel
+        repoPath={REPO}
+        commit={commit}
+        colorError={null}
+        onColorChange={vi.fn()}
+        actions={ACTIONS}
+        hostLinks={new Links({ blob: 'https://github.com/o/r/blob/' })}
+      />,
+    )
+
+    await userEvent.pointer({
+      keys: '[MouseRight]',
+      target: await screen.findByRole('button', { name: /src\/app\.ts/ }),
+    })
+    expect(screen.getByRole('menuitem', { name: 'Open on host' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /src\/old\.ts/ }) })
+    expect(screen.queryByRole('menuitem', { name: 'Open on host' })).not.toBeInTheDocument()
   })
 
   it("says a merge's files are compared with its first parent", async () => {

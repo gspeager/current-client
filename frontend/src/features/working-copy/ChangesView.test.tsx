@@ -496,7 +496,9 @@ describe('ChangesView Open on host', () => {
     await userEvent.click(within(await menuFor('src/a.ts')).getByRole('menuitem', { name: 'Open on host' }))
     expect(PlatformService.OpenWebPage).toHaveBeenCalledWith('https://github.com/o/r/blob/abc123/src/a.ts')
 
-    await userEvent.click(within(await menuFor('src/old.ts → src/new.ts')).getByRole('menuitem', { name: 'Open on host' }))
+    await userEvent.click(
+      within(await menuFor('src/old.ts → src/new.ts')).getByRole('menuitem', { name: 'Open on host' }),
+    )
     expect(PlatformService.OpenWebPage).toHaveBeenLastCalledWith('https://github.com/o/r/blob/abc123/src/old.ts')
   })
 
@@ -504,12 +506,17 @@ describe('ChangesView Open on host', () => {
     renderChanges([
       file('notes.txt', { worktreeStatus: '?' }),
       file('src/added.ts', { indexStatus: 'A', worktreeStatus: '.' }),
+      file('src/intent.ts', { worktreeStatus: 'A' }),
+      file('src/copy.ts', { indexStatus: 'C', worktreeStatus: '.', origPath: 'src/a.ts' }),
+      file('src/theirs.ts', { indexStatus: 'U', worktreeStatus: 'A', conflicted: true }),
     ])
     await vi.waitFor(() => expect(HistoryService.GetHistory).toHaveBeenCalled())
 
     expect(within(await menuFor('notes.txt')).queryByRole('menuitem', { name: 'Open on host' })).toBeNull()
-    await userEvent.keyboard('{Escape}')
-    expect(within(await menuFor('src/added.ts')).queryByRole('menuitem', { name: 'Open on host' })).toBeNull()
+    for (const name of ['src/added.ts', 'src/intent.ts', 'src/a.ts → src/copy.ts', 'src/theirs.ts']) {
+      await userEvent.keyboard('{Escape}')
+      expect(within(await menuFor(name)).queryByRole('menuitem', { name: 'Open on host' })).toBeNull()
+    }
   })
 })
 

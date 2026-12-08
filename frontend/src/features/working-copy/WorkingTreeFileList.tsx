@@ -307,7 +307,9 @@ function WorkingTreeFileList({
       ...fileTools.pathItems(f.path, !untracked),
       { label: noteMenuLabel(notes, 'file', f.path), onClick: () => notes.edit({ kind: 'file', target: f.path }) },
     ]
-    if (onOpenOnHost && !untracked && f.indexStatus !== 'A') {
+    const inHead =
+      section !== 'conflicted' && !['A', 'C'].includes(f.indexStatus) && !['A', '?'].includes(f.worktreeStatus)
+    if (onOpenOnHost && inHead) {
       items.push({ label: 'Open on host', onClick: () => onOpenOnHost(f.origPath || f.path) })
     }
     if (untracked) {
