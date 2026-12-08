@@ -109,7 +109,8 @@ describe('IntegrationsSection', () => {
     await userEvent.click(within(screen.getByLabelText('github.com')).getByRole('button', { name: 'Set token…' }))
     expect(prompt).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        label: expect.stringContaining('commit statuses, actions, contents, issues and deployments'),
+        label:
+          'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
       }),
     )
   })
