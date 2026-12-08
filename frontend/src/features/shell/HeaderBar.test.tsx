@@ -127,6 +127,27 @@ describe('HeaderBar undo shortcut', () => {
   })
 })
 
+describe('HeaderBar repository tabs', () => {
+  it('closes the current tab and another through onCloseTab, which checks for running shells', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    const onCloseTab = vi.fn()
+    renderHeader({ repo: { ...repo, tabs: [REPO, '/repos/lib'] }, onCloseTab })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close app' }))
+    expect(onCloseTab).toHaveBeenCalledWith(REPO)
+    await userEvent.click(screen.getByRole('button', { name: 'Close lib' }))
+    expect(onCloseTab).toHaveBeenCalledWith('/repos/lib')
+    expect(repo.closeTab).not.toHaveBeenCalled()
+  })
+})
+
 describe('HeaderBar sync cluster', () => {
   it('shows Fetch, Pull and Push with their counts, each with a menu, and no Prune checkbox', async () => {
     renderHeader()
