@@ -52,6 +52,9 @@ type PushPreview struct {
 	TrackedAt *time.Time `json:"trackedAt"`
 	// Callouts are what deserves a second look before pushing, as sentences.
 	Callouts []string `json:"callouts"`
+	// SendRange and DropRange are git log's arguments for what's sent and dropped.
+	SendRange []string `json:"-"`
+	DropRange []string `json:"-"`
 }
 
 type PushCommit struct {
@@ -149,6 +152,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			switch {
 			case isAncestor(ctx, repoPath, base, tip):
 			case p.Force:
+				p.DropRange = []string{tip + ".." + tracking}
 				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip); err != nil {
 					return PushPreview{}, err
 				}
@@ -189,6 +193,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		p.Tags = followedTags(ctx, repoPath, rangeArgs)
 	}
 
+	p.SendRange = rangeArgs
 	count, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list", "--count"}, rangeArgs...)...)
 	if err != nil {
 		return PushPreview{}, err
