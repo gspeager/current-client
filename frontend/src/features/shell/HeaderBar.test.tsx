@@ -129,14 +129,6 @@ describe('HeaderBar undo shortcut', () => {
 
 describe('HeaderBar repository tabs', () => {
   it('closes the current tab and another through onCloseTab, which checks for running shells', async () => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    )
     const onCloseTab = vi.fn()
     renderHeader({ repo: { ...repo, tabs: [REPO, '/repos/lib'] }, onCloseTab })
 
