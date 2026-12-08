@@ -1,6 +1,5 @@
 import clsx from 'clsx'
 import { HistoryService, UndoService, type NoteInfo } from '@current-client-bindings/app'
-import { System } from '@wailsio/runtime'
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
@@ -25,7 +24,7 @@ import type { ActionResult } from '../../lib/actionResult'
 import { useBranchStatus } from '../../lib/useBranchStatus'
 import BlameView from '../history/BlameView'
 import { undoActionLabel } from '../history/undoPreview'
-import { isTypingTarget, matchesShortcut, shortcutLabel, withShortcut } from '../../lib/shortcuts'
+import { commandOnMac, isTypingTarget, matchesShortcut, shortcutLabel, withShortcut } from '../../lib/shortcuts'
 import { useCurrentUser } from '../../lib/useCurrentUser'
 import { useFetchAll } from '../remotes/useFetchAll'
 import { useLaneColors } from '../../lib/laneColor'
@@ -292,9 +291,8 @@ function HeaderBar({
   const shownTabs = repo.tabs.filter((path) => !overflowTabs.includes(path))
 
   useWindowKeydown((e) => {
-    // Ctrl+P is the cursor-up key in a Mac text field, so only Command takes it there.
-    const quickOpen = matchesShortcut(e, 'mod+P') && (!System.IsMac() || e.metaKey)
-    if (matchesShortcut(e, 'mod+K') || matchesShortcut(e, 'mod+shift+P') || quickOpen) {
+    const quickOpen = (matchesShortcut(e, 'mod+K') || matchesShortcut(e, 'mod+P')) && commandOnMac(e)
+    if (quickOpen || matchesShortcut(e, 'mod+shift+P')) {
       e.preventDefault()
       setQuickSwitchOpen((open) => !open)
     }
@@ -302,11 +300,11 @@ function HeaderBar({
       e.preventDefault()
       setSearchOpen(true)
     }
+    if (operation || syncing) return
     if (onUndo && matchesShortcut(e, 'mod+shift+Z') && !isTypingTarget(e.target)) {
       e.preventDefault()
       onUndo()
     }
-    if (operation || syncing) return
     const sync = [
       ['mod+shift+T', () => void fetchAllOp.fetchPrimary()],
       ['mod+shift+L', onPull],

@@ -27,7 +27,7 @@ import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
 import { createSidebarCommands } from './lib/sidebarCommands'
 import { useWindowKeydown } from './lib/useWindowKeydown'
-import { isTypingTarget, matchesShortcut } from './lib/shortcuts'
+import { commandOnMac, isTypingTarget, matchesShortcut } from './lib/shortcuts'
 import { NARROW_SIDEBAR_WIDTH, useWindowNarrowerThan } from './lib/useWindowNarrowerThan'
 import { cyclePanes, focusMain, focusMainSoon } from './lib/panes'
 import ShortcutSheet from './components/chrome/ShortcutSheet'
@@ -287,7 +287,7 @@ function App({
       setShortcutsOpen(true)
       return
     }
-    if (matchesShortcut(e, 'mod+B')) {
+    if (matchesShortcut(e, 'mod+B') && commandOnMac(e)) {
       e.preventDefault()
       setNavCollapsed(!navCollapsed)
     }

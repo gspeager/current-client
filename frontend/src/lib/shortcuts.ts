@@ -89,6 +89,12 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return !!el?.matches?.('input, textarea, select, [contenteditable], .xterm-helper-textarea')
 }
 
+// Ctrl+B, Ctrl+K and Ctrl+P move the cursor or delete in a Mac text field, so
+// only Command takes those keys there.
+export function commandOnMac(e: { metaKey: boolean }): boolean {
+  return !System.IsMac() || e.metaKey
+}
+
 // Whether a key event is one of the keys strings above, such as "mod+shift+K"
 // or "alt+ArrowDown": the same modifiers, no others. mod is Command or Ctrl.
 export function matchesShortcut(

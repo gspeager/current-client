@@ -9,7 +9,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 - **The prompt to turn on a host's integration uses the host's word,** pull requests on GitHub and merge requests on GitLab, and the Hosts hint in Settings names both. ([#564](https://github.com/gspeager/current-client/issues/564))
 - **Set token… names the read permissions for the host's provider:** `read_api` for GitLab, and for GitHub the classic `repo` scope or a fine-grained token's read access to pull requests, checks, commit statuses, actions, contents, issues and deployments. ([#565](https://github.com/gspeager/current-client/issues/565))
 - **Open on host in Changes is offered for tracked files,** opening the file as the last commit has it, and no longer for a file the host doesn't have there: untracked, added, copied or conflicted. A commit's file menu leaves it out for a file the commit deletes. ([#561](https://github.com/gspeager/current-client/issues/561))
-- **⌘⇧Z (Ctrl+Shift+Z) in a text field redoes your typing,** as it does elsewhere on macOS, instead of opening Undo last operation. Outside a text field it still undoes the last operation. ([#560](https://github.com/gspeager/current-client/issues/560))
+- **⌘⇧Z (Ctrl+Shift+Z) in a text field redoes your typing,** as it does elsewhere on macOS, instead of opening Undo last operation. Outside a text field it still undoes the last operation, and while a merge or rebase is under way it does nothing, as the Undo action is unavailable then. On a Mac, Ctrl+K and Ctrl+B are left to text fields too; Go to anything and the sidebar take ⌘K and ⌘B. ([#560](https://github.com/gspeager/current-client/issues/560))
 
 ## [0.7.0] - 2026-12-01
 
