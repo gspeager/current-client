@@ -134,8 +134,10 @@ type HostError struct {
 	Host   string
 	Status int
 	// Scope is set by a caller that knows which token scope the request needed,
-	// so a 403 can name it.
-	Scope string
+	// so a 403 can name it; Permission, when the host also has fine-grained
+	// tokens, is what such a token needs instead.
+	Scope      string
+	Permission string
 }
 
 func (e *HostError) Error() string {
@@ -143,6 +145,9 @@ func (e *HostError) Error() string {
 	case http.StatusUnauthorized:
 		return fmt.Sprintf("The token for %s was rejected. Update it in Settings → Integrations.", e.Host)
 	case http.StatusForbidden:
+		if e.Permission != "" {
+			return fmt.Sprintf("The token for %s lacks the %s scope this needs, or for a fine-grained token, %s. Update it in Settings → Integrations.", e.Host, e.Scope, e.Permission)
+		}
 		if e.Scope != "" {
 			return fmt.Sprintf("The token for %s lacks the %s scope this needs. Update it in Settings → Integrations.", e.Host, e.Scope)
 		}

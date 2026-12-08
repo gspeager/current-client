@@ -16,7 +16,7 @@ var _ hostapi.TodoList = (*Provider)(nil)
 
 // Notifications take a classic token with this scope (repo covers it); a
 // fine-grained token can't read them at all.
-const notificationsScope = "notifications"
+var notifications = access{scope: "notifications"}
 
 type notification struct {
 	ID        string    `json:"id"`
@@ -39,7 +39,7 @@ type notification struct {
 func (p *Provider) Todos(ctx context.Context) ([]hostapi.Todo, error) {
 	var page []notification
 	query := url.Values{"per_page": {"50"}}
-	if err := p.get(ctx, notificationsScope, "/notifications", query, &page); err != nil {
+	if err := p.get(ctx, notifications, "/notifications", query, &page); err != nil {
 		if hostapi.StatusOf(err) == http.StatusForbidden {
 			return nil, fmt.Errorf("%w: %s's notifications need a classic token with the notifications scope", hostapi.ErrTodosUnavailable, p.host.Name)
 		}
@@ -53,7 +53,7 @@ func (p *Provider) Todos(ctx context.Context) ([]hostapi.Todo, error) {
 }
 
 func (p *Provider) MarkTodoDone(ctx context.Context, id string) error {
-	return p.send(ctx, notificationsScope, http.MethodPatch, "/notifications/threads/"+url.PathEscape(id), map[string]any{}, nil)
+	return p.send(ctx, notifications, http.MethodPatch, "/notifications/threads/"+url.PathEscape(id), map[string]any{}, nil)
 }
 
 // toTodo reads the number from the subject's API address, its last segment,

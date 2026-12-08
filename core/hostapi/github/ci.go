@@ -37,11 +37,11 @@ func (p *Provider) Jobs(ctx context.Context, project string, pipelineID int64) (
 
 func (p *Provider) commitJobs(ctx context.Context, project, ref string) ([]hostapi.Job, error) {
 	var runs checkRuns
-	if err := p.get(ctx, scope, repoPath(project, "commits", ref, "check-runs"), url.Values{"per_page": {"100"}}, &runs); err != nil {
+	if err := p.get(ctx, checksRead, repoPath(project, "commits", ref, "check-runs"), url.Values{"per_page": {"100"}}, &runs); err != nil {
 		return nil, err
 	}
 	var status commitStatus
-	if err := p.get(ctx, scope, repoPath(project, "commits", ref, "status"), nil, &status); err != nil {
+	if err := p.get(ctx, statusesRead, repoPath(project, "commits", ref, "status"), nil, &status); err != nil {
 		return nil, err
 	}
 	jobs := make([]hostapi.Job, 0, len(runs.CheckRuns)+len(status.Statuses))
@@ -66,7 +66,7 @@ func (p *Provider) commitJobs(ctx context.Context, project, ref string) ([]hosta
 // job's id. The host answers with a redirect to the log's storage, which the
 // client follows without the token.
 func (p *Provider) JobLog(ctx context.Context, project string, jobID int64, maxBytes int) (string, bool, error) {
-	resp, err := p.getBody(ctx, scope, repoPath(project, "actions", "jobs", strconv.FormatInt(jobID, 10), "logs"), nil)
+	resp, err := p.getBody(ctx, actionsRead, repoPath(project, "actions", "jobs", strconv.FormatInt(jobID, 10), "logs"), nil)
 	if err != nil {
 		return "", false, err
 	}

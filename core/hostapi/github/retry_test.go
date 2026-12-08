@@ -57,3 +57,12 @@ func TestJobsMarkFailedActionsRunsRetryable(t *testing.T) {
 		}
 	}
 }
+
+func TestRetryRefusalNamesTheFineGrainedPermission(t *testing.T) {
+	p, _ := newProvider(t, map[string]string{"POST " + v3 + "/actions/jobs/11/rerun": "403"})
+	err := p.RetryJob(context.Background(), project, hostapi.Job{ID: 11, Retryable: true, WebURL: "https://github.com/cli/cli/actions/runs/5/job/11"})
+	var hostErr *hostapi.HostError
+	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != "write access to Actions" {
+		t.Fatalf("err = %v", err)
+	}
+}

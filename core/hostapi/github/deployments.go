@@ -34,7 +34,7 @@ type deploymentStatus struct {
 // the state there rather than on the deployment.
 func (p *Provider) Deployments(ctx context.Context, project string) ([]hostapi.Deployment, error) {
 	var page []deployment
-	if err := p.get(ctx, scope, repoPath(project, "deployments"), url.Values{"per_page": {"100"}}, &page); err != nil {
+	if err := p.get(ctx, deploymentsRead, repoPath(project, "deployments"), url.Values{"per_page": {"100"}}, &page); err != nil {
 		return nil, err
 	}
 	var out []hostapi.Deployment
@@ -61,7 +61,7 @@ func (p *Provider) Deployments(ctx context.Context, project string) ([]hostapi.D
 		if len(out) < deploymentStatusCap {
 			var statuses []deploymentStatus
 			path := repoPath(project, "deployments", strconv.FormatInt(d.ID, 10), "statuses")
-			if err := p.get(ctx, scope, path, url.Values{"per_page": {"1"}}, &statuses); err != nil {
+			if err := p.get(ctx, deploymentsRead, path, url.Values{"per_page": {"1"}}, &statuses); err != nil {
 				return nil, err
 			}
 			if len(statuses) > 0 {

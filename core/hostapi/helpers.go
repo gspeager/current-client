@@ -22,9 +22,15 @@ func IsNotFound(err error) bool {
 // WithScope names the token scope a refused request needed, so a 403 can
 // say which one to add.
 func WithScope(err error, scope string) error {
+	return WithPermission(err, scope, "")
+}
+
+// WithPermission is WithScope plus the fine-grained permission that grants
+// the same, such as "write access to Actions".
+func WithPermission(err error, scope, permission string) error {
 	var hostErr *HostError
 	if errors.As(err, &hostErr) && hostErr.Scope == "" {
-		hostErr.Scope = scope
+		hostErr.Scope, hostErr.Permission = scope, permission
 	}
 	return err
 }

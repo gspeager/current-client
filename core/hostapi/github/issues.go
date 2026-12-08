@@ -17,7 +17,7 @@ func (p *Provider) CreateIssue(ctx context.Context, project string, input hostap
 		body["labels"] = input.Labels
 	}
 	var created issue
-	if err := p.post(ctx, scope, repoPath(project, "issues"), body, &created); err != nil {
+	if err := p.post(ctx, issuesWrite, repoPath(project, "issues"), body, &created); err != nil {
 		return hostapi.Issue{}, err
 	}
 	return toIssue(created), nil
@@ -29,7 +29,7 @@ func (p *Provider) CommentOnIssue(ctx context.Context, project, key, body string
 		return hostapi.Note{}, err
 	}
 	var c issueComment
-	if err := p.post(ctx, scope, repoPath(project, "issues", strconv.Itoa(number), "comments"), map[string]string{"body": body}, &c); err != nil {
+	if err := p.post(ctx, issuesWrite, repoPath(project, "issues", strconv.Itoa(number), "comments"), map[string]string{"body": body}, &c); err != nil {
 		return hostapi.Note{}, err
 	}
 	return hostapi.Note{Author: toUser(c.User), Body: c.Body, CreatedAt: c.CreatedAt}, nil
@@ -45,7 +45,7 @@ func (p *Provider) SetIssueState(ctx context.Context, project, key string, open 
 		state = "open"
 	}
 	var is issue
-	if err := p.send(ctx, scope, http.MethodPatch, repoPath(project, "issues", strconv.Itoa(number)), map[string]string{"state": state}, &is); err != nil {
+	if err := p.send(ctx, issuesWrite, http.MethodPatch, repoPath(project, "issues", strconv.Itoa(number)), map[string]string{"state": state}, &is); err != nil {
 		return hostapi.IssueDetails{}, err
 	}
 	return toIssueDetails(is), nil
@@ -61,7 +61,7 @@ func (p *Provider) Issue(ctx context.Context, project string, number int) (hosta
 
 func (p *Provider) issue(ctx context.Context, project string, number int) (issue, error) {
 	var is issue
-	err := p.get(ctx, scope, repoPath(project, "issues", strconv.Itoa(number)), nil, &is)
+	err := p.get(ctx, issuesRead, repoPath(project, "issues", strconv.Itoa(number)), nil, &is)
 	return is, err
 }
 
@@ -82,7 +82,7 @@ func (p *Provider) listIssues(ctx context.Context, project string, query url.Val
 	query.Set("sort", "updated")
 	query.Set("per_page", "50")
 	var page []issue
-	if err := p.get(ctx, scope, repoPath(project, "issues"), query, &page); err != nil {
+	if err := p.get(ctx, issuesRead, repoPath(project, "issues"), query, &page); err != nil {
 		return nil, err
 	}
 	issues := make([]hostapi.Issue, 0, len(page))
@@ -121,7 +121,7 @@ func (p *Provider) IssueComments(ctx context.Context, project, key string) ([]ho
 	}
 	var page []issueComment
 	query := url.Values{"per_page": {"100"}}
-	if err := p.get(ctx, scope, repoPath(project, "issues", strconv.Itoa(number), "comments"), query, &page); err != nil {
+	if err := p.get(ctx, issuesRead, repoPath(project, "issues", strconv.Itoa(number), "comments"), query, &page); err != nil {
 		return nil, err
 	}
 	notes := make([]hostapi.Note, 0, len(page))

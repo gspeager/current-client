@@ -41,3 +41,12 @@ func TestMergeRefusalsAreSaidInPlainWords(t *testing.T) {
 		}
 	}
 }
+
+func TestMergeRefusalNamesTheFineGrainedPermission(t *testing.T) {
+	p, _ := newProvider(t, map[string]string{"PUT " + v3 + "/pulls/7/merge": "403"})
+	err := p.Merge(context.Background(), project, 7, hostapi.MergeRequest{Method: hostapi.MergeMethodMerge})
+	var hostErr *hostapi.HostError
+	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != "write access to Contents" {
+		t.Fatalf("err = %v", err)
+	}
+}

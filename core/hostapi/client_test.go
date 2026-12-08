@@ -330,6 +330,10 @@ func TestRejectedAndForbiddenTokensGetTheirMessages(t *testing.T) {
 	if hostErr.Error() != "The token for gitlab.internal.example lacks the read_api scope this needs. Update it in Settings → Integrations." {
 		t.Fatalf("403 with scope: %v", hostErr)
 	}
+	hostErr.Scope, hostErr.Permission = "repo", "write access to Actions"
+	if hostErr.Error() != "The token for gitlab.internal.example lacks the repo scope this needs, or for a fine-grained token, write access to Actions. Update it in Settings → Integrations." {
+		t.Fatalf("403 with a fine-grained permission: %v", hostErr)
+	}
 }
 
 type forgettingTokens struct {

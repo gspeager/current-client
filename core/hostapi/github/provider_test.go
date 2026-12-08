@@ -349,7 +349,7 @@ func TestCurrentUserAndRefusalsNameTheScope(t *testing.T) {
 	p, _ = newProvider(t, map[string]string{"POST " + v3 + "/pulls": "403"})
 	_, err = p.CreateChange(context.Background(), project, hostapi.NewChange{SourceBranch: "a", TargetBranch: "b", Title: "c"})
 	var hostErr *hostapi.HostError
-	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" {
+	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != "write access to Pull requests" {
 		t.Fatalf("CreateChange 403: %v", err)
 	}
 }
