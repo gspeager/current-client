@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -138,6 +139,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	if push, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", p.Remote); err == nil {
 		raw := strings.TrimSpace(push.Stdout)
 		p.Address = gitexec.RedactSecrets(raw)
+		p.Callouts = append(p.Callouts, addressCallouts(ctx, repoPath, p.Remote, raw)...)
 	}
 
 	// What no remote-tracking ref has: a merge of the target that brought
@@ -313,4 +315,28 @@ func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string) []s
 		return nil
 	}
 	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s.", own, strings.Join(others, ", "))}
+}
+
+// addressCallouts names what the push address hides: a pushurl or
+// pushInsteadOf rule sending it elsewhere than the fetch address, no
+// encryption, and a password kept in Git's config.
+func addressCallouts(ctx context.Context, repoPath, remote, push string) []string {
+	var callouts []string
+	if fetch, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", remote); err == nil {
+		if fetch := strings.TrimSpace(fetch.Stdout); fetch != push {
+			callouts = append(callouts, fmt.Sprintf("Git pushes to %s, not the fetch address %s, by the remote's pushurl or a pushInsteadOf rule.",
+				gitexec.RedactSecrets(push), gitexec.RedactSecrets(fetch)))
+		}
+	}
+	u, err := url.Parse(push)
+	if err != nil {
+		return callouts
+	}
+	if strings.EqualFold(u.Scheme, "http") {
+		callouts = append(callouts, "The address is http://, so the push and any sign-in go unencrypted.")
+	}
+	if _, ok := u.User.Password(); ok && (strings.EqualFold(u.Scheme, "http") || strings.EqualFold(u.Scheme, "https")) {
+		callouts = append(callouts, "The address holds a password or token, which Git keeps in its config file in plain text. A credential helper keeps it out.")
+	}
+	return callouts
 }

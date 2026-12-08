@@ -207,3 +207,31 @@ func TestPreviewPushNamesThePrePushHooksThatRun(t *testing.T) {
 		t.Fatalf("a hook turned off still listed: %+v", p.PrePush)
 	}
 }
+
+func TestPreviewPushNamesTheAddressGitReallyPushesTo(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	gittest.CommitFile(t, dir, "b.txt", "b", "second")
+	gittest.Run(t, dir, "config", "url.http://deploy:s3cret@mirror.example.com/.pushInsteadOf", remote)
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	masked := "http://" + gitexec.RedactedSecret + "@mirror.example.com/"
+	if p.Address != masked {
+		t.Fatalf("address = %q", p.Address)
+	}
+	want := []string{
+		"Git pushes to " + masked + ", not the fetch address " + remote + ", by the remote's pushurl or a pushInsteadOf rule.",
+		"The address is http://, so the push and any sign-in go unencrypted.",
+		"The address holds a password or token, which Git keeps in its config file in plain text. A credential helper keeps it out.",
+	}
+	if !slices.Equal(p.Callouts, want) {
+		t.Fatalf("callouts = %q", p.Callouts)
+	}
+	for _, c := range p.Callouts {
+		if strings.Contains(c, "s3cret") {
+			t.Fatalf("a callout shows the password: %q", c)
+		}
+	}
+}
