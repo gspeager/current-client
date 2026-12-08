@@ -86,6 +86,7 @@ export function useSettings() {
     setDiffNoWrap: setter('diffNoWrap', SettingsService.SetDiffNoWrap),
     setDensity: setter('density', SettingsService.SetDensity),
     setPruneOnFetch: setter('pruneOnFetch', SettingsService.SetPruneOnFetch),
+    setOffline: setter('offline', SettingsService.SetOffline),
     setPreviewEveryPush: setter('previewEveryPush', SettingsService.SetPreviewEveryPush),
     setRiskRulesOff: setter('riskRulesOff', SettingsService.SetRiskRulesOff),
     setSnapshotLimit: setter('snapshotLimit', SettingsService.SetSnapshotLimit),

@@ -27,6 +27,8 @@ type Settings struct {
 	Density                     string                `json:"density"`
 	PruneOnFetch                bool                  `json:"pruneOnFetch"`
 	PreviewEveryPush            bool                  `json:"previewEveryPush"`
+	Offline                     bool                  `json:"offline"`
+	OfflineManaged              bool                  `json:"offlineManaged"`
 	HistoryBranchFilter         string                `json:"historyBranchFilter"`
 	HistoryFirstParent          bool                  `json:"historyFirstParent"`
 	DisableConventionalCommits  bool                  `json:"disableConventionalCommits"`
@@ -59,6 +61,7 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		return Settings{}, err
 	}
 	autoFetch, autoFetchManaged := policy.AutoFetchMinutes(cfg.AutoFetchIntervalMinutes)
+	offline, offlineManaged := policy.Offline(cfg.Offline)
 	return Settings{
 		Theme:                       normalizeTheme(cfg.Theme),
 		GitExecutablePath:           cfg.GitExecutablePath,
@@ -74,6 +77,8 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		Density:                     normalizeDensity(cfg.Density),
 		PruneOnFetch:                cfg.PruneOnFetch,
 		PreviewEveryPush:            !cfg.PushPreviewNotableOnly,
+		Offline:                     offline,
+		OfflineManaged:              offlineManaged,
 		HistoryBranchFilter:         cfg.HistoryBranchFilter,
 		HistoryFirstParent:          cfg.HistoryFirstParent,
 		DisableConventionalCommits:  cfg.DisableConventionalCommits,
@@ -170,6 +175,17 @@ func (s *SettingsService) SetPruneOnFetch(prune bool) error {
 
 func (s *SettingsService) SetPreviewEveryPush(on bool) error {
 	return updateConfig(func(cfg *config.Config) { cfg.PushPreviewNotableOnly = !on })
+}
+
+func (s *SettingsService) SetOffline(on bool) error {
+	if _, managed := policy.Offline(false); managed {
+		return &gitexec.AppError{Message: "Offline is managed by organization policy."}
+	}
+	if err := updateConfig(func(cfg *config.Config) { cfg.Offline = on }); err != nil {
+		return err
+	}
+	applyOffline(on)
+	return nil
 }
 
 func (s *SettingsService) SetDiffExpanded(expanded bool) error {

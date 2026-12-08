@@ -44,6 +44,7 @@ function settingsWith(overrides: Partial<NonNullable<ReturnType<typeof useSettin
     setLaneColorTheme: vi.fn(),
     setDisableConventionalCommits: vi.fn(),
     setPruneOnFetch: vi.fn(),
+    setOffline: vi.fn(),
     setPreviewEveryPush: vi.fn(),
   } as unknown as ReturnType<typeof useSettings>
 }
@@ -156,6 +157,17 @@ describe('SettingsPanel network', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Preview every push' }))
 
     expect(settings.setPreviewEveryPush).toHaveBeenCalledWith(false)
+  })
+
+  it('turns Offline on, unless a policy holds it', async () => {
+    const settings = settingsWith({ offline: false } as never)
+    const { unmount } = renderPanel(settings, true, 'Network')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Offline' }))
+    expect(settings.setOffline).toHaveBeenCalledWith(true)
+    unmount()
+
+    renderPanel(settingsWith({ offline: true, offlineManaged: true } as never), true, 'Network')
+    expect(screen.getByRole('checkbox', { name: 'Offline' })).toBeDisabled()
   })
 })
 

@@ -66,6 +66,7 @@ func Startup() (width, height int) {
 		return 0, 0
 	}
 	gitexec.SetDefaultBinary(cfg.GitExecutablePath)
+	applyOffline(cfg.Offline)
 	return cfg.WindowWidth, cfg.WindowHeight
 }
 

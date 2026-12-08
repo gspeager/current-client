@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -99,5 +100,30 @@ func TestGitEntrySaysHowTheCommandEnded(t *testing.T) {
 	cancel()
 	if e, _ := GitEntry(ctx, cmd, gitexec.Result{}, context.Canceled); e.Outcome != "Stopped" {
 		t.Errorf("cancelled: %q", e.Outcome)
+	}
+}
+
+func TestReachesGivesTheAddressesAsGitHasThem(t *testing.T) {
+	repo := gittest.InitRepo(t)
+	gittest.Run(t, repo, "remote", "add", "origin", "https://deploy:s3cret@git.example.com/a.git")
+	tests := []struct {
+		args      []string
+		addresses []string
+		network   bool
+	}{
+		{[]string{"fetch", "origin"}, []string{"https://deploy:s3cret@git.example.com/a.git"}, true},
+		{[]string{"submodule", "update", "--init"}, nil, true},
+		{[]string{"submodule", "update", "--no-fetch"}, nil, false},
+		{[]string{"status"}, nil, false},
+	}
+	for _, tt := range tests {
+		addresses, network := Reaches(context.Background(), gitexec.Command{Dir: repo, Args: tt.args})
+		if network != tt.network || !slices.Equal(addresses, tt.addresses) {
+			t.Errorf("Reaches(%q) = %q, %v", tt.args, addresses, network)
+		}
+	}
+	e, _ := GitEntry(context.Background(), gitexec.Command{Dir: repo, Args: []string{"fetch"}}, gitexec.Result{}, &Blocked{Message: "Offline."})
+	if e.Outcome != "Blocked" {
+		t.Errorf("a refused fetch ended %q", e.Outcome)
 	}
 }

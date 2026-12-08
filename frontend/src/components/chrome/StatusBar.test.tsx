@@ -174,6 +174,15 @@ describe('StatusBar', () => {
     expect(onOpenSettings).toHaveBeenCalledWith('Network')
   })
 
+  it('says Offline is on and opens where to turn it off', async () => {
+    const onOpenSettings = vi.fn()
+    render(
+      <StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" offline onOpenSettings={onOpenSettings} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Offline' }))
+    expect(onOpenSettings).toHaveBeenCalledWith('Network')
+  })
+
   it('names the issue tracker while its integration is on', async () => {
     vi.mocked(PlatformService.AppVersion).mockResolvedValue('0.1.0')
     vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', upstream: '' } as never)

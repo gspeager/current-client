@@ -13,6 +13,13 @@ import (
 	"github.com/gspeager/current-client/internal/policy"
 )
 
+func refuseOfflineHost(context.Context, hostapi.Host) error {
+	if offline.Load() {
+		return errOffline
+	}
+	return nil
+}
+
 // hostClient is the app's one client for host APIs. It is handed what
 // Settings says is enabled, so core/ itself refuses every other host.
 var hostClient = newHostClient(nil)
@@ -30,7 +37,7 @@ var trackerCredentials = &hostapi.GitCredentials{OwnKeyOnly: true, Saved: func(h
 }}
 
 func newHostClient(transport hostapi.Transport) *hostapi.Client {
-	return hostapi.New(hostapi.Options{Enabled: hostEnabled, Tokens: apiTokens{}, Transport: transport, Observe: observeHostRequest})
+	return hostapi.New(hostapi.Options{Enabled: hostEnabled, Tokens: apiTokens{}, Transport: transport, Gate: refuseOfflineHost, Observe: observeHostRequest})
 }
 
 // hostEnabled is a code host's switch, or an issue tracker's for a tracker's
@@ -93,7 +100,10 @@ func trackerSiteByHost(hostName string) (hostlink.Tracker, bool) {
 
 func observeHostRequest(ctx context.Context, o hostapi.Observed) {
 	outcome := strconv.Itoa(o.Status)
-	if o.Err != nil {
+	switch {
+	case ledger.IsBlocked(o.Err):
+		outcome = "Blocked"
+	case o.Err != nil:
 		outcome = "No answer"
 	}
 	record(ctx, ledger.Entry{Kind: ledger.Host, Destination: o.Address, Action: o.Method + " " + o.Path, Outcome: outcome})

@@ -107,6 +107,7 @@ function SettingsPanel({
     setDensity,
     setDisableConventionalCommits,
     setPruneOnFetch,
+    setOffline,
     setPreviewEveryPush,
     setRiskRulesOff,
     setSnapshotLimit,
@@ -299,6 +300,21 @@ function SettingsPanel({
             </SettingsGroup>
 
             <SettingsGroup title="Network">
+              <SettingsRow
+                label="Offline"
+                hint={
+                  values.offlineManaged
+                    ? 'Managed by organization policy.'
+                    : 'Refuses every connection: fetch, pull, push, clone, host and tracker APIs, and Check for updates. A remote on disk still works.'
+                }
+              >
+                <Switch
+                  checked={values.offline}
+                  onChange={setOffline}
+                  ariaLabel="Offline"
+                  disabled={values.offlineManaged}
+                />
+              </SettingsRow>
               <SettingsRow
                 label="Prune on fetch"
                 hint="Fetch also forgets remote branches that are gone from the remote. Fetch and prune in the header's Fetch menu does it once."
