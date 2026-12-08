@@ -86,7 +86,9 @@ function HostRow({ host, run }: HostRowProps) {
       .prompt({
         title: `API token for ${host.hostname}`,
         label:
-          'Personal access token. Read-only scope is enough: GitLab read_api, or GitHub read access to pull requests, checks, contents and issues.',
+          host.provider === 'gitlab'
+            ? 'Personal access token. Read-only scope is enough: read_api.'
+            : 'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
         confirmLabel: 'Save',
         secret: true,
       })
