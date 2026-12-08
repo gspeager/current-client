@@ -14,6 +14,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 - **A GitHub token missing a permission is told which one,** for a classic token the `repo` scope and for a fine-grained one the permission the action needs, such as write access to Actions for **Re-run job** or write access to Contents for **Merge…**. It used to name only `repo`. ([#562](https://github.com/gspeager/current-client/issues/562))
 - **A tracker status of more than one word stays on one line** in the Issues list, cut short with its full text on hover, and a long tracker address gives way beside it. ([#566](https://github.com/gspeager/current-client/issues/566))
 - **Settings → Diff → Ignore whitespace applies to every diff,** in History, File history, Compare, stashes and Read through as well as Changes. Only Changes used to follow it, and File history gains the **View** menu to switch it and Wrap lines. ([#563](https://github.com/gspeager/current-client/issues/563))
+- **The integrations guide (`docs/integrations.md`) matches 0.8.0:** the prompt's wording, the dimmed tabs while a host is off, that a push refreshes nothing on the host, CI marks and the environment rocket, the conflict forecast showing nothing when nothing conflicts, and every write a read-only token can't make. ([#567](https://github.com/gspeager/current-client/issues/567))
 
 ## [0.7.0] - 2026-12-01
 
