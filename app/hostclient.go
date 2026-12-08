@@ -51,8 +51,8 @@ func effectiveHostEnabled(hostName string, user bool) (enabled, managed bool) {
 }
 
 // apiTokens writes the Authorization header: a bearer token for a code host
-// or a Jira Data Center site, and basic auth from "email:token" for Jira
-// Cloud.
+// or a Jira Data Center site, and basic auth from "user:token" for Jira
+// Cloud and OpenProject.
 type apiTokens struct{}
 
 func (apiTokens) Token(ctx context.Context, hostName string) (string, error) {
@@ -69,7 +69,7 @@ func (apiTokens) Authorization(ctx context.Context, hostName string) (string, er
 	if err != nil || token == "" {
 		return "", err
 	}
-	if isTracker && site.Kind == hostlink.JiraCloud {
+	if isTracker && (site.Kind == hostlink.JiraCloud || site.Kind == hostlink.OpenProject) {
 		return "Basic " + base64.StdEncoding.EncodeToString([]byte(token)), nil
 	}
 	return "Bearer " + token, nil

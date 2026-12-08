@@ -5,6 +5,7 @@ import { Links } from '@current-client-bindings/core/hostlink'
 import ReferenceText from './ReferenceText'
 import { IssuePanelContext } from '../../lib/issuePanel'
 import { useReferenceCards } from '../../lib/useReferenceCards'
+import { openProject } from '../../test/factories'
 
 const TEXTS = ['fix: login (PROJ-12)']
 
@@ -132,5 +133,18 @@ describe('ReferenceText hover cards', () => {
     expect(await screen.findByText('In Progress')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'PROJ-12' }))
     expect(openIssue).toHaveBeenCalledWith('PROJ-12')
+  })
+
+  it('opens an OpenProject reference in the issue panel by its reference', async () => {
+    const openIssue = vi.fn()
+    render(
+      <IssuePanelContext.Provider value={{ open: openIssue, tracker: openProject }}>
+        <ReferenceText text="Fixed in OP#12" links={null} />
+      </IssuePanelContext.Provider>,
+    )
+    const link = screen.getByRole('link', { name: 'OP#12' })
+    expect(link).toHaveAttribute('href', 'https://op.example.com/work_packages/12')
+    await userEvent.click(link)
+    expect(openIssue).toHaveBeenCalledWith('OP#12')
   })
 })

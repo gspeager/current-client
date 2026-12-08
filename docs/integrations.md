@@ -50,9 +50,9 @@ One cache per repository, keyed by host and repository, holding MRs/PRs with the
 
 ## Issue trackers
 
-A team whose code is on GitLab or GitHub but whose issues are in Jira adds the Jira site under Settings → Integrations → **Issue trackers**: the site address (Jira Cloud, `https://<company>.atlassian.net`, or a Jira Data Center address, path included), optional project keys, and the repositories that use it. A repository uses one tracker at most, and its host's own `#123` issues keep working beside it. Keys in commit messages, titles and branch names (`PROJ-123`) then link to `<site>/browse/PROJ-123`. Without project keys any `ABC-123`-shaped key links, so listing them avoids linking things like `UTF-8`. The link is built in the app from what was entered, and clicking it opens the browser, as **Open on host** does. The settings are kept in the app's settings file, never in the repository. A `policy.json` default is described under [Managed policy](#managed-policy).
+A team whose code is on GitLab or GitHub but whose issues are in Jira adds the Jira site under Settings → Integrations → **Issue trackers**: the site address (Jira Cloud, `https://<company>.atlassian.net`, or a Jira Data Center address, path included), optional project keys, and the repositories that use it. A repository uses one tracker at most, and its host's own `#123` issues keep working beside it. Keys in commit messages, titles and branch names (`PROJ-123`) then link to `<site>/browse/PROJ-123`. Without project keys any `ABC-123`-shaped key links, so listing them avoids linking things like `UTF-8`. An OpenProject site (its address, path included) links `OP#123`, the form OpenProject's own GitHub and GitLab integrations read, to `<site>/work_packages/123`; a branch links when it names `OP#123` (`feature/OP#123-fix-login`), since a branch named `123-fix-login` is the host's issue 123. Its optional project identifiers, as OpenProject shows them and case kept, only choose which projects' work packages are listed. The link is built in the app from what was entered, and clicking it opens the browser, as **Open on host** does. The settings are kept in the app's settings file, never in the repository. A `policy.json` default is described under [Managed policy](#managed-policy).
 
-Reading a tracker's issues in the app is off by default per site, like a host. Each tracker row has the same switch, a token kept by Git's credential helper under the app's own key (`https://current-client-api@api.<site host>`), and **Test connection**. Jira Cloud signs in with the account's email and an API token, sent as basic auth; Jira Data Center with a personal access token, sent as a bearer token. There is no OAuth, which would need an app registered with Atlassian. While the switch is on, keys get hover cards, open the issue panel (read-only: moving an issue on merge stays with the host's own Jira integration), fill **From an issue** with the issues assigned to you, and add them to the Inbox. Requests follow the hosts' model: the issue and its comments the first time its panel opens, titles for the keys on a History page as it loads (at most 50 at a time), the assigned list when the picker first opens and on each refresh, each kept until the next refresh. While it is on, the status bar names the site and when it was last asked. With the switch off, or locked off by `policy.json` under `hosts` with the site's hostname, nothing is sent to it, and the `nohost` build has none of this code. Reporters and commenters are shown by name, never with an avatar.
+Reading a tracker's issues in the app is off by default per site, like a host. Each tracker row has the same switch, a token kept by Git's credential helper under the app's own key (`https://current-client-api@api.<site host>`), and **Test connection**. Jira Cloud signs in with the account's email and an API token, sent as basic auth; Jira Data Center with a personal access token, sent as a bearer token; OpenProject with an API key from the account's **Access tokens** page, sent as basic auth with the user name `apikey`. There is no OAuth, which would need an app registered with Atlassian or by the OpenProject site's admin. While the switch is on, keys get hover cards, open the issue panel (read-only: moving an issue on merge stays with the host's own Jira or OpenProject integration), fill **From an issue** with the issues assigned to you, and add them to the Inbox. Requests follow the hosts' model: the issue and its comments the first time its panel opens, titles for the keys on a History page as it loads (at most 50 at a time), the assigned list when the picker first opens and on each refresh, each kept until the next refresh. While it is on, the status bar names the site and when it was last asked. With the switch off, or locked off by `policy.json` under `hosts` with the site's hostname, nothing is sent to it, and the `nohost` build has none of this code. Reporters and commenters are shown by name, never with an avatar.
 
 ## Open on host
 
@@ -187,6 +187,19 @@ Under `<site>/rest/api/2`, the same version on both. Cloud's search lives at `se
 | `GET /search/jql` (Cloud) or `/search` (Data Center) with `jql=assignee = currentUser() AND statusCategory != Done` | Refresh, for the Inbox; **From an issue** when the cache has none; one page of 50, limited to the tracker's project keys when it has some | browse the projects |
 | The same search with `jql=statusCategory != Done` or `statusCategory = Done` | The Issues tab's **All** or **Closed**, the first time each is chosen, then until the next refresh; one page of 50, only with project keys set: without them nothing is asked | browse the project |
 
+### OpenProject
+
+Under `<site>/api/v3`. Its project filter takes only numeric ids, so a tracker with project identifiers asks each project's list by identifier and keeps the 50 most recently updated across them.
+
+| Endpoint | When | Access |
+| --- | --- | --- |
+| `GET /users/me` | **Test connection** on the tracker's row | the key's own account |
+| `GET /work_packages/:id` | Opening a reference's issue panel, once per work package until the next refresh; a History page's references as it loads, each once until the next refresh, at most 50 at a time | view work packages |
+| `GET /work_packages/:id/activities` | Opening a reference's issue panel, once per work package until the next refresh; entries without a comment are skipped | view work packages |
+| `GET /users/:id` | Opening an issue panel, once for each commenter, since an activity only links its author | view users |
+| `GET /work_packages` or `/projects/:identifier/work_packages` with `filters=` status open and assignee `me` | Refresh, for the Inbox; **From an issue** when the cache has none; one page of 50, from each of the tracker's projects when it has some | view work packages |
+| The same per-project lists with status open or closed | The Issues tab's **All** or **Closed**, the first time each is chosen, then until the next refresh; one page of 50, only with project identifiers set: without them nothing is asked | view work packages |
+
 ### GitHub (github.com and Enterprise Server 3.11 or newer)
 
 Under `https://api.github.com` or the server's `/api/v3`. A classic token needs the `repo` scope; a fine-grained one, read access to pull requests, checks, contents and issues, write access to pull requests for creating, reviewing and merging one, write access to issues for creating, commenting on and closing one, write access to actions for re-running a job, and write access to contents for publishing a release. The two differ only in address; Enterprise Server before 3.11 has no repository rulesets, so it gets everything but the protected-branch warning.
@@ -231,8 +244,8 @@ Avatar URLs in these answers are never decoded.
 | Feature | Integration off | Read-only token | Write scope |
 | --- | --- | --- | --- |
 | Links from issue and MR/PR references to the host | yes | yes | yes |
-| Links from Jira issue keys to the team's Jira site | yes | yes | yes |
-| Jira issues in hover cards, the issue panel, From an issue and the Inbox (the tracker's own switch and token) | no | yes | yes |
+| Links from Jira issue keys and OpenProject references to the team's site | yes | yes | yes |
+| Jira issues and OpenProject work packages in hover cards, the issue panel, From an issue and the Inbox (the tracker's own switch and token) | no | yes | yes |
 | Open on host: commit, file at line, branch, tag, repository | yes | yes | yes |
 | Create MR/PR link after a push (the host's pre-filled form) | yes | yes | yes |
 | PR numbers on branches, through `git ls-remote` with a fetch | yes (number only) | with state and CI | with state and CI |
@@ -251,7 +264,7 @@ Avatar URLs in these answers are never decoded.
 | Conflict forecast against open MRs/PRs | no | yes | yes |
 | Hover cards with title and state | local facts only | yes | yes |
 | Create MR/PR in the app | no | no, says which scope | yes |
-| Create, comment on, close and reopen issues (GitLab and GitHub, not Jira) | no | no, says which scope | yes |
+| Create, comment on, close and reopen issues (GitLab and GitHub, not Jira or OpenProject) | no | no, says which scope | yes |
 | Merge an MR/PR from the app, with a readiness summary | no | the summary; the merge says which scope | yes |
 | Warn before pushing to a protected branch | no | yes | yes |
 | Managed policy: lock a host off or force it on | applies | applies | applies |
@@ -304,7 +317,7 @@ An organization can fix the networked switches for every user of a machine with 
 }
 ```
 
-A host with `enabled: false` is locked off: its switch in Settings is disabled and labeled **Managed by organization policy**, the prompt to turn it on never shows, and the HTTP client refuses it whatever the user's settings say. With `enabled: true` it is forced on, with the same label. A host the file doesn't name is the user's to decide, as is everything with no file at all. `autoFetch` works the same for background fetch; forced on without an interval fetches every five minutes. `tracker` is the organization's issue tracker: every repository without one of its own links its issue keys there, and Settings shows it as **Set by organization policy**. Its integration switch, like any tracker's, is locked or forced under `hosts` by the site's hostname (`"example.atlassian.net": { "enabled": false }`). A file that can't be read or parsed is ignored, as if absent. The Windows registry and macOS configuration profiles are for a later release.
+A host with `enabled: false` is locked off: its switch in Settings is disabled and labeled **Managed by organization policy**, the prompt to turn it on never shows, and the HTTP client refuses it whatever the user's settings say. With `enabled: true` it is forced on, with the same label. A host the file doesn't name is the user's to decide, as is everything with no file at all. `autoFetch` works the same for background fetch; forced on without an interval fetches every five minutes. `tracker` is the organization's issue tracker, of kind `jira-cloud`, `jira-data-center` or `openproject`: every repository without one of its own links its issue keys there, and Settings shows it as **Set by organization policy**. Its integration switch, like any tracker's, is locked or forced under `hosts` by the site's hostname (`"example.atlassian.net": { "enabled": false }`). A file that can't be read or parsed is ignored, as if absent. The Windows registry and macOS configuration profiles are for a later release.
 
 ## Building without host integration
 

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
-	"github.com/gspeager/current-client/core/hostapi/jira"
 	"github.com/gspeager/current-client/core/hostlink"
 	"github.com/gspeager/current-client/internal/config"
 	"github.com/gspeager/current-client/internal/policy"
@@ -34,8 +33,9 @@ func (s *TrackerService) SetEnabled(site string, enabled bool) error {
 }
 
 // SaveToken hands the token to Git's credential helper under the app's own
-// key. Jira Cloud signs in with the account's email and an API token, Data
-// Center with a personal access token alone.
+// key. Jira Cloud signs in with the account's email and an API token,
+// OpenProject with "apikey" and the user's API key, both as basic auth, and
+// Jira Data Center with a personal access token alone.
 func (s *TrackerService) SaveToken(site, email, token string) error {
 	tracker, err := knownTracker(site)
 	if err != nil {
@@ -48,6 +48,9 @@ func (s *TrackerService) SaveToken(site, email, token string) error {
 			return &gitexec.AppError{Message: "Jira Cloud needs the account's email beside the API token."}
 		}
 		secret = email + ":" + secret
+	}
+	if tracker.Kind == hostlink.OpenProject {
+		secret = "apikey:" + secret
 	}
 	ctx, cancel := hostContext()
 	defer cancel()
@@ -79,7 +82,7 @@ func (s *TrackerService) TestConnection(site string) (string, error) {
 	}
 	ctx, cancel := hostContext()
 	defer cancel()
-	me, err := jira.New(hostClient, tracker).CurrentUser(ctx)
+	me, err := newTrackerProvider(tracker).CurrentUser(ctx)
 	if err != nil {
 		return "", err
 	}
