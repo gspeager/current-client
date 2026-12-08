@@ -6,7 +6,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ### Fixed
 
-- **The prompt to turn on a host's integration uses the host's word,** pull requests on GitHub and merge requests on GitLab. ([#564](https://github.com/gspeager/current-client/issues/564))
+- **The prompt to turn on a host's integration uses the host's word,** pull requests on GitHub and merge requests on GitLab, and the Hosts hint in Settings names both. ([#564](https://github.com/gspeager/current-client/issues/564))
 
 ## [0.7.0] - 2026-12-01
 

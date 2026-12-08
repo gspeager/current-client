@@ -43,8 +43,8 @@ function IntegrationsSection({ repoPath, onChanged }: IntegrationsSectionProps) 
     <div className="settings-integrations">
       <h4 className="settings-subheading">Hosts</h4>
       <p className="settings-hint">
-        Off by default. A host’s API is contacted only while its switch is on, and only when merge requests are opened
-        or refreshed. Links to the host work either way.
+        Off by default. A host’s API is contacted only while its switch is on, and only when pull requests or merge
+        requests are opened or refreshed. Links to the host work either way.
       </p>
       {error && <p className="settings-error">{error}</p>}
       {hosts?.map((host) => (
