@@ -17,9 +17,6 @@ type RemoteInfo struct {
 	Name     string `json:"name"`
 	FetchURL string `json:"fetchUrl"`
 	PushURL  string `json:"pushUrl"`
-	// SSLVerifyOff is where Git is told not to check the fetch address's
-	// certificate, "" when it checks.
-	SSLVerifyOff string `json:"sslVerifyOff"`
 }
 
 // List's URLs are for showing, with any sign-in hidden. Whatever talks to a
@@ -31,12 +28,28 @@ func (s *RemoteService) List(repoPath string) ([]RemoteInfo, error) {
 	}
 	return mapSlice(remotes, func(r git.Remote) RemoteInfo {
 		return RemoteInfo{
-			Name:         r.Name,
-			FetchURL:     gitexec.RedactSecrets(r.FetchURL),
-			PushURL:      gitexec.RedactSecrets(r.PushURL),
-			SSLVerifyOff: git.SSLVerifyOff(context.Background(), repoPath, r.FetchURL),
+			Name:     r.Name,
+			FetchURL: gitexec.RedactSecrets(r.FetchURL),
+			PushURL:  gitexec.RedactSecrets(r.PushURL),
 		}
 	}), nil
+}
+
+// UncheckedCertificates maps each remote whose fetch address Git doesn't check
+// the certificate of to the setting that turns it off. It runs Git once per
+// https remote, so List leaves it out.
+func (s *RemoteService) UncheckedCertificates(repoPath string) (map[string]string, error) {
+	remotes, err := git.ListRemotes(context.Background(), repoPath)
+	if err != nil {
+		return nil, err
+	}
+	unchecked := map[string]string{}
+	for _, r := range remotes {
+		if off := git.SSLVerifyOff(context.Background(), repoPath, r.FetchURL); off != "" {
+			unchecked[r.Name] = off
+		}
+	}
+	return unchecked, nil
 }
 
 func (s *RemoteService) AddRemote(repoPath, name, url string) error {

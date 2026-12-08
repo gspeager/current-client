@@ -11,8 +11,8 @@ function renderPanel() {
     new TagInfo({ name: 'v1.0', sha: 'abc123', date: '2026-10-01T10:00:00Z' }),
   ])
   vi.mocked(RemoteService.List).mockResolvedValue([
-    { name: 'upstream', fetchUrl: '', pushUrl: '', sslVerifyOff: '' },
-    { name: 'origin', fetchUrl: '', pushUrl: '', sslVerifyOff: '' },
+    { name: 'upstream', fetchUrl: '', pushUrl: '' },
+    { name: 'origin', fetchUrl: '', pushUrl: '' },
   ])
   renderWithDialogs(<TagsPanel sections={defaultSections()} repoPath={REPO} />)
 }

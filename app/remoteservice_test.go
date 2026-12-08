@@ -210,15 +210,11 @@ func TestRemotesSayWhereGitStopsCheckingTheCertificate(t *testing.T) {
 	gittest.Run(t, repo, "remote", "add", "mirror", "https://mirror.example.com/a.git")
 	gittest.Run(t, repo, "config", "http.https://git.example.com/.sslVerify", "false")
 
-	remotes, err := (&RemoteService{}).List(repo)
+	got, err := (&RemoteService{}).UncheckedCertificates(repo)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := map[string]string{}
-	for _, r := range remotes {
-		got[r.Name] = r.SSLVerifyOff
-	}
-	if got["origin"] != "http.sslVerify is false in the local config" || got["mirror"] != "" {
-		t.Fatalf("sslVerifyOff = %v", got)
+	if len(got) != 1 || got["origin"] != "http.sslVerify is false in the local config" {
+		t.Fatalf("unchecked = %v", got)
 	}
 }

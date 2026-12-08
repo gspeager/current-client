@@ -11,9 +11,7 @@ describe('BranchSwitcher', () => {
     vi.mocked(BranchService.ListRemote).mockResolvedValue(['team/origin/fix/login'])
     vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', ahead: 0 } as BranchStatusInfo)
     vi.mocked(StatusService.GetStatus).mockResolvedValue([])
-    vi.mocked(RemoteService.List).mockResolvedValue([
-      { name: 'team/origin', fetchUrl: '', pushUrl: '', sslVerifyOff: '' },
-    ])
+    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'team/origin', fetchUrl: '', pushUrl: '' }])
     vi.mocked(BranchService.CheckoutBranch).mockResolvedValue()
     renderWithDialogs(<BranchSwitcher repoPath={REPO} />)
 

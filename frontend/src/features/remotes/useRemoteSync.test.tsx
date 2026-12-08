@@ -295,7 +295,7 @@ describe('useRemoteSync', () => {
         ? Promise.reject(new Error('This branch has no upstream configured.'))
         : Promise.resolve(preview(true, { newBranch: true }))) as never)
     vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'feature' } as BranchStatusInfo)
-    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl: '', pushUrl: '', sslVerifyOff: '' }])
+    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl: '', pushUrl: '' }])
     vi.mocked(RemoteService.PushSetUpstream).mockResolvedValue(new PushResult({}))
     const onSynced = vi.fn()
     const { result } = renderHook(() => useRemoteSync(REPO, onSynced), { wrapper })

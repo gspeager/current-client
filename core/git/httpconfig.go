@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"net/url"
 	"os"
 	"strings"
 
@@ -34,7 +35,7 @@ func HTTPConfigFor(ctx context.Context, repoPath, rawURL string) (HTTPConfig, er
 	if v := os.Getenv("GIT_SSL_CAPATH"); v != "" {
 		cfg.CAPath = v
 	}
-	if v := os.Getenv("GIT_SSL_NO_VERIFY"); v != "" {
+	if sslNoVerifyEnv() {
 		cfg.SSLVerify = false
 	}
 	return cfg, nil
@@ -66,28 +67,50 @@ func gitBool(value string) bool {
 	return true
 }
 
+// Git skips certificate checks when GIT_SSL_NO_VERIFY is set at all, even to "" or 0.
+func sslNoVerifyEnv() bool {
+	_, set := os.LookupEnv("GIT_SSL_NO_VERIFY")
+	return set
+}
+
 // SSLVerifyOff names what tells Git not to check the certificate of an https
 // URL's server, such as "http.sslVerify is false in the global config", or ""
 // when Git checks it.
 func SSLVerifyOff(ctx context.Context, repoPath, rawURL string) string {
-	if !strings.HasPrefix(strings.ToLower(rawURL), "https://") {
+	u, err := url.Parse(rawURL)
+	if err != nil || !strings.EqualFold(u.Scheme, "https") {
 		return ""
 	}
-	if os.Getenv("GIT_SSL_NO_VERIFY") != "" {
+	if sslNoVerifyEnv() {
 		return "GIT_SSL_NO_VERIFY is set"
 	}
-	result, err := gitexec.Run(ctx, gitexec.Command{
-		Dir:  repoPath,
-		Args: []string{"config", "--show-scope", "--get-urlmatch", "http.sslVerify", rawURL},
-	})
-	if err != nil || result.ExitCode != 0 {
-		return ""
+	// The user name can select http.<url> settings; a password never does, and
+	// would show in the process list.
+	if name := u.User.Username(); gitexec.RedactSecrets(name) != name {
+		u.User = nil
+	} else if u.User != nil {
+		u.User = url.User(name)
 	}
+	lookup := func(args ...string) gitexec.Result {
+		result, _ := gitexec.Run(ctx, gitexec.Command{
+			Dir:  repoPath,
+			Args: append(append([]string{"config", "--type=bool"}, args...), "--get-urlmatch", "http.sslVerify", u.String()),
+		})
+		return result
+	}
+	result := lookup("--show-scope")
 	scope, value, _ := strings.Cut(strings.TrimSpace(result.Stdout), "\t")
-	if gitBool(value) {
-		return ""
+	// --show-scope is Git 2.26.
+	if result.ExitCode > 1 {
+		result = lookup()
+		scope, value = "", strings.TrimSpace(result.Stdout)
 	}
-	if scope == "command" {
+	switch {
+	case result.ExitCode != 0 || value != "false":
+		return ""
+	case scope == "":
+		return "http.sslVerify is false in Git's config"
+	case scope == "command":
 		return "http.sslVerify is false on Git's command line"
 	}
 	return "http.sslVerify is false in the " + scope + " config"
