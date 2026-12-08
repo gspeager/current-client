@@ -8,7 +8,12 @@ import { REPO } from '../../test/factories'
 
 function renderPanel(pruneOnFetch: boolean) {
   vi.mocked(RemoteService.List).mockResolvedValue([
-    { name: 'origin', fetchUrl: 'https://example.com/app.git', pushUrl: '', sslVerifyOff: 'global' },
+    {
+      name: 'origin',
+      fetchUrl: 'https://example.com/app.git',
+      pushUrl: '',
+      sslVerifyOff: 'http.sslVerify is false in the global config',
+    },
     { name: 'upstream', fetchUrl: 'https://example.com/upstream.git', pushUrl: '', sslVerifyOff: '' },
   ])
   const onFetched = vi.fn()
@@ -52,7 +57,9 @@ describe('RemotesPanel', () => {
     const shownUrl = 'https://<token>@git.example.com/a.git'
 
     function renderWithUrl(fetchUrl: string) {
-      vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl, pushUrl: fetchUrl, sslVerifyOff: '' }])
+      vi.mocked(RemoteService.List).mockResolvedValue([
+        { name: 'origin', fetchUrl, pushUrl: fetchUrl, sslVerifyOff: '' },
+      ])
       renderWithDialogs(<RemotesPanel sections={defaultSections()} repoPath={REPO} />)
     }
 

@@ -59,7 +59,7 @@ func TestSSLVerifyOffNamesWhereGitStopsCheckingCertificates(t *testing.T) {
 	gittest.Run(t, dir, "config", "http.https://git.example.com/.sslVerify", "false")
 	ctx := context.Background()
 
-	if got := SSLVerifyOff(ctx, dir, "https://git.example.com/a.git"); got != "local" {
+	if got := SSLVerifyOff(ctx, dir, "https://git.example.com/a.git"); got != "http.sslVerify is false in the local config" {
 		t.Fatalf("matching URL = %q", got)
 	}
 	for _, url := range []string{"https://other.example.com/a.git", "http://git.example.com/a.git", "git@git.example.com:a.git"} {
@@ -68,7 +68,7 @@ func TestSSLVerifyOffNamesWhereGitStopsCheckingCertificates(t *testing.T) {
 		}
 	}
 	t.Setenv("GIT_SSL_NO_VERIFY", "1")
-	if got := SSLVerifyOff(ctx, dir, "https://other.example.com/a.git"); got != "environment" {
+	if got := SSLVerifyOff(ctx, dir, "https://other.example.com/a.git"); got != "GIT_SSL_NO_VERIFY is set" {
 		t.Fatalf("GIT_SSL_NO_VERIFY = %q", got)
 	}
 }

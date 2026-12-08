@@ -198,7 +198,7 @@ function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false }: R
                   {r.sslVerifyOff && (
                     <span
                       className="remote-row-unchecked"
-                      title={`Git doesn't check this server's certificate: http.sslVerify is false in the ${r.sslVerifyOff} config.`}
+                      title={`Git doesn't check this server's certificate: ${r.sslVerifyOff}.`}
                     >
                       Certificate unchecked
                     </span>

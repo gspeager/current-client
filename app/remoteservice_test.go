@@ -218,7 +218,7 @@ func TestRemotesSayWhereGitStopsCheckingTheCertificate(t *testing.T) {
 	for _, r := range remotes {
 		got[r.Name] = r.SSLVerifyOff
 	}
-	if got["origin"] != "local" || got["mirror"] != "" {
+	if got["origin"] != "http.sslVerify is false in the local config" || got["mirror"] != "" {
 		t.Fatalf("sslVerifyOff = %v", got)
 	}
 }
