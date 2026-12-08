@@ -261,3 +261,18 @@ func TestPreviewPushChecksEveryPushurl(t *testing.T) {
 		t.Fatalf("callouts = %q", p.Callouts)
 	}
 }
+
+func TestPreviewPushSaysWhenGitWontCheckTheCertificate(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.Run(t, dir, "remote", "set-url", "--push", "origin", "https://git.example.com/a.git")
+	gittest.Run(t, dir, "config", "http.sslVerify", "false")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Git doesn't check the certificate of https://git.example.com/a.git (http.sslVerify is false in the local config), so a server posing as it would go unnoticed."
+	if !slices.Contains(p.Callouts, want) {
+		t.Fatalf("callouts = %q", p.Callouts)
+	}
+}

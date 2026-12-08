@@ -85,6 +85,14 @@
   font: var(--data-sm);
 }
 
+.remote-row-unchecked {
+  flex-shrink: 1;
+  min-width: 0;
+  color: var(--warning);
+  font: var(--ui-xs);
+  @include patterns.truncate;
+}
+
 .remote-row-path {
   flex-shrink: 1;
   min-width: 0;
