@@ -86,6 +86,80 @@ func TestPreviewPushSaysAPushBehindTheRemoteIsRefusedAndAForceIsAForce(t *testin
 	if !force.Force || len(force.Callouts) != 0 || !slices.Equal(subjects(force), []string{"mine"}) {
 		t.Fatalf("force = %+v", force)
 	}
+	if force.DroppedCount != 1 || force.Dropped[0].Commit.Subject != "theirs" || force.Dropped[0].Replaced || force.TrackedAt == nil {
+		t.Fatalf("dropped = %+v, tracked %v", force.Dropped, force.TrackedAt)
+	}
+	if force.RemoteTip != strings.TrimSpace(gittest.Run(t, dir, "rev-parse", "origin/main")) {
+		t.Fatalf("remote tip = %q", force.RemoteTip)
+	}
+}
+
+func TestPreviewForcePushTellsReplacedCommitsFromLostOnesAndMarksOthers(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	gittest.CommitFile(t, dir, "x.txt", "x", "x")
+	gittest.CommitFile(t, dir, "y.txt", "y", "y")
+	gittest.Run(t, dir, "push", "-q")
+	other := t.TempDir()
+	gittest.Run(t, "", "clone", "-q", remote, other)
+	gittest.Run(t, other, "config", "user.email", "other@example.com")
+	gittest.Run(t, other, "config", "user.name", "Other")
+	gittest.CommitFile(t, other, "o.txt", "o", "theirs")
+	gittest.Run(t, other, "push", "-q")
+	gittest.Run(t, dir, "fetch", "-q")
+	gittest.Run(t, dir, "reset", "-q", "--hard", "origin/main~3")
+	gittest.CommitFile(t, dir, "z.txt", "z", "z")
+	gittest.Run(t, dir, "cherry-pick", "origin/main~2")
+
+	p, err := PreviewPush(context.Background(), dir, PushForce, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]PushDropped{}
+	for _, d := range p.Dropped {
+		got[d.Commit.Subject] = d
+	}
+	if p.DroppedCount != 3 || !got["x"].Replaced || got["y"].Replaced || got["y"].Others || !got["theirs"].Others || got["theirs"].Replaced {
+		t.Fatalf("dropped = %+v", p.Dropped)
+	}
+	if !slices.Equal(p.Callouts, []string{"A commit by someone else leaves origin/main with no matching commit in this branch."}) {
+		t.Fatalf("callouts = %v", p.Callouts)
+	}
+}
+
+func TestPreviewForcePushLeavesOutMergesAndKnowsGitsOwnAuthor(t *testing.T) {
+	dir, remote := pushedRepo(t)
+	gittest.Run(t, dir, "switch", "-q", "-c", "side")
+	gittest.CommitFile(t, dir, "s.txt", "s", "side")
+	gittest.Run(t, dir, "switch", "-q", "main")
+	gittest.CommitFile(t, dir, "m.txt", "m", "main")
+	gittest.Run(t, dir, "merge", "-q", "--no-edit", "side")
+	gittest.Run(t, dir, "push", "-q")
+	other := t.TempDir()
+	gittest.Run(t, "", "clone", "-q", remote, other)
+	gittest.Run(t, other, "config", "user.name", "Other")
+	gittest.Run(t, other, "config", "user.email", "other@example.com")
+	gittest.CommitFile(t, other, "o1.txt", "o", "theirs 1")
+	gittest.CommitFile(t, other, "o2.txt", "o", "theirs 2")
+	gittest.Run(t, other, "push", "-q")
+	gittest.Run(t, dir, "fetch", "-q")
+	gittest.Run(t, dir, "reset", "-q", "--hard", "origin/main~4")
+	gittest.Run(t, dir, "config", "author.email", "TEST@example.com")
+	gittest.CommitFile(t, dir, "z.txt", "z", "z")
+
+	p, err := PreviewPush(context.Background(), dir, PushForce, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]PushDropped{}
+	for _, d := range p.Dropped {
+		got[d.Commit.Subject] = d
+	}
+	if p.DroppedCount != 4 || len(p.Dropped) != 4 || got["side"].Others || got["main"].Others || !got["theirs 1"].Others {
+		t.Fatalf("dropped = %+v", p.Dropped)
+	}
+	if !slices.Equal(p.Callouts, []string{"2 commits by others leave origin/main with no matching commit in this branch."}) {
+		t.Fatalf("callouts = %v", p.Callouts)
+	}
 }
 
 func TestPreviewPushOfANewBranchSendsOnlyWhatNoRemoteHas(t *testing.T) {

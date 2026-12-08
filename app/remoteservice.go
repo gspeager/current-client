@@ -261,18 +261,24 @@ func (s *RemoteService) PushTags(ctx context.Context, repoPath, remote string, a
 	return git.PushTags(ctx, repoPath, remote)
 }
 
-func (s *RemoteService) ForcePush(ctx context.Context, repoPath string, auth *gitexec.Credential) error {
+// ForcePush refuses unless the remote branch is at expected, the commit the
+// preview showed; "" leaves it to the remote-tracking ref when the push runs.
+func (s *RemoteService) ForcePush(ctx context.Context, repoPath, expected string, auth *gitexec.Credential) error {
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return err
 	}
 	// What the push overwrites on the remote, as of the last fetch.
 	if status, err := git.CurrentBranchStatus(ctx, repoPath); err == nil && status.Upstream != "" {
-		if tip, err := git.ResolveCommit(ctx, repoPath, "refs/remotes/"+status.Upstream); err == nil {
+		tip := expected
+		if tip == "" {
+			tip, _ = git.ResolveCommit(ctx, repoPath, "refs/remotes/"+status.Upstream)
+		}
+		if tip != "" {
 			snapshotTip(repoPath, "force-push", status.Current, tip)
 		}
 	}
-	return git.ForcePushUpstream(ctx, repoPath)
+	return git.ForcePushUpstreamOver(ctx, repoPath, expected)
 }
 
 // PushWarning is what the host forbids on the branch a push would reach,
