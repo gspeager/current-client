@@ -107,6 +107,7 @@ function SettingsPanel({
     setDensity,
     setDisableConventionalCommits,
     setPruneOnFetch,
+    setPreviewEveryPush,
     setRiskRulesOff,
     setSnapshotLimit,
     setTerminalShell,
@@ -303,6 +304,16 @@ function SettingsPanel({
                 hint="Fetch also forgets remote branches that are gone from the remote. Fetch and prune in the header's Fetch menu does it once."
               >
                 <Switch checked={values.pruneOnFetch} onChange={setPruneOnFetch} ariaLabel="Prune on fetch" />
+              </SettingsRow>
+              <SettingsRow
+                label="Preview every push"
+                hint="Before a push, shows what goes: its commits, files, largest files, tags and where to. Off, the preview shows only for a force-push, a new branch, tags or something worth a second look."
+              >
+                <Switch
+                  checked={values.previewEveryPush}
+                  onChange={setPreviewEveryPush}
+                  ariaLabel="Preview every push"
+                />
               </SettingsRow>
               <SettingsRow
                 label="Background fetch"

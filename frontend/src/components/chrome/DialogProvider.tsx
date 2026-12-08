@@ -14,6 +14,7 @@ type Request =
   | { kind: 'confirm'; options: ConfirmOptions; resolve: (confirmed: boolean) => void }
   | { kind: 'prompt'; options: PromptOptions; resolve: (value: string | null) => void }
   | { kind: 'signIn'; options: SignInOptions; resolve: (value: SignIn | null) => void }
+  | { kind: 'custom'; render: (settle: (value: unknown) => void) => ReactNode; resolve: (value: unknown) => void }
 
 function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettle: (confirmed: boolean) => void }) {
   const { element } = useCurrentClientRoot()
@@ -115,6 +116,8 @@ export function DialogProvider({ children, onNeedsAttention }: DialogProviderPro
       confirm: (options) => new Promise((resolve) => ask({ kind: 'confirm', options, resolve })),
       prompt: (options) => new Promise((resolve) => ask({ kind: 'prompt', options, resolve })),
       signIn: (options) => new Promise((resolve) => ask({ kind: 'signIn', options, resolve })),
+      show: <T,>(render: (settle: (value: T) => void) => ReactNode) =>
+        new Promise<T>((resolve) => ask({ kind: 'custom', render, resolve: resolve as (value: unknown) => void })),
     }),
     [],
   )
@@ -139,6 +142,7 @@ export function DialogProvider({ children, onNeedsAttention }: DialogProviderPro
       {request?.kind === 'confirm' && <ConfirmDialog options={request.options} onSettle={settle(request.resolve)} />}
       {request?.kind === 'prompt' && <PromptDialog options={request.options} onSettle={settle(request.resolve)} />}
       {request?.kind === 'signIn' && <SignInDialog options={request.options} onSettle={settle(request.resolve)} />}
+      {request?.kind === 'custom' && request.render(settle(request.resolve))}
     </DialogContext.Provider>
   )
 }

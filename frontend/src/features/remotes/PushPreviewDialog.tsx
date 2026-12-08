@@ -1,0 +1,130 @@
+import { RemoteService } from '@current-client-bindings/app'
+import type { PushPreview } from '@current-client-bindings/core/git'
+import DialogActions from '../../components/chrome/DialogActions'
+import Modal from '../../components/chrome/Modal'
+import PathText from '../../components/git/PathText'
+import { formatSize } from '../../lib/fileSize'
+import type { Dialogs } from '../../lib/useDialogs'
+import './PushPreviewDialog.scss'
+
+export type PushKind = 'push' | 'set-upstream' | 'force' | 'tags'
+
+interface PushPreviewOptions {
+  title: string
+  confirmLabel: string
+  destructive?: boolean
+  // Shown above what the preview found, such as the host's branch protection.
+  notice?: string
+}
+
+// Reads what the push would send and asks with it, or answers yes at once
+// when Settings shows the preview only when something stands out and nothing
+// does. A preview that can't be read rejects, as the push would fail.
+export async function confirmPush(
+  show: Dialogs['show'],
+  repoPath: string,
+  kind: PushKind,
+  remote: string,
+  branch: string,
+  options: PushPreviewOptions,
+): Promise<boolean> {
+  const info = await RemoteService.PreviewPush(repoPath, kind, remote, branch)
+  if (!info.show && !options.notice) return true
+  return show<boolean>((settle) => <PushPreviewDialog preview={info.preview} {...options} onSettle={settle} />)
+}
+
+function more(shown: number, total: number) {
+  return total > shown ? <li className="push-preview-more">{total - shown} more</li> : null
+}
+
+function PushPreviewDialog({
+  preview: p,
+  title,
+  confirmLabel,
+  destructive = false,
+  notice,
+  onSettle,
+}: PushPreviewOptions & { preview: PushPreview; onSettle: (push: boolean) => void }) {
+  const callouts = [notice, ...p.callouts].filter(Boolean)
+  const destination = p.remoteBranch ? `${p.remote}/${p.remoteBranch}` : p.remote
+  return (
+    <Modal title={title} onClose={() => onSettle(false)} className="dialog-panel push-preview">
+      <div className="dialog-body">
+        <div className="push-preview-destination">
+          <p className="dialog-message">
+            {p.branch && <span className="dialog-result">{p.branch}</span>}
+            {p.branch && ' to '}
+            <span className="dialog-result">{destination}</span>
+            {p.newBranch && <span className="push-preview-kind">New branch</span>}
+            {p.force && <span className="push-preview-kind push-preview-kind-force">Force</span>}
+          </p>
+          {p.address && <p className="push-preview-address">{p.address}</p>}
+        </div>
+        {callouts.length > 0 && (
+          <ul className="push-preview-callouts" aria-label="Worth a second look">
+            {callouts.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        )}
+        <section className="push-preview-section" aria-label="Commits">
+          <h3 className="push-preview-heading">Commits · {p.commitCount}</h3>
+          {p.commitCount === 0 ? (
+            <p className="push-preview-empty">No commits to send.</p>
+          ) : (
+            <ul className="push-preview-list">
+              {p.commits.map((c) => (
+                <li key={c.sha} className="push-preview-commit">
+                  <span className="push-preview-sha">{c.sha.slice(0, 7)}</span>
+                  <span className="push-preview-subject" title={c.subject}>
+                    {c.subject}
+                  </span>
+                  <span className="push-preview-email" title={c.authorName}>
+                    {c.authorEmail}
+                  </span>
+                </li>
+              ))}
+              {more(p.commits.length, p.commitCount)}
+            </ul>
+          )}
+        </section>
+        {p.fileCount > 0 && (
+          <section className="push-preview-section" aria-label="Files">
+            <h3 className="push-preview-heading">Files · {p.fileCount}</h3>
+            <ul className="push-preview-list">
+              {p.files.map((f) => (
+                <li key={f}>
+                  <PathText path={f} />
+                </li>
+              ))}
+              {more(p.files.length, p.fileCount)}
+            </ul>
+          </section>
+        )}
+        {p.largest.length > 0 && (
+          <section className="push-preview-section" aria-label="Largest files">
+            <h3 className="push-preview-heading">Largest files</h3>
+            <ul className="push-preview-list">
+              {p.largest.map((o) => (
+                <li key={`${o.path}-${o.size}`} className="push-preview-object">
+                  <PathText path={o.path} />
+                  <span className="push-preview-size">{formatSize(o.size)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {p.tags.length > 0 && (
+          <section className="push-preview-section" aria-label="Tags">
+            <h3 className="push-preview-heading">Tags · {p.tags.length}</h3>
+            <p className="push-preview-tags">{p.tags.join(' ')}</p>
+          </section>
+        )}
+        <p className="push-preview-note">As of the last fetch. Nothing was contacted to read this.</p>
+        <DialogActions onCancel={() => onSettle(false)} onConfirm={() => onSettle(true)} destructive={destructive}>
+          {confirmLabel}
+        </DialogActions>
+      </div>
+    </Modal>
+  )
+}

@@ -5,7 +5,7 @@ import { DialogContext, type Dialogs } from '../../lib/useDialogs'
 import type { useSettings } from './useSettings'
 import SettingsPanel from './SettingsPanel'
 
-const dialogs: Dialogs = { confirm: vi.fn(), prompt: vi.fn(), signIn: vi.fn() }
+const dialogs: Dialogs = { confirm: vi.fn(), prompt: vi.fn(), signIn: vi.fn(), show: vi.fn() }
 
 function renderPanel(settings: ReturnType<typeof useSettings>, hostIntegration = true, initialGroup?: string) {
   return render(
@@ -44,6 +44,7 @@ function settingsWith(overrides: Partial<NonNullable<ReturnType<typeof useSettin
     setLaneColorTheme: vi.fn(),
     setDisableConventionalCommits: vi.fn(),
     setPruneOnFetch: vi.fn(),
+    setPreviewEveryPush: vi.fn(),
   } as unknown as ReturnType<typeof useSettings>
 }
 
@@ -146,6 +147,15 @@ describe('SettingsPanel network', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Prune on fetch' }))
 
     expect(settings.setPruneOnFetch).toHaveBeenCalledWith(true)
+  })
+
+  it('previews every push until switched off', async () => {
+    const settings = settingsWith({ previewEveryPush: true } as never)
+    renderPanel(settings, true, 'Network')
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Preview every push' }))
+
+    expect(settings.setPreviewEveryPush).toHaveBeenCalledWith(false)
   })
 })
 

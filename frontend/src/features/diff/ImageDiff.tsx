@@ -6,7 +6,7 @@ import { useAsyncData } from '../../lib/useAsyncData'
 import { useStableValue } from '../../lib/useStableValue'
 import { imageMimeType } from './imageFiles'
 import './ImageDiff.scss'
-import { formatSize } from './fileSize'
+import { formatSize } from '../../lib/fileSize'
 
 export interface ImageSources {
   repoPath: string

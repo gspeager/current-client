@@ -37,16 +37,82 @@ function pendingPush() {
   return { promise, cancel }
 }
 
+function preview(show: boolean, over: Record<string, unknown> = {}) {
+  return {
+    show,
+    preview: {
+      remote: 'origin',
+      address: 'git@example.com:acme/app.git',
+      branch: 'main',
+      remoteBranch: 'main',
+      newBranch: false,
+      force: false,
+      commits: [],
+      commitCount: 0,
+      files: [],
+      fileCount: 0,
+      largest: [],
+      tags: [],
+      callouts: [],
+      ...over,
+    },
+  } as never
+}
+
 describe('useRemoteSync', () => {
+  beforeEach(() => {
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(preview(false))
+  })
+
+  it('shows what a push sends before pushing it, and pushes nothing on cancel', async () => {
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
+      preview(true, {
+        commits: [{ sha: 'a1b2c3d4e5', subject: 'Add coupons', authorName: 'Ada', authorEmail: 'ada@home.example' }],
+        commitCount: 3,
+        files: ['src/coupons.ts'],
+        fileCount: 1,
+        largest: [{ path: 'src/coupons.ts', size: 2048 }],
+        callouts: ["Commits carry an email other than Git's user.email (ada@work.example): ada@home.example."],
+      }),
+    )
+    vi.mocked(RemoteService.Push).mockResolvedValue(new PushResult({}))
+    const onSynced = vi.fn()
+    const { result } = renderHook(() => useRemoteSync(REPO, onSynced), { wrapper })
+
+    act(() => void result.current.push())
+    let dialog = await screen.findByRole('dialog', { name: 'Push' })
+    expect(dialog).toHaveTextContent('main to origin/main')
+    expect(dialog).toHaveTextContent('git@example.com:acme/app.git')
+    expect(within(dialog).getByRole('list', { name: 'Worth a second look' })).toHaveTextContent('ada@home.example')
+    const commits = within(dialog).getByRole('region', { name: 'Commits' })
+    expect(commits).toHaveTextContent(/Commits · 3.*a1b2c3d.*Add coupons.*ada@home\.example.*2 more/)
+    expect(within(dialog).getByRole('region', { name: 'Largest files' })).toHaveTextContent('2.0 KB')
+    expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'push', '', '')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(RemoteService.Push).not.toHaveBeenCalled()
+
+    act(() => void result.current.push())
+    dialog = await screen.findByRole('dialog', { name: 'Push' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
+  })
+
   it('pushes every tag to the primary remote', async () => {
     vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin' }] as never)
     vi.mocked(RemoteService.PushTags).mockResolvedValue()
     const onSynced = vi.fn()
     const { result } = renderHook(() => useRemoteSync(REPO, onSynced), { wrapper })
 
-    act(() => result.current.pushTags())
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
+      preview(true, { branch: '', remoteBranch: '', tags: ['v1.0', 'v1.1'] }),
+    )
+    act(() => void result.current.pushTags())
+    const dialog = await screen.findByRole('dialog', { name: 'Push tags' })
+    expect(within(dialog).getByRole('region', { name: 'Tags' })).toHaveTextContent('Tags · 2v1.0 v1.1')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Push tags' }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
+    expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'tags', 'origin', '')
     expect(RemoteService.PushTags).toHaveBeenCalledWith(REPO, 'origin', null)
   })
 
@@ -80,7 +146,7 @@ describe('useRemoteSync', () => {
     act(() => {
       void result.current.push()
     })
-    let dialog = await screen.findByRole('alertdialog', { name: 'Push to a protected branch' })
+    let dialog = await screen.findByRole('dialog', { name: 'Push to a protected branch' })
     expect(dialog).toHaveTextContent('gitlab.com protects main and forbids direct pushes. The push may be rejected.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(RemoteService.Push).not.toHaveBeenCalled()
@@ -88,7 +154,7 @@ describe('useRemoteSync', () => {
     act(() => {
       void result.current.push()
     })
-    dialog = await screen.findByRole('alertdialog', { name: 'Push to a protected branch' })
+    dialog = await screen.findByRole('dialog', { name: 'Push to a protected branch' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Push anyway' }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
@@ -113,7 +179,7 @@ describe('useRemoteSync', () => {
     const { result } = renderHook(() => useRemoteSync(REPO, vi.fn()), { wrapper })
 
     act(() => void result.current.forcePush())
-    const dialog = await screen.findByRole('alertdialog', { name: 'Force-push' })
+    const dialog = await screen.findByRole('dialog', { name: 'Force-push' })
 
     expect(dialog).toHaveTextContent(
       'gitlab.com protects release/1.0 (rule release/*) and forbids pushes except by some roles and force-pushes.',
@@ -127,12 +193,17 @@ describe('useRemoteSync', () => {
       upstream: 'team/origin/feat-x',
     } as BranchStatusInfo)
     vi.mocked(RemoteService.ForcePush).mockResolvedValue()
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
+      preview(true, { remote: 'team/origin', branch: 'feature', remoteBranch: 'feat-x', force: true }),
+    )
     const onSynced = vi.fn()
     const { result } = renderHook(() => useRemoteSync(REPO, onSynced), { wrapper })
 
     act(() => void result.current.forcePush())
-    const dialog = await screen.findByRole('alertdialog', { name: 'Force-push' })
-    expect(dialog).toHaveTextContent('Force-push feature to team/origin/feat-x?')
+    const dialog = await screen.findByRole('dialog', { name: 'Force-push' })
+    expect(dialog).toHaveTextContent('feature to team/origin/feat-xForce')
+    expect(dialog).toHaveTextContent('This rewrites remote history')
+    expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'force', '', '')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Force-push' }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
@@ -173,8 +244,13 @@ describe('useRemoteSync', () => {
     const then = vi.fn()
     const { result } = renderHook(() => useRemoteSync(REPO, onSynced, onPushed), { wrapper })
 
+    vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
+      preview(true, { branch: 'topic', remoteBranch: 'topic', newBranch: true }),
+    )
     act(() => void result.current.pushSetUpstream(then))
-    const dialog = await screen.findByRole('alertdialog', { name: 'Set upstream' })
+    const dialog = await screen.findByRole('dialog', { name: 'Push and set upstream' })
+    expect(dialog).toHaveTextContent('topic to origin/topicNew branch')
+    expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'set-upstream', 'origin', 'topic')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
 
     await vi.waitFor(() => expect(then).toHaveBeenCalledWith(expect.objectContaining({ branch: 'topic' })))
@@ -184,7 +260,10 @@ describe('useRemoteSync', () => {
   })
 
   it('sets the upstream after confirming when the branch has none', async () => {
-    vi.mocked(RemoteService.Push).mockRejectedValue(new Error('This branch has no upstream configured.'))
+    vi.mocked(RemoteService.PreviewPush).mockImplementation(((_repo: string, kind: string) =>
+      kind === 'push'
+        ? Promise.reject(new Error('This branch has no upstream configured.'))
+        : Promise.resolve(preview(true, { newBranch: true }))) as never)
     vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'feature' } as BranchStatusInfo)
     vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl: '', pushUrl: '' }])
     vi.mocked(RemoteService.PushSetUpstream).mockResolvedValue(new PushResult({}))
@@ -194,7 +273,7 @@ describe('useRemoteSync', () => {
     act(() => {
       void result.current.push()
     })
-    const dialog = await screen.findByRole('alertdialog', { name: 'Set upstream' })
+    const dialog = await screen.findByRole('dialog', { name: 'Push and set upstream' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())

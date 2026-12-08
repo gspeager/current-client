@@ -5,6 +5,7 @@ import { errorMessage } from '../../lib/errors'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
+import { confirmPush } from './PushPreviewDialog'
 
 const NO_UPSTREAM = 'This branch has no upstream configured.'
 // Matches core/gitexec's divergedMessage.
@@ -31,7 +32,7 @@ export function useRemoteSync(
     onSynced()
     onResult?.({ text: 'Pulled', undoable: true })
   }
-  const { confirm } = useDialogs()
+  const { show } = useDialogs()
   const pullOp = useCancellableOperation(repoPath ?? '')
   const pushOp = useCancellableOperation(repoPath ?? '')
 
@@ -44,10 +45,10 @@ export function useRemoteSync(
     try {
       const [status, remoteName] = await Promise.all([BranchService.CurrentBranchStatus(path), primaryRemoteName(path)])
       const protection = await protectionFor(path, `${remoteName}/${status.current}`, 'push')
-      const confirmed = await confirm({
-        title: 'Set upstream',
-        message: [`Push and set upstream to ${remoteName}/${status.current}?`, protection].filter(Boolean).join(' '),
+      const confirmed = await confirmPush(show, path, 'set-upstream', remoteName, status.current, {
+        title: 'Push and set upstream',
         confirmLabel: 'Push',
+        notice: protection || undefined,
       })
       if (!confirmed) return
       await pushOp.run(
@@ -59,17 +60,22 @@ export function useRemoteSync(
     }
   }
 
-  // A branch the host protects is confirmed first; the host still decides.
+  // A branch the host protects is named in the preview; the host still decides.
   const push = async () => {
     if (!repoPath) return
-    const protection = await protectionFor(repoPath, '', 'push')
-    if (protection) {
-      const confirmed = await confirm({
-        title: 'Push to a protected branch',
-        message: protection,
-        confirmLabel: 'Push anyway',
+    pushOp.setError(null)
+    try {
+      const protection = await protectionFor(repoPath, '', 'push')
+      const confirmed = await confirmPush(show, repoPath, 'push', '', '', {
+        title: protection ? 'Push to a protected branch' : 'Push',
+        confirmLabel: protection ? 'Push anyway' : 'Push',
+        notice: protection || undefined,
       })
       if (!confirmed) return
+    } catch (err: unknown) {
+      if (errorMessage(err) === NO_UPSTREAM) void pushSettingUpstream(repoPath)
+      else pushOp.setError(errorMessage(err))
+      return
     }
     void pushOp.run(
       (auth) => RemoteService.Push(repoPath, auth),
@@ -92,17 +98,16 @@ export function useRemoteSync(
         return
       }
       const protection = await protectionFor(repoPath, status.upstream, 'force-push')
-      const confirmed = await confirm({
+      const confirmed = await confirmPush(show, repoPath, 'force', '', '', {
         title: 'Force-push',
-        message: [
-          `Force-push ${status.current} to ${status.upstream}? This rewrites remote history and can discard commits other people have pushed.`,
-          'What it overwrites, as of the last fetch, stays in Recover.',
+        confirmLabel: 'Force-push',
+        destructive: true,
+        notice: [
+          'This rewrites remote history and can discard commits other people have pushed. What it overwrites, as of the last fetch, stays in Recover.',
           protection,
         ]
           .filter(Boolean)
           .join(' '),
-        confirmLabel: 'Force-push',
-        destructive: true,
       })
       if (!confirmed) return
       void pushOp.run(
@@ -118,19 +123,25 @@ export function useRemoteSync(
     }
   }
 
-  const pushTags = () => {
+  const pushTags = async () => {
     if (!repoPath) return
-    primaryRemoteName(repoPath)
-      .then((remote) =>
-        pushOp.run(
-          (auth) => RemoteService.PushTags(repoPath, remote, auth),
-          () => {
-            onSynced()
-            onResult?.({ text: `Pushed tags to ${remote}` })
-          },
-        ),
+    try {
+      const remote = await primaryRemoteName(repoPath)
+      const confirmed = await confirmPush(show, repoPath, 'tags', remote, '', {
+        title: 'Push tags',
+        confirmLabel: 'Push tags',
+      })
+      if (!confirmed) return
+      await pushOp.run(
+        (auth) => RemoteService.PushTags(repoPath, remote, auth),
+        () => {
+          onSynced()
+          onResult?.({ text: `Pushed tags to ${remote}` })
+        },
       )
-      .catch((err: unknown) => pushOp.setError(errorMessage(err)))
+    } catch (err: unknown) {
+      pushOp.setError(errorMessage(err))
+    }
   }
 
   return {
