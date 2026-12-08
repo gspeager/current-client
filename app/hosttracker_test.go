@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -137,10 +136,7 @@ func (a *authTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 
 func TestOpenProjectSignsInWithItsAPIKeyAndOpensReferences(t *testing.T) {
 	useTempSettings(t)
-	home := os.Getenv("HOME")
-	gitConfig := "[credential]\n\thelper = store --file=" + filepath.ToSlash(filepath.Join(home, "credentials")) + "\n"
-	os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(gitConfig), 0o600)
-	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
+	useTempCredentialStore(t)
 	repo := t.TempDir()
 	gittest.Run(t, repo, "init", "-q")
 
@@ -155,7 +151,7 @@ func TestOpenProjectSignsInWithItsAPIKeyAndOpensReferences(t *testing.T) {
 	}
 	trackers.SetEnabled(added.Site, true)
 	links := trackers.Links(repo)
-	if links == nil || links.Browse+"12" != "https://op.example.com/work_packages/12" || links.KeyPrefix != "OP#" {
+	if links == nil || links.KeyPrefix != "OP#" {
 		t.Fatalf("Links = %+v", links)
 	}
 

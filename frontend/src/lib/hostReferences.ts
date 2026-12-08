@@ -30,13 +30,15 @@ export function splitReferences(
   return host.flatMap((segment) => (typeof segment === 'string' ? splitTrackerKeys(segment, tracker) : [segment]))
 }
 
+export const trackerProvider = (tracker: TrackerLinks) => (tracker.kind === 'openproject' ? 'openproject' : 'jira')
+
 // A tracker key's link and logo: "PROJ-12" opens browse/PROJ-12 on a Jira
 // site, "OP#12" work_packages/12 on an OpenProject site.
 export function trackerReference(key: string, tracker: TrackerLinks): HostReference {
   return {
     text: key,
     url: tracker.browse + key.slice(tracker.keyPrefix.length),
-    provider: tracker.kind === 'openproject' ? 'openproject' : 'jira',
+    provider: trackerProvider(tracker),
   }
 }
 
@@ -79,7 +81,7 @@ export function branchIssue(name: string, links: Links | null): HostReference | 
   return { text: match[1], url: links.issue + match[1], provider: links.style }
 }
 
-// A branch named after a tracker key ("PROJ-12-fix-login", "feature/OP#12")
+// A branch named after a tracker key ("PROJ-12-fix-login", "feature/OP#12-fix")
 // and where in the name the key starts.
 export function branchTrackerKey(
   name: string,

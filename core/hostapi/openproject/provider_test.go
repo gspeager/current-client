@@ -86,11 +86,15 @@ func TestListsAskEachProjectAndMerge(t *testing.T) {
 	}
 	assigned := query(`[{"status":{"operator":"o","values":[]}},{"assignee":{"operator":"=","values":["me"]}}]`)
 	closed := query(`[{"status":{"operator":"c","values":[]}}]`)
+	element := func(id int, updated string) string {
+		return `{"id": ` + strconv.Itoa(id) + `, "subject": "One", "updatedAt": "` + updated + `", "_links": {"status": {"title": "In progress"}}}`
+	}
 	page := func(id int, updated string) string {
-		return `{"_embedded": {"elements": [{"id": ` + strconv.Itoa(id) + `, "subject": "One", "updatedAt": "` + updated + `", "_links": {"status": {"title": "In progress"}}}]}}`
+		return `{"_embedded": {"elements": [` + element(id, updated) + `]}}`
 	}
 	p, _ := newProvider(t, []string{"web", "API"}, map[string]string{
-		"/op/api/v3/projects/web/work_packages" + assigned: page(3, "2026-10-01T00:00:00Z"),
+		// API is a subproject of web, so web's list has API's work package 4 too.
+		"/op/api/v3/projects/web/work_packages" + assigned: `{"_embedded": {"elements": [` + element(4, "2026-10-02T00:00:00Z") + `, ` + element(3, "2026-10-01T00:00:00Z") + `]}}`,
 		"/op/api/v3/projects/API/work_packages" + assigned: page(4, "2026-10-02T00:00:00Z"),
 		"/op/api/v3/projects/web/work_packages" + closed:   page(5, "2026-10-01T00:00:00Z"),
 		"/op/api/v3/projects/API/work_packages" + closed:   `{"_embedded": {"elements": []}}`,

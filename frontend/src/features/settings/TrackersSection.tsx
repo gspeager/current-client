@@ -221,7 +221,9 @@ function TrackerRow({ tracker, openRepos, run }: TrackerRowProps) {
       {tracker.managed ? (
         <p className="settings-hint">
           Used by every repository without a tracker of its own
-          {tracker.keys.length > 0 ? `, for ${tracker.keys.join(', ')}` : ''}.
+          {tracker.keys.length > 0 &&
+            `${tracker.kind === 'openproject' ? ', listing work packages from' : ', for'} ${tracker.keys.join(', ')}`}
+          .
         </p>
       ) : (
         <>

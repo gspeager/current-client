@@ -20,9 +20,9 @@ import (
 // Provider is one OpenProject site. A work package's key is its reference,
 // "OP#123", as OpenProject's own GitHub and GitLab integrations read it.
 type Provider struct {
-	client  *hostapi.Client
-	host    hostapi.Host
-	tracker hostlink.Tracker
+	hostapi.TrackerKeys
+	client *hostapi.Client
+	host   hostapi.Host
 }
 
 var (
@@ -31,7 +31,7 @@ var (
 )
 
 func New(client *hostapi.Client, tracker hostlink.Tracker) *Provider {
-	return &Provider{client: client, host: hostapi.Host{Name: hostlink.SiteHost(tracker.Site), API: tracker.Site + "api/v3"}, tracker: tracker}
+	return &Provider{client: client, host: hostapi.Host{Name: hostlink.SiteHost(tracker.Site), API: tracker.Site + "api/v3"}, TrackerKeys: hostapi.TrackerKeys{Tracker: tracker}}
 }
 
 const pageSize = 50
@@ -112,7 +112,7 @@ func (p *Provider) AssignedIssues(ctx context.Context, _, _ string) ([]hostapi.I
 // ProjectIssues lists the configured projects' work packages; without
 // project identifiers it lists nothing rather than the whole site.
 func (p *Provider) ProjectIssues(ctx context.Context, _ string, open bool) ([]hostapi.Issue, error) {
-	if len(p.tracker.Keys) == 0 {
+	if len(p.Tracker.Keys) == 0 {
 		return nil, nil
 	}
 	return p.list(ctx, open)
@@ -121,7 +121,8 @@ func (p *Provider) ProjectIssues(ctx context.Context, _ string, open bool) ([]ho
 // list is one page of open or closed work packages matching the filters,
 // most recently updated first. The project filter takes only numeric ids,
 // so each configured project is asked by its identifier and the pages
-// merged.
+// merged, each work package once: a project's list includes its
+// subprojects'.
 func (p *Provider) list(ctx context.Context, open bool, filters ...string) ([]hostapi.Issue, error) {
 	operator := "c"
 	if open {
@@ -130,19 +131,25 @@ func (p *Provider) list(ctx context.Context, open bool, filters ...string) ([]ho
 	filters = append([]string{`{"status":{"operator":"` + operator + `","values":[]}}`}, filters...)
 	query := url.Values{"filters": {"[" + strings.Join(filters, ",") + "]"}, "sortBy": {`[["updatedAt","desc"]]`}, "pageSize": {strconv.Itoa(pageSize)}}
 	paths := []string{"work_packages"}
-	if len(p.tracker.Keys) > 0 {
+	if len(p.Tracker.Keys) > 0 {
 		paths = nil
-		for _, k := range p.tracker.Keys {
+		for _, k := range p.Tracker.Keys {
 			paths = append(paths, "projects/"+url.PathEscape(k)+"/work_packages")
 		}
 	}
 	var found []workPackage
+	seen := map[int]bool{}
 	for _, path := range paths {
 		var page collection[workPackage]
 		if err := p.client.GetJSON(ctx, p.host, path, query, &page); err != nil {
 			return nil, err
 		}
-		found = append(found, page.Embedded.Elements...)
+		for _, wp := range page.Embedded.Elements {
+			if !seen[wp.ID] {
+				seen[wp.ID] = true
+				found = append(found, wp)
+			}
+		}
 	}
 	slices.SortStableFunc(found, func(a, b workPackage) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
 	issues := make([]hostapi.Issue, 0, min(len(found), pageSize))
@@ -150,18 +157,6 @@ func (p *Provider) list(ctx context.Context, open bool, filters ...string) ([]ho
 		issues = append(issues, p.toIssue(wp, !open))
 	}
 	return issues, nil
-}
-
-func (p *Provider) KeyPattern() *regexp.Regexp {
-	return p.tracker.KeyPattern()
-}
-
-func (p *Provider) KeyInBranch(branch string) string {
-	return p.tracker.KeyInBranch(branch)
-}
-
-func (p *Provider) Reference(key string) string {
-	return key
 }
 
 func (p *Provider) IssueDetails(ctx context.Context, _, key string) (hostapi.IssueDetails, error) {
@@ -246,8 +241,8 @@ func (p *Provider) toIssue(wp workPackage, closed bool) hostapi.Issue {
 	if closed {
 		state = "closed"
 	}
-	key := p.tracker.KeyPrefix() + strconv.Itoa(wp.ID)
-	return hostapi.Issue{Key: key, Title: wp.Subject, State: state, Status: wp.Links.Status.Title, WebURL: p.tracker.IssueURL(key)}
+	key := p.Tracker.KeyPrefix() + strconv.Itoa(wp.ID)
+	return hostapi.Issue{Key: key, Title: wp.Subject, State: state, Status: wp.Links.Status.Title, WebURL: p.Tracker.IssueURL(key)}
 }
 
 // toUser keeps the login for initials where the site shows it; it shows it

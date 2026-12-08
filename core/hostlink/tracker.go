@@ -16,13 +16,13 @@ const (
 )
 
 // Tracker is an issue tracker beside the code host, such as a team's Jira
-// or OpenProject site. Its links are built from the address the user entered; nothing is
-// asked of it.
+// or OpenProject site. Its links are built from the address the user
+// entered; nothing is asked of it.
 type Tracker struct {
 	Site string      `json:"site"`
 	Kind TrackerKind `json:"kind"`
-	// Keys limits which projects' issues are listed and, for Jira, which
-	// keys link; empty links any.
+	// Keys limits which projects' issues are listed, none without them, and
+	// for Jira which keys link, any without them.
 	Keys []string `json:"keys"`
 }
 
@@ -108,8 +108,8 @@ func (t Tracker) KeyPattern() *regexp.Regexp {
 }
 
 // BranchKeyPattern matches the key a branch is named after, in group 1:
-// "PROJ-123-fix-login", "feature/OP#123". A branch named "123-fix-login"
-// stays the code host's issue.
+// "PROJ-123-fix-login", "feature/OP#123-fix-login". A branch named
+// "123-fix-login" stays the code host's issue.
 func (t Tracker) BranchKeyPattern() *regexp.Regexp {
 	return regexp.MustCompile(`(?:^|/)(` + t.issueKey() + `)(?:[-_/]|$)`)
 }

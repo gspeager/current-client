@@ -17,9 +17,9 @@ import (
 // Provider is one Jira site. It takes the site's tracker settings for its
 // keys and links; the client decides whether it may be contacted.
 type Provider struct {
-	client  *hostapi.Client
-	host    hostapi.Host
-	tracker hostlink.Tracker
+	hostapi.TrackerKeys
+	client *hostapi.Client
+	host   hostapi.Host
 }
 
 var (
@@ -30,7 +30,7 @@ var (
 // New reads version 2 of the REST API, which Cloud and Data Center both
 // serve with descriptions as text.
 func New(client *hostapi.Client, tracker hostlink.Tracker) *Provider {
-	return &Provider{client: client, host: hostapi.Host{Name: hostlink.SiteHost(tracker.Site), API: tracker.Site + "rest/api/2"}, tracker: tracker}
+	return &Provider{client: client, host: hostapi.Host{Name: hostlink.SiteHost(tracker.Site), API: tracker.Site + "rest/api/2"}, TrackerKeys: hostapi.TrackerKeys{Tracker: tracker}}
 }
 
 type user struct {
@@ -91,7 +91,7 @@ func (p *Provider) AssignedIssues(ctx context.Context, _, _ string) ([]hostapi.I
 // ProjectIssues lists the configured projects' issues; without project keys
 // it lists nothing rather than the whole site.
 func (p *Provider) ProjectIssues(ctx context.Context, _ string, open bool) ([]hostapi.Issue, error) {
-	if len(p.tracker.Keys) == 0 {
+	if len(p.Tracker.Keys) == 0 {
 		return nil, nil
 	}
 	if open {
@@ -103,12 +103,12 @@ func (p *Provider) ProjectIssues(ctx context.Context, _ string, open bool) ([]ho
 // search is one page of issues matching jql, limited to the project keys
 // when set, most recently updated first.
 func (p *Provider) search(ctx context.Context, jql string) ([]hostapi.Issue, error) {
-	if len(p.tracker.Keys) > 0 {
-		jql += " AND project in (" + strings.Join(p.tracker.Keys, ", ") + ")"
+	if len(p.Tracker.Keys) > 0 {
+		jql += " AND project in (" + strings.Join(p.Tracker.Keys, ", ") + ")"
 	}
 	query := url.Values{"jql": {jql + " ORDER BY updated DESC"}, "maxResults": {"50"}, "fields": {"summary,status"}}
 	path := "search"
-	if p.tracker.Kind == hostlink.JiraCloud {
+	if p.Tracker.Kind == hostlink.JiraCloud {
 		path = "search/jql"
 	}
 	var page struct {
@@ -122,18 +122,6 @@ func (p *Provider) search(ctx context.Context, jql string) ([]hostapi.Issue, err
 		issues = append(issues, p.toIssue(is))
 	}
 	return issues, nil
-}
-
-func (p *Provider) KeyPattern() *regexp.Regexp {
-	return p.tracker.KeyPattern()
-}
-
-func (p *Provider) KeyInBranch(branch string) string {
-	return p.tracker.KeyInBranch(branch)
-}
-
-func (p *Provider) Reference(key string) string {
-	return key
 }
 
 func (p *Provider) IssueDetails(ctx context.Context, _, rawKey string) (hostapi.IssueDetails, error) {
@@ -199,7 +187,7 @@ func (p *Provider) toIssue(is issue) hostapi.Issue {
 	if is.Fields.Status.StatusCategory.Key == "done" {
 		state = "closed"
 	}
-	return hostapi.Issue{Key: is.Key, Title: is.Fields.Summary, State: state, Status: is.Fields.Status.Name, WebURL: p.tracker.IssueURL(is.Key)}
+	return hostapi.Issue{Key: is.Key, Title: is.Fields.Summary, State: state, Status: is.Fields.Status.Name, WebURL: p.Tracker.IssueURL(is.Key)}
 }
 
 // toUser keeps the name to show and an id for initials; Cloud has no
