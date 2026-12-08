@@ -43,7 +43,6 @@ const AUTO_FETCH_OPTIONS = [
 interface SettingsPanelProps {
   settings: ReturnType<typeof useSettings>
   repoPath?: string | null
-  // The open repositories.
   repoPaths?: string[]
   // false in a build made without host integration; the group is then absent.
   hostIntegration?: boolean

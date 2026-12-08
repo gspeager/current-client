@@ -49,7 +49,7 @@ describe('IdentityRuleSettings', () => {
     vi.mocked(IdentityService.WriteIdentityRule).mockResolvedValue()
     const confirm = renderRules()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Write to Git…' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Write gitlab.acme.example to Git…' }))
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({ command: expect.stringContaining('hasconfig:remote') }),
     )
@@ -59,6 +59,7 @@ describe('IdentityRuleSettings', () => {
   it('offers no write on a Git without hasconfig', async () => {
     vi.mocked(IdentityService.IdentityRules).mockResolvedValue({ rules: [rule], gitIncludes: false })
     renderRules()
-    expect(await screen.findByRole('button', { name: 'Write to Git…' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Write gitlab.acme.example to Git…' })).toBeDisabled()
+    expect(screen.getByText(/needs Git 2.36 or later/)).toBeInTheDocument()
   })
 })

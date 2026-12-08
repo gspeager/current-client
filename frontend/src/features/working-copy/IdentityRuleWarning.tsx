@@ -29,10 +29,10 @@ function IdentityRuleWarning({ repoPath, refreshKey, onUsed }: IdentityRuleWarni
       .catch((err: unknown) => setError(errorMessage(err)))
 
   return (
-    <div className="identity-prompt" role="alert">
+    <div className="identity-prompt" role="status">
       <p className="identity-prompt-title">
-        A remote matches {mismatch.pattern}, which commits as {mismatch.email}. This commit would carry{' '}
-        {mismatch.current || 'no email'}.
+        A remote matches {mismatch.pattern}, which commits as {mismatch.email}.{' '}
+        {mismatch.current ? `This commit would carry ${mismatch.current}.` : 'Git has no identity to commit with.'}
       </p>
       <button type="button" onClick={() => void use()}>
         Use {mismatch.email}

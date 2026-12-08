@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -97,11 +98,23 @@ const (
 // PreviewPush reads what a push of the current branch would send: kind
 // PushPlain to its push destination (as plain `git push` would), PushSetUpstream
 // to remote/branch, PushForce to its upstream, or PushAllTags every tag to remote.
-// `git push --dry-run` isn't used, since it contacts the remote. The first
-// of rules matching the remote's push address names the email to expect.
+// `git push --dry-run` isn't used, since it contacts the remote. The rule
+// matching the remote's push address names the email to expect.
 func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string, rules []identity.Rule) (PushPreview, error) {
 	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Dropped: []PushDropped{}, Callouts: []string{}}
 	tip := "HEAD"
+	// Read once p.Remote is settled.
+	pushes := sync.OnceValue(func() []string {
+		out, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", "--all", p.Remote)
+		if err != nil {
+			return nil
+		}
+		return strings.Fields(out.Stdout)
+	})
+	rule := func() identity.Rule {
+		rule, _ := identity.RuleFor(rules, pushes())
+		return rule
+	}
 	if kind != PushAllTags {
 		head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
 		if err != nil {
@@ -155,7 +168,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			case isAncestor(ctx, repoPath, base, tip):
 			case p.Force:
 				p.DropRange = []string{tip + ".." + tracking}
-				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip, remoteRule(ctx, repoPath, p.Remote, rules).Email); err != nil {
+				if p.Dropped, p.DroppedCount, err = droppedCommits(ctx, repoPath, tracking, tip, rule().Email); err != nil {
 					return PushPreview{}, err
 				}
 				switch lost := lostByOthers(p.Dropped); {
@@ -171,8 +184,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			p.NewBranch = true
 		}
 	}
-	if push, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", "--all", p.Remote); err == nil {
-		pushes := strings.Fields(push.Stdout)
+	if pushes := pushes(); pushes != nil {
 		if len(pushes) > 0 {
 			p.Address = gitexec.RedactSecrets(pushes[0])
 		}
@@ -205,7 +217,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	if p.Commits, err = pushCommits(ctx, repoPath, rangeArgs); err != nil {
 		return PushPreview{}, err
 	}
-	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs, remoteRule(ctx, repoPath, p.Remote, rules))...)
+	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs, rule())...)
 	if hooks, err := ReadHooks(ctx, repoPath); err == nil {
 		for _, h := range hooks.List {
 			if h.Event == "pre-push" && h.On {
@@ -382,19 +394,6 @@ func followedTags(ctx context.Context, repoPath string, rangeArgs []string) []st
 		}
 	}
 	return tags
-}
-
-// remoteRule is the first of rules matching one of the remote's push addresses.
-func remoteRule(ctx context.Context, repoPath, remote string, rules []identity.Rule) identity.Rule {
-	if len(rules) == 0 {
-		return identity.Rule{}
-	}
-	out, err := gitexec.RunIn(ctx, repoPath, "remote", "get-url", "--push", "--all", remote)
-	if err != nil {
-		return identity.Rule{}
-	}
-	rule, _ := identity.RuleFor(rules, strings.Fields(out.Stdout))
-	return rule
 }
 
 // emailCallouts names the addresses the push publishes besides the rule's

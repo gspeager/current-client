@@ -1,8 +1,9 @@
 package app
 
 import (
-	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -38,25 +39,18 @@ func identityRules() []identity.Rule {
 	return mapSlice(configOrDefault().IdentityRules, func(r config.IdentityRule) identity.Rule { return r.Rule })
 }
 
-func remoteURLs(ctx context.Context, repoPath string) []string {
-	remotes, _ := git.ListRemotes(ctx, repoPath)
-	var urls []string
-	for _, r := range remotes {
-		urls = append(urls, r.FetchURL, r.PushURL)
-	}
-	return urls
-}
-
 var unsafeFileName = regexp.MustCompile(`[^a-z0-9.-]+`)
 
 // identityRuleFile is the file a written rule's identity is kept in, beside
-// the settings file.
+// the settings file, named for its pattern and unique to it.
 func identityRuleFile(rule identity.Rule) (string, error) {
 	settings, err := config.DefaultPath()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(filepath.Dir(settings), "identities", unsafeFileName.ReplaceAllString(rule.Pattern, "-")+".gitconfig"), nil
+	sum := sha256.Sum256([]byte(rule.Pattern))
+	name := unsafeFileName.ReplaceAllString(strings.ToLower(rule.Pattern), "-") + "-" + hex.EncodeToString(sum[:4]) + ".gitconfig"
+	return filepath.Join(filepath.Dir(settings), "identities", name), nil
 }
 
 func findIdentityRule(pattern string) (config.IdentityRule, error) {
@@ -72,7 +66,7 @@ func (s *IdentityService) IdentityRules(repoPaths []string) IdentityRulesInfo {
 	ctx := context.Background()
 	urls := map[string][]string{}
 	for _, repo := range repoPaths {
-		urls[repo] = remoteURLs(ctx, repo)
+		urls[repo] = git.RemoteConfigURLs(ctx, repo)
 	}
 	rules := mapSlice(configOrDefault().IdentityRules, func(r config.IdentityRule) IdentityRuleInfo {
 		info := IdentityRuleInfo{Rule: r.Rule, Written: r.Written, Repos: []string{}}
@@ -87,11 +81,12 @@ func (s *IdentityService) IdentityRules(repoPaths []string) IdentityRulesInfo {
 }
 
 func (s *IdentityService) AddIdentityRule(rule identity.Rule) error {
+	rule = rule.Trimmed()
 	if err := rule.Check(); err != nil {
 		return &gitexec.AppError{Message: err.Error()}
 	}
 	return updateConfigErr(func(cfg *config.Config) error {
-		if slices.ContainsFunc(cfg.IdentityRules, func(r config.IdentityRule) bool { return r.Pattern == rule.Pattern }) {
+		if slices.ContainsFunc(cfg.IdentityRules, func(r config.IdentityRule) bool { return strings.EqualFold(r.Pattern, rule.Pattern) }) {
 			return &gitexec.AppError{Message: "A rule for " + rule.Pattern + " already exists."}
 		}
 		cfg.IdentityRules = append(cfg.IdentityRules, config.IdentityRule{Rule: rule})
@@ -106,11 +101,7 @@ func (s *IdentityService) RemoveIdentityRule(pattern string) error {
 		return err
 	}
 	if rule.Written {
-		file, err := identityRuleFile(rule.Rule)
-		if err != nil {
-			return err
-		}
-		if err := git.RemoveIdentityRule(context.Background(), rule.Rule, file); err != nil {
+		if err := applyIdentityRule(context.Background(), rule.Rule, git.RemoveIdentityRule); err != nil {
 			return err
 		}
 	}
@@ -129,24 +120,32 @@ func (s *IdentityService) IdentityRuleLines(pattern string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return git.IdentityRuleLines(rule.Rule, file), nil
+	return git.IdentityRuleLines(context.Background(), rule.Rule, file)
 }
 
+// WriteIdentityRule writes the rule to Git's global config, and rewrites the
+// written rules after it in the list, so Git takes the later of two matching
+// rules as the app does.
 func (s *IdentityService) WriteIdentityRule(pattern string) error {
 	ctx := context.Background()
-	rule, err := findIdentityRule(pattern)
-	if err != nil || rule.Written {
-		return err
-	}
 	if !git.IdentityIncludesSupported(ctx) {
 		return &gitexec.AppError{Message: "Writing a rule to Git needs Git 2.36 or later."}
 	}
-	file, err := identityRuleFile(rule.Rule)
-	if err != nil {
-		return err
+	rules := configOrDefault().IdentityRules
+	i := slices.IndexFunc(rules, func(r config.IdentityRule) bool { return r.Pattern == pattern })
+	if i < 0 || rules[i].Written {
+		return nil
 	}
-	if err := git.WriteIdentityRule(ctx, rule.Rule, file); err != nil {
-		return err
+	later := slices.DeleteFunc(slices.Clone(rules[i+1:]), func(r config.IdentityRule) bool { return !r.Written })
+	for _, r := range later {
+		if err := applyIdentityRule(ctx, r.Rule, git.RemoveIdentityRule); err != nil {
+			return err
+		}
+	}
+	for _, r := range append([]config.IdentityRule{rules[i]}, later...) {
+		if err := applyIdentityRule(ctx, r.Rule, git.WriteIdentityRule); err != nil {
+			return err
+		}
 	}
 	return updateConfig(func(cfg *config.Config) {
 		for i := range cfg.IdentityRules {
@@ -157,11 +156,19 @@ func (s *IdentityService) WriteIdentityRule(pattern string) error {
 	})
 }
 
+func applyIdentityRule(ctx context.Context, rule identity.Rule, apply func(context.Context, identity.Rule, string) error) error {
+	file, err := identityRuleFile(rule)
+	if err != nil {
+		return err
+	}
+	return apply(ctx, rule, file)
+}
+
 // CommitIdentity is nil unless a rule matches the repository's remotes and
 // a commit made now would carry another email.
 func (s *IdentityService) CommitIdentity(repoPath string) *CommitIdentityInfo {
 	ctx := context.Background()
-	rule, ok := identity.RuleFor(identityRules(), remoteURLs(ctx, repoPath))
+	rule, ok := identity.RuleFor(identityRules(), git.RemoteConfigURLs(ctx, repoPath))
 	if !ok {
 		return nil
 	}
@@ -172,13 +179,22 @@ func (s *IdentityService) CommitIdentity(repoPath string) *CommitIdentityInfo {
 	return &CommitIdentityInfo{Rule: rule, Current: current}
 }
 
-// UseIdentityRule sets the repository's own user.email, and user.name when
-// the rule has one, to the rule's.
+// UseIdentityRule makes the repository's commits carry the rule's email,
+// and its name when it has one.
 func (s *IdentityService) UseIdentityRule(repoPath, pattern string) error {
 	rule, err := findIdentityRule(pattern)
 	if err != nil {
 		return err
 	}
 	ctx := context.Background()
-	return git.SetRepoUser(ctx, repoPath, cmp.Or(rule.Name, git.CurrentUser(ctx, repoPath).Name), rule.Email)
+	if err := git.SetRepoIdentity(ctx, repoPath, rule.Name, rule.Email); err != nil {
+		return err
+	}
+	switch email := git.CommitEmail(ctx, repoPath); {
+	case email == "":
+		return &gitexec.AppError{Message: "Git has no name to commit with. Set one in Settings → Git."}
+	case !strings.EqualFold(email, rule.Email):
+		return &gitexec.AppError{Message: "Commits still carry " + email + ": GIT_AUTHOR_EMAIL overrides the repository's settings."}
+	}
+	return nil
 }

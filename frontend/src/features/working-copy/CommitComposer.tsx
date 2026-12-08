@@ -255,7 +255,14 @@ function CommitComposer({
       </div>
       {!nothingToCommit && (
         <>
-          <IdentityRuleWarning repoPath={repoPath} refreshKey={currentUser} onUsed={reloadCurrentUser} />
+          {!needsIdentity && (
+            <IdentityRuleWarning
+              key={repoPath}
+              repoPath={repoPath}
+              refreshKey={currentUser}
+              onUsed={reloadCurrentUser}
+            />
+          )}
           <div className="commit-composer-field">
             <input
               className="commit-composer-subject"

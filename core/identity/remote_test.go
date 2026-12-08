@@ -12,7 +12,8 @@ func TestRuleMatchesTheHostAndTheStartOfThePath(t *testing.T) {
 		{"gitlab.acme.example", "ssh://git@gitlab.acme.example:2222/team/app.git", true},
 		{"gitlab.acme.example", "https://gitlab.other.example/team/app.git", false},
 		{"github.com/acme/*", "https://github.com/acme/app.git", true},
-		{"github.com/acme/*", "git@github.com:Acme/app.git", true},
+		{"github.com/acme/*", "git@GitHub.com:acme/app.git", true},
+		{"github.com/acme/*", "git@github.com:Acme/app.git", false},
 		{"github.com/acme", "https://github.com/acme/app", true},
 		{"github.com/acme/*", "https://github.com/me/app.git", false},
 		{"github.com/acme/app", "https://github.com/acme/application.git", false},
@@ -23,9 +24,12 @@ func TestRuleMatchesTheHostAndTheStartOfThePath(t *testing.T) {
 			t.Errorf("%s matches %s = %v", c.pattern, c.url, got)
 		}
 	}
-	rules := []Rule{{Pattern: "github.com/acme", Email: "me@acme.example"}, {Pattern: "github.com", Email: "me@home.example"}}
-	if rule, _ := RuleFor(rules, []string{"https://github.com/me/app.git", "https://github.com/acme/app.git"}); rule.Email != "me@acme.example" {
-		t.Errorf("RuleFor = %+v, want the first rule", rule)
+	rules := []Rule{{Pattern: "github.com", Email: "me@home.example"}, {Pattern: "github.com/acme", Email: "me@acme.example"}}
+	if rule, _ := RuleFor(rules, []string{"https://github.com/acme/app.git"}); rule.Email != "me@acme.example" {
+		t.Errorf("RuleFor = %+v, want the later rule", rule)
+	}
+	if rule, _ := RuleFor(rules, []string{"https://github.com/me/app.git"}); rule.Email != "me@home.example" {
+		t.Errorf("RuleFor = %+v", rule)
 	}
 }
 

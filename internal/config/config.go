@@ -69,7 +69,6 @@ type TaskChecklist struct {
 	BeforePush   []string `json:"beforePush,omitempty"`
 }
 
-// IdentityRule is an identity.Rule, and whether it's written to Git's global config.
 type IdentityRule struct {
 	identity.Rule
 	Written bool `json:"written,omitempty"`

@@ -28,10 +28,14 @@
 }
 
 .dialog-result {
-  max-height: 240px;
-  overflow: auto;
   font: var(--data-md);
   color: var(--on-surface);
+}
+
+// A command can run to several lines, such as config to be written.
+.dialog-command {
+  max-height: 240px;
+  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

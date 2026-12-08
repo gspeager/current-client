@@ -16,7 +16,7 @@ describe('IdentityRuleWarning', () => {
     const onUsed = vi.fn()
     render(<IdentityRuleWarning repoPath="/r/app" onUsed={onUsed} />)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await screen.findByRole('status')).toHaveTextContent(
       'A remote matches gitlab.acme.example, which commits as me@acme.example. This commit would carry me@home.example.',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Use me@acme.example' }))

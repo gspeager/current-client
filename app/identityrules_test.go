@@ -41,6 +41,7 @@ func TestAnIdentityRuleWarnsBeforeACommitAndFixesItInOneClick(t *testing.T) {
 	if s.CommitIdentity(own) != nil {
 		t.Fatal("a repository no rule matches was warned")
 	}
+	gittest.Run(t, work, "config", "author.email", "me@home.example")
 	if err := s.UseIdentityRule(work, rule.Pattern); err != nil {
 		t.Fatal(err)
 	}
@@ -61,8 +62,35 @@ func TestAnIdentityRuleWarnsBeforeACommitAndFixesItInOneClick(t *testing.T) {
 	if got := git.CommitEmail(ctx, own); got != rule.Email {
 		t.Fatalf("written rule gives %q", got)
 	}
+	// Written in the other order, the later rule still wins in Git.
+	team := identity.Rule{Pattern: "gitlab.acme.example/team", Email: "me@team.example"}
+	if err := s.AddIdentityRule(team); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.RemoveIdentityRule(rule.Pattern); err != nil {
 		t.Fatal(err)
+	}
+	if err := s.AddIdentityRule(rule); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveIdentityRule(team.Pattern); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AddIdentityRule(team); err != nil {
+		t.Fatal(err)
+	}
+	for _, pattern := range []string{team.Pattern, rule.Pattern} {
+		if err := s.WriteIdentityRule(pattern); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := git.CommitEmail(ctx, own); got != team.Email {
+		t.Fatalf("with both written, Git gives %q", got)
+	}
+	for _, pattern := range []string{rule.Pattern, team.Pattern} {
+		if err := s.RemoveIdentityRule(pattern); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if after, _ := os.ReadFile(global); string(after) != string(before) {
 		t.Fatalf("global config after removing:\n%s", after)

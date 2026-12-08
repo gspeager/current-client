@@ -17,7 +17,8 @@ func TestAWrittenIdentityRuleAppliesInMatchingRepositoriesAndComesOutWhole(t *te
 		t.Skip("Git before 2.36")
 	}
 	home := gittest.Home(t)
-	before := "[user]\n\temail = me@home.example\n[includeIf \"hasconfig:remote.*.url:*://github.com/acme/*\"]\n\tpath = mine.gitconfig\n"
+	before := "[user]\n\temail = me@home.example\n[includeIf \"hasconfig:remote.*.url:*://github.com/acme/*\"]\n\tpath = mine.gitconfig\n" +
+		"[includeIf \"hasconfig:remote.*.url:*@gitlab.acme.example:*/**\"]\n\t# path = old.gitconfig\n"
 	global := filepath.Join(home, ".gitconfig")
 	if err := os.WriteFile(global, []byte(before), 0o644); err != nil {
 		t.Fatal(err)
@@ -26,7 +27,9 @@ func TestAWrittenIdentityRuleAppliesInMatchingRepositoriesAndComesOutWhole(t *te
 	gittest.Run(t, work, "remote", "add", "origin", "git@github.com:acme/app.git")
 	own := gittest.InitRepo(t)
 	gittest.Run(t, own, "remote", "add", "origin", "https://github.com/me/app.git")
-	for _, repo := range []string{work, own} {
+	lab := gittest.InitRepo(t)
+	gittest.Run(t, lab, "remote", "add", "origin", "git@gitlab.acme.example:team/app.git")
+	for _, repo := range []string{work, own, lab} {
 		gittest.Run(t, repo, "config", "--unset", "user.name")
 		gittest.Run(t, repo, "config", "--unset", "user.email")
 	}
@@ -42,12 +45,22 @@ func TestAWrittenIdentityRuleAppliesInMatchingRepositoriesAndComesOutWhole(t *te
 	if got := CurrentUser(ctx, own); got.Email != "me@home.example" {
 		t.Errorf("other repository commits as %+v", got)
 	}
-	if lines := IdentityRuleLines(rule, file); !strings.Contains(lines, `[includeIf "hasconfig:remote.*.url:*@github.com:acme/*"]`) || !strings.Contains(lines, "email = me@acme.example") {
+	host := identity.Rule{Pattern: "gitlab.acme.example", Email: "me@lab.example"}
+	hostFile := filepath.Join(t.TempDir(), "lab.gitconfig")
+	if err := WriteIdentityRule(ctx, host, hostFile); err != nil {
+		t.Fatal(err)
+	}
+	if got := CommitEmail(ctx, lab); got != host.Email {
+		t.Errorf("scp remote under a host rule commits as %q", got)
+	}
+	if lines, _ := IdentityRuleLines(ctx, rule, file); !strings.Contains(lines, `[includeIf "hasconfig:remote.*.url:*@github.com:acme/*"]`) || !strings.Contains(lines, "email = me@acme.example") {
 		t.Errorf("lines:\n%s", lines)
 	}
 
-	if err := RemoveIdentityRule(ctx, rule, file); err != nil {
-		t.Fatal(err)
+	for r, f := range map[identity.Rule]string{rule: file, host: hostFile} {
+		if err := RemoveIdentityRule(ctx, r, f); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if after, _ := os.ReadFile(global); string(after) != before {
 		t.Errorf("global config after removing:\n%s", after)

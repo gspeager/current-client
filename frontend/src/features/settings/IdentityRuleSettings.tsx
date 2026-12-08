@@ -67,7 +67,7 @@ function IdentityRuleSettings({ repoPaths }: IdentityRuleSettingsProps) {
   return (
     <SettingsRow
       label="Identity by remote"
-      hint="The name and email to commit as where a remote matches a host, such as gitlab.example.com, or a host and path, such as github.com/acme/*. The first matching rule applies. Matched on this computer against the remotes' addresses."
+      hint="The name and email to commit as where a remote matches a host, such as gitlab.example.com, or a host and path, such as github.com/acme/*. Where two match, the later one applies, as in Git. Matched on this computer against the remotes' addresses."
       error={error}
       stacked
     >
@@ -90,23 +90,29 @@ function IdentityRuleSettings({ repoPaths }: IdentityRuleSettingsProps) {
                     type="button"
                     className="settings-button"
                     disabled={!data.gitIncludes}
-                    title={
-                      data.gitIncludes
-                        ? undefined
-                        : 'Needs Git 2.36 or later. Until then the rule is checked in the app only.'
-                    }
+                    aria-label={`Write ${r.pattern} to Git…`}
                     onClick={() => void write(r.pattern)}
                   >
                     Write to Git…
                   </button>
                 )}
-                <button type="button" className="settings-button" onClick={() => void remove(r.pattern, r.written)}>
+                <button
+                  type="button"
+                  className="settings-button"
+                  aria-label={`Remove ${r.pattern}`}
+                  onClick={() => void remove(r.pattern, r.written)}
+                >
                   Remove
                 </button>
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {data && !data.gitIncludes && (
+        <p className="settings-hint">
+          Writing a rule to Git needs Git 2.36 or later. Until then rules are checked in the app only.
+        </p>
       )}
       <div className="settings-identity-fields">
         <input
