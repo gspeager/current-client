@@ -89,6 +89,8 @@ func TestAPI(t *testing.T) {
 		{"https://github.example.com/owner/repo.git", "https://github.example.com/api/v3"},
 		{"https://gitlab.example.com:8443/group/repo.git", "https://gitlab.example.com:8443/api/v4"},
 		{"http://git.example.com:8080/group/sub/repo.git", "http://git.example.com:8080/api/v4"},
+		{"git@codeberg.org:owner/repo.git", "https://codeberg.org/api/v1"},
+		{"https://gitea.example.com/owner/repo.git", "https://gitea.example.com/api/v1"},
 	}
 	for _, tt := range tests {
 		host, ok := Parse(tt.url)
