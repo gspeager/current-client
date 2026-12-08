@@ -46,8 +46,10 @@ type PushPreview struct {
 	// Dropped are the remote branch's commits a force-push takes off it.
 	Dropped      []PushDropped `json:"dropped"`
 	DroppedCount int           `json:"droppedCount"`
-	// FetchedAt is the last fetch, for a force-push, whose lease covers only what was fetched.
-	FetchedAt *time.Time `json:"fetchedAt"`
+	// RemoteTip is where the remote-tracking ref has the remote branch, which a
+	// force-push takes as the lease; TrackedAt is when that ref last moved here.
+	RemoteTip string     `json:"remoteTip"`
+	TrackedAt *time.Time `json:"trackedAt"`
 	// Callouts are what deserves a second look before pushing, as sentences.
 	Callouts []string `json:"callouts"`
 }
@@ -94,9 +96,6 @@ const (
 // `git push --dry-run` isn't used, since it contacts the remote.
 func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string) (PushPreview, error) {
 	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Dropped: []PushDropped{}, Callouts: []string{}}
-	if kind == PushForce {
-		p.FetchedAt, _ = LastFetchTime(ctx, repoPath)
-	}
 	tip := "HEAD"
 	if kind != PushAllTags {
 		head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
@@ -145,6 +144,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		}
 		p.RemoteBranch = strings.TrimPrefix(remoteRef, "refs/heads/")
 		if base, err := ResolveCommit(ctx, repoPath, tracking); err == nil {
+			p.RemoteTip, p.TrackedAt = base, trackedAt(ctx, repoPath, tracking)
 			p.Force = kind == PushForce
 			switch {
 			case isAncestor(ctx, repoPath, base, tip):
@@ -154,9 +154,9 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 				}
 				switch lost := lostByOthers(p.Dropped); {
 				case lost == 1:
-					p.Callouts = append(p.Callouts, fmt.Sprintf("A commit by someone else leaves %s/%s and isn't in this branch.", p.Remote, p.RemoteBranch))
+					p.Callouts = append(p.Callouts, fmt.Sprintf("A commit by someone else leaves %s/%s with no matching commit in this branch.", p.Remote, p.RemoteBranch))
 				case lost > 1:
-					p.Callouts = append(p.Callouts, fmt.Sprintf("%d commits by others leave %s/%s and aren't in this branch.", lost, p.Remote, p.RemoteBranch))
+					p.Callouts = append(p.Callouts, fmt.Sprintf("%d commits by others leave %s/%s with no matching commit in this branch.", lost, p.Remote, p.RemoteBranch))
 				}
 			default:
 				p.Callouts = append(p.Callouts, "The remote branch has commits this one doesn't, as of the last fetch, so the push will be refused. Pull first, or force-push.")
@@ -241,20 +241,40 @@ func pushCommits(ctx context.Context, repoPath string, rangeArgs []string) ([]Pu
 	return commits, nil
 }
 
+// trackedAt reads the ref's reflog, or FETCH_HEAD where it keeps none.
+func trackedAt(ctx context.Context, repoPath, ref string) *time.Time {
+	if out, err := gitexec.RunIn(ctx, repoPath, "reflog", "show", "-1", "--format=%gd", "--date=unix", ref); err == nil {
+		_, stamp, _ := strings.Cut(strings.TrimSpace(out.Stdout), "@{")
+		if seconds, err := strconv.ParseInt(strings.TrimSuffix(stamp, "}"), 10, 64); err == nil {
+			at := time.Unix(seconds, 0)
+			return &at
+		}
+	}
+	at, _ := LastFetchTime(ctx, repoPath)
+	return at
+}
+
 // droppedCommits is what tracking has and tip doesn't, newest first. A change
-// tip carries under another SHA, by patch-id, is Replaced.
+// tip carries under another SHA, by patch-id, is Replaced. Merges are left out:
+// they have no patch-id, and their parents are listed.
 func droppedCommits(ctx context.Context, repoPath, tracking, tip string) ([]PushDropped, int, error) {
-	count, err := gitexec.RunIn(ctx, repoPath, "rev-list", "--count", tip+".."+tracking)
+	count, err := gitexec.RunIn(ctx, repoPath, "rev-list", "--count", "--no-merges", tip+".."+tracking)
 	if err != nil {
 		return nil, 0, err
 	}
 	total, _ := strconv.Atoi(strings.TrimSpace(count.Stdout))
-	out, err := gitexec.RunIn(ctx, repoPath, "log", "-z", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
-		"--format=%m%x1f%H%x1f%s%x1f%an%x1f%ae", tip+"..."+tracking)
+	out, err := gitexec.RunIn(ctx, repoPath, "log", "-z", "--no-merges", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
+		"--format=%m%x1f%H%x1f%s%x1f%aN%x1f%aE", tip+"..."+tracking)
 	if err != nil {
 		return nil, 0, err
 	}
-	own := configValue(ctx, repoPath, "user.email")
+	// Git's own identity, which follows author.email and GIT_AUTHOR_EMAIL, and
+	// makes one up when user.email is unset.
+	own := ""
+	if ident, err := gitexec.RunIn(ctx, repoPath, "var", "GIT_AUTHOR_IDENT"); err == nil {
+		_, email, _ := strings.Cut(ident.Stdout, "<")
+		own, _, _ = strings.Cut(email, ">")
+	}
 	dropped := []PushDropped{}
 	for _, record := range strings.Split(out.Stdout, "\x00") {
 		if f := strings.Split(record, "\x1f"); len(f) == 5 {

@@ -35,6 +35,13 @@ func ForcePush(ctx context.Context, repoPath, remote, branch string) error {
 // upstream, which can have a different name from the local branch and sit on a
 // remote whose name contains slashes. Like ForcePush it uses --force-with-lease.
 func ForcePushUpstream(ctx context.Context, repoPath string) error {
+	return ForcePushUpstreamOver(ctx, repoPath, "")
+}
+
+// ForcePushUpstreamOver is ForcePushUpstream refused unless the remote branch
+// is at expected, such as the commit a preview was read from. A fetch after it
+// moves the remote-tracking ref, which the lease would otherwise take as agreed.
+func ForcePushUpstreamOver(ctx context.Context, repoPath, expected string) error {
 	head, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD")
 	if err != nil {
 		return &gitexec.AppError{Message: "Check out a branch to force-push it."}
@@ -49,7 +56,11 @@ func ForcePushUpstream(ctx context.Context, repoPath string) error {
 	if remote == "" || remote == "." || remoteRef == "" {
 		return &gitexec.AppError{Message: "No upstream configured to force-push to."}
 	}
-	_, err = gitexec.RunIn(ctx, repoPath, "push", "--force-with-lease", remote, "HEAD:"+remoteRef)
+	lease := "--force-with-lease"
+	if expected != "" {
+		lease += "=" + remoteRef + ":" + expected
+	}
+	_, err = gitexec.RunIn(ctx, repoPath, "push", lease, remote, "HEAD:"+remoteRef)
 	return err
 }
 

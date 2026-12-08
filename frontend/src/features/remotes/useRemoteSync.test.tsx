@@ -59,7 +59,8 @@ function preview(show: boolean, over: Record<string, unknown> = {}) {
       partial: false,
       dropped: [],
       droppedCount: 0,
-      fetchedAt: null,
+      remoteTip: '',
+      trackedAt: null,
       ...over,
     },
   } as never
@@ -245,7 +246,8 @@ describe('useRemoteSync', () => {
           },
         ],
         droppedCount: 2,
-        fetchedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+        remoteTip: 'f00dfeed',
+        trackedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
       }),
     )
     const onSynced = vi.fn()
@@ -256,17 +258,17 @@ describe('useRemoteSync', () => {
     expect(dialog).toHaveTextContent('feature to team/origin/feat-xForce')
     expect(dialog).toHaveTextContent('This rewrites remote history')
     expect(within(dialog).getByRole('region', { name: 'Leaves the remote' })).toHaveTextContent(
-      /Leaves team\/origin\/feat-x · 2.*Old fix.*Replaced.*Their fix.*Lost.*Other author/,
+      /Leaves team\/origin\/feat-x · 2.*Old fix.*Replaced.*Their fix.*No match.*Other author/,
     )
     expect(dialog).toHaveTextContent(
-      'As of the last fetch, 2h ago. The force-push is refused if the remote branch moved since.',
+      'As of the last fetch; team/origin/feat-x last changed here 2h ago. The force-push is refused if the remote branch is no longer where this shows it.',
     )
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'force', '', '')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Force-push' }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
     // The backend resolves the remote and branch from the upstream itself.
-    expect(RemoteService.ForcePush).toHaveBeenCalledWith(REPO, null)
+    expect(RemoteService.ForcePush).toHaveBeenCalledWith(REPO, 'f00dfeed', null)
   })
 
   it('pulls with rebase and reports the sync', async () => {

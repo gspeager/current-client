@@ -38,7 +38,7 @@ export function useRemoteSync(
   // A second click while the first preview is read pushes nothing more.
   const previewing = useRef(false)
   const preview = async (path: string, kind: PushKind, remote: string, branch: string, options: PushPreviewOptions) => {
-    if (previewing.current) return false
+    if (previewing.current) return null
     previewing.current = true
     try {
       return await confirmPush(show, path, kind, remote, branch, options)
@@ -113,7 +113,7 @@ export function useRemoteSync(
         return
       }
       const protection = await protectionFor(repoPath, status.upstream, 'force-push')
-      const confirmed = await preview(repoPath, 'force', '', '', {
+      const previewed = await preview(repoPath, 'force', '', '', {
         title: 'Force-push',
         confirmLabel: 'Force-push',
         destructive: true,
@@ -125,9 +125,9 @@ export function useRemoteSync(
           .filter(Boolean)
           .join(' '),
       })
-      if (!confirmed) return
+      if (!previewed) return
       void pushOp.run(
-        (auth) => RemoteService.ForcePush(repoPath, auth),
+        (auth) => RemoteService.ForcePush(repoPath, previewed.remoteTip, auth),
         () => {
           onSynced()
           afterPush?.()

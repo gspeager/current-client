@@ -20,9 +20,10 @@ export interface PushPreviewOptions {
   onOpenHooks?: () => void
 }
 
-// Reads what the push would send and asks with it, or answers yes at once
-// when Settings shows the preview only when something stands out and nothing
-// does. A preview that can't be read rejects, as the push would fail.
+// Reads what the push would send and asks with it, or goes ahead at once when
+// Settings shows the preview only when something stands out and nothing does.
+// It answers with the preview pushed over, or null for no push. A preview that
+// can't be read rejects, as the push would fail.
 export async function confirmPush(
   show: Dialogs['show'],
   repoPath: string,
@@ -30,10 +31,13 @@ export async function confirmPush(
   remote: string,
   branch: string,
   options: PushPreviewOptions,
-): Promise<boolean> {
+): Promise<PushPreview | null> {
   const info = await RemoteService.PreviewPush(repoPath, kind, remote, branch)
-  if (!info.show && !options.notice) return true
-  return show<boolean>((settle) => <PushPreviewDialog preview={info.preview} {...options} onSettle={settle} />)
+  if (!info.show && !options.notice) return info.preview
+  const push = await show<boolean>((settle) => (
+    <PushPreviewDialog preview={info.preview} {...options} onSettle={settle} />
+  ))
+  return push ? info.preview : null
 }
 
 function commitRow(c: PushCommit, marks: string[] = []) {
@@ -108,13 +112,15 @@ function PushPreviewDialog({
             </h3>
             <ul className="push-preview-list">
               {p.dropped.map((d) =>
-                commitRow(d.commit, [d.replaced ? 'Replaced' : 'Lost', ...(d.others ? ['Other author'] : [])]),
+                commitRow(d.commit, [d.replaced ? 'Replaced' : 'No match', ...(d.others ? ['Other author'] : [])]),
               )}
               {more(p.dropped.length, p.droppedCount)}
             </ul>
-            <p className="push-preview-note">
-              Replaced is the same change as a commit this branch has, as after a rebase.
-            </p>
+            {p.dropped.some((d) => d.replaced) && (
+              <p className="push-preview-note">
+                Replaced is the same change as a commit this branch has, as after a rebase.
+              </p>
+            )}
           </section>
         )}
         {p.partial && <p className="push-preview-more">Files and sizes aren't read for more than 2,000 commits.</p>}
@@ -182,9 +188,10 @@ function PushPreviewDialog({
           </section>
         )}
         <p className="push-preview-note">
-          {p.force && p.fetchedAt
-            ? `As of the last fetch, ${relativeTime(new Date(p.fetchedAt))}. The force-push is refused if the remote branch moved since.`
-            : 'As of the last fetch.'}{' '}
+          As of the last fetch
+          {p.force && p.trackedAt
+            ? `; ${destination} last changed here ${relativeTime(new Date(p.trackedAt))}`
+            : ''}. {p.force && 'The force-push is refused if the remote branch is no longer where this shows it. '}
           Nothing was contacted to read this.
         </p>
         <DialogActions onCancel={() => onSettle(false)} onConfirm={() => onSettle(true)} destructive={destructive}>
