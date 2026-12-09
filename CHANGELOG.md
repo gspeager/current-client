@@ -2,7 +2,9 @@
 
 All notable changes to Current Client are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
-## [Unreleased]
+## [0.8.0] - 2026-12-09
+
+This release is about what leaves your computer. Every push is shown before it goes, on the commit graph: what it sends and where, what a force-push takes off the remote, secrets, other people's emails, large files, unencrypted addresses and the hooks that run first. Settings → Network lists every connection made this session, and **Offline** stops them all. Rules commit as the right email for each remote. Gitea, Forgejo and Codeberg join GitHub and GitLab as hosts, and OpenProject joins Jira as an issue tracker, each **off until you turn it on**. The push preview reads only the repository on this computer and contacts nothing.
 
 ### Added
 
@@ -26,6 +28,8 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 - For Go code that embeds `core/`: `gitexec.AddObserver`, called after every Git command until removed, and `hostapi.Options.Observe` with `hostapi.Observed`, called after every host request. ([#584](https://github.com/gspeager/current-client/issues/584))
 - **Gitea and Forgejo hosts,** self-hosted or on Codeberg. Turn integration on for one as for GitHub or GitLab: pull requests with their reviews, threads, files and commits, commit statuses as CI, the conflict forecast, protected-branch warnings, issues to read, create, comment on and close, merging and creating pull requests, and publishing a release from a tag. Codeberg and hosts named for Gitea or Forgejo are recognized; any other can be set in Settings → Integrations → **Provider**. Review writes, re-runs, job logs and environments aren't offered there yet. ([#166](https://github.com/gspeager/current-client/issues/166))
 - For Go code that embeds `core/`: the `hostapi/gitea` provider, `hostlink.Gitea` and `hostlink.Forgejo`, and `hostapi.PipelineIDForSHA`, `hostapi.SHAForPipelineID` and `hostapi.CombineCI`, which name a commit's checks by its SHA on a host without pipeline ids. ([#166](https://github.com/gspeager/current-client/issues/166))
+- **OpenProject issue trackers,** beside Jira Cloud and Jira Data Center. Add the site in Settings → Integrations → **Issue trackers** with the kind **OpenProject**. `OP#123` in a commit or a branch name (`feature/OP#123-fix`) links to work package 123, the form OpenProject's own GitHub and GitLab integrations read, and a bare `123-fix-login` stays the host's issue 123. With the tracker's integration on, work packages show in hover cards, the issue panel with their comments, the Inbox, the new-branch picker and the Issues tab, read with your API key kept by Git's credential helper. Project identifiers are optional, keep their case, and only choose which projects **All** and **Closed** list. Reads only. ([#558](https://github.com/gspeager/current-client/pull/558))
+- For Go code that embeds `core/`: the `hostapi/openproject` provider, `hostlink.OpenProject`, `hostlink.Tracker.KeyInBranch` and `KeyPrefix`, `hostapi.TrackerKeys`, and `hostapitest.Site`, a fake tracker site for tests. `hostapi.WithPermission` names the fine-grained GitHub permission a refused request needed. ([#558](https://github.com/gspeager/current-client/pull/558), [#562](https://github.com/gspeager/current-client/issues/562))
 
 ### Fixed
 
@@ -425,6 +429,7 @@ First public version.
 - A Changelog tab that writes Conventional Commits into `CHANGELOG.md`, or saves them as Markdown, HTML or PDF.
 - The Git layer as a Go library under `core/`, and an example of embedding the app in another Wails app.
 
+[0.8.0]: https://github.com/gspeager/current-client/releases/tag/v0.8.0
 [0.7.0]: https://github.com/gspeager/current-client/releases/tag/v0.7.0
 [0.6.1]: https://github.com/gspeager/current-client/releases/tag/v0.6.1
 [0.6.0]: https://github.com/gspeager/current-client/releases/tag/v0.6.0
