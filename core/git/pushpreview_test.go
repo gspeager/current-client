@@ -411,6 +411,32 @@ func TestChildrenFirstPutsEachCommitBeforeItsParents(t *testing.T) {
 	}
 }
 
+func TestPreviewPushListsAChildDatedBeforeItsParentAboveIt(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	at := func(date string) {
+		t.Setenv("GIT_AUTHOR_DATE", date)
+		t.Setenv("GIT_COMMITTER_DATE", date)
+	}
+	at("2030-01-01T00:00:00Z")
+	gittest.CommitFile(t, dir, "p.txt", "p", "parent")
+	gittest.Run(t, dir, "switch", "-q", "-c", "side")
+	at("2029-06-01T00:00:00Z")
+	gittest.CommitFile(t, dir, "c.txt", "c", "skewed child")
+	gittest.Run(t, dir, "switch", "-q", "main")
+	at("2030-02-01T00:00:00Z")
+	gittest.CommitFile(t, dir, "d.txt", "d", "newer")
+	at("2030-03-01T00:00:00Z")
+	gittest.Run(t, dir, "merge", "-q", "--no-ff", "-m", "merge", "side")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := subjects(p); !slices.Equal(got, []string{"merge", "newer", "skewed child", "parent"}) {
+		t.Fatalf("subjects = %v, want the skewed child above its parent", got)
+	}
+}
+
 func TestPreviewPushShowsTheEmailItPublishesAndTheOneThatsWrong(t *testing.T) {
 	dir, _ := pushedRepo(t)
 	gittest.WriteFile(t, dir, ".mailmap", "Test <test@example.com> <me@home.example>\n")
@@ -460,7 +486,7 @@ func TestPreviewForcePushBackKeepsHeadAmongTheBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.CommitCount != 0 || len(p.Base) != 1 || p.Base[0].SHA != p.Head {
+	if p.CommitCount != 0 || p.Commits == nil || len(p.Base) != 1 || p.Base[0].SHA != p.Head {
 		t.Fatalf("head %s, base %+v", p.Head, p.Base)
 	}
 }

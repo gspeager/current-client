@@ -298,10 +298,11 @@ func otherEmail(expected string, emails ...string) string {
 	return ""
 }
 
-// pushCommits lists each commit before its parents.
+// pushCommits lists each commit before its parents. Sorted here because
+// --topo-order reads all of a first push's history before the first commit.
 func pushCommits(ctx context.Context, repoPath string, rangeArgs []string, expected string) ([]PushCommit, error) {
-	_, commits, err := readCommits(ctx, repoPath, expected, 0, append([]string{"--topo-order", commitFormat, "-n", strconv.Itoa(PushListCap)}, rangeArgs...)...)
-	return commits, err
+	_, commits, err := readCommits(ctx, repoPath, expected, 0, append([]string{commitFormat, "-n", strconv.Itoa(PushListCap)}, rangeArgs...)...)
+	return childrenFirst(commits), err
 }
 
 // baseCommits is every parent of a whole list that isn't listed. A capped
@@ -399,14 +400,14 @@ func linkBase(ctx context.Context, repoPath string, base []PushCommit) {
 }
 
 // childrenFirst orders commits so each comes before any parent among them,
-// which git's date order doesn't promise for commits made in the same second.
+// which git's date order doesn't promise under clock skew or within a second.
 func childrenFirst(commits []PushCommit) []PushCommit {
 	bySHA := map[string]PushCommit{}
 	for _, c := range commits {
 		bySHA[c.SHA] = c
 	}
 	seen := map[string]bool{}
-	var parentsFirst []PushCommit
+	parentsFirst := make([]PushCommit, 0, len(commits))
 	var visit func(c PushCommit)
 	visit = func(c PushCommit) {
 		if seen[c.SHA] {
