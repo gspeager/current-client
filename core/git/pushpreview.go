@@ -298,10 +298,11 @@ func otherEmail(expected string, emails ...string) string {
 	return ""
 }
 
-// pushCommits lists each commit before its parents.
+// pushCommits lists each commit before its parents. Sorted here because
+// --topo-order reads all of a first push's history before the first commit.
 func pushCommits(ctx context.Context, repoPath string, rangeArgs []string, expected string) ([]PushCommit, error) {
-	_, commits, err := readCommits(ctx, repoPath, expected, 0, append([]string{"--topo-order", commitFormat, "-n", strconv.Itoa(PushListCap)}, rangeArgs...)...)
-	return commits, err
+	_, commits, err := readCommits(ctx, repoPath, expected, 0, append([]string{commitFormat, "-n", strconv.Itoa(PushListCap)}, rangeArgs...)...)
+	return childrenFirst(commits), err
 }
 
 // baseCommits is every parent of a whole list that isn't listed. A capped
