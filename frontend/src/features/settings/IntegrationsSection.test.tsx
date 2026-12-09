@@ -132,6 +132,7 @@ describe('IntegrationsSection', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Connected to https://gitlab.example.com/api/v4 as ada.',
     )
+    expect(HostService.TestConnection).toHaveBeenCalledWith(['/repos/app'], 'gitlab.example.com')
   })
 
   it('shows a rejected token as the message, not the host’s answer', async () => {

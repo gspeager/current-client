@@ -51,7 +51,7 @@ function IntegrationsSection({ repoPath, onChanged }: IntegrationsSectionProps) 
       </p>
       {error && <p className="settings-error">{error}</p>}
       {hosts?.map((host) => (
-        <HostRow key={host.hostname} host={host} run={run} />
+        <HostRow key={host.hostname} host={host} repoPath={repoPath} run={run} />
       ))}
       {hosts?.length === 0 && (
         <p className="settings-hint">No hosts yet. Open a repository with a remote, or add one.</p>
@@ -68,10 +68,11 @@ function IntegrationsSection({ repoPath, onChanged }: IntegrationsSectionProps) 
 
 interface HostRowProps {
   host: HostInfo
+  repoPath: string | null
   run: IntegrationAction
 }
 
-function HostRow({ host, run }: HostRowProps) {
+function HostRow({ host, repoPath, run }: HostRowProps) {
   const dialogs = useDialogs()
   const [apiUrl, setApiUrl] = useState(host.apiUrl)
 
@@ -168,7 +169,7 @@ function HostRow({ host, run }: HostRowProps) {
         noTokenHint="Uses Git’s own credential for the host."
         onSetToken={() => void setToken()}
         onRemoveToken={() => void run(HostService.RemoveToken(host.hostname))}
-        testConnection={() => HostService.TestConnection(host.hostname)}
+        testConnection={() => HostService.TestConnection(repoPath ? [repoPath] : [], host.hostname)}
         onRemove={() => void remove()}
       />
     </div>

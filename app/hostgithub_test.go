@@ -62,7 +62,7 @@ func TestGitHubRefreshFillsChangesCIReviewsAndRules(t *testing.T) {
 	if transport.hits[api+"/pulls?per_page=100&state=open"] != 1 || transport.hits[api+"/rules/branches/main"] != 1 {
 		t.Fatalf("hits = %v", transport.hits)
 	}
-	if got, err := s.TestConnection("github.com"); err != nil || got != "Connected to https://api.github.com as ada." {
+	if got, err := s.TestConnection(nil, "github.com"); err != nil || got != "Connected to https://api.github.com as ada." {
 		t.Fatalf("TestConnection = %q, %v", got, err)
 	}
 }
