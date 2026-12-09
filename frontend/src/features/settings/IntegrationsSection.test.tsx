@@ -173,6 +173,34 @@ describe('IntegrationsSection', () => {
     )
   })
 
+  it('shows the address a new provider gives, so leaving the field saves nothing', async () => {
+    const github = host({
+      provider: 'github',
+      apiUrl: 'http://forge.example.com/api/v3',
+      defaultApiUrl: 'http://forge.example.com/api/v3',
+    })
+    vi.mocked(HostService.List)
+      .mockResolvedValueOnce([github])
+      .mockResolvedValue([
+        {
+          ...github,
+          provider: 'forgejo',
+          apiUrl: 'http://forge.example.com/api/v1',
+          defaultApiUrl: 'http://forge.example.com/api/v1',
+        },
+      ])
+    vi.mocked(HostService.SetHost).mockResolvedValue()
+    renderSection()
+
+    const provider = await screen.findByRole('combobox', { name: 'Provider for gitlab.example.com' })
+    await userEvent.selectOptions(provider, 'forgejo')
+    const address = await screen.findByDisplayValue('http://forge.example.com/api/v1')
+    expect(provider).toHaveFocus()
+    await userEvent.click(address)
+    await userEvent.tab()
+    expect(HostService.SetHost).toHaveBeenCalledTimes(1)
+  })
+
   it('adds a host by name and warns when Git skips certificate checks', async () => {
     vi.mocked(HostService.List).mockResolvedValue([host({ sslVerifyOff: true })])
     vi.mocked(HostService.Add).mockResolvedValue()

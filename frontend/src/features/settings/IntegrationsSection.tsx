@@ -75,6 +75,11 @@ interface HostRowProps {
 function HostRow({ host, repoPath, run }: HostRowProps) {
   const dialogs = useDialogs()
   const [apiUrl, setApiUrl] = useState(host.apiUrl)
+  const [savedApiUrl, setSavedApiUrl] = useState(host.apiUrl)
+  if (host.apiUrl !== savedApiUrl) {
+    setSavedApiUrl(host.apiUrl)
+    setApiUrl(host.apiUrl)
+  }
 
   const saveApiUrl = () => {
     const value = apiUrl.trim()
