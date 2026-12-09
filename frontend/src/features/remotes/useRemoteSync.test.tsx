@@ -42,6 +42,7 @@ function preview(show: boolean, over: Record<string, unknown> = {}, secrets: Rec
     show,
     secrets: { found: [], count: 0, commitsNotRead: false },
     pushedSecrets: { found: [], count: 0, commitsNotRead: false },
+    graph: [],
     ...secrets,
     preview: {
       remote: 'origin',
@@ -62,6 +63,7 @@ function preview(show: boolean, over: Record<string, unknown> = {}, secrets: Rec
       partial: false,
       dropped: [],
       droppedCount: 0,
+      base: [],
       remoteTip: '',
       trackedAt: null,
       ...over,
@@ -77,7 +79,16 @@ describe('useRemoteSync', () => {
   it('shows what a push sends before pushing it, and pushes nothing on cancel', async () => {
     vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
       preview(true, {
-        commits: [{ sha: 'a1b2c3d4e5', subject: 'Add coupons', authorName: 'Ada', authorEmail: 'ada@home.example' }],
+        commits: [
+          {
+            sha: 'a1b2c3d4e5',
+            parents: ['0ld7ip'],
+            subject: 'Add coupons',
+            authorName: 'Ada',
+            authorEmail: 'ada@home.example',
+            otherEmail: true,
+          },
+        ],
         commitCount: 3,
         files: ['src/coupons.ts'],
         fileCount: 1,
@@ -285,12 +296,24 @@ describe('useRemoteSync', () => {
         force: true,
         dropped: [
           {
-            commit: { sha: 'aaaaaaa1', subject: 'Old fix', authorName: 'Ada', authorEmail: 'ada@example.com' },
+            commit: {
+              sha: 'aaaaaaa1',
+              parents: ['bbbbbbb2'],
+              subject: 'Old fix',
+              authorName: 'Ada',
+              authorEmail: 'ada@example.com',
+            },
             replaced: true,
             others: false,
           },
           {
-            commit: { sha: 'bbbbbbb2', subject: 'Their fix', authorName: 'Bo', authorEmail: 'bo@example.com' },
+            commit: {
+              sha: 'bbbbbbb2',
+              parents: ['c0ffee3'],
+              subject: 'Their fix',
+              authorName: 'Bo',
+              authorEmail: 'bo@example.com',
+            },
             replaced: false,
             others: true,
           },
@@ -307,8 +330,8 @@ describe('useRemoteSync', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Force-push' })
     expect(dialog).toHaveTextContent('feature to team/origin/feat-xForce')
     expect(dialog).toHaveTextContent('This rewrites remote history')
-    expect(within(dialog).getByRole('region', { name: 'Leaves the remote' })).toHaveTextContent(
-      /Leaves team\/origin\/feat-x · 2.*Old fix.*Replaced.*Their fix.*No match.*Other author/,
+    expect(within(dialog).getByRole('region', { name: 'Commits' })).toHaveTextContent(
+      /Commits · 0 · Leaves team\/origin\/feat-x · 2.*Old fix.*Replaced.*Their fix.*No match.*Other author/,
     )
     expect(dialog).toHaveTextContent(
       'As of the last fetch; team/origin/feat-x last changed here 2h ago. The force-push is refused if the remote branch is no longer where this shows it.',
