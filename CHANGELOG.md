@@ -29,6 +29,7 @@ All notable changes to Current Client are listed here. The format follows [Keep 
 
 ### Fixed
 
+- **Changing a host's provider in Settings → Integrations shows its new API address at once.** The field kept the old address until Settings was reopened, and leaving the field in between saved that old address as a custom one. ([#604](https://github.com/gspeager/current-client/issues/604))
 - **Test connection tries a host at the address its remote gives,** so a host on `http://` or served under a path is tested where pull requests and issues are read from. It used to try `https://` and the bare hostname, and failed for such a host. ([#603](https://github.com/gspeager/current-client/issues/603))
 - **The prompt to turn on a host's integration uses the host's word,** pull requests on GitHub and merge requests on GitLab, and the Hosts hint in Settings names both. ([#564](https://github.com/gspeager/current-client/issues/564))
 - **Set token… names the read permissions for the host's provider:** `read_api` for GitLab, and for GitHub the classic `repo` scope or a fine-grained token's read access to pull requests, checks, commit statuses, actions, contents, issues and deployments. ([#565](https://github.com/gspeager/current-client/issues/565))
