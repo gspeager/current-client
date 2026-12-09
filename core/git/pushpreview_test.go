@@ -238,6 +238,22 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 	}
 }
 
+func TestPreviewPushNamesAFewOtherEmailsAndCountsTheRest(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	for _, n := range []string{"1", "2", "3", "4", "5", "1"} {
+		gittest.Run(t, dir, "-c", "user.email=dev"+n+"@example.com", "commit", "-q", "--allow-empty", "-m", "by dev"+n)
+	}
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Commits carry an email other than Git's user.email (test@example.com): dev1@example.com, dev5@example.com, dev4@example.com and 2 more."
+	if !slices.Equal(p.Callouts, []string{want}) {
+		t.Fatalf("callouts = %q", p.Callouts)
+	}
+}
+
 func TestPreviewPushNeedsABranch(t *testing.T) {
 	dir, _ := pushedRepo(t)
 	gittest.Run(t, dir, "switch", "--detach")

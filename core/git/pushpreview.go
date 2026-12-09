@@ -101,6 +101,7 @@ const (
 	PushListCap   = 200
 	PushDetailCap = 2000
 	largestKept   = 5
+	namedEmails   = 3
 	// LargeObject is where many hosts start to warn; GitHub refuses 100 MB.
 	LargeObject = 50 << 20
 )
@@ -572,19 +573,26 @@ func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rul
 	if err != nil {
 		return nil
 	}
+	seen := map[string]bool{}
 	var others []string
 	for _, email := range strings.Fields(out.Stdout) {
-		if !strings.EqualFold(email, own) && !slices.Contains(others, email) {
+		if !strings.EqualFold(email, own) && !seen[email] {
+			seen[email] = true
 			others = append(others, email)
 		}
 	}
 	if len(others) == 0 {
 		return nil
 	}
-	if rule.Email != "" {
-		return []string{fmt.Sprintf("Commits carry an email other than %s, the identity for %s: %s.", own, rule.Pattern, strings.Join(others, ", "))}
+	// A first push of a project names every contributor, so most go uncounted.
+	named := strings.Join(others[:min(len(others), namedEmails)], ", ")
+	if more := len(others) - namedEmails; more > 0 {
+		named += fmt.Sprintf(" and %d more", more)
 	}
-	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s.", own, strings.Join(others, ", "))}
+	if rule.Email != "" {
+		return []string{fmt.Sprintf("Commits carry an email other than %s, the identity for %s: %s.", own, rule.Pattern, named)}
+	}
+	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s.", own, named)}
 }
 
 func addressCallouts(ctx context.Context, repoPath, remote string, pushes []string) []string {
