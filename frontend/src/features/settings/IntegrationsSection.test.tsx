@@ -192,11 +192,10 @@ describe('IntegrationsSection', () => {
     vi.mocked(HostService.SetHost).mockResolvedValue()
     renderSection()
 
-    await userEvent.selectOptions(
-      await screen.findByRole('combobox', { name: 'Provider for gitlab.example.com' }),
-      'forgejo',
-    )
+    const provider = await screen.findByRole('combobox', { name: 'Provider for gitlab.example.com' })
+    await userEvent.selectOptions(provider, 'forgejo')
     const address = await screen.findByDisplayValue('http://forge.example.com/api/v1')
+    expect(provider).toHaveFocus()
     await userEvent.click(address)
     await userEvent.tab()
     expect(HostService.SetHost).toHaveBeenCalledTimes(1)
