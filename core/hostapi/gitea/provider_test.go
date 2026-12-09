@@ -220,6 +220,65 @@ func TestCreateIssueNamesLabelsById(t *testing.T) {
 	}
 }
 
+func TestCreateIssueReadsTheOrganizationsLabelsOnlyForOneTheRepositoryLacks(t *testing.T) {
+	p, s := newProvider(t, map[string]string{
+		"GET " + api + "/labels?limit=50&page=1":      `[{"id": 3, "name": "bug"}]`,
+		"GET /api/v1/orgs/ada/labels?limit=50&page=1": "403",
+		"POST " + api + "/issues":                     `{"number": 9, "title": "Broken", "state": "open"}`,
+	})
+	if _, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "Broken", Labels: []string{"bug"}}); err != nil {
+		t.Fatalf("a repository's label = %v", err)
+	}
+	for _, r := range s.requests {
+		if strings.Contains(r.Path, "/orgs/") {
+			t.Fatalf("read the organization's labels: %+v", s.requests)
+		}
+	}
+	_, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "x", Labels: []string{"ui"}})
+	want := `gitea.example.com has no label "ui" in ada/shop. If ada is an organization, its labels need a token with read:organization: update it in Settings → Integrations.`
+	if err == nil || err.Error() != want {
+		t.Fatalf("an organization's label without the scope = %v", err)
+	}
+	if last := s.last(); last.Method != http.MethodGet {
+		t.Fatalf("sent %+v after the refusal", last)
+	}
+}
+
+func TestCreateIssueTakesTheRepositorysLabelOverTheOrganizationsOfTheSameName(t *testing.T) {
+	p, s := newProvider(t, map[string]string{
+		"GET " + api + "/labels?limit=50&page=1":      `[{"id": 3, "name": "Kind/Bug"}]`,
+		"GET /api/v1/orgs/ada/labels?limit=50&page=1": `[{"id": 40, "name": "Kind/Bug"}, {"id": 41, "name": "ui"}]`,
+		"POST " + api + "/issues":                     `{"number": 9, "title": "Broken", "state": "open"}`,
+	})
+	for _, labels := range [][]string{{"kind/bug"}, {"kind/bug", "ui"}} {
+		if _, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "Broken", Labels: labels}); err != nil {
+			t.Fatal(err)
+		}
+		var sent struct{ Labels []int64 }
+		json.Unmarshal([]byte(s.last().Body), &sent)
+		if sent.Labels[0] != 3 {
+			t.Fatalf("%v sent %s", labels, s.last().Body)
+		}
+	}
+}
+
+func TestCreateIssueOnAUsersRepositoryOrAFailingServer(t *testing.T) {
+	p, _ := newProvider(t, map[string]string{
+		"GET " + api + "/labels?limit=50&page=1": `[{"id": 3, "name": "bug"}]`,
+	})
+	_, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "x", Labels: []string{"ui"}})
+	if err == nil || err.Error() != `gitea.example.com has no label "ui" in ada/shop.` {
+		t.Fatalf("a user's repository (404) = %v", err)
+	}
+	p, _ = newProvider(t, map[string]string{
+		"GET " + api + "/labels?limit=50&page=1":      `[]`,
+		"GET /api/v1/orgs/ada/labels?limit=50&page=1": "500",
+	})
+	if _, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "x", Labels: []string{"ui"}}); hostapi.StatusOf(err) != http.StatusInternalServerError {
+		t.Fatalf("a failing server = %v", err)
+	}
+}
+
 func TestMergeOffersTheDefaultFirstAndNamesTheHead(t *testing.T) {
 	p, s := newProvider(t, map[string]string{
 		"GET " + api:                     `{"allow_merge_commits": true, "allow_squash_merge": true, "allow_rebase": false, "default_merge_style": "squash", "default_delete_branch_after_merge": true}`,

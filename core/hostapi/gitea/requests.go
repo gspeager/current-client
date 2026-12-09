@@ -17,6 +17,7 @@ const (
 	issueRead  = "read:issue"
 	issueWrite = "write:issue"
 	userRead   = "read:user"
+	orgRead    = "read:organization"
 )
 
 // pageSize is the most a Gitea or Forgejo server returns by default.
