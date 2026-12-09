@@ -432,8 +432,7 @@ func TestPreviewPushListsAChildDatedBeforeItsParentAboveIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := subjects(p)
-	if slices.Index(got, "skewed child") > slices.Index(got, "parent") {
+	if got := subjects(p); !slices.Equal(got, []string{"merge", "newer", "skewed child", "parent"}) {
 		t.Fatalf("subjects = %v, want the skewed child above its parent", got)
 	}
 }
@@ -487,7 +486,7 @@ func TestPreviewForcePushBackKeepsHeadAmongTheBase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.CommitCount != 0 || len(p.Base) != 1 || p.Base[0].SHA != p.Head {
+	if p.CommitCount != 0 || p.Commits == nil || len(p.Base) != 1 || p.Base[0].SHA != p.Head {
 		t.Fatalf("head %s, base %+v", p.Head, p.Base)
 	}
 }

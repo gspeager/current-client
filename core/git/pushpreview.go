@@ -400,14 +400,14 @@ func linkBase(ctx context.Context, repoPath string, base []PushCommit) {
 }
 
 // childrenFirst orders commits so each comes before any parent among them,
-// which git's date order doesn't promise for commits made in the same second.
+// which git's date order doesn't promise under clock skew or within a second.
 func childrenFirst(commits []PushCommit) []PushCommit {
 	bySHA := map[string]PushCommit{}
 	for _, c := range commits {
 		bySHA[c.SHA] = c
 	}
 	seen := map[string]bool{}
-	var parentsFirst []PushCommit
+	parentsFirst := make([]PushCommit, 0, len(commits))
 	var visit func(c PushCommit)
 	visit = func(c PushCommit) {
 		if seen[c.SHA] {
