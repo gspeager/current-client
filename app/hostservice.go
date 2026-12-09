@@ -213,16 +213,17 @@ const connectionTestTimeout = 15 * time.Second
 
 // TestConnection goes through the same client and rules as every other
 // request: the provider where one exists, else the host's user endpoint.
-// It tests the host as List shows it for the same repositories, so an
-// http:// remote or one under a path is tested at the address it has.
+// It tests the host as List shows it for the same repositories.
 func (s *HostService) TestConnection(repoPaths []string, hostname string) (string, error) {
 	infos, err := s.List(repoPaths)
 	if err != nil {
 		return "", err
 	}
-	info := infoFor(hostByName(hostname), configOrDefault().Hosts)
+	var info HostInfo
 	if i := slices.IndexFunc(infos, func(h HostInfo) bool { return h.Hostname == hostname }); i >= 0 {
 		info = infos[i]
+	} else {
+		info = infoFor(hostByName(hostname), configOrDefault().Hosts)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), connectionTestTimeout)
 	defer cancel()
