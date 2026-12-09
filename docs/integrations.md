@@ -244,7 +244,7 @@ Under `https://api.github.com` or the server's `/api/v3`. A classic token needs 
 
 ### Gitea and Forgejo (self-hosted and Codeberg)
 
-Under the server's `/api/v1`; Gitea and Forgejo answer the same. The token's scopes are the server's own: `read:repository` and `read:issue` to read, `read:user` to know who you are, `write:repository` and `write:issue` to write. Lists are read 50 at a time.
+Under the server's `/api/v1`; Gitea and Forgejo answer the same. The token's scopes are the server's own: `read:repository` and `read:issue` to read, `read:user` to know who you are, `write:repository` and `write:issue` to write, and `read:organization` only to give a new issue a label that belongs to the repository's organization. Lists are read 50 at a time.
 
 | Endpoint | When | Scope |
 | --- | --- | --- |

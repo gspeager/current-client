@@ -48,12 +48,12 @@ func (p *Provider) labelIDs(ctx context.Context, project string, names []string)
 	orgLabels, err := getCounted[label](ctx, p, orgRead, "orgs/"+owner+"/labels")
 	switch {
 	case hostapi.StatusOf(err) == http.StatusForbidden:
-		return nil, fmt.Errorf("%s has no label %q in %s; an organization's labels need a token with %s", p.host.Name, missing, project, orgRead)
+		return nil, fmt.Errorf("%s has no label %q in %s. If %s is an organization, its labels need a token with %s: update it in Settings → Integrations.", p.host.Name, missing, project, owner, orgRead)
 	case err != nil && !hostapi.IsNotFound(err):
 		return nil, err
 	}
-	if ids, missing = labelsNamed(append(labels, orgLabels...), names); missing != "" {
-		return nil, fmt.Errorf("%s has no label %q in %s", p.host.Name, missing, project)
+	if ids, missing = labelsNamed(append(orgLabels, labels...), names); missing != "" {
+		return nil, fmt.Errorf("%s has no label %q in %s.", p.host.Name, missing, project)
 	}
 	return ids, nil
 }

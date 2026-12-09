@@ -10,8 +10,7 @@ import (
 
 // Every request names the token scope it needs, which a refusal reports.
 // Pull requests, commit statuses, branches and releases are the
-// repository's; issues and a repository's labels have their own scope, and
-// an organization's labels need read:organization.
+// repository's; issues and labels have their own scope.
 const (
 	repoRead   = "read:repository"
 	repoWrite  = "write:repository"
