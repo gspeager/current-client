@@ -114,14 +114,14 @@ func TestPushGraphDrawsWhatLeavesBesideWhatGoesAndEndsAtTheBase(t *testing.T) {
 	}
 }
 
-func TestPushGraphJoinsABaseCommitToItsParentWhenBothAreBase(t *testing.T) {
+func TestPushGraphEndsALaneWhoseParentIsntDrawn(t *testing.T) {
 	p := git.PushPreview{
-		Commits: []git.PushCommit{{SHA: "new1", Parents: []string{"main2"}}},
+		Commits: []git.PushCommit{{SHA: "new2", Parents: []string{"new1"}}, {SHA: "new1", Parents: []string{"past the cap"}}},
 		Dropped: []git.PushDropped{{Commit: git.PushCommit{SHA: "old1", Parents: []string{"main1"}}}},
-		Base:    []git.PushCommit{{SHA: "main2", Parents: []string{"main1"}}, {SHA: "main1", Parents: []string{"root"}}},
+		Base:    []git.PushCommit{{SHA: "main1"}},
 	}
 	nodes := pushGraph(p)
-	if !slices.Equal(nodes[2].ParentLanes, []int{0}) || nodes[3].Lane != 0 || !slices.Equal(nodes[3].ConvergingLanes, []int{1}) || len(nodes[3].ParentLanes) != 0 {
+	if len(nodes[1].ParentLanes) != 0 || nodes[2].Lane != 0 || nodes[3].Lane != 0 || len(nodes[3].PassThrough) != 0 {
 		t.Fatalf("graph = %+v", nodes)
 	}
 }

@@ -36,8 +36,11 @@ type PushPreview struct {
 	Commits      []PushCommit `json:"commits"`
 	CommitCount  int          `json:"commitCount"`
 	// The commits already on the remote that Commits and Dropped build on,
-	// when both lists are whole.
-	Base      []PushCommit `json:"base"`
+	// from each list that's whole, children first. A base commit's Parents
+	// are its nearest ancestors among Base, not its Git parents.
+	Base []PushCommit `json:"base"`
+	// The commit the branch points at; empty for PushAllTags.
+	Head      string       `json:"head"`
 	Files     []string     `json:"files"`
 	FileCount int          `json:"fileCount"`
 	Largest   []PushObject `json:"largest"`
@@ -68,8 +71,9 @@ type PushCommit struct {
 	Subject     string   `json:"subject"`
 	AuthorName  string   `json:"authorName"`
 	AuthorEmail string   `json:"authorEmail"`
-	// The author or committer email isn't the one expected for the remote.
-	OtherEmail bool `json:"otherEmail"`
+	// The author's email, or else the committer's, when it isn't the one
+	// expected for the remote. Only set in Commits.
+	OtherEmail string `json:"otherEmail"`
 }
 
 type PushDropped struct {
@@ -127,6 +131,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			return PushPreview{}, &gitexec.AppError{Message: "Check out a branch to push it."}
 		}
 		tip = strings.TrimSpace(head.Stdout)
+		p.Head, _ = ResolveCommit(ctx, repoPath, tip)
 		p.Branch = strings.TrimPrefix(tip, "refs/heads/")
 		remoteRef := "refs/heads/" + branch
 		tracking := "refs/remotes/" + remote + "/" + branch
@@ -224,10 +229,9 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	if p.Commits, err = pushCommits(ctx, repoPath, rangeArgs, expected); err != nil {
 		return PushPreview{}, err
 	}
-	if len(p.Commits) == p.CommitCount && len(p.Dropped) == p.DroppedCount {
-		if p.Base, err = baseCommits(ctx, repoPath, p.Commits, p.Dropped); err != nil {
-			return PushPreview{}, err
-		}
+	// Only for the picture, so a failure leaves it out rather than the push.
+	if base, err := baseCommits(ctx, repoPath, p.Commits, len(p.Commits) == p.CommitCount, p.Dropped, len(p.Dropped) == p.DroppedCount); err == nil {
+		p.Base = base
 	}
 	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs, rule(), expected)...)
 	if hooks, err := ReadHooks(ctx, repoPath); err == nil {
@@ -258,7 +262,8 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	return p, nil
 }
 
-const commitFormat = "--format=%H%x1f%P%x1f%s%x1f%aN%x1f%aE%x1f%cE"
+// Raw, not mailmapped: what the push publishes.
+const commitFormat = "--format=%H%x1f%P%x1f%s%x1f%an%x1f%ae%x1f%ce"
 
 // readCommits reads log output in commitFormat, after any fields a caller's
 // format puts first. With no expected email, none is OtherEmail.
@@ -278,10 +283,19 @@ func readCommits(ctx context.Context, repoPath, expected string, lead int, args 
 		f = f[lead:]
 		commits = append(commits, PushCommit{
 			SHA: f[0], Parents: strings.Fields(f[1]), Subject: f[2], AuthorName: f[3], AuthorEmail: f[4],
-			OtherEmail: expected != "" && (!strings.EqualFold(f[4], expected) || !strings.EqualFold(f[5], expected)),
+			OtherEmail: otherEmail(expected, f[4], f[5]),
 		})
 	}
 	return leads, commits, nil
+}
+
+func otherEmail(expected string, emails ...string) string {
+	for _, email := range emails {
+		if expected != "" && !strings.EqualFold(email, expected) {
+			return email
+		}
+	}
+	return ""
 }
 
 // pushCommits lists each commit before its parents.
@@ -290,18 +304,28 @@ func pushCommits(ctx context.Context, repoPath string, rangeArgs []string, expec
 	return commits, err
 }
 
-// baseCommits is every parent of the commits that isn't one of them.
-func baseCommits(ctx context.Context, repoPath string, commits []PushCommit, dropped []PushDropped) ([]PushCommit, error) {
+// baseCommits is every parent of a whole list that isn't listed. A capped
+// list is left out: its parents may be commits past the cap. A whole list's
+// parents are on the remote, and none is in the other list.
+func baseCommits(ctx context.Context, repoPath string, commits []PushCommit, commitsWhole bool, dropped []PushDropped, droppedWhole bool) ([]PushCommit, error) {
 	listed := map[string]bool{}
-	all := slices.Clone(commits)
-	for _, d := range dropped {
-		all = append(all, d.Commit)
-	}
-	for _, c := range all {
+	var whole []PushCommit
+	for _, c := range commits {
 		listed[c.SHA] = true
 	}
+	for _, d := range dropped {
+		listed[d.Commit.SHA] = true
+	}
+	if commitsWhole {
+		whole = commits
+	}
+	if droppedWhole {
+		for _, d := range dropped {
+			whole = append(whole, d.Commit)
+		}
+	}
 	var base []string
-	for _, c := range all {
+	for _, c := range whole {
 		for _, parent := range c.Parents {
 			if !listed[parent] {
 				listed[parent] = true
@@ -313,7 +337,65 @@ func baseCommits(ctx context.Context, repoPath string, commits []PushCommit, dro
 		return []PushCommit{}, nil
 	}
 	_, found, err := readCommits(ctx, repoPath, "", 0, append([]string{"--no-walk", commitFormat}, base...)...)
-	return childrenFirst(found), err
+	if err != nil {
+		return nil, err
+	}
+	linkBase(ctx, repoPath, found)
+	return childrenFirst(found), nil
+}
+
+// BaseWalkCap bounds the history linkBase reads between base commits.
+const BaseWalkCap = 5000
+
+// linkBase sets each base commit's Parents to its nearest ancestors among
+// them, so after a rebase the old base and the new one join. Git's history
+// is read down to their common ancestor; one past BaseWalkCap keeps no parents.
+func linkBase(ctx context.Context, repoPath string, base []PushCommit) {
+	isBase := map[string]bool{}
+	var shas []string
+	for i, c := range base {
+		isBase[c.SHA] = true
+		shas = append(shas, c.SHA)
+		base[i].Parents = []string{}
+	}
+	if len(base) < 2 {
+		return
+	}
+	common, err := gitexec.RunIn(ctx, repoPath, append([]string{"merge-base", "--octopus"}, shas...)...)
+	if err != nil {
+		return
+	}
+	args := append([]string{"rev-list", "--parents", "-n", strconv.Itoa(BaseWalkCap)}, shas...)
+	out, err := gitexec.RunIn(ctx, repoPath, append(args, "--not", strings.TrimSpace(common.Stdout))...)
+	if err != nil {
+		return
+	}
+	parents := map[string][]string{}
+	for _, line := range strings.Split(out.Stdout, "\n") {
+		if f := strings.Fields(line); len(f) > 0 {
+			parents[f[0]] = f[1:]
+		}
+	}
+	for i, c := range base {
+		seen := map[string]bool{}
+		var walk func(sha string)
+		walk = func(sha string) {
+			if seen[sha] {
+				return
+			}
+			seen[sha] = true
+			if isBase[sha] {
+				base[i].Parents = append(base[i].Parents, sha)
+				return
+			}
+			for _, parent := range parents[sha] {
+				walk(parent)
+			}
+		}
+		for _, parent := range parents[c.SHA] {
+			walk(parent)
+		}
+	}
 }
 
 // childrenFirst orders commits so each comes before any parent among them,
@@ -338,7 +420,8 @@ func childrenFirst(commits []PushCommit) []PushCommit {
 		}
 		parentsFirst = append(parentsFirst, c)
 	}
-	for _, c := range commits {
+	// Oldest first, so unrelated commits keep their order once reversed.
+	for _, c := range slices.Backward(commits) {
 		visit(c)
 	}
 	slices.Reverse(parentsFirst)
@@ -367,8 +450,9 @@ func droppedCommits(ctx context.Context, repoPath, tracking, tip, ruleEmail stri
 		return nil, 0, err
 	}
 	total, _ := strconv.Atoi(strings.TrimSpace(count.Stdout))
-	marks, commits, err := readCommits(ctx, repoPath, "", 1, "--topo-order", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
-		"--format=%m%x1f"+strings.TrimPrefix(commitFormat, "--format="), tip+"..."+tracking)
+	// Others compares the mailmapped author email, %aE.
+	leads, commits, err := readCommits(ctx, repoPath, "", 2, "--topo-order", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
+		"--format=%m%x1f%aE%x1f"+strings.TrimPrefix(commitFormat, "--format="), tip+"..."+tracking)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -377,8 +461,8 @@ func droppedCommits(ctx context.Context, repoPath, tracking, tip, ruleEmail stri
 	for i, c := range commits {
 		dropped[i] = PushDropped{
 			Commit:   c,
-			Replaced: marks[i][0] == "=",
-			Others:   len(c.Parents) < 2 && own != "" && !strings.EqualFold(c.AuthorEmail, own) && !strings.EqualFold(c.AuthorEmail, ruleEmail),
+			Replaced: leads[i][0] == "=",
+			Others:   len(c.Parents) < 2 && own != "" && !strings.EqualFold(leads[i][1], own) && !strings.EqualFold(leads[i][1], ruleEmail),
 		}
 	}
 	return dropped, total, nil

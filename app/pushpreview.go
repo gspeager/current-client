@@ -19,7 +19,7 @@ type PushPreviewInfo struct {
 	// the preview only when something stands out.
 	Show bool `json:"show"`
 	// Graph lays out the preview's commits, then its dropped commits, then
-	// its base, one node each. A base commit joins only another base commit.
+	// its base, one node each. Lanes join only commits drawn.
 	Graph []GraphNode `json:"graph"`
 }
 
@@ -45,19 +45,19 @@ func (s *RemoteService) PreviewPush(ctx context.Context, repoPath, kind, remote,
 }
 
 func pushGraph(p git.PushPreview) []GraphNode {
-	var commits []graph.Commit
-	for _, c := range p.Commits {
-		commits = append(commits, graph.Commit{SHA: c.SHA, ParentSHAs: c.Parents})
-	}
+	rows := slices.Clone(p.Commits)
 	for _, d := range p.Dropped {
-		commits = append(commits, graph.Commit{SHA: d.Commit.SHA, ParentSHAs: d.Commit.Parents})
+		rows = append(rows, d.Commit)
 	}
-	base := map[string]bool{}
-	for _, c := range p.Base {
-		base[c.SHA] = true
+	rows = append(rows, p.Base...)
+	drawn := map[string]bool{}
+	for _, c := range rows {
+		drawn[c.SHA] = true
 	}
-	for _, c := range p.Base {
-		commits = append(commits, graph.Commit{SHA: c.SHA, ParentSHAs: slices.DeleteFunc(slices.Clone(c.Parents), func(sha string) bool { return !base[sha] })})
+	// A parent not drawn, past a capped list, would leave its lane hanging.
+	commits := make([]graph.Commit, len(rows))
+	for i, c := range rows {
+		commits[i] = graph.Commit{SHA: c.SHA, ParentSHAs: slices.DeleteFunc(slices.Clone(c.Parents), func(sha string) bool { return !drawn[sha] })}
 	}
 	return mapSlice(graph.Layout(commits), func(n graph.Node) GraphNode { return GraphNode(n) })
 }

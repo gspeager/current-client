@@ -86,7 +86,7 @@ describe('useRemoteSync', () => {
             subject: 'Add coupons',
             authorName: 'Ada',
             authorEmail: 'ada@home.example',
-            otherEmail: true,
+            otherEmail: 'ada@home.example',
           },
         ],
         commitCount: 3,

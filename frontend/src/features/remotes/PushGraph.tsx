@@ -1,4 +1,5 @@
-import type { GraphNode } from '@current-client-bindings/app'
+import { Fragment } from 'react'
+import type { GraphNode, RefInfo } from '@current-client-bindings/app'
 import type { PushCommit, PushPreview } from '@current-client-bindings/core/git'
 import CommitGraph from '../history/CommitGraph'
 import RefBadge from '../history/RefBadge'
@@ -25,6 +26,7 @@ interface PushGraphProps {
 
 function PushGraph({ preview: p, graph, secretCommits, destination }: PushGraphProps) {
   const { laneColor, branchColor } = useLaneColors()
+  const head = p.branch ? p.head : ''
   const rows: Row[] = [
     ...p.commits.map((commit): Row => ({
       commit,
@@ -39,53 +41,66 @@ function PushGraph({ preview: p, graph, secretCommits, destination }: PushGraphP
         ...(d.others ? ['Other author'] : []),
       ],
     })),
-    ...p.base.map((commit): Row => ({ commit, side: 'base', marks: [] })),
+    ...p.base.map((commit): Row => ({
+      commit,
+      side: 'base',
+      marks: commit.sha === p.remoteTip ? [] : ['On remote'],
+    })),
   ]
-  const tip = p.branch ? p.commits[0]?.sha : undefined
-  const refsFor = (sha: string) => [
-    ...(sha === tip ? [{ kind: 'branch', name: p.branch, sha }] : []),
+  const refsFor = (sha: string): RefInfo[] => [
+    ...(sha === head ? [{ kind: 'branch', name: p.branch, sha }] : []),
     ...(sha === p.remoteTip ? [{ kind: 'remote', name: destination, sha }] : []),
   ]
+  // What leaves the remote isn't HEAD's, so it takes the branch's own color, not the accent.
+  const colorFor = (name: string, isCurrent: boolean) =>
+    name === destination ? branchColor(p.remoteBranch, false) : branchColor(name, isCurrent)
   const nodes = graph.length === rows.length ? graph : []
-  const colors = assignLaneColors(nodes, refsFor, p.branch, branchColor, laneColor)
+  const colors = assignLaneColors(
+    nodes,
+    (sha) => refsFor(sha).map((ref) => ({ ...ref, kind: 'branch' })),
+    p.branch,
+    colorFor,
+    laneColor,
+  )
   const laneCount = Math.max(1, ...nodes.flatMap((n) => [n.lane, ...n.parentLanes, ...n.passThrough].map((l) => l + 1)))
+  const unsent = p.commitCount - p.commits.length
   return (
     <ul className="push-preview-list push-graph">
-      {rows.map((row, i) => (
-        <li key={`${row.side}-${row.commit.sha}`} className={`push-graph-row push-graph-${row.side}`}>
-          {nodes[i] && (
-            <CommitGraph
-              node={nodes[i]}
-              laneCount={laneCount}
-              rowHeight={ROW_HEIGHT}
-              colors={colors[i]}
-              dashed={row.side === 'drop'}
-              head={row.commit.sha === tip}
-            />
-          )}
-          <span className="push-preview-sha">{row.commit.sha.slice(0, 7)}</span>
-          <span className="push-preview-subject" title={row.commit.subject}>
-            {row.commit.subject}
-          </span>
-          {refsFor(row.commit.sha).map((ref) => (
-            <RefBadge key={ref.kind} refInfo={ref} color={colors[i]?.node ?? laneColor(0)} />
-          ))}
-          {row.marks.map((m) => (
-            <span key={m} className="push-preview-kind">
-              {m}
+      {rows.map(({ commit, side, marks }, i) => (
+        <Fragment key={`${side}-${commit.sha}`}>
+          <li className={`push-graph-row push-graph-${side}`}>
+            {nodes[i] && (
+              <CommitGraph
+                node={nodes[i]}
+                laneCount={laneCount}
+                rowHeight={ROW_HEIGHT}
+                colors={colors[i]}
+                dashed={side === 'drop'}
+                head={commit.sha === head}
+              />
+            )}
+            <span className="push-preview-sha">{commit.sha.slice(0, 7)}</span>
+            <span className="push-preview-subject" title={commit.subject}>
+              {commit.subject}
             </span>
-          ))}
-          <span
-            className={row.commit.otherEmail ? 'push-preview-email push-graph-other-email' : 'push-preview-email'}
-            title={
-              row.commit.otherEmail
-                ? `${row.commit.authorName}: not the email expected for this remote`
-                : row.commit.authorName
-            }
-          >
-            {row.commit.authorEmail}
-          </span>
-        </li>
+            {refsFor(commit.sha).map((ref) => (
+              <RefBadge key={ref.kind} refInfo={ref} color={colors[i]?.node ?? laneColor(0)} />
+            ))}
+            {marks.map((m) => (
+              <span key={m} className="push-preview-kind">
+                {m}
+              </span>
+            ))}
+            <span
+              className={commit.otherEmail ? 'push-preview-email push-graph-other-email' : 'push-preview-email'}
+              title={commit.otherEmail ? 'Not the email expected for this remote' : commit.authorName}
+            >
+              {commit.otherEmail || commit.authorEmail}
+            </span>
+          </li>
+          {/* The sent lanes end here, so no lane crosses the note. */}
+          {unsent > 0 && i === p.commits.length - 1 && <li className="push-preview-more">{unsent} more to send</li>}
+        </Fragment>
       ))}
     </ul>
   )

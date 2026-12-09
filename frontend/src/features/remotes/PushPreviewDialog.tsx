@@ -6,6 +6,7 @@ import Modal from '../../components/chrome/Modal'
 import PathText from '../../components/git/PathText'
 import PushGraph from './PushGraph'
 import { formatSize } from '../../lib/fileSize'
+import { LaneSlotsContext, LaneThemeContext, type LaneThemeName } from '../../lib/laneColor'
 import { relativeTime } from '../../lib/relativeTime'
 import type { Dialogs } from '../../lib/useDialogs'
 import './PushPreviewDialog.scss'
@@ -17,6 +18,8 @@ export interface PushPreviewLinks {
   onOpenHooks?: () => void
   onOpenCommit?: (sha: string) => void
   onTidyUp?: () => void
+  // The dialog renders above the app's lane color providers.
+  lanes?: () => { theme: LaneThemeName; slots: Map<string, number> }
 }
 
 export interface PushPreviewOptions extends PushPreviewLinks {
@@ -41,7 +44,14 @@ export async function confirmPush(
 ): Promise<PushPreview | null> {
   const info = await RemoteService.PreviewPush(repoPath, kind, remote, branch)
   if (!info.show && !options.notice) return info.preview
-  const push = await show<boolean>((settle) => <PushPreviewDialog info={info} {...options} onSettle={settle} />)
+  const lanes = options.lanes?.()
+  const push = await show<boolean>((settle) => (
+    <LaneThemeContext.Provider value={lanes?.theme ?? 'default'}>
+      <LaneSlotsContext.Provider value={lanes?.slots}>
+        <PushPreviewDialog info={info} {...options} onSettle={settle} />
+      </LaneSlotsContext.Provider>
+    </LaneThemeContext.Provider>
+  ))
   return push ? info.preview : null
 }
 
@@ -154,9 +164,6 @@ function PushPreviewDialog({
               secretCommits={new Set(info.secrets.found.map((s) => s.commit))}
               destination={destination}
             />
-          )}
-          {p.commits.length < p.commitCount && (
-            <p className="push-preview-more">{p.commitCount - p.commits.length} more to send</p>
           )}
           {p.dropped.length < p.droppedCount && (
             <p className="push-preview-more">

@@ -19,3 +19,10 @@
 .push-graph-other-email {
   color: var(--warning);
 }
+
+// A long remote branch name gives way before the subject does.
+.push-graph .ref-badge {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

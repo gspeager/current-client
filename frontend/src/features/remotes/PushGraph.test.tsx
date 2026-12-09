@@ -3,12 +3,12 @@ import type { GraphNode } from '@current-client-bindings/app'
 import type { PushPreview } from '@current-client-bindings/core/git'
 import PushGraph from './PushGraph'
 
-const commit = (sha: string, parents: string[], subject: string, otherEmail = false) => ({
+const commit = (sha: string, parents: string[], subject: string, otherEmail = '') => ({
   sha,
   parents,
   subject,
   authorName: 'Ada',
-  authorEmail: otherEmail ? 'ada@home.example' : 'ada@work.example',
+  authorEmail: 'ada@work.example',
   otherEmail,
 })
 
@@ -25,8 +25,11 @@ const node = (sha: string, lane: number, over: Partial<GraphNode> = {}): GraphNo
 // A force-push after a rebase: two commits go, one leaves, both meet at the base.
 const preview = {
   branch: 'feature',
+  remoteBranch: 'feature',
+  head: 'new2',
   remoteTip: 'old1',
-  commits: [commit('new2', ['new1'], 'Second', true), commit('new1', ['base'], 'First')],
+  commitCount: 2,
+  commits: [commit('new2', ['new1'], 'Second', 'ada@laptop.example'), commit('new1', ['base'], 'First')],
   dropped: [{ commit: commit('old1', ['base'], 'Old first'), replaced: true, others: false }],
   base: [commit('base', ['root'], 'Shared')],
 } as unknown as PushPreview
@@ -53,12 +56,33 @@ describe('PushGraph', () => {
     expect(container.querySelectorAll('.commit-graph')).toHaveLength(4)
     expect(within(rows[0]).getByText('feature')).toBeInTheDocument()
     expect(rows[0].querySelector('circle[style*="--primary"]')).not.toBeNull()
-    expect(within(rows[0]).getByText('ada@home.example')).toHaveClass('push-graph-other-email')
+    expect(within(rows[0]).getByText('ada@laptop.example')).toHaveClass('push-graph-other-email')
     expect(rows[1]).toHaveTextContent('Secret')
     expect(within(rows[2]).getByText('origin/feature')).toBeInTheDocument()
     expect(rows[2]).toHaveTextContent('Replaced')
-    expect(rows[2].querySelector('circle[stroke-dasharray]')).not.toBeNull()
+    expect(rows[2].querySelector('circle[stroke-dasharray]')?.getAttribute('style')).not.toContain('--primary')
     expect(rows[3].querySelectorAll('path')).toHaveLength(1)
+    expect(rows[3]).toHaveTextContent('On remote')
+  })
+
+  it('rings HEAD where nothing is sent, and notes sent commits past the list', () => {
+    const back = { ...preview, head: 'base', commits: [], commitCount: 0 } as unknown as PushPreview
+    const { container, rerender } = render(
+      <PushGraph preview={back} graph={graph.slice(2)} secretCommits={new Set()} destination="origin/feature" />,
+    )
+    expect(within(container.querySelector('.push-graph-base') as HTMLElement).getByText('feature')).toBeInTheDocument()
+
+    rerender(
+      <PushGraph
+        preview={{ ...preview, commitCount: 9 } as PushPreview}
+        graph={graph}
+        secretCommits={new Set()}
+        destination="origin/feature"
+      />,
+    )
+    const items = screen.getAllByRole('listitem')
+    expect(items[2]).toHaveTextContent('7 more to send')
+    expect(items[3]).toHaveClass('push-graph-drop')
   })
 
   it('lists the commits without lanes when the layout is missing', () => {
