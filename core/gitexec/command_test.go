@@ -11,8 +11,6 @@ import (
 )
 
 func TestAFailedPushNamesItsCommandWithoutSecrets(t *testing.T) {
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	t.Setenv("HOME", t.TempDir())
 	remote, repo := filepath.Join(t.TempDir(), "remote.git"), t.TempDir()
 	for _, args := range [][]string{
 		{"init", "-q", "--bare", remote},

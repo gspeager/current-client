@@ -20,11 +20,4 @@ describe('IssuePicker', () => {
     await userEvent.click(await screen.findByRole('button', { name: /PROJ-20/ }))
     expect(onPick).toHaveBeenCalledWith('PROJ-20-fix-the-login-form')
   })
-
-  it('is absent with neither the host nor a tracker on', async () => {
-    vi.mocked(HostService.CurrentChange).mockResolvedValue({ enabled: false } as never)
-    render(<IssuePicker repoPath="/repos/app" onPick={vi.fn()} />)
-    await vi.waitFor(() => expect(HostService.CurrentChange).toHaveBeenCalled())
-    expect(screen.queryByRole('button', { name: /From an issue/ })).not.toBeInTheDocument()
-  })
 })

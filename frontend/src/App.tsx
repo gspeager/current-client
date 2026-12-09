@@ -22,12 +22,12 @@ import { appPaletteActions } from './features/shell/appPaletteActions'
 import { useNavigation } from './features/shell/useNavigation'
 import { useWorkspaceActions } from './features/shell/useWorkspaceActions'
 import type { ActionResult } from './lib/actionResult'
-import { assignLaneSlots } from './lib/laneColor'
+import { assignLaneSlots, toLaneThemeName } from './lib/laneColor'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
 import { createSidebarCommands } from './lib/sidebarCommands'
 import { useWindowKeydown } from './lib/useWindowKeydown'
-import { isTypingTarget, matchesShortcut } from './lib/shortcuts'
+import { commandOnMac, isTypingTarget, matchesShortcut } from './lib/shortcuts'
 import { NARROW_SIDEBAR_WIDTH, useWindowNarrowerThan } from './lib/useWindowNarrowerThan'
 import { cyclePanes, focusMain, focusMainSoon } from './lib/panes'
 import ShortcutSheet from './components/chrome/ShortcutSheet'
@@ -166,6 +166,12 @@ function App({
     setPushed,
     () => void tasks.runChecklist('push'),
     setActionResult,
+    {
+      onOpenHooks: () => workspace.actions.find((a) => a.id === 'hooks')?.run(),
+      onOpenCommit: (sha) => nav.openCommitAnywhere(sha),
+      onTidyUp: () => requestSidebar('tidy-up'),
+      lanes: () => ({ theme: toLaneThemeName(prefs.laneColorTheme), slots: laneSlots }),
+    },
   )
   // Starting another sync retires the last outcome, which may no longer hold.
   useEffect(() => {
@@ -287,12 +293,7 @@ function App({
       setShortcutsOpen(true)
       return
     }
-    if (matchesShortcut(e, 'mod+shift+Z')) {
-      e.preventDefault()
-      undoAction?.run()
-      return
-    }
-    if (matchesShortcut(e, 'mod+B')) {
+    if (matchesShortcut(e, 'mod+B') && commandOnMac(e)) {
       e.preventDefault()
       setNavCollapsed(!navCollapsed)
     }
@@ -502,6 +503,7 @@ function App({
     <SettingsPanel
       settings={settings}
       repoPath={repo.repoPath}
+      repoPaths={repo.tabs}
       hostIntegration={host.hostIntegration}
       updateCheck={!hideUpdateCheck}
       initialGroup={settingsGroup}
@@ -719,7 +721,6 @@ function App({
                     void tasks.runChecklist('commit')
                     if (result) setActionResult({ text: result, undoable: true })
                   }}
-                  defaultIgnoreWhitespace={prefs.diffIgnoreWhitespaceDefault}
                   diffExpanded={prefs.diffExpanded}
                   onDiffExpandedChange={settings.setDiffExpanded}
                   initialSelectedPath={restored.selectedFilePath}
@@ -898,7 +899,8 @@ function App({
           gitVersion={gitVersion}
           integration={integration}
           lastFetchedAt={lastFetchedAt}
-          onOpenSettings={() => openSettings()}
+          offline={settings.values.offline}
+          onOpenSettings={openSettings}
         />
       </div>
       {repo.repoPath && <NotesDialogs repoPath={repo.repoPath} state={notesState} onOpen={openNote} />}

@@ -69,6 +69,16 @@ func (e *Executor) Run(ctx context.Context, cmd Command) (Result, error) {
 	if e.binary == "git" && CommandLineToolsMissing() {
 		return Result{}, ErrCommandLineToolsMissing
 	}
+	if err := refused(ctx, cmd); err != nil {
+		notify(ctx, cmd, Result{}, err)
+		return Result{}, refusal{err}
+	}
+	result, err := e.run(ctx, cmd)
+	notify(ctx, cmd, result, err)
+	return result, err
+}
+
+func (e *Executor) run(ctx context.Context, cmd Command) (Result, error) {
 	args := cmd.Args
 	var credEnv []string
 	if cred, ok := credentialFrom(ctx); ok {
@@ -115,6 +125,10 @@ func (e *Executor) Run(ctx context.Context, cmd Command) (Result, error) {
 func (e *Executor) RunChecked(ctx context.Context, cmd Command) (Result, error) {
 	result, err := e.Run(ctx, cmd)
 	if err != nil {
+		var gated refusal
+		if errors.As(err, &gated) {
+			return Result{}, gated.error
+		}
 		// One of the app's own, such as ErrCommandLineToolsMissing, stays itself.
 		var appErr *AppError
 		if errors.As(err, &appErr) {

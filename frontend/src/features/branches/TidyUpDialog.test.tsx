@@ -67,9 +67,19 @@ describe('TidyUpDialog', () => {
   })
 
   it('moves a row from the keyboard through its handle', async () => {
+    const user = userEvent.setup()
+    // jsdom has no layout, and the keyboard sensor moves a row past the next one by position.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const row = this.closest('.tidy-row')
+      const top = row ? [...row.parentElement!.children].indexOf(row) * 40 : 0
+      return new DOMRect(0, top, 400, 40)
+    })
     renderDialog()
-    const handle = await screen.findByRole('button', { name: /^Move .* aaa$/ })
-    expect(handle).toHaveAttribute('aria-roledescription', 'sortable')
+
+    ;(await screen.findByRole('button', { name: /^Move .* aaa$/ })).focus()
+    await user.keyboard('[Space][ArrowDown][Space]')
+
+    expect(subjects()).toEqual(['bbb', 'aaa', 'ccc'])
   })
 
   it('edits a reworded message in place, and needs one', async () => {

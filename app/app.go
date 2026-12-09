@@ -62,6 +62,7 @@ func Startup() (width, height int) {
 	platform.UseLoginShellPath()
 	policy.Load()
 	cfg, _, err := loadCurrentConfig()
+	applyOffline(cfg.Offline)
 	if err != nil {
 		return 0, 0
 	}

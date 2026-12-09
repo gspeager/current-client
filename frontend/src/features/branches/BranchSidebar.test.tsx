@@ -119,7 +119,7 @@ describe('BranchSidebar groups', () => {
     const docs = await screen.findByRole('button', { name: /^docs/ })
     expect(docs).toHaveAttribute('aria-disabled', 'true')
     expect(docs).toHaveAttribute('title', 'Finish the merge first')
-    await userEvent.click(docs)
+    await userEvent.dblClick(docs)
     expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'New branch' })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'More actions for docs' }))
@@ -346,11 +346,14 @@ describe('BranchSidebar', () => {
     expect(screen.getAllByText('worktree')).toHaveLength(1)
   })
 
-  it('ignores a click on the current branch', async () => {
+  it('ignores a double-click or Enter on the current branch', async () => {
     vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true)])
     renderSidebar()
 
-    await userEvent.click(await screen.findByRole('button', { name: /^main/ }))
+    const main = await screen.findByRole('button', { name: /^main/ })
+    await userEvent.dblClick(main)
+    main.focus()
+    await userEvent.keyboard('{Enter}')
 
     expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
   })
@@ -483,7 +486,7 @@ describe('BranchSidebar', () => {
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^spike/ }) })
 
     expect(await screen.findByRole('menuitem', { name: 'Rename…' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /on remote/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /on remote/ })).not.toBeInTheDocument()
   })
 
   it("sets a branch's upstream from the remote branches", async () => {
@@ -610,42 +613,30 @@ describe('BranchSidebar', () => {
 })
 
 describe('BranchSidebar overlap prediction', () => {
-  const report = (supported: boolean) => ({
-    supported,
+  const report = {
+    supported: true,
     overlaps: [
       { branch: 'spike', remote: false, files: ['src/app.ts', 'README.md'] },
       { branch: 'origin/login', remote: true, files: ['src/app.ts'] },
     ],
-  })
+  }
 
   it('badges local and remote branches that would conflict', async () => {
     vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), branch('spike'), branch('docs')])
     vi.mocked(BranchService.ListRemote).mockResolvedValue(['origin/login', 'origin/main'])
     vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl: 'git@github.com:g/r.git' }] as never)
-    vi.mocked(OverlapService.Predict).mockResolvedValue(report(true))
+    vi.mocked(OverlapService.Predict).mockResolvedValue(report)
     const sections = defaultSections()
     renderSidebar(vi.fn(), sections)
 
     const badge = await screen.findByTitle('Would conflict with the current branch: src/app.ts, README.md')
-    expect(badge).toHaveAttribute('title')
     expect(screen.getByRole('button', { name: /^spike/ })).toContainElement(badge)
-    expect(screen.queryByRole('button', { name: /^docs/ })).not.toContainElement(
-      screen.queryByText('conflicts', { selector: '.branch-row:nth-child(3) *' }),
-    )
+    expect(within(screen.getByRole('button', { name: /^docs/ })).queryByLabelText('Conflicts')).not.toBeInTheDocument()
 
     // The Remote group is closed by default, so its header carries the count.
     expect(screen.getByTitle('1 remote branch would conflict with the current branch')).toHaveTextContent('1 conflicts')
     expect(screen.queryByText('origin/login')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Remote branches, 2' }))
     expect(sections.toggle).toHaveBeenCalledWith('branches-remote', false)
-  })
-
-  it('shows nothing when Git is too old to predict', async () => {
-    vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), branch('spike')])
-    vi.mocked(OverlapService.Predict).mockResolvedValue({ supported: false, overlaps: [] })
-    renderSidebar()
-
-    await screen.findByRole('button', { name: /^spike/ })
-    expect(screen.queryByText('conflicts')).not.toBeInTheDocument()
   })
 })

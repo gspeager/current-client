@@ -4,6 +4,7 @@ import DiffViewer, { type DiffFocus } from './DiffViewer'
 import DiffViewMenu from './DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from './DiffViewModeToggle'
 import type { ImageSources } from './ImageDiff'
+import { useIgnoreWhitespace } from './ignoreWhitespace'
 import type { LineNotes } from '../review/ReviewNoteBlock'
 import { useAsyncData } from '../../lib/useAsyncData'
 import type { ReviewThreadsView } from '../../lib/useReviewThreads'
@@ -44,7 +45,7 @@ function ChangedFileDiff({
   fill,
 }: ChangedFileDiffProps) {
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
-  const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
+  const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [forcedPath, setForcedPath] = useState<string | null>(null)
   const force = forcedPath === file.path
   const { data: diff, error } = useAsyncData(

@@ -2,7 +2,6 @@ package github
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"strconv"
 	"time"
@@ -22,26 +21,26 @@ func (p *Provider) LatestPipeline(ctx context.Context, project, sha string) (hos
 	for _, job := range jobs {
 		statuses = append(statuses, job.Status)
 	}
-	id, err := pipelineID(sha)
+	id, err := hostapi.PipelineIDForSHA(sha)
 	if err != nil {
 		return hostapi.Pipeline{}, false, err
 	}
-	return hostapi.Pipeline{ID: id, Status: combine(statuses), WebURL: p.webRoot() + project + "/commit/" + sha + "/checks"}, true, nil
+	return hostapi.Pipeline{ID: id, Status: hostapi.CombineCI(statuses), WebURL: p.webRoot() + project + "/commit/" + sha + "/checks"}, true, nil
 }
 
 // Jobs gets back the abbreviated commit the pipeline id was made from; the
 // host resolves it like any short SHA.
 func (p *Provider) Jobs(ctx context.Context, project string, pipelineID int64) ([]hostapi.Job, error) {
-	return p.commitJobs(ctx, project, fmt.Sprintf("%0*x", pipelineIDChars, pipelineID))
+	return p.commitJobs(ctx, project, hostapi.SHAForPipelineID(pipelineID))
 }
 
 func (p *Provider) commitJobs(ctx context.Context, project, ref string) ([]hostapi.Job, error) {
 	var runs checkRuns
-	if err := p.get(ctx, scope, repoPath(project, "commits", ref, "check-runs"), url.Values{"per_page": {"100"}}, &runs); err != nil {
+	if err := p.get(ctx, checksRead, repoPath(project, "commits", ref, "check-runs"), url.Values{"per_page": {"100"}}, &runs); err != nil {
 		return nil, err
 	}
 	var status commitStatus
-	if err := p.get(ctx, scope, repoPath(project, "commits", ref, "status"), nil, &status); err != nil {
+	if err := p.get(ctx, statusesRead, repoPath(project, "commits", ref, "status"), nil, &status); err != nil {
 		return nil, err
 	}
 	jobs := make([]hostapi.Job, 0, len(runs.CheckRuns)+len(status.Statuses))
@@ -66,7 +65,7 @@ func (p *Provider) commitJobs(ctx context.Context, project, ref string) ([]hosta
 // job's id. The host answers with a redirect to the log's storage, which the
 // client follows without the token.
 func (p *Provider) JobLog(ctx context.Context, project string, jobID int64, maxBytes int) (string, bool, error) {
-	resp, err := p.getBody(ctx, scope, repoPath(project, "actions", "jobs", strconv.FormatInt(jobID, 10), "logs"), nil)
+	resp, err := p.getBody(ctx, actionsRead, repoPath(project, "actions", "jobs", strconv.FormatInt(jobID, 10), "logs"), nil)
 	if err != nil {
 		return "", false, err
 	}
@@ -106,21 +105,6 @@ func statusState(state string) hostapi.CIStatus {
 	return hostapi.CIUnknown
 }
 
-// combine reads several results as one, the way the host's own merge box
-// does: a failure first, then anything still going, then a cancellation.
-func combine(statuses []hostapi.CIStatus) hostapi.CIStatus {
-	seen := map[hostapi.CIStatus]bool{}
-	for _, s := range statuses {
-		seen[s] = true
-	}
-	for _, s := range []hostapi.CIStatus{hostapi.CIFailed, hostapi.CIRunning, hostapi.CIPending, hostapi.CICanceled, hostapi.CISuccess, hostapi.CISkipped} {
-		if seen[s] {
-			return s
-		}
-	}
-	return hostapi.CIUnknown
-}
-
 func duration(started, completed *string) time.Duration {
 	if started == nil || completed == nil {
 		return 0
@@ -131,11 +115,4 @@ func duration(started, completed *string) time.Duration {
 		return 0
 	}
 	return to.Sub(from)
-}
-
-func pipelineID(sha string) (int64, error) {
-	if len(sha) < pipelineIDChars {
-		return 0, fmt.Errorf("%q is not a full commit id", sha)
-	}
-	return strconv.ParseInt(sha[:pipelineIDChars], 16, 64)
 }

@@ -62,6 +62,23 @@ type Options struct {
 	Timeout time.Duration
 	// PageCap bounds GetPages; zero means 10 pages.
 	PageCap int
+	// Gate is asked before each request to an enabled host. An error refuses
+	// it: nothing is sent, and Observe sees the error with no answer.
+	Gate func(context.Context, Host) error
+	// Observe is called after each request that reached the network or a Gate.
+	Observe func(context.Context, Observed)
+}
+
+// Observed is one request: the host's status, or 0 and the error when there
+// was no answer. Address is the host and port it went to; Path leaves out the
+// query.
+type Observed struct {
+	Host    Host
+	Address string
+	Method  string
+	Path    string
+	Status  int
+	Err     error
 }
 
 type Client struct {
@@ -106,6 +123,12 @@ func (c *Client) Status(hostName string) HostStatus {
 	return HostStatus{}
 }
 
+func (c *Client) observe(ctx context.Context, host Host, req *http.Request, status int, err error) {
+	if c.opts.Observe != nil {
+		c.opts.Observe(ctx, Observed{Host: host, Address: req.URL.Host, Method: req.Method, Path: req.URL.Path, Status: status, Err: err})
+	}
+}
+
 func (c *Client) track(hostName string, delta int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -134,8 +157,10 @@ type HostError struct {
 	Host   string
 	Status int
 	// Scope is set by a caller that knows which token scope the request needed,
-	// so a 403 can name it.
-	Scope string
+	// so a 403 can name it; Permission, when the host also has fine-grained
+	// tokens, is what such a token needs instead.
+	Scope      string
+	Permission string
 }
 
 func (e *HostError) Error() string {
@@ -143,6 +168,9 @@ func (e *HostError) Error() string {
 	case http.StatusUnauthorized:
 		return fmt.Sprintf("The token for %s was rejected. Update it in Settings → Integrations.", e.Host)
 	case http.StatusForbidden:
+		if e.Permission != "" {
+			return fmt.Sprintf("The token for %s lacks the %s scope this needs, or for a fine-grained token, %s. Update it in Settings → Integrations.", e.Host, e.Scope, e.Permission)
+		}
 		if e.Scope != "" {
 			return fmt.Sprintf("The token for %s lacks the %s scope this needs. Update it in Settings → Integrations.", e.Host, e.Scope)
 		}
@@ -280,6 +308,13 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	if until, ok := c.waiting(host.Name); ok {
 		return nil, &RateLimitError{Host: host.Name, Until: until}
 	}
+	// Before authorize, since a credential helper can reach the network too.
+	if c.opts.Gate != nil {
+		if err := c.opts.Gate(ctx, host); err != nil {
+			c.observe(ctx, host, req, 0, err)
+			return nil, fmt.Errorf("%s: %w", host.Name, err)
+		}
+	}
 	if err := c.authorize(ctx, host.Name, req); err != nil {
 		return nil, err
 	}
@@ -295,6 +330,11 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	c.track(host.Name, 1)
 	defer c.track(host.Name, -1)
 	raw, err := httpClient.Do(req.WithContext(ctx))
+	status := 0
+	if raw != nil {
+		status = raw.StatusCode
+	}
+	c.observe(ctx, host, req, status, err)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", host.Name, plainError(err))
 	}

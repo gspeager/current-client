@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/gspeager/current-client/core/git"
-	"github.com/gspeager/current-client/internal/config"
+	"github.com/gspeager/current-client/core/hostapi/gitea"
 )
 
 func TestSetHostRoundTripsThroughSettings(t *testing.T) {
@@ -76,8 +76,22 @@ func TestHostInfoReadsASignedInURLWithoutTheSignIn(t *testing.T) {
 	}
 }
 
-func TestHostInfoForSkipsLocalRemotes(t *testing.T) {
-	if _, ok := hostInfoFor(git.Remote{Name: "backup", FetchURL: "/srv/git/repo.git"}, map[string]config.HostConfig{}); ok {
-		t.Error("a local path was reported as a host")
+func TestChoosingForgejoGivesItsProviderAddressAndLinks(t *testing.T) {
+	useTempSettings(t)
+	remote := git.Remote{Name: "origin", FetchURL: "git@git.example.com:team/repo.git"}
+	var s HostService
+	if err := s.SetHost("git.example.com", "forgejo", ""); err != nil {
+		t.Fatalf("SetHost: %v", err)
+	}
+	hosts := configOrDefault().Hosts
+	info, _ := hostInfoFor(remote, hosts)
+	if info.Provider != "forgejo" || info.APIURL != "https://git.example.com/api/v1" {
+		t.Fatalf("info = %+v", info)
+	}
+	if _, ok := providerFor(info).(*gitea.Provider); !ok {
+		t.Fatalf("providerFor = %T", providerFor(info))
+	}
+	if links := hostLinksFor([]git.Remote{remote}, hosts); links == nil || links.Blob != "https://git.example.com/team/repo/src/commit/" {
+		t.Fatalf("links = %+v", links)
 	}
 }

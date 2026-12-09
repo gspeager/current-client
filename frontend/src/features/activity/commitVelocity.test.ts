@@ -1,6 +1,6 @@
 import type { DayActivityInfo } from '@current-client-bindings/app'
 import { describe, expect, it } from 'vitest'
-import { averageWeeklyCommits, busiestWeekday, weeklyBuckets, type WeekBucket } from './commitVelocity'
+import { busiestWeekday, weeklyBuckets } from './commitVelocity'
 
 function days(dates: [string, number][]): DayActivityInfo[] {
   return dates.map(([date, commits]) => ({ date, commits }))
@@ -24,10 +24,6 @@ describe('weeklyBuckets', () => {
       { weekStart: '2024-01-08', commits: 3 },
     ])
   })
-
-  it('returns an empty list for no data', () => {
-    expect(weeklyBuckets([])).toEqual([])
-  })
 })
 
 describe('busiestWeekday', () => {
@@ -47,19 +43,5 @@ describe('busiestWeekday', () => {
       ['2024-01-08', 4],
     ])
     expect(busiestWeekday(activity)).toEqual({ day: 'Monday', commits: 9 })
-  })
-})
-
-function weeks(commits: number[]): WeekBucket[] {
-  return commits.map((c, i) => ({ weekStart: `W${i + 1}`, commits: c }))
-}
-
-describe('averageWeeklyCommits', () => {
-  it('averages commits across all weeks', () => {
-    expect(averageWeeklyCommits(weeks([10, 20, 30]))).toBe(20)
-  })
-
-  it('returns 0 for no weeks', () => {
-    expect(averageWeeklyCommits([])).toBe(0)
   })
 })

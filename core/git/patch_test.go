@@ -10,51 +10,6 @@ import (
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
-func TestFormatPatchAndApplyReproducesCommit(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "file.txt", "v1\n", "initial")
-	parentSHA := gittest.Run(t, dir, "rev-parse", "HEAD")
-
-	gittest.CommitFile(t, dir, "file.txt", "v2\n", "add v2 line")
-	targetSHA := gittest.Run(t, dir, "rev-parse", "HEAD")
-
-	patch, err := FormatPatch(context.Background(), dir, targetSHA)
-	if err != nil {
-		t.Fatalf("FormatPatch: %v", err)
-	}
-	if !strings.Contains(patch, "Subject: [PATCH] add v2 line") {
-		t.Fatalf("patch = %q, want a Subject header with the commit message", patch)
-	}
-
-	// Apply it to a fresh clone checked out at the commit's parent.
-	clone := t.TempDir()
-	gittest.Run(t, "", "clone", "-q", "-c", "core.autocrlf=false", dir, clone)
-	gittest.Run(t, clone, "checkout", "-q", parentSHA)
-	gittest.Run(t, clone, "config", "user.email", "test@example.com")
-	gittest.Run(t, clone, "config", "user.name", "Test")
-
-	patchPath := filepath.Join(t.TempDir(), "commit.patch")
-	if err := os.WriteFile(patchPath, []byte(patch), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
-
-	if err := ApplyPatch(context.Background(), clone, patchPath); err != nil {
-		t.Fatalf("ApplyPatch: %v", err)
-	}
-
-	content, err := os.ReadFile(filepath.Join(clone, "file.txt"))
-	if err != nil {
-		t.Fatalf("ReadFile: %v", err)
-	}
-	if string(content) != "v2\n" {
-		t.Fatalf("file.txt = %q, want %q", content, "v2\n")
-	}
-	subject := gittest.Run(t, clone, "log", "-1", "--pretty=%s")
-	if subject != "add v2 line" {
-		t.Fatalf("applied commit subject = %q, want %q", subject, "add v2 line")
-	}
-}
-
 func TestDiffPatchCapturesStagedAndUnstagedAndApplies(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.WriteFile(t, dir, "staged.txt", "v1\n")

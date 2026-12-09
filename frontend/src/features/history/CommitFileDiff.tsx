@@ -6,6 +6,7 @@ import DiffViewer from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
 import { diffBaseFor } from '../diff/diffMapping'
+import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import { useAsyncData } from '../../lib/useAsyncData'
 import type { ReviewThreadsView } from '../../lib/useReviewThreads'
 import { shortSha } from '../../lib/text'
@@ -23,7 +24,7 @@ interface CommitFileDiffProps {
 function CommitFileDiff({ repoPath, commit, path, reviewThreads, onBack }: CommitFileDiffProps) {
   const base = diffBaseFor(commit.parentShas)
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
-  const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
+  const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [forced, setForced] = useState(false)
   const { data: diff, error } = useAsyncData(
     () => DiffService.GetRefDiff(repoPath, path, base, commit.sha, forced, ignoreWhitespace),

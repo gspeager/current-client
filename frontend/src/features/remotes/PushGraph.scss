@@ -1,0 +1,28 @@
+.push-graph .commit-graph {
+  flex-shrink: 0;
+}
+
+// Pills and marks take their width first; the subject keeps enough to read.
+.push-graph .push-preview-subject {
+  min-width: 96px;
+}
+
+.push-graph-drop .push-preview-subject {
+  color: var(--on-surface-variant);
+  text-decoration: line-through;
+}
+
+.push-graph-base .push-preview-subject {
+  color: var(--outline);
+}
+
+.push-graph-other-email {
+  color: var(--warning);
+}
+
+// A long remote branch name gives way before the subject does.
+.push-graph .ref-badge {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

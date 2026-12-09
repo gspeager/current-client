@@ -1,7 +1,7 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react'
 import type { Links } from '@current-client-bindings/core/hostlink'
 import { openWebPage } from '../../lib/hostPages'
-import { splitReferences, type HostReference } from '../../lib/hostReferences'
+import { splitReferences, trackerReference, type HostReference } from '../../lib/hostReferences'
 import type { ReferenceCardInfo, ReferenceCards } from '../../lib/useReferenceCards'
 import HoverCard from '../chrome/HoverCard'
 import { useOpenIssue, useTracker } from '../../lib/issuePanel'
@@ -25,7 +25,7 @@ export function ReferenceLink({ reference, card, children, logo = true }: Refere
   const tracker = useTracker()
   const issueKey =
     /^#(\d+)$/.exec(reference.text)?.[1] ??
-    (tracker?.reading && reference.url === tracker.browse + reference.text ? reference.text : undefined)
+    (tracker?.reading && reference.url === trackerReference(reference.text, tracker).url ? reference.text : undefined)
   const open = (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()

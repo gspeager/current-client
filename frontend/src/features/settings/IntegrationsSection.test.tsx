@@ -22,6 +22,7 @@ function renderSection(dialogs: Partial<Dialogs> = {}) {
     confirm: vi.fn().mockResolvedValue(true),
     prompt: vi.fn().mockResolvedValue(null),
     signIn: vi.fn().mockResolvedValue(null),
+    show: vi.fn(),
     ...dialogs,
   }
   render(
@@ -92,6 +93,36 @@ describe('IntegrationsSection', () => {
     expect(screen.getByText('Token saved with Git’s credential helper.')).toBeInTheDocument()
   })
 
+  it('names the read permissions for each host’s provider', async () => {
+    vi.mocked(HostService.List).mockResolvedValue([
+      host({}),
+      host({ hostname: 'github.com', provider: 'github', apiUrl: 'https://api.github.com' }),
+      host({ hostname: 'codeberg.org', provider: 'forgejo', apiUrl: 'https://codeberg.org/api/v1' }),
+    ])
+    const prompt = vi.fn().mockResolvedValue(null)
+    renderSection({ prompt })
+
+    await userEvent.click(
+      within(await screen.findByLabelText('gitlab.example.com')).getByRole('button', { name: 'Set token…' }),
+    )
+    expect(prompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({ label: 'Personal access token. Read-only scope is enough: read_api.' }),
+    )
+    await userEvent.click(within(screen.getByLabelText('github.com')).getByRole('button', { name: 'Set token…' }))
+    expect(prompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        label:
+          'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
+      }),
+    )
+    await userEvent.click(within(screen.getByLabelText('codeberg.org')).getByRole('button', { name: 'Set token…' }))
+    expect(prompt).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        label: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
+      }),
+    )
+  })
+
   it('tests the connection of a host that is on and shows the answer', async () => {
     vi.mocked(HostService.List).mockResolvedValue([host({ enabled: true })])
     vi.mocked(HostService.TestConnection).mockResolvedValue('Connected to https://gitlab.example.com/api/v4 as ada.')
@@ -101,6 +132,7 @@ describe('IntegrationsSection', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Connected to https://gitlab.example.com/api/v4 as ada.',
     )
+    expect(HostService.TestConnection).toHaveBeenCalledWith(['/repos/app'], 'gitlab.example.com')
   })
 
   it('shows a rejected token as the message, not the host’s answer', async () => {
@@ -139,6 +171,34 @@ describe('IntegrationsSection', () => {
       'github',
       'https://gitlab.example.com/gitlab/api/v4',
     )
+  })
+
+  it('shows the address a new provider gives, so leaving the field saves nothing', async () => {
+    const github = host({
+      provider: 'github',
+      apiUrl: 'http://forge.example.com/api/v3',
+      defaultApiUrl: 'http://forge.example.com/api/v3',
+    })
+    vi.mocked(HostService.List)
+      .mockResolvedValueOnce([github])
+      .mockResolvedValue([
+        {
+          ...github,
+          provider: 'forgejo',
+          apiUrl: 'http://forge.example.com/api/v1',
+          defaultApiUrl: 'http://forge.example.com/api/v1',
+        },
+      ])
+    vi.mocked(HostService.SetHost).mockResolvedValue()
+    renderSection()
+
+    const provider = await screen.findByRole('combobox', { name: 'Provider for gitlab.example.com' })
+    await userEvent.selectOptions(provider, 'forgejo')
+    const address = await screen.findByDisplayValue('http://forge.example.com/api/v1')
+    expect(provider).toHaveFocus()
+    await userEvent.click(address)
+    await userEvent.tab()
+    expect(HostService.SetHost).toHaveBeenCalledTimes(1)
   })
 
   it('adds a host by name and warns when Git skips certificate checks', async () => {

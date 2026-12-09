@@ -1,6 +1,7 @@
 import type { ContextType, ReactNode } from 'react'
 import type { Settings } from '@current-client-bindings/app'
 import { DiffWrapContext } from '../diff/diffWrap'
+import { IgnoreWhitespaceContext } from '../diff/ignoreWhitespace'
 import { NotesContext, type useNotesState } from '../notes/notes'
 import { ReadThroughContext } from '../../lib/readThrough'
 import { DensityContext } from '../../lib/density'
@@ -34,13 +35,15 @@ function AppProviders({
       <LaneThemeContext.Provider value={toLaneThemeName(settings.laneColorTheme)}>
         <LaneSlotsContext.Provider value={laneSlots}>
           <DiffWrapContext.Provider value={{ wrap: !settings.diffNoWrap, setWrap: onDiffWrapChange }}>
-            <IssuePanelContext.Provider value={issueActions}>
-              <NotesContext.Provider value={notes}>
-                <ReadThroughContext.Provider value={onReadThrough}>
-                  <OpenCommitContext.Provider value={onOpenCommit}>{children}</OpenCommitContext.Provider>
-                </ReadThroughContext.Provider>
-              </NotesContext.Provider>
-            </IssuePanelContext.Provider>
+            <IgnoreWhitespaceContext.Provider value={settings.diffIgnoreWhitespaceDefault}>
+              <IssuePanelContext.Provider value={issueActions}>
+                <NotesContext.Provider value={notes}>
+                  <ReadThroughContext.Provider value={onReadThrough}>
+                    <OpenCommitContext.Provider value={onOpenCommit}>{children}</OpenCommitContext.Provider>
+                  </ReadThroughContext.Provider>
+                </NotesContext.Provider>
+              </IssuePanelContext.Provider>
+            </IgnoreWhitespaceContext.Provider>
           </DiffWrapContext.Provider>
         </LaneSlotsContext.Provider>
       </LaneThemeContext.Provider>

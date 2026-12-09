@@ -5,11 +5,20 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"strconv"
 
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostlink"
+	"github.com/gspeager/current-client/internal/ledger"
 	"github.com/gspeager/current-client/internal/policy"
 )
+
+func refuseOfflineHost(context.Context, hostapi.Host) error {
+	if offline.Load() {
+		return errOffline
+	}
+	return nil
+}
 
 // hostClient is the app's one client for host APIs. It is handed what
 // Settings says is enabled, so core/ itself refuses every other host.
@@ -28,7 +37,7 @@ var trackerCredentials = &hostapi.GitCredentials{OwnKeyOnly: true, Saved: func(h
 }}
 
 func newHostClient(transport hostapi.Transport) *hostapi.Client {
-	return hostapi.New(hostapi.Options{Enabled: hostEnabled, Tokens: apiTokens{}, Transport: transport})
+	return hostapi.New(hostapi.Options{Enabled: hostEnabled, Tokens: apiTokens{}, Transport: transport, Gate: refuseOfflineHost, Observe: observeHostRequest})
 }
 
 // hostEnabled is a code host's switch, or an issue tracker's for a tracker's
@@ -51,8 +60,8 @@ func effectiveHostEnabled(hostName string, user bool) (enabled, managed bool) {
 }
 
 // apiTokens writes the Authorization header: a bearer token for a code host
-// or a Jira Data Center site, and basic auth from "email:token" for Jira
-// Cloud.
+// or a Jira Data Center site, and basic auth from "user:token" for Jira
+// Cloud and OpenProject.
 type apiTokens struct{}
 
 func (apiTokens) Token(ctx context.Context, hostName string) (string, error) {
@@ -69,7 +78,7 @@ func (apiTokens) Authorization(ctx context.Context, hostName string) (string, er
 	if err != nil || token == "" {
 		return "", err
 	}
-	if isTracker && site.Kind == hostlink.JiraCloud {
+	if isTracker && (site.Kind == hostlink.JiraCloud || site.Kind == hostlink.OpenProject) {
 		return "Basic " + base64.StdEncoding.EncodeToString([]byte(token)), nil
 	}
 	return "Bearer " + token, nil
@@ -87,4 +96,15 @@ func trackerSiteByHost(hostName string) (hostlink.Tracker, bool) {
 		}
 	}
 	return hostlink.Tracker{}, false
+}
+
+func observeHostRequest(ctx context.Context, o hostapi.Observed) {
+	outcome := strconv.Itoa(o.Status)
+	switch {
+	case ledger.IsBlocked(o.Err):
+		outcome = "Blocked"
+	case o.Err != nil:
+		outcome = "No answer"
+	}
+	record(ctx, ledger.Entry{Kind: ledger.Host, Destination: o.Address, Action: o.Method + " " + o.Path, Outcome: outcome})
 }

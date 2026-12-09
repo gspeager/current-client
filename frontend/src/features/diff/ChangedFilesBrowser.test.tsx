@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ChangedFile, FileDiff } from '@current-client-bindings/app'
 import ChangedFilesBrowser from './ChangedFilesBrowser'
+import { IgnoreWhitespaceContext } from './ignoreWhitespace'
 
 const files = [
   new ChangedFile({ status: 'M', path: 'src/app.ts', added: 2, removed: 1 }),
@@ -18,6 +19,19 @@ describe('ChangedFilesBrowser', () => {
     await userEvent.click(screen.getByRole('button', { name: /logo\.png/ }))
 
     await vi.waitFor(() => expect(loadDiff).toHaveBeenLastCalledWith(files[1], false, false))
+  })
+
+  it('starts from Settings’ whitespace choice, which the diff can change', async () => {
+    const loadDiff = vi.fn(() => Promise.resolve(new FileDiff({ newPath: 'src/app.ts' })))
+    render(
+      <IgnoreWhitespaceContext.Provider value>
+        <ChangedFilesBrowser files={files} error={null} emptyHint="Nothing here." loadDiff={loadDiff} />
+      </IgnoreWhitespaceContext.Provider>,
+    )
+
+    await vi.waitFor(() => expect(loadDiff).toHaveBeenCalledWith(files[0], false, true))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ignore whitespace' }))
+    await vi.waitFor(() => expect(loadDiff).toHaveBeenLastCalledWith(files[0], false, false))
   })
 
   it('lets the diff fill the pane under its toolbar', async () => {

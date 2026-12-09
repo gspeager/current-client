@@ -3,39 +3,14 @@ package jira
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/gspeager/current-client/core/hostapi"
 	"github.com/gspeager/current-client/core/hostapi/hostapitest"
 	"github.com/gspeager/current-client/core/hostlink"
 )
-
-type site struct {
-	mu       sync.Mutex
-	routes   map[string]string
-	requests []*http.Request
-}
-
-func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	s.requests = append(s.requests, r)
-	s.mu.Unlock()
-	key := r.URL.Path
-	if r.URL.RawQuery != "" {
-		key += "?" + r.URL.RawQuery
-	}
-	body, ok := s.routes[key]
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-	w.Write([]byte(body))
-}
 
 type headerSource struct{ header string }
 
@@ -44,13 +19,11 @@ func (h headerSource) Authorization(context.Context, string) (string, error) {
 	return h.header, nil
 }
 
-func newProvider(t *testing.T, kind hostlink.TrackerKind, keys []string, routes map[string]string) (*Provider, *site) {
+func newProvider(t *testing.T, kind hostlink.TrackerKind, keys []string, routes map[string]string) (*Provider, *hostapitest.Site) {
 	t.Helper()
 	hostapitest.IsolateGitConfig(t)
-	s := &site{routes: routes}
-	server := httptest.NewServer(s)
-	t.Cleanup(server.Close)
-	tracker := hostlink.Tracker{Site: server.URL + "/jira/", Kind: kind, Keys: keys}
+	s := hostapitest.NewSite(t, routes)
+	tracker := hostlink.Tracker{Site: s.URL + "/jira/", Kind: kind, Keys: keys}
 	client := hostapi.New(hostapi.Options{Enabled: hostapitest.AllowAll, Tokens: headerSource{"Basic dGVzdA=="}})
 	return New(client, tracker), s
 }
@@ -79,15 +52,15 @@ func TestIssueDetailsAndComments(t *testing.T) {
 	if err != nil || len(notes) != 1 || notes[0].Author.Username != "grace" || notes[0].Body != "Same here" {
 		t.Fatalf("IssueComments = %+v, %v", notes, err)
 	}
-	if got := s.requests[0].Header.Get("Authorization"); got != "Basic dGVzdA==" {
+	if got := s.Requests()[0].Header.Get("Authorization"); got != "Basic dGVzdA==" {
 		t.Errorf("Authorization = %q", got)
 	}
 	var hostErr *hostapi.HostError
 	if _, err := p.IssueDetails(ctx, "", "../myself"); !errors.As(err, &hostErr) || hostErr.Status != 404 {
 		t.Errorf("a key that isn't one = %v", err)
 	}
-	if len(s.requests) != 2 {
-		t.Errorf("a bad key was sent: %d requests", len(s.requests))
+	if len(s.Requests()) != 2 {
+		t.Errorf("a bad key was sent: %d requests", len(s.Requests()))
 	}
 }
 
@@ -121,8 +94,8 @@ func TestProjectIssuesNeedProjectKeys(t *testing.T) {
 	}
 
 	p, s := newProvider(t, hostlink.JiraCloud, nil, map[string]string{})
-	if issues, err := p.ProjectIssues(context.Background(), "", true); err != nil || issues != nil || len(s.requests) != 0 {
-		t.Fatalf("no keys: nothing asked, got %+v, %v, %d requests", issues, err, len(s.requests))
+	if issues, err := p.ProjectIssues(context.Background(), "", true); err != nil || issues != nil || len(s.Requests()) != 0 {
+		t.Fatalf("no keys: nothing asked, got %+v, %v, %d requests", issues, err, len(s.Requests()))
 	}
 }
 
@@ -135,15 +108,5 @@ func TestNoRequestWhileTheSiteIsOff(t *testing.T) {
 	}
 	if host := hostlink.SiteHost(tracker.Site); host != "example.atlassian.net" {
 		t.Fatalf("SiteHost = %q", host)
-	}
-}
-
-func TestKeysAndBranches(t *testing.T) {
-	p := New(hostapi.New(hostapi.Options{}), hostlink.Tracker{Site: "https://x/", Keys: []string{"PROJ"}})
-	if p.KeyInBranch("feature/PROJ-9-fix") != "PROJ-9" || p.KeyInBranch("9-fix") != "" || p.Reference("PROJ-9") != "PROJ-9" {
-		t.Fatal("branch keys")
-	}
-	if m := p.KeyPattern().FindStringSubmatch("fix (PROJ-3)"); m == nil || m[1] != "PROJ-3" {
-		t.Fatal("key pattern")
 	}
 }

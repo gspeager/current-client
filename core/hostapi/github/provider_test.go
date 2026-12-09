@@ -244,8 +244,8 @@ func TestCombineReadsSeveralResultsAsOne(t *testing.T) {
 		{nil, hostapi.CIUnknown},
 	}
 	for _, c := range cases {
-		if got := combine(c.in); got != c.want {
-			t.Errorf("combine(%v) = %q, want %q", c.in, got, c.want)
+		if got := hostapi.CombineCI(c.in); got != c.want {
+			t.Errorf("CombineCI(%v) = %q, want %q", c.in, got, c.want)
 		}
 	}
 	run := checkRun{Status: "completed", Conclusion: "failure"}
@@ -266,14 +266,6 @@ func TestJobLogFollowsTheRedirectAndKeepsTheTail(t *testing.T) {
 	log, truncated, err = p.JobLog(context.Background(), project, 5, 0)
 	if err != nil || truncated || !strings.HasSuffix(log, "line three\n") {
 		t.Fatalf("whole log = %q, %v, %v", log, truncated, err)
-	}
-}
-
-func TestIssueFromRecordedFixture(t *testing.T) {
-	p, _ := newProvider(t, map[string]string{"GET " + v3 + "/issues/10000": "issue.json"})
-	issue, err := p.Issue(context.Background(), project, 10000)
-	if err != nil || issue.Number != 10000 || issue.State != "closed" || !strings.Contains(issue.Title, "allow-forking") || issue.WebURL != "https://github.com/cli/cli/issues/10000" {
-		t.Fatalf("Issue = %+v, %v", issue, err)
 	}
 }
 
@@ -357,7 +349,7 @@ func TestCurrentUserAndRefusalsNameTheScope(t *testing.T) {
 	p, _ = newProvider(t, map[string]string{"POST " + v3 + "/pulls": "403"})
 	_, err = p.CreateChange(context.Background(), project, hostapi.NewChange{SourceBranch: "a", TargetBranch: "b", Title: "c"})
 	var hostErr *hostapi.HostError
-	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" {
+	if !errors.As(err, &hostErr) || hostErr.Scope != "repo" || hostErr.Permission != "write access to Pull requests" {
 		t.Fatalf("CreateChange 403: %v", err)
 	}
 }

@@ -9,12 +9,14 @@ import Switch from '../../components/forms/Switch'
 import { errorMessage } from '../../lib/errors'
 import { LANE_THEME_NAMES, LANE_THEMES, toLaneThemeName, type LaneThemeName } from '../../lib/laneColor'
 import type { useSettings } from './useSettings'
+import ConnectionsSection from './ConnectionsSection'
 import DiagnosticsSection from './DiagnosticsSection'
 import GitSettingsSection from './GitSettingsSection'
 import TerminalCommandRow from './TerminalCommandRow'
 import UpdateSection from './UpdateSection'
 import IdentityColorSettings from './IdentityColorSettings'
 import IdentitySettings from './IdentitySettings'
+import IdentityRuleSettings from './IdentityRuleSettings'
 import IntegrationsSection from './IntegrationsSection'
 import TrackersSection from './TrackersSection'
 import Modal from '../../components/chrome/Modal'
@@ -41,6 +43,7 @@ const AUTO_FETCH_OPTIONS = [
 interface SettingsPanelProps {
   settings: ReturnType<typeof useSettings>
   repoPath?: string | null
+  repoPaths?: string[]
   // false in a build made without host integration; the group is then absent.
   hostIntegration?: boolean
   // false when an embedding app has its own releases page and version.
@@ -84,9 +87,12 @@ function AppearancePreview({ colors }: { colors: readonly string[] }) {
   )
 }
 
+const NO_REPOS: string[] = []
+
 function SettingsPanel({
   settings,
   repoPath = null,
+  repoPaths = NO_REPOS,
   hostIntegration = true,
   updateCheck = true,
   initialGroup = null,
@@ -106,6 +112,8 @@ function SettingsPanel({
     setDensity,
     setDisableConventionalCommits,
     setPruneOnFetch,
+    setOffline,
+    setPreviewEveryPush,
     setRiskRulesOff,
     setSnapshotLimit,
     setTerminalShell,
@@ -210,6 +218,7 @@ function SettingsPanel({
 
             <SettingsGroup title="Git">
               <IdentitySettings onSaved={() => setIdentityVersion((version) => version + 1)} />
+              <IdentityRuleSettings repoPaths={repoPaths} />
               <PathSettingRow
                 label="Git executable"
                 hint="Git 2.23 or newer."
@@ -298,10 +307,35 @@ function SettingsPanel({
 
             <SettingsGroup title="Network">
               <SettingsRow
+                label="Offline"
+                hint={
+                  values.offlineManaged
+                    ? 'Managed by organization policy.'
+                    : "Refuses the app's connections: fetch, pull, push and clone, host and tracker APIs, and Check for updates. A remote on disk still works. The terminal panel, tasks and Git hooks aren't stopped."
+                }
+              >
+                <Switch
+                  checked={values.offline}
+                  onChange={setOffline}
+                  ariaLabel="Offline"
+                  disabled={values.offlineManaged}
+                />
+              </SettingsRow>
+              <SettingsRow
                 label="Prune on fetch"
                 hint="Fetch also forgets remote branches that are gone from the remote. Fetch and prune in the header's Fetch menu does it once."
               >
                 <Switch checked={values.pruneOnFetch} onChange={setPruneOnFetch} ariaLabel="Prune on fetch" />
+              </SettingsRow>
+              <SettingsRow
+                label="Preview every push"
+                hint="Before a push, shows what goes: its commits, files, largest files, tags and where to. Off, the preview shows only for a force-push, a new branch, tags or something worth a second look."
+              >
+                <Switch
+                  checked={values.previewEveryPush}
+                  onChange={setPreviewEveryPush}
+                  ariaLabel="Preview every push"
+                />
               </SettingsRow>
               <SettingsRow
                 label="Background fetch"
@@ -325,6 +359,7 @@ function SettingsPanel({
                   ))}
                 </select>
               </SettingsRow>
+              <ConnectionsSection />
             </SettingsGroup>
 
             {hostIntegration && (

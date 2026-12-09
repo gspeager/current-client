@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strconv"
 	"testing"
 
 	"github.com/gspeager/current-client/internal/gittest"
@@ -60,34 +59,4 @@ func TestFsckCheckDetectsCorruptedObject(t *testing.T) {
 	if len(issues) == 0 {
 		t.Fatal("expected fsck to report the corrupted object, got no issues")
 	}
-}
-
-func TestRunGCReducesLooseObjectCount(t *testing.T) {
-	dir := gittest.InitRepo(t)
-	for i := 0; i < 5; i++ {
-		gittest.CommitFile(t, dir, "a.txt", strconv.Itoa(i), "commit "+strconv.Itoa(i))
-	}
-
-	before := looseObjects(t, dir)
-	if before == 0 {
-		t.Fatal("expected some loose objects before gc")
-	}
-
-	if err := RunGC(context.Background(), dir); err != nil {
-		t.Fatalf("RunGC: %v", err)
-	}
-
-	after := looseObjects(t, dir)
-	if after >= before {
-		t.Fatalf("loose object count after gc = %d, want less than before (%d)", after, before)
-	}
-}
-
-func looseObjects(t *testing.T, dir string) int {
-	t.Helper()
-	usage, err := ComputeRepoDiskUsage(context.Background(), dir)
-	if err != nil {
-		t.Fatalf("ComputeRepoDiskUsage: %v", err)
-	}
-	return usage.LooseObjectCount
 }

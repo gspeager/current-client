@@ -27,8 +27,29 @@ func (s *RemoteService) List(repoPath string) ([]RemoteInfo, error) {
 		return nil, err
 	}
 	return mapSlice(remotes, func(r git.Remote) RemoteInfo {
-		return RemoteInfo{Name: r.Name, FetchURL: gitexec.RedactSecrets(r.FetchURL), PushURL: gitexec.RedactSecrets(r.PushURL)}
+		return RemoteInfo{
+			Name:     r.Name,
+			FetchURL: gitexec.RedactSecrets(r.FetchURL),
+			PushURL:  gitexec.RedactSecrets(r.PushURL),
+		}
 	}), nil
+}
+
+// UncheckedCertificates maps each remote whose fetch address Git doesn't check
+// the certificate of to the setting that turns it off. It runs Git once per
+// https remote, so List leaves it out.
+func (s *RemoteService) UncheckedCertificates(repoPath string) (map[string]string, error) {
+	remotes, err := git.ListRemotes(context.Background(), repoPath)
+	if err != nil {
+		return nil, err
+	}
+	unchecked := map[string]string{}
+	for _, r := range remotes {
+		if off := git.SSLVerifyOff(context.Background(), repoPath, r.FetchURL); off != "" {
+			unchecked[r.Name] = off
+		}
+	}
+	return unchecked, nil
 }
 
 func (s *RemoteService) AddRemote(repoPath, name, url string) error {
@@ -91,6 +112,16 @@ func (s *RemoteService) FetchPrune(ctx context.Context, repoPath, remote string,
 
 func (s *RemoteService) FetchAll(ctx context.Context, repoPath string, auth *gitexec.Credential) error {
 	return syncWithRemote(ctx, repoPath, auth, func(ctx context.Context) error { return git.FetchAll(ctx, repoPath) })
+}
+
+// AutoFetchAll is FetchAll from the fetch timer, marked automatic in the
+// connections list. It does nothing while Offline is on, rather than list a
+// refusal every few minutes.
+func (s *RemoteService) AutoFetchAll(ctx context.Context, repoPath string) error {
+	if offline.Load() {
+		return nil
+	}
+	return s.FetchAll(automatic(ctx), repoPath, nil)
 }
 
 func (s *RemoteService) FetchAllPrune(ctx context.Context, repoPath string, auth *gitexec.Credential) error {
@@ -234,18 +265,24 @@ func (s *RemoteService) PushTags(ctx context.Context, repoPath, remote string, a
 	return git.PushTags(ctx, repoPath, remote)
 }
 
-func (s *RemoteService) ForcePush(ctx context.Context, repoPath string, auth *gitexec.Credential) error {
+// ForcePush refuses unless the remote branch is at expected, the commit the
+// preview showed; "" leaves it to the remote-tracking ref when the push runs.
+func (s *RemoteService) ForcePush(ctx context.Context, repoPath, expected string, auth *gitexec.Credential) error {
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return err
 	}
 	// What the push overwrites on the remote, as of the last fetch.
 	if status, err := git.CurrentBranchStatus(ctx, repoPath); err == nil && status.Upstream != "" {
-		if tip, err := git.ResolveCommit(ctx, repoPath, "refs/remotes/"+status.Upstream); err == nil {
+		tip := expected
+		if tip == "" {
+			tip, _ = git.ResolveCommit(ctx, repoPath, "refs/remotes/"+status.Upstream)
+		}
+		if tip != "" {
 			snapshotTip(repoPath, "force-push", status.Current, tip)
 		}
 	}
-	return git.ForcePushUpstream(ctx, repoPath)
+	return git.ForcePushUpstreamOver(ctx, repoPath, expected)
 }
 
 // PushWarning is what the host forbids on the branch a push would reach,

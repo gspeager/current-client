@@ -1,6 +1,7 @@
 import { Links, Style } from '@current-client-bindings/core/hostlink'
 import { TrackerLinks } from '@current-client-bindings/app'
 import { branchIssue, branchTrackerKey, splitReferences } from './hostReferences'
+import { openProject } from '../test/factories'
 
 const github = new Links({
   issue: 'https://github.com/o/r/issues/',
@@ -109,5 +110,17 @@ describe('tracker keys', () => {
     })
     expect(branchTrackerKey('12-fix-login', jira)).toBeNull()
     expect(branchTrackerKey('PROJ-12', null)).toBeNull()
+  })
+
+  it('links OpenProject references to the work package, beside the host’s numbers', () => {
+    const op12 = { text: 'OP#12', url: 'https://op.example.com/work_packages/12', provider: 'openproject' }
+    expect(splitReferences('Fix login (OP#12, #3), not XOP#4', github, openProject)).toEqual([
+      'Fix login (',
+      op12,
+      ', ',
+      { text: '#3', url: 'https://github.com/o/r/issues/3', provider: 'github' },
+      '), not XOP#4',
+    ])
+    expect(branchTrackerKey('feature/OP#12-fix-login', openProject)).toEqual({ ...op12, start: 8 })
   })
 })

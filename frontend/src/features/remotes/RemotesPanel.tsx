@@ -35,6 +35,10 @@ function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false }: R
     error: loadError,
     reload: loadRemotes,
   } = useAsyncData(() => RemoteService.List(repoPath), [repoPath])
+  const { data: unchecked, reload: loadUnchecked } = useAsyncData(
+    () => RemoteService.UncheckedCertificates(repoPath),
+    [repoPath],
+  )
   const { confirm, prompt } = useDialogs()
   const { error: actionError, setError: setActionError, fail } = useAction()
   const error = loadError ?? actionError
@@ -48,7 +52,12 @@ function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false }: R
 
   const change = (action: Promise<void>) => {
     setActionError(null)
-    return action.then(loadRemotes).catch(fail)
+    return action
+      .then(() => {
+        loadRemotes()
+        loadUnchecked()
+      })
+      .catch(fail)
   }
 
   const addRemote = () =>
@@ -194,6 +203,14 @@ function RemotesPanel({ repoPath, sections, onFetched, pruneOnFetch = false }: R
                     <span className="remote-row-host">{hostLabel(r.fetchUrl)}</span>
                   ) : (
                     <PathText path={r.fetchUrl} className="remote-row-path" />
+                  )}
+                  {unchecked?.[r.name] && (
+                    <span
+                      className="remote-row-unchecked"
+                      title={`Git doesn't check this server's certificate: ${unchecked[r.name]}.`}
+                    >
+                      Certificate unchecked
+                    </span>
                   )}
                   <RowActionButtons actions={remoteActions(r)} className="remote-row-actions" />
                 </li>

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/gspeager/current-client/internal/gittest"
 )
 
 func swapHostClient(t *testing.T, transport hostapiTransport) {
@@ -37,7 +39,7 @@ func TestSetEnabledIsTheOnlyThingThatLetsARequestThrough(t *testing.T) {
 	var s HostService
 	host := "gitlab.example.com"
 
-	if _, err := s.TestConnection(host); err == nil || !strings.Contains(err.Error(), "is off") {
+	if _, err := s.TestConnection(nil, host); err == nil || !strings.Contains(err.Error(), "is off") {
 		t.Fatalf("TestConnection while off: %v", err)
 	}
 	if err := s.Dismiss(host); err != nil {
@@ -49,7 +51,7 @@ func TestSetEnabledIsTheOnlyThingThatLetsARequestThrough(t *testing.T) {
 	if cfg := configOrDefault().Hosts[host]; !cfg.Enabled || cfg.Dismissed {
 		t.Fatalf("after enabling: %+v", cfg)
 	}
-	if msg, err := s.TestConnection(host); err != nil || msg != "Connected to https://gitlab.example.com/api/v4 as ada." {
+	if msg, err := s.TestConnection(nil, host); err != nil || msg != "Connected to https://gitlab.example.com/api/v4 as ada." {
 		t.Fatalf("TestConnection while on: %q, %v", msg, err)
 	}
 	if status := s.Status(host); status.LastRequest == nil || status.InFlight {
@@ -58,7 +60,7 @@ func TestSetEnabledIsTheOnlyThingThatLetsARequestThrough(t *testing.T) {
 	if err := s.SetEnabled(host, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.TestConnection(host); err == nil {
+	if _, err := s.TestConnection(nil, host); err == nil {
 		t.Fatal("TestConnection after disabling should be refused")
 	}
 	if status := s.Status(host); status.LastRequest != nil {
@@ -102,5 +104,32 @@ func TestListShowsRemotesFirstThenHostsAddedByHand(t *testing.T) {
 	}
 	if infos, _ := s.List(nil); len(infos) != 0 {
 		t.Fatalf("after Remove: %+v", infos)
+	}
+}
+
+type urlTransport struct{ urls *[]string }
+
+func (u urlTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	*u.urls = append(*u.urls, r.URL.String())
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"login": "ada"}`))}, nil
+}
+
+func TestConnectionTestsTheAddressTheRemoteGives(t *testing.T) {
+	useTempSettings(t)
+	var urls []string
+	swapHostClient(t, urlTransport{&urls})
+	repo := gittest.InitRepo(t)
+	gittest.Run(t, repo, "remote", "add", "origin", "http://forge.example.com:3000/acme/shop.git")
+	var s HostService
+	host := "forge.example.com:3000"
+	if err := s.SetHost(host, "forgejo", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetEnabled(host, true); err != nil {
+		t.Fatal(err)
+	}
+	msg, err := s.TestConnection([]string{repo}, host)
+	if err != nil || msg != "Connected to http://forge.example.com:3000/api/v1 as ada." || len(urls) != 1 || urls[0] != "http://forge.example.com:3000/api/v1/user" {
+		t.Fatalf("TestConnection = %q, %v; asked %v", msg, err, urls)
 	}
 }

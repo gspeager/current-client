@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HostService, IssueDetails, IssueList } from '@current-client-bindings/app'
 import { IssuePanelContext } from '../../lib/issuePanel'
@@ -80,6 +80,24 @@ describe('IssuesView', () => {
     expect(await screen.findByRole('article', { name: 'WEB-57' })).toBeInTheDocument()
   })
 
+  it('keeps a tracker status’s full text on hover', async () => {
+    vi.mocked(HostService.MyIssues).mockResolvedValue(
+      list({
+        issues: [
+          {
+            issue: { key: 'OP#12', number: 12, title: 'Invoices', state: 'open', status: 'In progress', webUrl: '' },
+            source: 'openproject.example.com',
+            branch: '',
+          },
+        ],
+      } as never),
+    )
+    renderView()
+
+    const rows = await screen.findByRole('list', { name: 'Issues list' })
+    expect(within(rows).getByText('In progress')).toHaveAttribute('title', 'In progress')
+  })
+
   it('opens on the issue it is pointed at, and creates an issue from its header', async () => {
     vi.mocked(HostService.MyIssues).mockResolvedValue(list())
     const create = renderView('WEB-57')
@@ -139,7 +157,8 @@ describe('IssuesView', () => {
   it('renders nothing while no host or tracker lists issues', async () => {
     vi.mocked(HostService.MyIssues).mockResolvedValue(new IssueList({ enabled: false, sources: [], issues: [] }))
     renderView()
-    await waitFor(() => expect(HostService.MyIssues).toHaveBeenCalled())
+    await act(async () => {})
+    expect(HostService.MyIssues).toHaveBeenCalled()
     expect(screen.queryByRole('region', { name: 'Issues' })).not.toBeInTheDocument()
   })
 })

@@ -3,6 +3,8 @@ package hostapitest
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -25,9 +27,12 @@ func IsolateGitConfig(t testing.TB) (home string) {
 	home = t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	for _, v := range []string{"GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_SSL_NO_VERIFY", "HTTPS_PROXY", "HTTP_PROXY", "https_proxy", "http_proxy"} {
+		// Set first so the test restores it; Git takes GIT_SSL_NO_VERIFY="" as set.
 		t.Setenv(v, "")
+		os.Unsetenv(v)
 	}
 	return home
 }

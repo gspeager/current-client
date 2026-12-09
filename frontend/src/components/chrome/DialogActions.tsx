@@ -7,9 +7,10 @@ interface DialogActionsProps {
   children: ReactNode
   onConfirm?: () => void
   disabled?: boolean
+  destructive?: boolean
 }
 
-function DialogActions({ onCancel, children, onConfirm, disabled }: DialogActionsProps) {
+function DialogActions({ onCancel, children, onConfirm, disabled, destructive = false }: DialogActionsProps) {
   return (
     <div className="dialog-actions">
       <button type="button" className="dialog-button" onClick={onCancel}>
@@ -17,7 +18,7 @@ function DialogActions({ onCancel, children, onConfirm, disabled }: DialogAction
       </button>
       <button
         type={onConfirm ? 'button' : 'submit'}
-        className="dialog-button dialog-button-primary"
+        className={`dialog-button ${destructive ? 'dialog-button-destructive' : 'dialog-button-primary'}`}
         onClick={onConfirm}
         disabled={disabled}
       >

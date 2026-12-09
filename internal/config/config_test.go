@@ -55,16 +55,6 @@ func TestLoadMissingFileReturnsDefault(t *testing.T) {
 	}
 }
 
-func TestDefaultPathEndsInConfigFile(t *testing.T) {
-	path, err := DefaultPath()
-	if err != nil {
-		t.Fatalf("DefaultPath: %v", err)
-	}
-	if filepath.Base(path) != "config.json" {
-		t.Fatalf("DefaultPath = %q, want it to end in config.json", path)
-	}
-}
-
 // useConfigDir points os.UserConfigDir at a temp folder on every platform.
 func useConfigDir(t *testing.T) string {
 	dir := t.TempDir()

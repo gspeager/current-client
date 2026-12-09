@@ -48,6 +48,56 @@ func SetGlobalUser(ctx context.Context, name, email string) error {
 	return setUser(ctx, "", "--global", name, email)
 }
 
+// CommitEmail is the email Git puts on a commit made now: GIT_AUTHOR_EMAIL,
+// author.email or user.email, or one Git makes up; "" when Git refuses to.
+func CommitEmail(ctx context.Context, repoPath string) string {
+	ident, err := gitexec.RunIn(ctx, repoPath, "var", "GIT_AUTHOR_IDENT")
+	if err != nil {
+		return ""
+	}
+	_, email, _ := strings.Cut(ident.Stdout, "<")
+	email, _, _ = strings.Cut(email, ">")
+	return email
+}
+
+// SetRepoIdentity makes the repository's commits carry email, and name when
+// given: its own user.email, and author.email too when one is set, which Git
+// prefers.
+func SetRepoIdentity(ctx context.Context, repoPath, name, email string) error {
+	settings := [][2]string{{"user.email", email}}
+	if configValue(ctx, repoPath, "author.email") != "" {
+		settings = append(settings, [2]string{"author.email", email})
+	}
+	if name != "" {
+		settings = append(settings, [2]string{"user.name", name})
+		if configValue(ctx, repoPath, "author.name") != "" {
+			settings = append(settings, [2]string{"author.name", name})
+		}
+	}
+	for _, kv := range settings {
+		if _, err := gitexec.RunIn(ctx, repoPath, "config", "--local", kv[0], kv[1]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RemoteConfigURLs are the remotes' url settings as written, which Git's
+// includeIf "hasconfig:remote.*.url:" matches: no pushurl, no insteadOf.
+func RemoteConfigURLs(ctx context.Context, repoPath string) []string {
+	out, err := gitexec.RunIn(ctx, repoPath, "config", "--get-regexp", `^remote\..*\.url$`)
+	if err != nil {
+		return nil
+	}
+	var urls []string
+	for _, line := range strings.Split(strings.TrimSpace(out.Stdout), "\n") {
+		if _, url, ok := strings.Cut(line, " "); ok {
+			urls = append(urls, url)
+		}
+	}
+	return urls
+}
+
 func SetRepoUser(ctx context.Context, repoPath, name, email string) error {
 	return setUser(ctx, repoPath, "--local", name, email)
 }

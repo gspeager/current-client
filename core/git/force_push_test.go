@@ -131,3 +131,33 @@ func TestForcePushUpstreamRejectsWhenUpstreamMovedSinceFetch(t *testing.T) {
 		t.Fatalf("remote feat-x = %q, want their commit %q kept", got, theirs)
 	}
 }
+
+func TestForcePushUpstreamOverRefusesWhenAFetchMovedTheRemoteSinceThePreview(t *testing.T) {
+	remoteDir := t.TempDir() + "/remote.git"
+	gittest.Run(t, "", "init", "--bare", "-b", "main", remoteDir)
+	dir := gittest.InitRepo(t)
+	gittest.Run(t, dir, "remote", "add", "origin", remoteDir)
+	gittest.CommitFile(t, dir, "file.txt", "v1", "A")
+	gittest.Run(t, dir, "push", "-q", "-u", "origin", "main")
+	seen := gittest.Run(t, dir, "rev-parse", "origin/main")
+
+	clone := t.TempDir()
+	gittest.Run(t, "", "clone", "-q", remoteDir, clone)
+	gittest.Run(t, clone, "config", "user.email", "test@example.com")
+	gittest.Run(t, clone, "config", "user.name", "Test")
+	gittest.CommitFile(t, clone, "theirs.txt", "theirs", "someone else's work")
+	gittest.Run(t, clone, "push", "-q")
+	theirs := gittest.Run(t, clone, "rev-parse", "HEAD")
+	gittest.Run(t, dir, "fetch", "-q")
+
+	gittest.CommitFile(t, dir, "file.txt", "v2", "mine")
+	if err := ForcePushUpstreamOver(context.Background(), dir, seen); err == nil {
+		t.Fatal("force push overwrote a commit fetched after the preview")
+	}
+	if got := gittest.Run(t, "", "--git-dir", remoteDir, "rev-parse", "main"); got != theirs {
+		t.Fatalf("remote main = %q, want their commit %q kept", got, theirs)
+	}
+	if err := ForcePushUpstreamOver(context.Background(), dir, theirs); err != nil {
+		t.Fatalf("force push over what was seen: %v", err)
+	}
+}

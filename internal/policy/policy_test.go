@@ -70,3 +70,16 @@ func TestPathIsMachineWide(t *testing.T) {
 		t.Fatalf("Path = %q", p)
 	}
 }
+
+func TestOfflineFollowsTheUserUnlessThePolicySetsIt(t *testing.T) {
+	useFile(t, "")
+	Load()
+	if on, managed := Offline(true); !on || managed {
+		t.Fatalf("no policy: %v, %v", on, managed)
+	}
+	useFile(t, `{"offline": {"enabled": true}}`)
+	Load()
+	if on, managed := Offline(false); !on || !managed {
+		t.Fatalf("forced on: %v, %v", on, managed)
+	}
+}

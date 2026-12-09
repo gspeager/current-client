@@ -5,6 +5,7 @@ package hostlink
 import (
 	"net/url"
 	"regexp"
+	"runtime"
 	"strings"
 )
 
@@ -13,7 +14,13 @@ type Style string
 const (
 	GitHub Style = "github"
 	GitLab Style = "gitlab"
+	// Gitea and Forgejo share one API and one page layout; each keeps its
+	// own name and logo.
+	Gitea   Style = "gitea"
+	Forgejo Style = "forgejo"
 )
+
+func (s Style) giteaLike() bool { return s == Gitea || s == Forgejo }
 
 type Host struct {
 	// Root is the host's web origin with a trailing slash, such as "https://gitlab.example.com/".
@@ -82,6 +89,25 @@ func escapeRef(ref string) string {
 // drive letters are kept out by requiring more than one character before ":".
 var scpLike = regexp.MustCompile(`^(?:[^@/:]+@)?([^@/:]{2,}):(.+)$`)
 
+// OnDisk says a remote URL is a path or a file:// URL, which Git reads with
+// no network connection. As Git does, a colon before any slash makes it ssh,
+// except a Windows drive letter; a Windows network share isn't on disk.
+func OnDisk(remoteURL string) bool {
+	remoteURL = strings.TrimSpace(remoteURL)
+	if scheme, _, ok := strings.Cut(remoteURL, "://"); ok {
+		return strings.EqualFold(scheme, "file")
+	}
+	windows := runtime.GOOS == "windows"
+	if remoteURL == "" || windows && (strings.HasPrefix(remoteURL, `\\`) || strings.HasPrefix(remoteURL, "//")) {
+		return false
+	}
+	colon := strings.IndexByte(remoteURL, ':')
+	if colon < 0 || windows && colon == 1 {
+		return true
+	}
+	return strings.ContainsAny(remoteURL[:colon], `/\`)
+}
+
 // Parse reads the host and project out of a remote URL in any form Git
 // accepts: HTTPS, ssh://, git://, or scp-like "git@host:group/repo.git".
 // Local paths and URLs with no project path report false.
@@ -126,13 +152,18 @@ func DefaultStyle(hostname string) Style {
 	return styleFor(hostname, "")
 }
 
-// GitHub and GitLab are recognized by name; any other host that nests groups
-// is taken for GitLab, since GitHub-style hosts have exactly owner/repo.
+// GitHub, GitLab, Codeberg and hosts named for Gitea or Forgejo are
+// recognized by name; any other host that nests groups is taken for GitLab,
+// since the others have exactly owner/repo.
 func styleFor(host, project string) Style {
 	hostname := strings.Split(host, ":")[0]
 	switch {
 	case hostname == "github.com":
 		return GitHub
+	case hostname == "codeberg.org", strings.Contains(hostname, "forgejo"):
+		return Forgejo
+	case strings.Contains(hostname, "gitea"):
+		return Gitea
 	case strings.Contains(hostname, "gitlab"), strings.Count(project, "/") > 1:
 		return GitLab
 	}
@@ -147,12 +178,15 @@ func (h Host) Hostname() string {
 	return u.Host
 }
 
-// API is the host's REST API address: GitLab serves it under the web root,
-// github.com on its own host, GitHub Enterprise Server under /api/v3.
+// API is the host's REST API address: GitLab, Gitea and Forgejo serve it
+// under the web root, github.com on its own host, GitHub Enterprise Server
+// under /api/v3.
 func (h Host) API() string {
 	switch {
 	case h.Style == GitLab:
 		return h.Root + "api/v4"
+	case h.Style.giteaLike():
+		return h.Root + "api/v1"
 	case h.Hostname() == "github.com":
 		return "https://api.github.com"
 	default:
@@ -161,13 +195,18 @@ func (h Host) API() string {
 }
 
 // Links builds the host's page addresses in its style: GitLab keeps its
-// pages under "-/", GitHub doesn't, and GitHub's tag page is a release.
+// pages under "-/", GitHub doesn't, GitHub's and Gitea's tag page is a
+// release, and Gitea browses files under "src/".
 func (h Host) Links() Links {
 	project := h.Root + h.Project
 	issuePath, pages, tag, mergeRequest := "/issues/", project+"/", project+"/releases/tag/", ""
-	if h.Style == GitLab {
+	tree, blob := "tree/", "blob/"
+	switch {
+	case h.Style == GitLab:
 		issuePath, pages, tag = "/-/issues/", project+"/-/", project+"/-/tags/"
 		mergeRequest = pages + "merge_requests/"
+	case h.Style.giteaLike():
+		tree, blob = "src/branch/", "src/commit/"
 	}
 	return Links{
 		Issue:        project + issuePath,
@@ -176,9 +215,9 @@ func (h Host) Links() Links {
 		IssuePath:    issuePath,
 		Project:      project,
 		Commit:       pages + "commit/",
-		Tree:         pages + "tree/",
+		Tree:         pages + tree,
 		Tag:          tag,
-		Blob:         pages + "blob/",
+		Blob:         pages + blob,
 		Style:        h.Style,
 	}
 }

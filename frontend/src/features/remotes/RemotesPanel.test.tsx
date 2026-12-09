@@ -11,6 +11,9 @@ function renderPanel(pruneOnFetch: boolean) {
     { name: 'origin', fetchUrl: 'https://example.com/app.git', pushUrl: '' },
     { name: 'upstream', fetchUrl: 'https://example.com/upstream.git', pushUrl: '' },
   ])
+  vi.mocked(RemoteService.UncheckedCertificates).mockResolvedValue({
+    origin: 'http.sslVerify is false in the global config',
+  })
   const onFetched = vi.fn()
   renderWithDialogs(
     <RemotesPanel sections={defaultSections()} repoPath={REPO} onFetched={onFetched} pruneOnFetch={pruneOnFetch} />,
@@ -19,6 +22,13 @@ function renderPanel(pruneOnFetch: boolean) {
 }
 
 describe('RemotesPanel', () => {
+  it("marks a remote whose certificate Git doesn't check, and no other", async () => {
+    renderPanel(false)
+    const marks = await screen.findAllByText('Certificate unchecked')
+    expect(marks).toHaveLength(1)
+    expect(marks[0]).toHaveAttribute('title', expect.stringContaining('http.sslVerify is false in the global config'))
+  })
+
   it('fetches all remotes without pruning when Prune is off', async () => {
     vi.mocked(RemoteService.FetchAll).mockResolvedValue()
     const onFetched = renderPanel(false)

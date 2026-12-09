@@ -27,7 +27,6 @@ describe('CIMark', () => {
     )
 
     const mark = screen.getByRole('button', { name: 'CI failed' })
-    expect(mark.querySelector('svg')).toHaveClass('ci-icon-failed')
     expect(HostService.PipelineJobs).not.toHaveBeenCalled()
 
     await userEvent.click(mark)

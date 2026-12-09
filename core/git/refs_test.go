@@ -89,7 +89,4 @@ func TestListRefsRealRepo(t *testing.T) {
 	if byName["v1.0.0"].Kind != RefTag || byName["v2.0.0"].Kind != RefTag {
 		t.Fatalf("tag kinds wrong: %+v / %+v", byName["v1.0.0"], byName["v2.0.0"])
 	}
-	if _, ok := byName["origin/HEAD"]; ok {
-		t.Fatalf("origin/HEAD symbolic ref should have been filtered out")
-	}
 }

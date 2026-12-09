@@ -13,13 +13,7 @@ import (
 
 func TestSaveTokenRecordsOnlyThatOneExists(t *testing.T) {
 	settingsPath := useTempSettings(t)
-	home := os.Getenv("HOME")
-	storeFile := filepath.Join(home, "credentials")
-	gitConfig := "[credential]\n\thelper = store --file=" + filepath.ToSlash(storeFile) + "\n"
-	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(gitConfig), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
+	storeFile := useTempCredentialStore(t)
 	var s HostService
 	remote := git.Remote{Name: "origin", FetchURL: "git@gitlab.example.com:group/repo.git"}
 
@@ -47,4 +41,18 @@ func TestSaveTokenRecordsOnlyThatOneExists(t *testing.T) {
 	if stored, _ := os.ReadFile(storeFile); strings.Contains(string(stored), "glpat") {
 		t.Fatalf("token still stored: %q", stored)
 	}
+}
+
+// useTempCredentialStore gives Git a store credential helper in the test's
+// HOME and returns the file it writes.
+func useTempCredentialStore(t *testing.T) string {
+	t.Helper()
+	home := os.Getenv("HOME")
+	storeFile := filepath.Join(home, "credentials")
+	gitConfig := "[credential]\n\thelper = store --file=" + filepath.ToSlash(storeFile) + "\n"
+	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte(gitConfig), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(home, ".gitconfig"))
+	return storeFile
 }

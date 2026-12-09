@@ -17,11 +17,6 @@ import (
 // warning reads, arrived in 3.11. Earlier versions get everything else.
 const MinimumEnterpriseVersion = "3.11"
 
-// A classic token needs the repo scope; a fine-grained one, read access to
-// pull requests, checks, contents and issues, and write access to pull
-// requests for creating one.
-const scope = "repo"
-
 // ruleBranchCap bounds the per-branch rules requests a refresh makes.
 const ruleBranchCap = 25
 
@@ -38,7 +33,7 @@ func New(client *hostapi.Client, host hostapi.Host) *Provider {
 var _ hostapi.Provider = (*Provider)(nil)
 
 func (p *Provider) OpenChanges(ctx context.Context, project string) ([]hostapi.Change, bool, error) {
-	prs, truncated, err := getAll[pullRequest](ctx, p, scope, repoPath(project, "pulls"),
+	prs, truncated, err := getAll[pullRequest](ctx, p, pullsRead, repoPath(project, "pulls"),
 		url.Values{"state": {"open"}, "per_page": {"100"}})
 	if err != nil {
 		return nil, false, err
@@ -49,7 +44,7 @@ func (p *Provider) OpenChanges(ctx context.Context, project string) ([]hostapi.C
 // ClosedChanges is one page of 50, closed and merged alike, since GitHub
 // lists both under one state.
 func (p *Provider) ClosedChanges(ctx context.Context, project string) ([]hostapi.Change, bool, error) {
-	prs, more, err := getPage[pullRequest](ctx, p, scope, repoPath(project, "pulls"),
+	prs, more, err := getPage[pullRequest](ctx, p, pullsRead, repoPath(project, "pulls"),
 		url.Values{"state": {"closed"}, "sort": {"updated"}, "direction": {"desc"}, "per_page": {"50"}})
 	if err != nil {
 		return nil, false, err
@@ -95,13 +90,13 @@ func (p *Provider) ChangeCommits(ctx context.Context, project string, number int
 
 // pullItems reads every page of one of a pull request's lists.
 func pullItems[T any](ctx context.Context, p *Provider, project string, number int, list string) ([]T, error) {
-	items, _, err := getAll[T](ctx, p, scope, repoPath(project, "pulls", strconv.Itoa(number), list), url.Values{"per_page": {"100"}})
+	items, _, err := getAll[T](ctx, p, pullsRead, repoPath(project, "pulls", strconv.Itoa(number), list), url.Values{"per_page": {"100"}})
 	return items, err
 }
 
 func (p *Provider) Change(ctx context.Context, project string, number int) (hostapi.Change, error) {
 	var pr pullRequest
-	if err := p.get(ctx, scope, repoPath(project, "pulls", strconv.Itoa(number)), nil, &pr); err != nil {
+	if err := p.get(ctx, pullsRead, repoPath(project, "pulls", strconv.Itoa(number)), nil, &pr); err != nil {
 		return hostapi.Change{}, err
 	}
 	return toChange(pr), nil
@@ -187,7 +182,7 @@ func (p *Provider) CreateChange(ctx context.Context, project string, change host
 		"draft": change.Draft,
 	}
 	var pr pullRequest
-	if err := p.post(ctx, scope, repoPath(project, "pulls"), body, &pr); err != nil {
+	if err := p.post(ctx, pullsWrite, repoPath(project, "pulls"), body, &pr); err != nil {
 		return hostapi.Change{}, err
 	}
 	return toChange(pr), nil
@@ -203,7 +198,7 @@ func (p *Provider) BranchRules(ctx context.Context, project string, branches []s
 	}
 	for _, branch := range branches {
 		var applied []rule
-		err := p.get(ctx, scope, repoPath(project, "rules", "branches", url.PathEscape(branch)), nil, &applied)
+		err := p.get(ctx, metadataRead, repoPath(project, "rules", "branches", url.PathEscape(branch)), nil, &applied)
 		if status := hostapi.StatusOf(err); status == http.StatusNotFound || status == http.StatusForbidden {
 			return rules, nil
 		}
@@ -236,7 +231,7 @@ func branchRule(branch string, applied []rule) (hostapi.BranchRule, bool) {
 
 func (p *Provider) CurrentUser(ctx context.Context) (hostapi.User, error) {
 	var u user
-	if err := p.get(ctx, scope, "user", nil, &u); err != nil {
+	if err := p.get(ctx, access{}, "user", nil, &u); err != nil {
 		return hostapi.User{}, err
 	}
 	return toUser(u), nil
@@ -321,11 +316,6 @@ func toThread(c reviewComment, headSHA string, first hostapi.Note) hostapi.Threa
 	thread.Outdated = c.Position == nil || (headSHA != "" && c.CommitID != headSHA)
 	return thread
 }
-
-// GitHub has no pipeline id, so a commit's is its SHA's first hex digits:
-// 13 of them, 52 bits, so the id survives being a JavaScript number in the
-// frontend (a 53-bit mantissa) and comes back exact.
-const pipelineIDChars = 13
 
 // webRoot is the web pages' address: github.com for its own API host, else
 // the Enterprise Server itself, which serves the API under /api/v3.

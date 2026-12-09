@@ -143,11 +143,13 @@ func TestATrackedHooksDirectory(t *testing.T) {
 func TestHooksAToolManages(t *testing.T) {
 	repo, _ := isolatedConfigRepo(t, "")
 	writeHook(t, filepath.Join(repo, ".husky", "_"), "pre-commit", "#!/usr/bin/env sh\n. \"$(dirname \"$0\")/h\"\n")
+	writeHook(t, filepath.Join(repo, ".husky", "_"), "pre-push", "#!/usr/bin/env sh\n. \"$(dirname \"$0\")/h\"\n")
 	writeHook(t, filepath.Join(repo, ".husky", "_"), "h", "#!/bin/sh\n")
+	script := writeHook(t, filepath.Join(repo, ".husky"), "pre-commit", "npm test\n")
 	gittest.Run(t, repo, "config", "core.hooksPath", ".husky/_")
 	husky := readHooks(t, repo)
 	hook := hookFor(t, husky, "pre-commit")
-	if hook.Manager != "Husky" || len(husky.List) != 1 {
+	if hook.Manager != "Husky" || hook.Path != script || len(husky.List) != 1 {
 		t.Fatalf("Husky: %+v", husky.List)
 	}
 	if err := SetHookOn(context.Background(), repo, hook, false); err != ErrHookManaged {

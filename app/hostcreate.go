@@ -118,8 +118,8 @@ func changeTemplate(repoPath string, info HostInfo) string {
 	return ""
 }
 
-// CreateChange is the one write to the host. The created change goes
-// straight into the cache so the branch shows it without a refresh.
+// The created change goes straight into the cache so the branch shows it
+// without a refresh.
 func (s *HostService) CreateChange(repoPath, branch string, input NewChangeInput) (hostapi.Change, error) {
 	_, info, err := requireHost(repoPath)
 	if err != nil {

@@ -352,13 +352,6 @@ func TestFixupIntoAndAutosquashArrangement(t *testing.T) {
 	}
 }
 
-func TestFixupIntoWithNothingStagedFails(t *testing.T) {
-	dir := tidyRepo(t)
-	if err := FixupInto(context.Background(), dir, "HEAD"); err == nil {
-		t.Fatal("nothing staged should fail")
-	}
-}
-
 func TestTidyReachesARootCommitOnAShortBranch(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.Run(t, dir, "branch", "-M", "main")

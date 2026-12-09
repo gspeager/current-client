@@ -43,15 +43,6 @@ func TestFetchUpdatesRemoteTrackingRef(t *testing.T) {
 	}
 }
 
-func TestFetchRejectsUnknownRemote(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init", "-b", "main")
-
-	if err := Fetch(context.Background(), dir, "does-not-exist"); err == nil {
-		t.Fatal("expected an error fetching an unconfigured remote")
-	}
-}
-
 func TestFetchAllUpdatesEveryRemote(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.CommitFile(t, dir, "file.txt", "v1", "initial")

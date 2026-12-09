@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { BranchService, RemoteService, type PushResult } from '@current-client-bindings/app'
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import type { ActionResult } from '../../lib/actionResult'
@@ -5,6 +6,7 @@ import { errorMessage } from '../../lib/errors'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
+import { confirmPush, type PushKind, type PushPreviewLinks, type PushPreviewOptions } from './PushPreviewDialog'
 
 const NO_UPSTREAM = 'This branch has no upstream configured.'
 // Matches core/gitexec's divergedMessage.
@@ -17,6 +19,7 @@ export function useRemoteSync(
   // After every kind of push, including a force-push, which has no report.
   afterPush?: () => void,
   onResult?: (result: ActionResult) => void,
+  links?: PushPreviewLinks,
 ) {
   // then, when given, replaces onPushed so the caller can carry on (the
   // sidebar opens the create form).
@@ -31,7 +34,18 @@ export function useRemoteSync(
     onSynced()
     onResult?.({ text: 'Pulled', undoable: true })
   }
-  const { confirm } = useDialogs()
+  const { show } = useDialogs()
+  // A second click while the first preview is read pushes nothing more.
+  const previewing = useRef(false)
+  const preview = async (path: string, kind: PushKind, remote: string, branch: string, options: PushPreviewOptions) => {
+    if (previewing.current) return null
+    previewing.current = true
+    try {
+      return await confirmPush(show, path, kind, remote, branch, options)
+    } finally {
+      previewing.current = false
+    }
+  }
   const pullOp = useCancellableOperation(repoPath ?? '')
   const pushOp = useCancellableOperation(repoPath ?? '')
 
@@ -44,10 +58,11 @@ export function useRemoteSync(
     try {
       const [status, remoteName] = await Promise.all([BranchService.CurrentBranchStatus(path), primaryRemoteName(path)])
       const protection = await protectionFor(path, `${remoteName}/${status.current}`, 'push')
-      const confirmed = await confirm({
-        title: 'Set upstream',
-        message: [`Push and set upstream to ${remoteName}/${status.current}?`, protection].filter(Boolean).join(' '),
+      const confirmed = await preview(path, 'set-upstream', remoteName, status.current, {
+        title: 'Push and set upstream',
         confirmLabel: 'Push',
+        notice: protection || undefined,
+        ...links,
       })
       if (!confirmed) return
       await pushOp.run(
@@ -59,17 +74,23 @@ export function useRemoteSync(
     }
   }
 
-  // A branch the host protects is confirmed first; the host still decides.
+  // A branch the host protects is named in the preview; the host still decides.
   const push = async () => {
     if (!repoPath) return
-    const protection = await protectionFor(repoPath, '', 'push')
-    if (protection) {
-      const confirmed = await confirm({
-        title: 'Push to a protected branch',
-        message: protection,
-        confirmLabel: 'Push anyway',
+    pushOp.setError(null)
+    try {
+      const protection = await protectionFor(repoPath, '', 'push')
+      const confirmed = await preview(repoPath, 'push', '', '', {
+        title: protection ? 'Push to a protected branch' : 'Push',
+        confirmLabel: protection ? 'Push anyway' : 'Push',
+        notice: protection || undefined,
+        ...links,
       })
       if (!confirmed) return
+    } catch (err: unknown) {
+      if (errorMessage(err) === NO_UPSTREAM) void pushSettingUpstream(repoPath)
+      else pushOp.setError(errorMessage(err))
+      return
     }
     void pushOp.run(
       (auth) => RemoteService.Push(repoPath, auth),
@@ -92,21 +113,21 @@ export function useRemoteSync(
         return
       }
       const protection = await protectionFor(repoPath, status.upstream, 'force-push')
-      const confirmed = await confirm({
+      const previewed = await preview(repoPath, 'force', '', '', {
         title: 'Force-push',
-        message: [
-          `Force-push ${status.current} to ${status.upstream}? This rewrites remote history and can discard commits other people have pushed.`,
-          'What it overwrites, as of the last fetch, stays in Recover.',
+        confirmLabel: 'Force-push',
+        destructive: true,
+        ...links,
+        notice: [
+          'This rewrites remote history and can discard commits other people have pushed. What it overwrites, as of the last fetch, stays in Recover.',
           protection,
         ]
           .filter(Boolean)
           .join(' '),
-        confirmLabel: 'Force-push',
-        destructive: true,
       })
-      if (!confirmed) return
+      if (!previewed) return
       void pushOp.run(
-        (auth) => RemoteService.ForcePush(repoPath, auth),
+        (auth) => RemoteService.ForcePush(repoPath, previewed.remoteTip, auth),
         () => {
           onSynced()
           afterPush?.()
@@ -118,19 +139,28 @@ export function useRemoteSync(
     }
   }
 
-  const pushTags = () => {
+  const pushTags = async () => {
     if (!repoPath) return
-    primaryRemoteName(repoPath)
-      .then((remote) =>
-        pushOp.run(
-          (auth) => RemoteService.PushTags(repoPath, remote, auth),
-          () => {
-            onSynced()
-            onResult?.({ text: `Pushed tags to ${remote}` })
-          },
-        ),
+    try {
+      const remote = await primaryRemoteName(repoPath)
+      const confirmed = await preview(repoPath, 'tags', remote, '', {
+        title: 'Push tags',
+        confirmLabel: 'Push tags',
+        ...links,
+        // Tidy up works on the current branch; tags can point anywhere.
+        onTidyUp: undefined,
+      })
+      if (!confirmed) return
+      await pushOp.run(
+        (auth) => RemoteService.PushTags(repoPath, remote, auth),
+        () => {
+          onSynced()
+          onResult?.({ text: `Pushed tags to ${remote}` })
+        },
       )
-      .catch((err: unknown) => pushOp.setError(errorMessage(err)))
+    } catch (err: unknown) {
+      pushOp.setError(errorMessage(err))
+    }
   }
 
   return {

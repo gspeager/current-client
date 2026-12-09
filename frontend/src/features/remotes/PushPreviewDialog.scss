@@ -1,0 +1,136 @@
+@use '../../styles/patterns';
+
+.push-preview {
+  width: 640px;
+}
+
+.push-preview .dialog-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.push-preview-destination {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.push-preview-kind {
+  flex-shrink: 0;
+  margin-left: var(--space-sm);
+  padding: 1px var(--space-xs);
+  border: var(--border-structure);
+  border-radius: var(--radius-xs);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  @include patterns.eyebrow;
+}
+
+.push-preview-kind-force {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.push-preview-address,
+.push-preview-tags {
+  margin: 0;
+  color: var(--outline);
+  font: var(--data-sm);
+  overflow-wrap: anywhere;
+}
+
+.push-preview-callouts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding-left: var(--space-md);
+  color: var(--warning);
+  font: var(--ui-sm);
+}
+
+.push-preview-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.push-preview-heading {
+  margin: 0;
+  color: var(--outline);
+  @include patterns.eyebrow;
+}
+
+.push-preview-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-width: 0;
+    height: var(--h-row-table);
+  }
+}
+
+.push-preview-sha,
+.push-preview-size {
+  flex-shrink: 0;
+  color: var(--outline);
+}
+
+.push-preview-sha-link {
+  padding: 0;
+  @include patterns.link-button;
+
+  &:hover {
+    color: var(--on-surface);
+  }
+}
+
+.push-preview-subject {
+  flex: 1;
+  color: var(--on-surface);
+  font: var(--ui-sm);
+  @include patterns.truncate;
+}
+
+.push-preview-email {
+  flex-shrink: 1;
+  max-width: 40%;
+  @include patterns.truncate;
+}
+
+.push-preview-hook {
+  flex-shrink: 0;
+  color: var(--on-surface);
+}
+
+.push-preview-command {
+  flex: 1;
+  @include patterns.truncate;
+}
+
+.push-preview-link {
+  align-self: flex-start;
+  height: var(--h-chip);
+  @include patterns.secondary-button;
+}
+
+.push-preview-object .path-text {
+  flex: 1;
+}
+
+.push-preview-more,
+.push-preview-empty,
+.push-preview-note {
+  margin: 0;
+  color: var(--outline);
+  font: var(--ui-xs);
+}

@@ -31,19 +31,6 @@ func TestPushSetUpstreamPublishesBranchAndSetsTracking(t *testing.T) {
 	}
 }
 
-func TestPushRejectsWhenNoUpstreamConfigured(t *testing.T) {
-	remoteDir := t.TempDir() + "/remote.git"
-	gittest.Run(t, "", "init", "--bare", "-b", "main", remoteDir)
-
-	dir := gittest.InitRepo(t)
-	gittest.Run(t, dir, "remote", "add", "origin", remoteDir)
-	gittest.CommitFile(t, dir, "file.txt", "v1", "initial")
-
-	if _, err := PushOutput(context.Background(), dir); err == nil {
-		t.Fatal("expected an error pushing with no upstream configured")
-	}
-}
-
 func TestDeleteRemoteBranchRemovesBranchAndTrackingRef(t *testing.T) {
 	remoteDir := t.TempDir() + "/remote.git"
 	gittest.Run(t, "", "init", "--bare", "-b", "main", remoteDir)

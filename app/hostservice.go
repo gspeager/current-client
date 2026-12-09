@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -172,7 +173,7 @@ func (s *HostService) Remove(hostname string) error {
 // SetHost's empty values return to what the remote URL gives.
 func (s *HostService) SetHost(hostname, provider, apiURL string) error {
 	switch hostlink.Style(provider) {
-	case "", hostlink.GitHub, hostlink.GitLab:
+	case "", hostlink.GitHub, hostlink.GitLab, hostlink.Gitea, hostlink.Forgejo:
 	default:
 		return &gitexec.AppError{Message: "Unknown provider.", Detail: provider}
 	}
@@ -212,13 +213,21 @@ const connectionTestTimeout = 15 * time.Second
 
 // TestConnection goes through the same client and rules as every other
 // request: the provider where one exists, else the host's user endpoint.
-func (s *HostService) TestConnection(hostname string) (string, error) {
-	hosts := configOrDefault().Hosts
-	info := infoFor(hostByName(hostname), hosts)
+// It tests the host as List shows it for the same repositories.
+func (s *HostService) TestConnection(repoPaths []string, hostname string) (string, error) {
+	infos, err := s.List(repoPaths)
+	if err != nil {
+		return "", err
+	}
+	var info HostInfo
+	if i := slices.IndexFunc(infos, func(h HostInfo) bool { return h.Hostname == hostname }); i >= 0 {
+		info = infos[i]
+	} else {
+		info = infoFor(hostByName(hostname), configOrDefault().Hosts)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), connectionTestTimeout)
 	defer cancel()
 	var name string
-	var err error
 	if provider := providerFor(info); provider != nil {
 		var user hostapi.User
 		user, err = provider.CurrentUser(ctx)

@@ -4,7 +4,7 @@ import type { Links } from '@current-client-bindings/core/hostlink'
 export interface HostReference {
   text: string
   url: string
-  // github, gitlab or jira, for the link's logo.
+  // github, gitlab, jira or openproject, for the link's logo.
   provider?: string
 }
 
@@ -30,6 +30,18 @@ export function splitReferences(
   return host.flatMap((segment) => (typeof segment === 'string' ? splitTrackerKeys(segment, tracker) : [segment]))
 }
 
+export const trackerProvider = (tracker: TrackerLinks) => (tracker.kind === 'openproject' ? 'openproject' : 'jira')
+
+// A tracker key's link and logo: "PROJ-12" opens browse/PROJ-12 on a Jira
+// site, "OP#12" work_packages/12 on an OpenProject site.
+export function trackerReference(key: string, tracker: TrackerLinks): HostReference {
+  return {
+    text: key,
+    url: tracker.browse + key.slice(tracker.keyPrefix.length),
+    provider: trackerProvider(tracker),
+  }
+}
+
 // A tracker's pattern has the key in group 1 after a character that isn't
 // part of it, so the key starts where the match ends minus its length.
 function splitTrackerKeys(text: string, tracker: TrackerLinks): ReferenceSegment[] {
@@ -39,7 +51,7 @@ function splitTrackerKeys(text: string, tracker: TrackerLinks): ReferenceSegment
     const key = match[1]
     const start = match.index + match[0].length - key.length
     if (start > last) segments.push(text.slice(last, start))
-    segments.push({ text: key, url: tracker.browse + key, provider: 'jira' })
+    segments.push(trackerReference(key, tracker))
     last = start + key.length
   }
   if (last < text.length) segments.push(text.slice(last))
@@ -69,7 +81,7 @@ export function branchIssue(name: string, links: Links | null): HostReference | 
   return { text: match[1], url: links.issue + match[1], provider: links.style }
 }
 
-// A branch named after a tracker key ("PROJ-12-fix-login", "feature/PROJ-12")
+// A branch named after a tracker key ("PROJ-12-fix-login", "feature/OP#12-fix")
 // and where in the name the key starts.
 export function branchTrackerKey(
   name: string,
@@ -78,5 +90,5 @@ export function branchTrackerKey(
   const match = tracker ? new RegExp(tracker.branchKeyPattern).exec(name) : null
   if (!tracker || !match) return null
   const key = match[1]
-  return { text: key, url: tracker.browse + key, provider: 'jira', start: name.indexOf(key, match.index) }
+  return { ...trackerReference(key, tracker), start: name.indexOf(key, match.index) }
 }

@@ -59,11 +59,18 @@ func (s *CodeownersService) SuggestedReviewers(repoPath, branch, target string) 
 	return names, nil
 }
 
+// Gitea's and Forgejo's CODEOWNERS lines are regular expressions, not the
+// patterns this reads, so a repository on one has no owners here.
 func loadCodeowners(repoPath string) (*codeowners.File, error) {
 	style := codeowners.GitHub
 	if remotes, err := git.ListRemotes(context.Background(), repoPath); err == nil {
-		if links := hostLinksFor(remotes, configOrDefault().Hosts); links != nil && links.Style == hostlink.GitLab {
-			style = codeowners.GitLab
+		if links := hostLinksFor(remotes, configOrDefault().Hosts); links != nil {
+			switch links.Style {
+			case hostlink.GitLab:
+				style = codeowners.GitLab
+			case hostlink.Gitea, hostlink.Forgejo:
+				return nil, nil
+			}
 		}
 	}
 	file, _, err := codeowners.Load(repoPath, style)

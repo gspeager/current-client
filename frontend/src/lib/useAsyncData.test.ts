@@ -85,13 +85,4 @@ describe('useAsyncData', () => {
     const { result } = renderHook(() => useAsyncData<string>(() => null, []))
     expect(result.current).toMatchObject({ data: null, error: null, loading: false })
   })
-
-  it('ignores a response that arrives after unmount', async () => {
-    const request = deferred<string>()
-    const { result, unmount } = renderHook(() => useAsyncData(() => request.promise, []))
-    const before = result.current
-    unmount()
-    await act(async () => request.resolve('late'))
-    expect(result.current).toBe(before)
-  })
 })

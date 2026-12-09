@@ -39,7 +39,7 @@ type IssueDetails struct {
 	DescriptionHTML string               `json:"descriptionHtml"`
 	Comments        []IssueComment       `json:"comments"`
 	// Writable says the issue's tracker takes comments and state changes
-	// from the app: GitLab and GitHub, not Jira.
+	// from the app: GitLab and GitHub, not Jira or OpenProject.
 	Writable bool `json:"writable"`
 }
 
@@ -87,7 +87,7 @@ type issueSource struct {
 
 func issueSourceFor(repoPath, key string) (issueSource, error) {
 	if _, err := strconv.Atoi(key); err != nil {
-		provider, site, ok := jiraFor(repoPath)
+		provider, site, ok := readingTracker(repoPath)
 		if !ok {
 			return issueSource{}, &gitexec.AppError{Message: "Integration is off for this repository's issue tracker."}
 		}
@@ -232,7 +232,7 @@ func issueInfo(is hostapi.Issue) IssueInfo {
 // picker first opens and read from the cache until a refresh. Each title is
 // kept for hover cards too.
 func (s *HostService) AssignedIssues(repoPath string) ([]hostapi.Issue, error) {
-	if provider, site, ok := jiraFor(repoPath); ok {
+	if provider, site, ok := readingTracker(repoPath); ok {
 		return trackerAssigned(repoPath, provider, site)
 	}
 	remote, info, ok, err := enabledHost(repoPath)

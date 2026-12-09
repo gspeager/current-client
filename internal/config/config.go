@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+
+	"github.com/gspeager/current-client/core/identity"
 )
 
 const CurrentVersion = 1
@@ -67,10 +69,16 @@ type TaskChecklist struct {
 	BeforePush   []string `json:"beforePush,omitempty"`
 }
 
+type IdentityRule struct {
+	identity.Rule
+	Written bool `json:"written,omitempty"`
+}
+
 type Config struct {
 	Version            int               `json:"version"`
 	RecentRepositories []string          `json:"recentRepositories,omitempty"`
 	IdentityColors     map[string]string `json:"identityColors,omitempty"`
+	IdentityRules      []IdentityRule    `json:"identityRules,omitempty"`
 
 	Theme                       string `json:"theme,omitempty"`               // "system", "dark" (default) or "light"
 	GitExecutablePath           string `json:"gitExecutablePath,omitempty"`   // empty = auto-detect via PATH
@@ -132,6 +140,10 @@ type Config struct {
 	HistoryFirstParent  bool   `json:"historyFirstParent,omitempty"`
 
 	PruneOnFetch bool `json:"pruneOnFetch,omitempty"`
+	// Shows the push preview only for a force, a new branch, tags or a callout.
+	PushPreviewNotableOnly bool `json:"pushPreviewNotableOnly,omitempty"`
+	// Offline refuses every connection to a remote, host, tracker or update check.
+	Offline bool `json:"offline,omitempty"`
 
 	// Hides the Changelog tab and the commit type picker.
 	DisableConventionalCommits bool `json:"disableConventionalCommits,omitempty"`

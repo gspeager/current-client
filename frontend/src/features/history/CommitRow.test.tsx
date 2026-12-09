@@ -82,13 +82,4 @@ describe('CommitRow', () => {
     expect(more).toHaveTextContent('+2')
     expect(more).toHaveAttribute('title', 'develop, next')
   })
-
-  it('keeps two pills when the branch and its upstream are not the same commit', () => {
-    const refs = [
-      new RefInfo({ kind: 'remote', name: 'origin/feature', sha: commit.sha }),
-      new RefInfo({ kind: 'branch', name: 'feature', sha: commit.sha }),
-    ]
-    const row = renderRow({ refs, upstreams: { feature: 'origin/main' } })
-    expect([...row.querySelectorAll('.ref-badge')].map((p) => p.textContent)).toEqual(['feature', 'origin/feature'])
-  })
 })

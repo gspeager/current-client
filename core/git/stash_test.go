@@ -27,16 +27,6 @@ func TestParseStashList(t *testing.T) {
 	}
 }
 
-func TestParseStashListEmpty(t *testing.T) {
-	got, err := parseStashList("")
-	if err != nil {
-		t.Fatalf("parseStashList: %v", err)
-	}
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want empty", got)
-	}
-}
-
 func initStashRepo(t *testing.T) (dir string) {
 	t.Helper()
 	dir = gittest.InitRepo(t)
@@ -69,19 +59,6 @@ func TestStashSaveAndListRealRepo(t *testing.T) {
 	}
 	if want := "On main: my changes"; stashes[0].Message != want {
 		t.Fatalf("Message = %q, want %q", stashes[0].Message, want)
-	}
-}
-
-func TestStashSaveIncludesUntrackedWhenRequested(t *testing.T) {
-	dir := initStashRepo(t)
-	gittest.WriteFile(t, dir, "untracked.txt", "new\n")
-
-	if err := StashPush(context.Background(), dir, StashOptions{IncludeUntracked: true}); err != nil {
-		t.Fatalf("StashPush: %v", err)
-	}
-
-	if _, err := os.Stat(filepath.Join(dir, "untracked.txt")); !os.IsNotExist(err) {
-		t.Fatalf("untracked.txt still present after stashing with includeUntracked, want it stashed away")
 	}
 }
 

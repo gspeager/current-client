@@ -7,6 +7,8 @@ import { useClockTick } from '../../lib/useClockTick'
 import { useAsyncData } from '../../lib/useAsyncData'
 import Modal from '../../components/chrome/Modal'
 import DiffViewer from '../diff/DiffViewer'
+import DiffViewMenu from '../diff/DiffViewMenu'
+import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import PathText from '../../components/git/PathText'
 import { shortSha } from '../../lib/text'
 import './FileHistoryPanel.scss'
@@ -27,6 +29,7 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
   const selectedCommit = commits?.find((c) => c.sha === selectedSha)
   const [forcedSha, setForcedSha] = useState<string | null>(null)
   const force = selectedSha !== null && forcedSha === selectedSha
+  const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const { data: diff, error: diffError } = useAsyncData(
     () =>
       selectedCommit
@@ -36,10 +39,10 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
             diffBaseFor(selectedCommit.parentShas),
             selectedCommit.sha,
             force,
-            false,
+            ignoreWhitespace,
           )
         : null,
-    [repoPath, path, selectedCommit, force],
+    [repoPath, path, selectedCommit, force, ignoreWhitespace],
   )
 
   return (
@@ -47,7 +50,12 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
       title="File history"
       onClose={onClose}
       className="file-history-panel"
-      headerContent={<PathText path={path} className="modal-subtitle" />}
+      headerContent={
+        <>
+          <PathText path={path} className="modal-subtitle" />
+          <DiffViewMenu ignoreWhitespace={ignoreWhitespace} onIgnoreWhitespaceChange={setIgnoreWhitespace} />
+        </>
+      }
     >
       <div className="file-history-body">
         <div className="file-history-list">

@@ -128,11 +128,6 @@ func signedInRemote(t *testing.T) (repo, bare string) {
 	if err != nil {
 		t.Skip("git-http-backend not available")
 	}
-	// Git offers a working sign-in to the machine's helper, such as osxkeychain.
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	t.Setenv("XDG_CONFIG_HOME", home)
-	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 	root := t.TempDir()
 	bare = filepath.Join(root, "group", "app.git")
@@ -206,5 +201,20 @@ func TestHostLinksComeFromASignedInURLWithoutTheSignIn(t *testing.T) {
 	}
 	if sent, _ := json.Marshal(links); strings.Contains(string(sent), "s3cret") {
 		t.Fatalf("links show the password: %s", sent)
+	}
+}
+
+func TestRemotesSayWhereGitStopsCheckingTheCertificate(t *testing.T) {
+	repo := gittest.InitRepo(t)
+	gittest.Run(t, repo, "remote", "add", "origin", "https://git.example.com/a.git")
+	gittest.Run(t, repo, "remote", "add", "mirror", "https://mirror.example.com/a.git")
+	gittest.Run(t, repo, "config", "http.https://git.example.com/.sslVerify", "false")
+
+	got, err := (&RemoteService{}).UncheckedCertificates(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got["origin"] != "http.sslVerify is false in the local config" {
+		t.Fatalf("unchecked = %v", got)
 	}
 }

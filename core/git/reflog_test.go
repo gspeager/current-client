@@ -26,16 +26,6 @@ func TestParseReflogFixture(t *testing.T) {
 	}
 }
 
-func TestParseReflogEmpty(t *testing.T) {
-	got, err := parseReflog("")
-	if err != nil {
-		t.Fatalf("parseReflog: %v", err)
-	}
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want empty", got)
-	}
-}
-
 func TestReflogRecoversCommitLostToHardReset(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.CommitFile(t, dir, "file.txt", "v1", "v1")

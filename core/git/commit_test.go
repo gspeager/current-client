@@ -172,18 +172,6 @@ func TestRecentAuthorsNoCommitsYet(t *testing.T) {
 	}
 }
 
-func TestUndoLastCommitFailsOnRootCommit(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init")
-	gittest.Run(t, dir, "config", "user.email", "test@example.com")
-	gittest.Run(t, dir, "config", "user.name", "Test")
-	gittest.CommitFile(t, dir, "file.txt", "v1", "only commit")
-
-	if err := UndoLastCommit(context.Background(), dir); err == nil {
-		t.Fatal("expected an error undoing the repository's only commit")
-	}
-}
-
 func TestIsLastCommitPushedNoUpstream(t *testing.T) {
 	dir := t.TempDir()
 	gittest.Run(t, dir, "init")

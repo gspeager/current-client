@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { HostService, type HostInfo } from '@current-client-bindings/app'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
+import { PROVIDER_LABELS } from '../../lib/hostPages'
 import {
   blurOnEnter,
   ConnectionActions,
@@ -12,10 +13,12 @@ import {
 import './settings.scss'
 import './IntegrationsSection.scss'
 
-const PROVIDER_LABELS: Record<string, string> = { github: 'GitHub', gitlab: 'GitLab' }
-
-export function providerLabel(provider: string): string {
-  return PROVIDER_LABELS[provider] ?? provider
+const TOKEN_LABELS: Record<string, string> = {
+  github:
+    'Personal access token. A classic token needs the repo scope; a fine-grained one, read access to pull requests, checks, commit statuses, actions, contents, issues and deployments.',
+  gitlab: 'Personal access token. Read-only scope is enough: read_api.',
+  gitea: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
+  forgejo: 'Access token. Read-only scopes are enough: read:repository, read:issue and read:user.',
 }
 
 interface IntegrationsSectionProps {
@@ -43,12 +46,12 @@ function IntegrationsSection({ repoPath, onChanged }: IntegrationsSectionProps) 
     <div className="settings-integrations">
       <h4 className="settings-subheading">Hosts</h4>
       <p className="settings-hint">
-        Off by default. A host’s API is contacted only while its switch is on, and only when merge requests are opened
-        or refreshed. Links to the host work either way.
+        Off by default. A host’s API is contacted only while its switch is on, and only when pull requests or merge
+        requests are opened or refreshed. Links to the host work either way.
       </p>
       {error && <p className="settings-error">{error}</p>}
       {hosts?.map((host) => (
-        <HostRow key={host.hostname} host={host} run={run} />
+        <HostRow key={host.hostname} host={host} repoPath={repoPath} run={run} />
       ))}
       {hosts?.length === 0 && (
         <p className="settings-hint">No hosts yet. Open a repository with a remote, or add one.</p>
@@ -65,12 +68,18 @@ function IntegrationsSection({ repoPath, onChanged }: IntegrationsSectionProps) 
 
 interface HostRowProps {
   host: HostInfo
+  repoPath: string | null
   run: IntegrationAction
 }
 
-function HostRow({ host, run }: HostRowProps) {
+function HostRow({ host, repoPath, run }: HostRowProps) {
   const dialogs = useDialogs()
   const [apiUrl, setApiUrl] = useState(host.apiUrl)
+  const [savedApiUrl, setSavedApiUrl] = useState(host.apiUrl)
+  if (host.apiUrl !== savedApiUrl) {
+    setSavedApiUrl(host.apiUrl)
+    setApiUrl(host.apiUrl)
+  }
 
   const saveApiUrl = () => {
     const value = apiUrl.trim()
@@ -85,8 +94,7 @@ function HostRow({ host, run }: HostRowProps) {
     dialogs
       .prompt({
         title: `API token for ${host.hostname}`,
-        label:
-          'Personal access token. Read-only scope is enough: GitLab read_api, or GitHub read access to pull requests, checks, contents and issues.',
+        label: TOKEN_LABELS[host.provider] ?? TOKEN_LABELS.github,
         confirmLabel: 'Save',
         secret: true,
       })
@@ -132,8 +140,11 @@ function HostRow({ host, run }: HostRowProps) {
             onChange={(e) => void setProvider(e.target.value)}
             aria-label={`Provider for ${host.hostname}`}
           >
-            <option value="github">GitHub</option>
-            <option value="gitlab">GitLab</option>
+            {Object.entries(PROVIDER_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="settings-host-field settings-host-field-wide">
@@ -163,7 +174,7 @@ function HostRow({ host, run }: HostRowProps) {
         noTokenHint="Uses Git’s own credential for the host."
         onSetToken={() => void setToken()}
         onRemoveToken={() => void run(HostService.RemoveToken(host.hostname))}
-        testConnection={() => HostService.TestConnection(host.hostname)}
+        testConnection={() => HostService.TestConnection(repoPath ? [repoPath] : [], host.hostname)}
         onRemove={() => void remove()}
       />
     </div>

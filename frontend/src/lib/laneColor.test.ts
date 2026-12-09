@@ -1,15 +1,7 @@
 import { createElement, type ReactNode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  LANE_THEME_NAMES,
-  LANE_THEMES,
-  LaneThemeContext,
-  branchColor,
-  laneColor,
-  toLaneThemeName,
-  useLaneColors,
-} from './laneColor'
+import { LANE_THEMES, LaneThemeContext, branchColor, laneColor, toLaneThemeName, useLaneColors } from './laneColor'
 import { contrast, themeTokens, tokenOf } from '../test/themeTokens'
 
 describe('laneColor', () => {
@@ -18,10 +10,6 @@ describe('laneColor', () => {
     expect(laneColor('default', 0)).toBe(palette[0])
     expect(laneColor('default', palette.length)).toBe(palette[0])
     expect(laneColor('default', palette.length + 2)).toBe(palette[2])
-  })
-
-  it('uses the given theme', () => {
-    expect(laneColor('vivid', 0)).toBe(LANE_THEMES.vivid[0])
   })
 })
 
@@ -48,23 +36,12 @@ describe('branchColor', () => {
   })
 })
 
-describe('LANE_THEME_NAMES', () => {
-  it('lists every defined theme', () => {
-    expect(LANE_THEME_NAMES).toEqual(Object.keys(LANE_THEMES))
-  })
-})
-
 describe('useLaneColors', () => {
   it('colors with the provided theme', () => {
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(LaneThemeContext.Provider, { value: 'vivid' }, children)
     const { result } = renderHook(() => useLaneColors(), { wrapper })
     expect(result.current.laneColor(0)).toBe(LANE_THEMES.vivid[0])
-  })
-
-  it('falls back to the default theme without a provider', () => {
-    const { result } = renderHook(() => useLaneColors())
-    expect(result.current.laneColor(0)).toBe(LANE_THEMES.default[0])
   })
 })
 

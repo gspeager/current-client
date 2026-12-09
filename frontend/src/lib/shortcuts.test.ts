@@ -1,4 +1,7 @@
-import { matchesShortcut } from './shortcuts'
+import { System } from '@wailsio/runtime'
+import { commandOnMac, matchesShortcut } from './shortcuts'
+
+vi.mock('@wailsio/runtime', () => ({ System: { IsMac: vi.fn() } }))
 
 describe('matchesShortcut', () => {
   const key = (k: string, mods: Partial<Record<'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey', boolean>> = {}) => ({
@@ -25,5 +28,15 @@ describe('matchesShortcut', () => {
     expect(matchesShortcut(key('ArrowDown', { altKey: true }), 'alt+ArrowDown')).toBe(true)
     expect(matchesShortcut(key('`', { ctrlKey: true }), 'ctrl+`')).toBe(true)
     expect(matchesShortcut(key('`', { metaKey: true }), 'ctrl+`')).toBe(false)
+  })
+})
+
+describe('commandOnMac', () => {
+  it('takes only Command on a Mac, and Ctrl elsewhere', () => {
+    vi.mocked(System.IsMac).mockReturnValue(true)
+    expect(commandOnMac({ metaKey: true })).toBe(true)
+    expect(commandOnMac({ metaKey: false })).toBe(false)
+    vi.mocked(System.IsMac).mockReturnValue(false)
+    expect(commandOnMac({ metaKey: false })).toBe(true)
   })
 })

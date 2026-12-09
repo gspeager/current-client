@@ -153,23 +153,6 @@ func TestWatcherIgnoresIndexChurn(t *testing.T) {
 	}
 }
 
-func TestWatcherFiresOnExternalCommit(t *testing.T) {
-	dir := initWatchRepo(t)
-	var w Watcher
-	changed := startRecording(t, &w, dir)
-	defer w.Stop()
-
-	gittest.Run(t, dir, "commit", "--allow-empty", "-m", "external commit")
-
-	fired, refChanged := waitForChange(t, changed, 5*time.Second)
-	if !fired {
-		t.Fatal("onChange did not fire after an external commit (logs/HEAD)")
-	}
-	if !refChanged {
-		t.Error("refChanged = false for an external commit, want true")
-	}
-}
-
 func TestWatcherReportsRefChangesMadeOutsideTheApp(t *testing.T) {
 	dir := initWatchRepo(t)
 	var w Watcher

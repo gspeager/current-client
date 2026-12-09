@@ -64,13 +64,14 @@ func DetectSupported(ctx context.Context, override string) (Info, error) {
 	if err != nil {
 		return Info{}, &AppError{Message: "Git not found.", Detail: err.Error()}
 	}
-	if !versionAtLeast(info.Version, MinimumVersion) {
+	if !VersionAtLeast(info.Version, MinimumVersion) {
 		return info, &AppError{Message: fmt.Sprintf("Git %s found; %s or newer is required.", info.Version, MinimumVersion)}
 	}
 	return info, nil
 }
 
-func versionAtLeast(version, minimum string) bool {
+// VersionAtLeast compares Git versions as `git version` prints them.
+func VersionAtLeast(version, minimum string) bool {
 	have, want := versionNumbers(version), versionNumbers(minimum)
 	for i, w := range want {
 		h := 0

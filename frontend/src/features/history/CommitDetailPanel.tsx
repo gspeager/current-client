@@ -111,7 +111,7 @@ function CommitDetailPanel({
   const fileContextMenu = (f: ChangedFile) => (e: MouseEvent | KeyboardEvent) =>
     fileTools.openMenu(e, [
       ...fileTools.pathItems(f.path),
-      ...(hostLinks?.blob
+      ...(hostLinks?.blob && f.status !== 'D'
         ? [
             {
               label: 'Open on host',

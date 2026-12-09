@@ -1,6 +1,9 @@
 package hostlink
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
 
 func TestParse(t *testing.T) {
 	tests := []struct {
@@ -24,6 +27,9 @@ func TestParse(t *testing.T) {
 		{"git://git.example.com/owner/repo.git", Host{"https://git.example.com/", "owner/repo", GitHub}},
 		{"git+ssh://git@git.example.com/owner/repo.git", Host{"https://git.example.com/", "owner/repo", GitHub}},
 		{"  git@github.com:owner/repo.git\n", Host{"https://github.com/", "owner/repo", GitHub}},
+		{"git@codeberg.org:owner/repo.git", Host{"https://codeberg.org/", "owner/repo", Forgejo}},
+		{"https://forgejo.example.com/owner/repo.git", Host{"https://forgejo.example.com/", "owner/repo", Forgejo}},
+		{"ssh://git@gitea.example.com:2222/owner/repo.git", Host{"https://gitea.example.com/", "owner/repo", Gitea}},
 	}
 	for _, tt := range tests {
 		got, ok := Parse(tt.url)
@@ -91,6 +97,17 @@ func TestLinks(t *testing.T) {
 			Blob:      "http://git.example.com:8080/owner/repo/blob/",
 			Style:     GitHub,
 		}},
+		{"git@codeberg.org:owner/repo.git", Links{
+			Issue:     "https://codeberg.org/owner/repo/issues/",
+			Root:      "https://codeberg.org/",
+			IssuePath: "/issues/",
+			Project:   "https://codeberg.org/owner/repo",
+			Commit:    "https://codeberg.org/owner/repo/commit/",
+			Tree:      "https://codeberg.org/owner/repo/src/branch/",
+			Tag:       "https://codeberg.org/owner/repo/releases/tag/",
+			Blob:      "https://codeberg.org/owner/repo/src/commit/",
+			Style:     Forgejo,
+		}},
 	}
 	for _, tt := range tests {
 		host, ok := Parse(tt.url)
@@ -107,16 +124,42 @@ func TestNewChange(t *testing.T) {
 	github, _ := Parse("git@github.com:owner/repo.git")
 	gitlab, _ := Parse("https://gitlab.com/group/sub/repo.git")
 	fork, _ := Parse("git@github.com:someone/repo.git")
+	gitea, _ := Parse("https://gitea.example.com/owner/repo.git")
 	tests := []struct{ got, want string }{
 		{github.NewChange("feature/login", "main"), "https://github.com/owner/repo/compare/main...feature/login?expand=1"},
 		{github.NewChange("fix", ""), "https://github.com/owner/repo/compare/main...fix?expand=1"},
 		{gitlab.NewChange("feature/login", "main"), "https://gitlab.com/group/sub/repo/-/merge_requests/new?merge_request%5Bsource_branch%5D=feature%2Flogin&merge_request%5Btarget_branch%5D=main"},
 		{gitlab.NewChange("fix", ""), "https://gitlab.com/group/sub/repo/-/merge_requests/new?merge_request%5Bsource_branch%5D=fix"},
 		{fork.NewChangeFromFork(github, "fix", "main"), "https://github.com/owner/repo/compare/main...someone:fix?expand=1"},
+		{gitea.NewChange("feature/login", "main"), "https://gitea.example.com/owner/repo/compare/main...feature/login?expand=1"},
 	}
 	for _, tt := range tests {
 		if tt.got != tt.want {
 			t.Errorf("got  %s\nwant %s", tt.got, tt.want)
+		}
+	}
+}
+
+func TestOnDisk(t *testing.T) {
+	cases := map[string]bool{
+		"/srv/git/a.git":              true,
+		"../a.git":                    true,
+		"./x:y/a.git":                 true,
+		"file:///srv/git/a.git":       true,
+		"FILE:///srv/git/a.git":       true,
+		"git@github.com:me/a.git":     false,
+		"x:me/a.git":                  false,
+		"https://github.com/me/a.git": false,
+		"ssh://git@host/a.git":        false,
+		"":                            false,
+	}
+	if runtime.GOOS == "windows" {
+		cases[`C:\repos\a.git`] = true
+		cases[`\\server\share\a.git`] = false
+	}
+	for url, want := range cases {
+		if got := OnDisk(url); got != want {
+			t.Errorf("OnDisk(%q) = %v", url, got)
 		}
 	}
 }

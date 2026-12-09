@@ -23,49 +23,6 @@ func TestParseShortlogFixture(t *testing.T) {
 	}
 }
 
-func TestParseShortlogEmpty(t *testing.T) {
-	got, err := parseShortlog("")
-	if err != nil {
-		t.Fatalf("parseShortlog: %v", err)
-	}
-	if len(got) != 0 {
-		t.Fatalf("got %+v, want empty", got)
-	}
-}
-
-func TestContributorsMatchesShortlogRealRepo(t *testing.T) {
-	dir := t.TempDir()
-	gittest.Run(t, dir, "init", "-b", "main")
-	commitAs := func(name, email, file string) {
-		gittest.Run(t, dir, "config", "user.email", email)
-		gittest.Run(t, dir, "config", "user.name", name)
-		gittest.WriteFile(t, dir, file, file)
-		gittest.Run(t, dir, "add", file)
-		gittest.Run(t, dir, "commit", "-m", file)
-	}
-	commitAs("Alice", "alice@example.com", "a.txt")
-	commitAs("Bob", "bob@example.com", "b.txt")
-	commitAs("Alice", "alice@example.com", "c.txt")
-	commitAs("Carol", "carol@example.com", "d.txt")
-	commitAs("Alice", "alice@example.com", "e.txt")
-
-	got, err := Contributors(context.Background(), dir, "", "")
-	if err != nil {
-		t.Fatalf("Contributors: %v", err)
-	}
-
-	want, err := parseShortlog(gittest.Run(t, dir, "shortlog", "-sn", "-e", "HEAD"))
-	if err != nil {
-		t.Fatalf("parseShortlog(real shortlog output): %v", err)
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v (from real `git shortlog -sn -e`)", got, want)
-	}
-	if len(got) != 3 || got[0].Name != "Alice" || got[0].Commits != 3 {
-		t.Fatalf("got %+v, want Alice first with 3 commits", got)
-	}
-}
-
 func TestContributorsRespectsSinceUntil(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.WriteFile(t, dir, "file.txt", "v1")

@@ -70,7 +70,7 @@ describe('StatusBar', () => {
     expect(indicator).toHaveTextContent(/^api\.github\.com$/)
     expect(indicator.title).toContain('no requests yet')
     await userEvent.click(indicator)
-    expect(onOpenSettings).toHaveBeenCalled()
+    expect(onOpenSettings).toHaveBeenCalledWith('Network')
   })
 
   it('shows the budget the host last reported', async () => {
@@ -123,17 +123,9 @@ describe('StatusBar', () => {
     render(<StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" />)
 
     expect(await screen.findByText('Current Client 0.1.0')).toBeInTheDocument()
-    expect(screen.queryByText(/requests/)).not.toBeInTheDocument()
-  })
-
-  it('shows the app version next to the Git version', async () => {
-    vi.mocked(PlatformService.AppVersion).mockResolvedValue('0.1.0')
-    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ current: 'main', upstream: '' } as never)
-
-    render(<StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" />)
-
-    expect(await screen.findByText('Current Client 0.1.0')).toBeInTheDocument()
     expect(screen.getByText('git 2.47.0')).toBeInTheDocument()
+    expect(screen.queryByText('API on')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /integration on/ })).not.toBeInTheDocument()
   })
 
   it('says where HEAD is when it is detached', async () => {
@@ -173,6 +165,22 @@ describe('StatusBar', () => {
       />,
     )
     expect(screen.getByText('fetched 2m ago')).toBeInTheDocument()
+  })
+
+  it("opens this session's connections from when it was last fetched", async () => {
+    const onOpenSettings = vi.fn()
+    render(<StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" onOpenSettings={onOpenSettings} />)
+    await userEvent.click(screen.getByRole('button', { name: 'not fetched yet' }))
+    expect(onOpenSettings).toHaveBeenCalledWith('Network')
+  })
+
+  it('says Offline is on and opens where to turn it off', async () => {
+    const onOpenSettings = vi.fn()
+    render(
+      <StatusBar repoPath="/repos/app" repoVersion={0} gitVersion="2.47.0" offline onOpenSettings={onOpenSettings} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Offline' }))
+    expect(onOpenSettings).toHaveBeenCalledWith('Network')
   })
 
   it('names the issue tracker while its integration is on', async () => {

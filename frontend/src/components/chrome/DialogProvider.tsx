@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { restoreFocus } from '../../lib/panes'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
@@ -10,10 +10,16 @@ import SignInDialog from './SignInDialog'
 import DialogActions from './DialogActions'
 import './dialog.scss'
 
-type Request =
+type Request = { id: number } & (
   | { kind: 'confirm'; options: ConfirmOptions; resolve: (confirmed: boolean) => void }
   | { kind: 'prompt'; options: PromptOptions; resolve: (value: string | null) => void }
   | { kind: 'signIn'; options: SignInOptions; resolve: (value: SignIn | null) => void }
+  | { kind: 'custom'; render: (settle: (value: unknown) => void) => ReactNode; resolve: (value: unknown) => void }
+)
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+
+let nextRequest = 0
 
 function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettle: (confirmed: boolean) => void }) {
   const { element } = useCurrentClientRoot()
@@ -33,7 +39,7 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
               <AlertDialog.Title className="modal-title">{options.title}</AlertDialog.Title>
             </div>
             <div className="dialog-body">
-              {options.command && <p className="dialog-message dialog-result">{options.command}</p>}
+              {options.command && <p className="dialog-message dialog-result dialog-command">{options.command}</p>}
               <AlertDialog.Description className="dialog-message">{options.message}</AlertDialog.Description>
               {options.folder && (
                 <p className="dialog-message dialog-folder">
@@ -108,13 +114,17 @@ export function DialogProvider({ children, onNeedsAttention }: DialogProviderPro
   const { active } = useCurrentClientRoot()
   const [requests, setRequests] = useState<Request[]>([])
   const request = active ? requests[0] : undefined
-  const ask = (next: Request) => setRequests((prev) => [...prev, next])
+  // Each request gets its own id, so two dialogs in a row are two mounts.
+  const ask = (next: DistributiveOmit<Request, 'id'>) =>
+    setRequests((prev) => [...prev, { ...next, id: nextRequest++ } as Request])
 
   const dialogs = useMemo<Dialogs>(
     () => ({
       confirm: (options) => new Promise((resolve) => ask({ kind: 'confirm', options, resolve })),
       prompt: (options) => new Promise((resolve) => ask({ kind: 'prompt', options, resolve })),
       signIn: (options) => new Promise((resolve) => ask({ kind: 'signIn', options, resolve })),
+      show: <T,>(render: (settle: (value: T) => void) => ReactNode) =>
+        new Promise<T>((resolve) => ask({ kind: 'custom', render, resolve: resolve as (value: unknown) => void })),
     }),
     [],
   )
@@ -136,9 +146,16 @@ export function DialogProvider({ children, onNeedsAttention }: DialogProviderPro
   return (
     <DialogContext.Provider value={dialogs}>
       {children}
-      {request?.kind === 'confirm' && <ConfirmDialog options={request.options} onSettle={settle(request.resolve)} />}
-      {request?.kind === 'prompt' && <PromptDialog options={request.options} onSettle={settle(request.resolve)} />}
-      {request?.kind === 'signIn' && <SignInDialog options={request.options} onSettle={settle(request.resolve)} />}
+      {request?.kind === 'confirm' && (
+        <ConfirmDialog key={request.id} options={request.options} onSettle={settle(request.resolve)} />
+      )}
+      {request?.kind === 'prompt' && (
+        <PromptDialog key={request.id} options={request.options} onSettle={settle(request.resolve)} />
+      )}
+      {request?.kind === 'signIn' && (
+        <SignInDialog key={request.id} options={request.options} onSettle={settle(request.resolve)} />
+      )}
+      {request?.kind === 'custom' && <Fragment key={request.id}>{request.render(settle(request.resolve))}</Fragment>}
     </DialogContext.Provider>
   )
 }

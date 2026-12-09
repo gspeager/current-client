@@ -5,7 +5,7 @@ import { DialogContext, type Dialogs } from '../../lib/useDialogs'
 import { useHostPrompt } from './useHostPrompt'
 
 function withDialogs(confirm: Dialogs['confirm']) {
-  const dialogs: Dialogs = { confirm, prompt: vi.fn(), signIn: vi.fn() }
+  const dialogs: Dialogs = { confirm, prompt: vi.fn(), signIn: vi.fn(), show: vi.fn() }
   return ({ children }: { children: ReactNode }) => (
     <DialogContext.Provider value={dialogs}>{children}</DialogContext.Provider>
   )
@@ -35,6 +35,24 @@ describe('useHostPrompt', () => {
       cancelLabel: 'Not now',
     })
     expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('says pull requests for a GitHub host', async () => {
+    vi.mocked(HostService.Detect).mockResolvedValue([
+      new HostInfo({ hostname: 'github.com', provider: 'github', apiUrl: 'https://api.github.com' }),
+    ])
+    const confirm = vi.fn().mockResolvedValue(false)
+
+    renderHook(() => useHostPrompt('/repos/app', vi.fn()), { wrapper: withDialogs(confirm) })
+
+    await waitFor(() =>
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message:
+            'Turns on GitHub integration for github.com. Current Client calls its API only when pull requests are opened or refreshed. Nothing is sent until then.',
+        }),
+      ),
+    )
   })
 
   it('remembers Not now', async () => {

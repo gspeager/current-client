@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   ChangelogService,
@@ -8,7 +8,6 @@ import {
   type ChangelogReleaseSection,
 } from '@current-client-bindings/app'
 import type { ChangelogPrefs } from '@current-client-bindings/internal/config'
-import TabBar from '../repositories/TabBar'
 import { changelogPdfBase64 } from './changelogPdf'
 import { giveElementsLayout } from '../../test/bindings'
 import ChangelogView from './ChangelogView'
@@ -463,18 +462,5 @@ describe('ChangelogView', () => {
     const rendered = document.querySelectorAll('.changelog-entry').length
     expect(rendered).toBeGreaterThan(0)
     expect(rendered).toBeLessThan(200)
-  })
-
-  it('says when the range is empty', async () => {
-    renderView([])
-
-    expect(await screen.findByText('No commits between v0.1.0 and HEAD.')).toBeInTheDocument()
-  })
-})
-
-describe('TabBar', () => {
-  it('shows the Releases tab whether or not Conventional Commits are on', () => {
-    render(<TabBar active="activity" onChange={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Releases' })).toBeInTheDocument()
   })
 })

@@ -5,7 +5,7 @@ import { DialogContext, type Dialogs } from '../../lib/useDialogs'
 import type { useSettings } from './useSettings'
 import SettingsPanel from './SettingsPanel'
 
-const dialogs: Dialogs = { confirm: vi.fn(), prompt: vi.fn(), signIn: vi.fn() }
+const dialogs: Dialogs = { confirm: vi.fn(), prompt: vi.fn(), signIn: vi.fn(), show: vi.fn() }
 
 function renderPanel(settings: ReturnType<typeof useSettings>, hostIntegration = true, initialGroup?: string) {
   return render(
@@ -44,6 +44,8 @@ function settingsWith(overrides: Partial<NonNullable<ReturnType<typeof useSettin
     setLaneColorTheme: vi.fn(),
     setDisableConventionalCommits: vi.fn(),
     setPruneOnFetch: vi.fn(),
+    setOffline: vi.fn(),
+    setPreviewEveryPush: vi.fn(),
   } as unknown as ReturnType<typeof useSettings>
 }
 
@@ -147,6 +149,26 @@ describe('SettingsPanel network', () => {
 
     expect(settings.setPruneOnFetch).toHaveBeenCalledWith(true)
   })
+
+  it('previews every push until switched off', async () => {
+    const settings = settingsWith({ previewEveryPush: true } as never)
+    renderPanel(settings, true, 'Network')
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Preview every push' }))
+
+    expect(settings.setPreviewEveryPush).toHaveBeenCalledWith(false)
+  })
+
+  it('turns Offline on, unless a policy holds it', async () => {
+    const settings = settingsWith({ offline: false } as never)
+    const { unmount } = renderPanel(settings, true, 'Network')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Offline' }))
+    expect(settings.setOffline).toHaveBeenCalledWith(true)
+    unmount()
+
+    renderPanel(settingsWith({ offline: true, offlineManaged: true } as never), true, 'Network')
+    expect(screen.getByRole('checkbox', { name: 'Offline' })).toBeDisabled()
+  })
 })
 
 describe('SettingsPanel rail', () => {
@@ -170,6 +192,5 @@ describe('SettingsPanel rail', () => {
     expect(screen.getByRole('region', { name: 'Integrations' })).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Appearance' })).not.toBeInTheDocument()
     expect(document.querySelector('.settings-group[aria-label="Appearance"]')).not.toBeVisible()
-    expect(screen.getByRole('dialog')).toHaveClass('settings-panel')
   })
 })

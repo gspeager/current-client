@@ -7,5 +7,7 @@ import "github.com/gspeager/current-client/internal/policy"
 // of one. It replaces what Startup loaded.
 func UsePolicyFile(path string) error {
 	policy.SetPath(path)
-	return policy.Load()
+	err := policy.Load()
+	applyOffline(configOrDefault().Offline)
+	return err
 }

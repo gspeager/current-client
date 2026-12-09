@@ -24,7 +24,7 @@ func (p *Provider) RetryJob(ctx context.Context, project string, job hostapi.Job
 		return errNotActions
 	}
 	path := repoPath(project, "actions", "jobs", strconv.FormatInt(job.ID, 10), "rerun")
-	return p.post(ctx, scope, path, map[string]any{}, nil)
+	return p.post(ctx, actionsWrite, path, map[string]any{}, nil)
 }
 
 // RetryPipeline re-runs the failed jobs of each workflow run that has one,
@@ -39,7 +39,7 @@ func (p *Provider) RetryPipeline(ctx context.Context, project string, _ int64, j
 		}
 		asked[m[1]] = true
 		path := repoPath(project, "actions", "runs", m[1], "rerun-failed-jobs")
-		if err := p.post(ctx, scope, path, map[string]any{}, nil); err != nil {
+		if err := p.post(ctx, actionsWrite, path, map[string]any{}, nil); err != nil {
 			return err
 		}
 	}

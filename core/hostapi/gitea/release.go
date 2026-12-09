@@ -1,0 +1,39 @@
+package gitea
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+
+	"github.com/gspeager/current-client/core/hostapi"
+)
+
+var _ hostapi.ReleasePublisher = (*Provider)(nil)
+
+type release struct {
+	TagName string `json:"tag_name"`
+	Name    string `json:"name"`
+	HTMLURL string `json:"html_url"`
+}
+
+// PublishRelease checks the tag is on the host first: given a tag it doesn't
+// have, the host would make one at the default branch's tip.
+func (p *Provider) PublishRelease(ctx context.Context, project string, r hostapi.NewRelease) (hostapi.PublishedRelease, error) {
+	var tag struct{}
+	err := p.get(ctx, repoRead, repoPath(project, "tags", escapeRef(r.Tag)), nil, &tag)
+	if hostapi.IsNotFound(err) {
+		return hostapi.PublishedRelease{}, fmt.Errorf("%s has no tag %s yet; push it first", p.host.Name, r.Tag)
+	}
+	if err != nil {
+		return hostapi.PublishedRelease{}, err
+	}
+	var created release
+	err = p.post(ctx, repoWrite, repoPath(project, "releases"), map[string]string{"tag_name": r.Tag, "name": r.Name, "body": r.Notes}, &created)
+	if hostapi.StatusOf(err) == http.StatusConflict {
+		return hostapi.PublishedRelease{}, fmt.Errorf("%s refused the release: %s already has one", p.host.Name, r.Tag)
+	}
+	if err != nil {
+		return hostapi.PublishedRelease{}, err
+	}
+	return hostapi.PublishedRelease{Tag: created.TagName, Name: created.Name, WebURL: created.HTMLURL}, nil
+}
