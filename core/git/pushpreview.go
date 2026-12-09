@@ -35,10 +35,13 @@ type PushPreview struct {
 	Force        bool         `json:"force"`
 	Commits      []PushCommit `json:"commits"`
 	CommitCount  int          `json:"commitCount"`
-	Files        []string     `json:"files"`
-	FileCount    int          `json:"fileCount"`
-	Largest      []PushObject `json:"largest"`
-	Tags         []string     `json:"tags"`
+	// The commits already on the remote that Commits and Dropped build on,
+	// when both lists are whole.
+	Base      []PushCommit `json:"base"`
+	Files     []string     `json:"files"`
+	FileCount int          `json:"fileCount"`
+	Largest   []PushObject `json:"largest"`
+	Tags      []string     `json:"tags"`
 	// FollowTags is push.followTags, so annotated tags go along.
 	FollowTags bool `json:"followTags"`
 	// Partial is past PushDetailCap commits, with no files or sizes read.
@@ -60,10 +63,13 @@ type PushPreview struct {
 }
 
 type PushCommit struct {
-	SHA         string `json:"sha"`
-	Subject     string `json:"subject"`
-	AuthorName  string `json:"authorName"`
-	AuthorEmail string `json:"authorEmail"`
+	SHA         string   `json:"sha"`
+	Parents     []string `json:"parents"`
+	Subject     string   `json:"subject"`
+	AuthorName  string   `json:"authorName"`
+	AuthorEmail string   `json:"authorEmail"`
+	// The author or committer email isn't the one expected for the remote.
+	OtherEmail bool `json:"otherEmail"`
 }
 
 type PushDropped struct {
@@ -101,7 +107,7 @@ const (
 // `git push --dry-run` isn't used, since it contacts the remote. The rule
 // matching the remote's push address names the email to expect.
 func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, branch string, rules []identity.Rule) (PushPreview, error) {
-	p := PushPreview{Remote: remote, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Dropped: []PushDropped{}, Callouts: []string{}}
+	p := PushPreview{Remote: remote, Base: []PushCommit{}, Files: []string{}, Largest: []PushObject{}, Tags: []string{}, PrePush: []PushHook{}, Dropped: []PushDropped{}, Callouts: []string{}}
 	tip := "HEAD"
 	// Read once p.Remote is settled.
 	pushes := sync.OnceValue(func() []string {
@@ -214,10 +220,16 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 		return PushPreview{}, err
 	}
 	p.CommitCount, _ = strconv.Atoi(strings.TrimSpace(count.Stdout))
-	if p.Commits, err = pushCommits(ctx, repoPath, rangeArgs); err != nil {
+	expected := cmp.Or(rule().Email, configValue(ctx, repoPath, "user.email"))
+	if p.Commits, err = pushCommits(ctx, repoPath, rangeArgs, expected); err != nil {
 		return PushPreview{}, err
 	}
-	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs, rule())...)
+	if len(p.Commits) == p.CommitCount && len(p.Dropped) == p.DroppedCount {
+		if p.Base, err = baseCommits(ctx, repoPath, p.Commits, p.Dropped); err != nil {
+			return PushPreview{}, err
+		}
+	}
+	p.Callouts = append(p.Callouts, emailCallouts(ctx, repoPath, rangeArgs, rule(), expected)...)
 	if hooks, err := ReadHooks(ctx, repoPath); err == nil {
 		for _, h := range hooks.List {
 			if h.Event == "pre-push" && h.On {
@@ -246,19 +258,91 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	return p, nil
 }
 
-func pushCommits(ctx context.Context, repoPath string, rangeArgs []string) ([]PushCommit, error) {
-	args := append([]string{"log", "-z", "--format=%H%x1f%s%x1f%an%x1f%ae", "-n", strconv.Itoa(PushListCap)}, rangeArgs...)
-	out, err := gitexec.RunIn(ctx, repoPath, args...)
+const commitFormat = "--format=%H%x1f%P%x1f%s%x1f%aN%x1f%aE%x1f%cE"
+
+// readCommits reads log output in commitFormat, after any fields a caller's
+// format puts first. With no expected email, none is OtherEmail.
+func readCommits(ctx context.Context, repoPath, expected string, lead int, args ...string) ([][]string, []PushCommit, error) {
+	out, err := gitexec.RunIn(ctx, repoPath, append([]string{"log", "-z"}, args...)...)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	var leads [][]string
 	commits := []PushCommit{}
 	for _, record := range strings.Split(out.Stdout, "\x00") {
-		if f := strings.Split(record, "\x1f"); len(f) == 4 {
-			commits = append(commits, PushCommit{SHA: f[0], Subject: f[1], AuthorName: f[2], AuthorEmail: f[3]})
+		f := strings.Split(record, "\x1f")
+		if len(f) != lead+6 {
+			continue
+		}
+		leads = append(leads, f[:lead])
+		f = f[lead:]
+		commits = append(commits, PushCommit{
+			SHA: f[0], Parents: strings.Fields(f[1]), Subject: f[2], AuthorName: f[3], AuthorEmail: f[4],
+			OtherEmail: expected != "" && (!strings.EqualFold(f[4], expected) || !strings.EqualFold(f[5], expected)),
+		})
+	}
+	return leads, commits, nil
+}
+
+// pushCommits lists each commit before its parents.
+func pushCommits(ctx context.Context, repoPath string, rangeArgs []string, expected string) ([]PushCommit, error) {
+	_, commits, err := readCommits(ctx, repoPath, expected, 0, append([]string{"--topo-order", commitFormat, "-n", strconv.Itoa(PushListCap)}, rangeArgs...)...)
+	return commits, err
+}
+
+// baseCommits is every parent of the commits that isn't one of them.
+func baseCommits(ctx context.Context, repoPath string, commits []PushCommit, dropped []PushDropped) ([]PushCommit, error) {
+	listed := map[string]bool{}
+	all := slices.Clone(commits)
+	for _, d := range dropped {
+		all = append(all, d.Commit)
+	}
+	for _, c := range all {
+		listed[c.SHA] = true
+	}
+	var base []string
+	for _, c := range all {
+		for _, parent := range c.Parents {
+			if !listed[parent] {
+				listed[parent] = true
+				base = append(base, parent)
+			}
 		}
 	}
-	return commits, nil
+	if len(base) == 0 {
+		return []PushCommit{}, nil
+	}
+	_, found, err := readCommits(ctx, repoPath, "", 0, append([]string{"--no-walk", commitFormat}, base...)...)
+	return childrenFirst(found), err
+}
+
+// childrenFirst orders commits so each comes before any parent among them,
+// which git's date order doesn't promise for commits made in the same second.
+func childrenFirst(commits []PushCommit) []PushCommit {
+	bySHA := map[string]PushCommit{}
+	for _, c := range commits {
+		bySHA[c.SHA] = c
+	}
+	seen := map[string]bool{}
+	var parentsFirst []PushCommit
+	var visit func(c PushCommit)
+	visit = func(c PushCommit) {
+		if seen[c.SHA] {
+			return
+		}
+		seen[c.SHA] = true
+		for _, parent := range c.Parents {
+			if p, ok := bySHA[parent]; ok {
+				visit(p)
+			}
+		}
+		parentsFirst = append(parentsFirst, c)
+	}
+	for _, c := range commits {
+		visit(c)
+	}
+	slices.Reverse(parentsFirst)
+	return parentsFirst
 }
 
 // trackedAt reads the ref's reflog, or FETCH_HEAD where it keeps none.
@@ -275,28 +359,26 @@ func trackedAt(ctx context.Context, repoPath, ref string) *time.Time {
 }
 
 // droppedCommits is what tracking has and tip doesn't, newest first. A change
-// tip carries under another SHA, by patch-id, is Replaced. Merges are left out:
-// they have no patch-id, and their parents are listed.
+// tip carries under another SHA, by patch-id, is Replaced. A merge has no
+// patch-id and is never counted as lost.
 func droppedCommits(ctx context.Context, repoPath, tracking, tip, ruleEmail string) ([]PushDropped, int, error) {
-	count, err := gitexec.RunIn(ctx, repoPath, "rev-list", "--count", "--no-merges", tip+".."+tracking)
+	count, err := gitexec.RunIn(ctx, repoPath, "rev-list", "--count", tip+".."+tracking)
 	if err != nil {
 		return nil, 0, err
 	}
 	total, _ := strconv.Atoi(strings.TrimSpace(count.Stdout))
-	out, err := gitexec.RunIn(ctx, repoPath, "log", "-z", "--no-merges", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
-		"--format=%m%x1f%H%x1f%s%x1f%aN%x1f%aE", tip+"..."+tracking)
+	marks, commits, err := readCommits(ctx, repoPath, "", 1, "--topo-order", "--cherry-mark", "--right-only", "-n", strconv.Itoa(PushListCap),
+		"--format=%m%x1f"+strings.TrimPrefix(commitFormat, "--format="), tip+"..."+tracking)
 	if err != nil {
 		return nil, 0, err
 	}
 	own := CommitEmail(ctx, repoPath)
-	dropped := []PushDropped{}
-	for _, record := range strings.Split(out.Stdout, "\x00") {
-		if f := strings.Split(record, "\x1f"); len(f) == 5 {
-			dropped = append(dropped, PushDropped{
-				Commit:   PushCommit{SHA: f[1], Subject: f[2], AuthorName: f[3], AuthorEmail: f[4]},
-				Replaced: f[0] == "=",
-				Others:   own != "" && !strings.EqualFold(f[4], own) && !strings.EqualFold(f[4], ruleEmail),
-			})
+	dropped := make([]PushDropped, len(commits))
+	for i, c := range commits {
+		dropped[i] = PushDropped{
+			Commit:   c,
+			Replaced: marks[i][0] == "=",
+			Others:   len(c.Parents) < 2 && own != "" && !strings.EqualFold(c.AuthorEmail, own) && !strings.EqualFold(c.AuthorEmail, ruleEmail),
 		}
 	}
 	return dropped, total, nil
@@ -398,8 +480,7 @@ func followedTags(ctx context.Context, repoPath string, rangeArgs []string) []st
 
 // emailCallouts names the addresses the push publishes besides the rule's
 // email, or Git's user.email with no rule, from every commit it sends.
-func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rule identity.Rule) []string {
-	own := cmp.Or(rule.Email, configValue(ctx, repoPath, "user.email"))
+func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rule identity.Rule, own string) []string {
 	if own == "" {
 		return nil
 	}

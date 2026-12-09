@@ -51,6 +51,12 @@ func TestPreviewPushListsWhatAPlainPushSends(t *testing.T) {
 	if p.CommitCount != 2 || !slices.Equal(subjects(p), []string{"third", "second"}) || p.Commits[0].AuthorEmail != "test@example.com" {
 		t.Fatalf("commits = %d %+v", p.CommitCount, p.Commits)
 	}
+	if p.Commits[0].Parents[0] != p.Commits[1].SHA || p.Commits[0].OtherEmail {
+		t.Fatalf("commits = %+v", p.Commits)
+	}
+	if len(p.Base) != 1 || p.Base[0].SHA != p.RemoteTip || p.Base[0].Subject != "first" || p.Commits[1].Parents[0] != p.RemoteTip {
+		t.Fatalf("base = %+v, remote tip %s", p.Base, p.RemoteTip)
+	}
 	if p.FileCount != 2 || !slices.Equal(p.Files, []string{"big.txt", "b.txt"}) {
 		t.Fatalf("files = %d %v", p.FileCount, p.Files)
 	}
@@ -127,7 +133,7 @@ func TestPreviewForcePushTellsReplacedCommitsFromLostOnesAndMarksOthers(t *testi
 	}
 }
 
-func TestPreviewForcePushLeavesOutMergesAndKnowsGitsOwnAuthor(t *testing.T) {
+func TestPreviewForcePushNeverCountsAMergeAsLostAndKnowsGitsOwnAuthor(t *testing.T) {
 	dir, remote := pushedRepo(t)
 	gittest.Run(t, dir, "switch", "-q", "-c", "side")
 	gittest.CommitFile(t, dir, "s.txt", "s", "side")
@@ -155,8 +161,11 @@ func TestPreviewForcePushLeavesOutMergesAndKnowsGitsOwnAuthor(t *testing.T) {
 	for _, d := range p.Dropped {
 		got[d.Commit.Subject] = d
 	}
-	if p.DroppedCount != 4 || len(p.Dropped) != 4 || got["side"].Others || got["main"].Others || !got["theirs 1"].Others {
+	if p.DroppedCount != 5 || len(p.Dropped) != 5 || got["side"].Others || got["main"].Others || !got["theirs 1"].Others || got["Merge branch 'side'"].Others {
 		t.Fatalf("dropped = %+v", p.Dropped)
+	}
+	if len(p.Base) != 1 || p.Base[0].Subject != "first" || p.Commits[0].Parents[0] != p.Base[0].SHA {
+		t.Fatalf("base = %+v", p.Base)
 	}
 	if !slices.Equal(p.Callouts, []string{"2 commits by others leave origin/main with no matching commit in this branch."}) {
 		t.Fatalf("callouts = %v", p.Callouts)
@@ -194,8 +203,8 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "Commits carry an email other than Git's user.email (test@example.com): me@home.example."
-	if !slices.Equal(p.Callouts, []string{want}) {
-		t.Fatalf("callouts = %q", p.Callouts)
+	if !slices.Equal(p.Callouts, []string{want}) || !p.Commits[0].OtherEmail {
+		t.Fatalf("callouts = %q, commits %+v", p.Callouts, p.Commits)
 	}
 	if !slices.Equal(p.Tags, []string{"v1.0"}) || !p.FollowTags {
 		t.Fatalf("followed tags = %v", p.Tags)
@@ -383,5 +392,21 @@ func TestPreviewPushToAnotherRemoteSendsWhatOnlyTheFirstOneHas(t *testing.T) {
 	}
 	if !p.NewBranch || p.CommitCount != 1 || !slices.Equal(subjects(p), []string{"first"}) {
 		t.Fatalf("to public = %+v", p)
+	}
+}
+
+func TestChildrenFirstPutsEachCommitBeforeItsParents(t *testing.T) {
+	got := childrenFirst([]PushCommit{
+		{SHA: "a"},
+		{SHA: "c", Parents: []string{"b"}},
+		{SHA: "b", Parents: []string{"a"}},
+		{SHA: "x"},
+	})
+	var order []string
+	for _, c := range got {
+		order = append(order, c.SHA)
+	}
+	if !slices.Equal(order, []string{"x", "c", "b", "a"}) {
+		t.Fatalf("order = %v", order)
 	}
 }
