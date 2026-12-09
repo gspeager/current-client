@@ -10,13 +10,15 @@ import (
 
 // Every request names the token scope it needs, which a refusal reports.
 // Pull requests, commit statuses, branches and releases are the
-// repository's; issues and labels have their own scope.
+// repository's; issues and a repository's labels have their own scope, and
+// an organization's labels need read:organization.
 const (
 	repoRead   = "read:repository"
 	repoWrite  = "write:repository"
 	issueRead  = "read:issue"
 	issueWrite = "write:issue"
 	userRead   = "read:user"
+	orgRead    = "read:organization"
 )
 
 // pageSize is the most a Gitea or Forgejo server returns by default.

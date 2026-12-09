@@ -265,7 +265,7 @@ Under the server's `/api/v1`; Gitea and Forgejo answer the same. The token's sco
 | `GET /repos/:owner/:repo` | **Merge…** on a pull request's details, when the dialog opens: the allowed merge styles, the default one first, and whether the head branch is deleted by default | `read:repository` |
 | `POST /repos/:owner/:repo/pulls/:number/merge` | **Merge** in that dialog, with the head the last refresh saw, so a pull request that moved since is refused rather than merged | `write:repository` |
 | `GET /repos/:owner/:repo/tags/:tag` and `POST /repos/:owner/:repo/releases` | **Publish release** for a tag, after the tag is pushed; the tag is checked first, since the server would make a missing one | `read:repository`, `write:repository` |
-| `GET /repos/:owner/:repo/labels`, `GET /orgs/:owner/labels` and `POST /repos/:owner/:repo/issues` | **Create issue** in the New issue dialog: labels are sent by id, so the repository's and its organization's labels are read first, and a label neither has is refused | `read:issue`, `write:issue` |
+| `GET /repos/:owner/:repo/labels`, `GET /orgs/:owner/labels` and `POST /repos/:owner/:repo/issues` | **Create issue** in the New issue dialog: labels are sent by id, so the repository's labels are read first, and its organization's only for a label the repository doesn't have. A label neither has is refused | `read:issue`, `write:issue`; `read:organization` for an organization's label |
 | `POST /repos/:owner/:repo/issues/:number/comments` | **Comment** in an issue's panel | `write:issue` |
 | `PATCH /repos/:owner/:repo/issues/:number` | **Close issue** or **Reopen issue** in an issue's panel | `write:issue` |
 

@@ -220,6 +220,26 @@ func TestCreateIssueNamesLabelsById(t *testing.T) {
 	}
 }
 
+func TestCreateIssueReadsTheOrganizationsLabelsOnlyForOneTheRepositoryLacks(t *testing.T) {
+	p, s := newProvider(t, map[string]string{
+		"GET " + api + "/labels?limit=50&page=1":      `[{"id": 3, "name": "bug"}]`,
+		"GET /api/v1/orgs/ada/labels?limit=50&page=1": "403",
+		"POST " + api + "/issues":                     `{"number": 9, "title": "Broken", "state": "open"}`,
+	})
+	if _, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "Broken", Labels: []string{"bug"}}); err != nil {
+		t.Fatalf("a repository's label = %v", err)
+	}
+	for _, r := range s.requests {
+		if strings.Contains(r.Path, "/orgs/") {
+			t.Fatalf("read the organization's labels: %+v", s.requests)
+		}
+	}
+	_, err := p.CreateIssue(context.Background(), project, hostapi.NewIssue{Title: "x", Labels: []string{"ui"}})
+	if err == nil || !strings.Contains(err.Error(), `no label "ui" in ada/shop; an organization's labels need a token with read:organization`) {
+		t.Fatalf("an organization's label without the scope = %v", err)
+	}
+}
+
 func TestMergeOffersTheDefaultFirstAndNamesTheHead(t *testing.T) {
 	p, s := newProvider(t, map[string]string{
 		"GET " + api:                     `{"allow_merge_commits": true, "allow_squash_merge": true, "allow_rebase": false, "default_merge_style": "squash", "default_delete_branch_after_merge": true}`,

@@ -14,8 +14,8 @@ import (
 var _ hostapi.IssueWriter = (*Provider)(nil)
 
 // CreateIssue names labels by id, so the names given are looked up first,
-// the repository's and its organization's; one neither has is refused rather
-// than left off.
+// the repository's and then its organization's; one neither has is refused
+// rather than left off.
 func (p *Provider) CreateIssue(ctx context.Context, project string, input hostapi.NewIssue) (hostapi.Issue, error) {
 	body := map[string]any{"title": input.Title, "body": input.Description}
 	if len(input.Labels) > 0 {
@@ -32,18 +32,35 @@ func (p *Provider) CreateIssue(ctx context.Context, project string, input hostap
 	return toIssue(created), nil
 }
 
+// labelIDs reads the organization's labels only for a name the repository
+// lacks: they need read:organization, which a token for issues seldom has.
 func (p *Provider) labelIDs(ctx context.Context, project string, names []string) ([]int64, error) {
 	labels, err := getCounted[label](ctx, p, issueRead, repoPath(project, "labels"))
 	if err != nil {
 		return nil, err
 	}
+	ids, missing := labelsNamed(labels, names)
+	if missing == "" {
+		return ids, nil
+	}
 	owner, _, _ := strings.Cut(project, "/")
-	// A user's repository has no organization: 404.
-	orgLabels, err := getCounted[label](ctx, p, issueRead, "orgs/"+owner+"/labels")
-	if err != nil && !hostapi.IsNotFound(err) {
+	// A user's repository has no organization: 404, or 403 without the scope.
+	orgLabels, err := getCounted[label](ctx, p, orgRead, "orgs/"+owner+"/labels")
+	switch {
+	case hostapi.StatusOf(err) == http.StatusForbidden:
+		return nil, fmt.Errorf("%s has no label %q in %s; an organization's labels need a token with %s", p.host.Name, missing, project, orgRead)
+	case err != nil && !hostapi.IsNotFound(err):
 		return nil, err
 	}
-	labels = append(labels, orgLabels...)
+	if ids, missing = labelsNamed(append(labels, orgLabels...), names); missing != "" {
+		return nil, fmt.Errorf("%s has no label %q in %s", p.host.Name, missing, project)
+	}
+	return ids, nil
+}
+
+// labelsNamed gives the ids of names, ignoring case, or the first name
+// none of labels has.
+func labelsNamed(labels []label, names []string) ([]int64, string) {
 	byName := map[string]int64{}
 	for _, l := range labels {
 		byName[strings.ToLower(l.Name)] = l.ID
@@ -52,11 +69,11 @@ func (p *Provider) labelIDs(ctx context.Context, project string, names []string)
 	for _, name := range names {
 		id, ok := byName[strings.ToLower(name)]
 		if !ok {
-			return nil, fmt.Errorf("%s has no label %q in %s", p.host.Name, name, project)
+			return nil, name
 		}
 		ids = append(ids, id)
 	}
-	return ids, nil
+	return ids, ""
 }
 
 func (p *Provider) CommentOnIssue(ctx context.Context, project, key, body string) (hostapi.Note, error) {
