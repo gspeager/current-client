@@ -22,7 +22,7 @@ import { appPaletteActions } from './features/shell/appPaletteActions'
 import { useNavigation } from './features/shell/useNavigation'
 import { useWorkspaceActions } from './features/shell/useWorkspaceActions'
 import type { ActionResult } from './lib/actionResult'
-import { assignLaneSlots } from './lib/laneColor'
+import { assignLaneSlots, toLaneThemeName } from './lib/laneColor'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
 import { createSidebarCommands } from './lib/sidebarCommands'
@@ -170,6 +170,7 @@ function App({
       onOpenHooks: () => workspace.actions.find((a) => a.id === 'hooks')?.run(),
       onOpenCommit: (sha) => nav.openCommitAnywhere(sha),
       onTidyUp: () => requestSidebar('tidy-up'),
+      lanes: () => ({ theme: toLaneThemeName(prefs.laneColorTheme), slots: laneSlots }),
     },
   )
   // Starting another sync retires the last outcome, which may no longer hold.

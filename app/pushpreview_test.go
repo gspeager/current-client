@@ -4,9 +4,11 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
@@ -93,5 +95,33 @@ func TestPushPreviewListsSecretsInWhatGoesAndWhatAForcePushDrops(t *testing.T) {
 	}
 	if info, _ := remotes.PreviewPush(context.Background(), repo, "force", "", ""); info.Secrets.Count+info.PushedSecrets.Count != 0 {
 		t.Fatalf("looked for secrets with the rule off: %+v", info)
+	}
+}
+
+func TestPushGraphDrawsWhatLeavesBesideWhatGoesAndEndsAtTheBase(t *testing.T) {
+	p := git.PushPreview{
+		Commits: []git.PushCommit{{SHA: "new2", Parents: []string{"new1"}}, {SHA: "new1", Parents: []string{"base"}}},
+		Dropped: []git.PushDropped{{Commit: git.PushCommit{SHA: "old1", Parents: []string{"base"}}}},
+		Base:    []git.PushCommit{{SHA: "base", Parents: []string{"root"}}},
+	}
+	nodes := pushGraph(p)
+	lanes := make([]int, len(nodes))
+	for i, n := range nodes {
+		lanes[i] = n.Lane
+	}
+	if !slices.Equal(lanes, []int{0, 0, 1, 0}) || !slices.Equal(nodes[3].ConvergingLanes, []int{1}) || len(nodes[3].ParentLanes) != 0 {
+		t.Fatalf("graph = %+v", nodes)
+	}
+}
+
+func TestPushGraphEndsALaneWhoseParentIsntDrawn(t *testing.T) {
+	p := git.PushPreview{
+		Commits: []git.PushCommit{{SHA: "new2", Parents: []string{"new1"}}, {SHA: "new1", Parents: []string{"past the cap"}}},
+		Dropped: []git.PushDropped{{Commit: git.PushCommit{SHA: "old1", Parents: []string{"main1"}}}},
+		Base:    []git.PushCommit{{SHA: "main1"}},
+	}
+	nodes := pushGraph(p)
+	if len(nodes[1].ParentLanes) != 0 || nodes[2].Lane != 0 || nodes[3].Lane != 0 || len(nodes[3].PassThrough) != 0 {
+		t.Fatalf("graph = %+v", nodes)
 	}
 }

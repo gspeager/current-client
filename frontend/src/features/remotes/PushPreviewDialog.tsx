@@ -1,10 +1,12 @@
 import { RemoteService, type PushPreviewInfo } from '@current-client-bindings/app'
-import type { PushCommit, PushPreview } from '@current-client-bindings/core/git'
+import type { PushPreview } from '@current-client-bindings/core/git'
 import type { CommitSecret } from '@current-client-bindings/core/risk'
 import DialogActions from '../../components/chrome/DialogActions'
 import Modal from '../../components/chrome/Modal'
 import PathText from '../../components/git/PathText'
+import PushGraph from './PushGraph'
 import { formatSize } from '../../lib/fileSize'
+import { LaneSlotsContext, LaneThemeContext, type LaneThemeName } from '../../lib/laneColor'
 import { relativeTime } from '../../lib/relativeTime'
 import type { Dialogs } from '../../lib/useDialogs'
 import './PushPreviewDialog.scss'
@@ -16,6 +18,8 @@ export interface PushPreviewLinks {
   onOpenHooks?: () => void
   onOpenCommit?: (sha: string) => void
   onTidyUp?: () => void
+  // The dialog renders above the app's lane color providers.
+  lanes?: () => { theme: LaneThemeName; slots: Map<string, number> }
 }
 
 export interface PushPreviewOptions extends PushPreviewLinks {
@@ -40,27 +44,15 @@ export async function confirmPush(
 ): Promise<PushPreview | null> {
   const info = await RemoteService.PreviewPush(repoPath, kind, remote, branch)
   if (!info.show && !options.notice) return info.preview
-  const push = await show<boolean>((settle) => <PushPreviewDialog info={info} {...options} onSettle={settle} />)
+  const lanes = options.lanes?.()
+  const push = await show<boolean>((settle) => (
+    <LaneThemeContext.Provider value={lanes?.theme ?? 'default'}>
+      <LaneSlotsContext.Provider value={lanes?.slots}>
+        <PushPreviewDialog info={info} {...options} onSettle={settle} />
+      </LaneSlotsContext.Provider>
+    </LaneThemeContext.Provider>
+  ))
   return push ? info.preview : null
-}
-
-function commitRow(c: PushCommit, marks: string[] = []) {
-  return (
-    <li key={c.sha} className="push-preview-commit">
-      <span className="push-preview-sha">{c.sha.slice(0, 7)}</span>
-      <span className="push-preview-subject" title={c.subject}>
-        {c.subject}
-      </span>
-      {marks.map((m) => (
-        <span key={m} className="push-preview-kind">
-          {m}
-        </span>
-      ))}
-      <span className="push-preview-email" title={c.authorName}>
-        {c.authorEmail}
-      </span>
-    </li>
-  )
 }
 
 function more(shown: number, total: number) {
@@ -159,34 +151,31 @@ function PushPreviewDialog({
           <p className="push-preview-more">Secrets aren't looked for in more than 500 commits.</p>
         )}
         <section className="push-preview-section" aria-label="Commits">
-          <h3 className="push-preview-heading">Commits · {p.commitCount}</h3>
-          {p.commitCount === 0 ? (
+          <h3 className="push-preview-heading">
+            Commits · {p.commitCount}
+            {p.droppedCount > 0 && ` · Leaves ${destination} · ${p.droppedCount}`}
+          </h3>
+          {p.commitCount === 0 && p.droppedCount === 0 ? (
             <p className="push-preview-empty">No commits to send.</p>
           ) : (
-            <ul className="push-preview-list">
-              {p.commits.map((c) => commitRow(c))}
-              {more(p.commits.length, p.commitCount)}
-            </ul>
+            <PushGraph
+              preview={p}
+              graph={info.graph}
+              secretCommits={new Set(info.secrets.found.map((s) => s.commit))}
+              destination={destination}
+            />
+          )}
+          {p.dropped.length < p.droppedCount && (
+            <p className="push-preview-more">
+              {p.droppedCount - p.dropped.length} more leave {destination}
+            </p>
+          )}
+          {p.dropped.some((d) => d.replaced) && (
+            <p className="push-preview-note">
+              Replaced is the same change as a commit this branch has, as after a rebase.
+            </p>
           )}
         </section>
-        {p.droppedCount > 0 && (
-          <section className="push-preview-section" aria-label="Leaves the remote">
-            <h3 className="push-preview-heading">
-              Leaves {destination} · {p.droppedCount}
-            </h3>
-            <ul className="push-preview-list">
-              {p.dropped.map((d) =>
-                commitRow(d.commit, [d.replaced ? 'Replaced' : 'No match', ...(d.others ? ['Other author'] : [])]),
-              )}
-              {more(p.dropped.length, p.droppedCount)}
-            </ul>
-            {p.dropped.some((d) => d.replaced) && (
-              <p className="push-preview-note">
-                Replaced is the same change as a commit this branch has, as after a rebase.
-              </p>
-            )}
-          </section>
-        )}
         {p.partial && <p className="push-preview-more">Files and sizes aren't read for more than 2,000 commits.</p>}
         {p.fileCount > 0 && (
           <section className="push-preview-section" aria-label="Files">

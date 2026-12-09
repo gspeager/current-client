@@ -18,7 +18,7 @@ Current Client runs entirely on your machine and connects only to the servers yo
 - Handoff: a branch's whole change against its target before it goes to peers, committed, uncommitted or both, with what would conflict, task results and what was rewritten along the way. Read through it file by file, with ticks that clear when a file changes and private notes on files and lines.
 - A commit graph with search across the full history, filters typed in the search box such as `author:` and `since:`, blame and file history.
 - Search across every file's contents, now or at any commit.
-- A preview before every push of what it sends: commits, files, the largest files, tags, the emails published and where it goes, with what deserves a second look.
+- A preview before every push of what it sends, drawn on the commit graph, with what a force-push takes off the remote beside it: commits, files, the largest files, tags, the emails published and where it goes, with what deserves a second look.
 - Undo the last operation — a commit, amend, merge, pull, rebase, reset or branch switch — after a preview of what will move.
 - See which Git hooks run, Husky's and those set in config included, and turn one off without deleting it.
 - An Inbox of what waits on you across every open repository: uncommitted work, stopped operations, unpushed, stale and merged branches, and with host integration on, reviews, failing CI, assigned issues and the host's to-do list, with a standup summary to copy.

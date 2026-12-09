@@ -51,6 +51,12 @@ func TestPreviewPushListsWhatAPlainPushSends(t *testing.T) {
 	if p.CommitCount != 2 || !slices.Equal(subjects(p), []string{"third", "second"}) || p.Commits[0].AuthorEmail != "test@example.com" {
 		t.Fatalf("commits = %d %+v", p.CommitCount, p.Commits)
 	}
+	if p.Commits[0].Parents[0] != p.Commits[1].SHA || p.Commits[0].OtherEmail != "" || p.Head != p.Commits[0].SHA {
+		t.Fatalf("commits = %+v", p.Commits)
+	}
+	if len(p.Base) != 1 || p.Base[0].SHA != p.RemoteTip || p.Base[0].Subject != "first" || p.Commits[1].Parents[0] != p.RemoteTip {
+		t.Fatalf("base = %+v, remote tip %s", p.Base, p.RemoteTip)
+	}
 	if p.FileCount != 2 || !slices.Equal(p.Files, []string{"big.txt", "b.txt"}) {
 		t.Fatalf("files = %d %v", p.FileCount, p.Files)
 	}
@@ -127,7 +133,7 @@ func TestPreviewForcePushTellsReplacedCommitsFromLostOnesAndMarksOthers(t *testi
 	}
 }
 
-func TestPreviewForcePushLeavesOutMergesAndKnowsGitsOwnAuthor(t *testing.T) {
+func TestPreviewForcePushNeverCountsAMergeAsLostAndKnowsGitsOwnAuthor(t *testing.T) {
 	dir, remote := pushedRepo(t)
 	gittest.Run(t, dir, "switch", "-q", "-c", "side")
 	gittest.CommitFile(t, dir, "s.txt", "s", "side")
@@ -155,8 +161,11 @@ func TestPreviewForcePushLeavesOutMergesAndKnowsGitsOwnAuthor(t *testing.T) {
 	for _, d := range p.Dropped {
 		got[d.Commit.Subject] = d
 	}
-	if p.DroppedCount != 4 || len(p.Dropped) != 4 || got["side"].Others || got["main"].Others || !got["theirs 1"].Others {
+	if p.DroppedCount != 5 || len(p.Dropped) != 5 || got["side"].Others || got["main"].Others || !got["theirs 1"].Others || got["Merge branch 'side'"].Others {
 		t.Fatalf("dropped = %+v", p.Dropped)
+	}
+	if len(p.Base) != 1 || p.Base[0].Subject != "first" || p.Commits[0].Parents[0] != p.Base[0].SHA {
+		t.Fatalf("base = %+v", p.Base)
 	}
 	if !slices.Equal(p.Callouts, []string{"2 commits by others leave origin/main with no matching commit in this branch."}) {
 		t.Fatalf("callouts = %v", p.Callouts)
@@ -194,8 +203,8 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "Commits carry an email other than Git's user.email (test@example.com): me@home.example."
-	if !slices.Equal(p.Callouts, []string{want}) {
-		t.Fatalf("callouts = %q", p.Callouts)
+	if !slices.Equal(p.Callouts, []string{want}) || p.Commits[0].OtherEmail != "me@home.example" {
+		t.Fatalf("callouts = %q, commits %+v", p.Callouts, p.Commits)
 	}
 	if !slices.Equal(p.Tags, []string{"v1.0"}) || !p.FollowTags {
 		t.Fatalf("followed tags = %v", p.Tags)
@@ -383,5 +392,90 @@ func TestPreviewPushToAnotherRemoteSendsWhatOnlyTheFirstOneHas(t *testing.T) {
 	}
 	if !p.NewBranch || p.CommitCount != 1 || !slices.Equal(subjects(p), []string{"first"}) {
 		t.Fatalf("to public = %+v", p)
+	}
+}
+
+func TestChildrenFirstPutsEachCommitBeforeItsParents(t *testing.T) {
+	got := childrenFirst([]PushCommit{
+		{SHA: "a"},
+		{SHA: "c", Parents: []string{"b"}},
+		{SHA: "b", Parents: []string{"a"}},
+		{SHA: "x"},
+	})
+	var order []string
+	for _, c := range got {
+		order = append(order, c.SHA)
+	}
+	if !slices.Equal(order, []string{"c", "b", "a", "x"}) {
+		t.Fatalf("order = %v", order)
+	}
+}
+
+func TestPreviewPushShowsTheEmailItPublishesAndTheOneThatsWrong(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.WriteFile(t, dir, ".mailmap", "Test <test@example.com> <me@home.example>\n")
+	gittest.Run(t, dir, "add", ".mailmap")
+	gittest.Run(t, dir, "-c", "user.email=me@home.example", "commit", "-q", "-m", "from home")
+	gittest.WriteFile(t, dir, "l.txt", "l")
+	gittest.Run(t, dir, "add", "l.txt")
+	gittest.Run(t, dir, "-c", "user.email=laptop@example.com", "commit", "-q", "--author", "Test <test@example.com>", "-m", "from the laptop")
+
+	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Commits[0].OtherEmail != "laptop@example.com" || p.Commits[1].AuthorEmail != "me@home.example" || p.Commits[1].OtherEmail != "me@home.example" {
+		t.Fatalf("commits = %+v", p.Commits)
+	}
+}
+
+func TestPreviewForcePushAfterARebaseJoinsTheOldBaseToTheNew(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.Run(t, dir, "switch", "-q", "-c", "feature")
+	gittest.CommitFile(t, dir, "f.txt", "f", "feature")
+	gittest.Run(t, dir, "push", "-q", "-u", "origin", "feature")
+	gittest.Run(t, dir, "switch", "-q", "main")
+	gittest.CommitFile(t, dir, "m2.txt", "m", "main 2")
+	gittest.CommitFile(t, dir, "m3.txt", "m", "main 3")
+	gittest.Run(t, dir, "push", "-q")
+	gittest.Run(t, dir, "switch", "-q", "feature")
+	gittest.Run(t, dir, "rebase", "-q", "main")
+
+	p, err := PreviewPush(context.Background(), dir, PushForce, "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Base) != 2 || p.Base[0].Subject != "main 3" || p.Base[1].Subject != "first" || !slices.Equal(p.Base[0].Parents, []string{p.Base[1].SHA}) || len(p.Base[1].Parents) != 0 {
+		t.Fatalf("base = %+v", p.Base)
+	}
+}
+
+func TestPreviewForcePushBackKeepsHeadAmongTheBase(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	gittest.CommitFile(t, dir, "b.txt", "b", "second")
+	gittest.Run(t, dir, "push", "-q")
+	gittest.Run(t, dir, "reset", "-q", "--hard", "HEAD~1")
+
+	p, err := PreviewPush(context.Background(), dir, PushForce, "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.CommitCount != 0 || len(p.Base) != 1 || p.Base[0].SHA != p.Head {
+		t.Fatalf("head %s, base %+v", p.Head, p.Base)
+	}
+}
+
+func TestBaseCommitsLeavesOutTheParentsOfACappedList(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	first := gittest.Run(t, dir, "rev-parse", "HEAD")
+	gittest.CommitFile(t, dir, "b.txt", "b", "second")
+	second := gittest.Run(t, dir, "rev-parse", "HEAD")
+	sent := []PushCommit{{SHA: strings.TrimSpace(second), Parents: []string{strings.TrimSpace(first)}}}
+
+	if base, err := baseCommits(context.Background(), dir, sent, false, nil, true); err != nil || len(base) != 0 {
+		t.Fatalf("capped: %+v %v", base, err)
+	}
+	if base, err := baseCommits(context.Background(), dir, sent, true, nil, true); err != nil || len(base) != 1 {
+		t.Fatalf("whole: %+v %v", base, err)
 	}
 }

@@ -1,7 +1,7 @@
 @use '../../styles/patterns';
 
 .push-preview {
-  width: 560px;
+  width: 640px;
 }
 
 .push-preview .dialog-body {
@@ -16,11 +16,13 @@
 }
 
 .push-preview-kind {
+  flex-shrink: 0;
   margin-left: var(--space-sm);
   padding: 1px var(--space-xs);
   border: var(--border-structure);
   border-radius: var(--radius-xs);
   color: var(--on-surface-variant);
+  white-space: nowrap;
   @include patterns.eyebrow;
 }
 
