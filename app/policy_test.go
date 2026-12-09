@@ -53,7 +53,7 @@ func TestManagedPolicyLocksAHostOffAndForcesAnotherOn(t *testing.T) {
 	if err := s.SetEnabled("gitlab.example.com", true); err == nil {
 		t.Fatal("a managed switch must refuse")
 	}
-	if _, err := s.TestConnection("gitlab.example.com"); err == nil {
+	if _, err := s.TestConnection(nil, "gitlab.example.com"); err == nil {
 		t.Fatal("a locked host must not be contacted")
 	}
 }
