@@ -238,6 +238,30 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 	}
 }
 
+func TestPreviewPushNamesAFewOtherEmailsAndCountsTheRest(t *testing.T) {
+	dir, _ := pushedRepo(t)
+	callout := func() string {
+		p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(p.Callouts, "\n")
+	}
+	commitAs := func(emails ...string) {
+		for _, email := range emails {
+			gittest.Run(t, dir, "-c", "user.email="+email, "commit", "-q", "--allow-empty", "-m", "by "+email)
+		}
+	}
+	commitAs("dev1@example.com", "dev2@example.com", "DEV2@example.com", "dev3@example.com")
+	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev3@example.com, DEV2@example.com, dev1@example.com."; got != want {
+		t.Errorf("three: %q", got)
+	}
+	commitAs("dev4@example.com", "dev5@example.com", "dev1@example.com")
+	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev1@example.com, dev5@example.com, dev4@example.com and 2 more."; got != want {
+		t.Errorf("five: %q", got)
+	}
+}
+
 func TestPreviewPushNeedsABranch(t *testing.T) {
 	dir, _ := pushedRepo(t)
 	gittest.Run(t, dir, "switch", "--detach")
