@@ -563,8 +563,8 @@ func followedTags(ctx context.Context, repoPath string, rangeArgs []string) []st
 	return tags
 }
 
-// emailCallouts names the addresses the push publishes besides the rule's
-// email, or Git's user.email with no rule, from every commit it sends.
+// emailCallouts names the first few addresses the push publishes besides the
+// rule's email, or Git's user.email with no rule, and counts the rest.
 func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rule identity.Rule, own string) []string {
 	if own == "" {
 		return nil
@@ -576,15 +576,14 @@ func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rul
 	seen := map[string]bool{}
 	var others []string
 	for _, email := range strings.Fields(out.Stdout) {
-		if !strings.EqualFold(email, own) && !seen[email] {
-			seen[email] = true
+		if key := strings.ToLower(email); key != strings.ToLower(own) && !seen[key] {
+			seen[key] = true
 			others = append(others, email)
 		}
 	}
 	if len(others) == 0 {
 		return nil
 	}
-	// A first push of a project names every contributor, so most go uncounted.
 	named := strings.Join(others[:min(len(others), namedEmails)], ", ")
 	if more := len(others) - namedEmails; more > 0 {
 		named += fmt.Sprintf(" and %d more", more)

@@ -240,17 +240,25 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 
 func TestPreviewPushNamesAFewOtherEmailsAndCountsTheRest(t *testing.T) {
 	dir, _ := pushedRepo(t)
-	for _, n := range []string{"1", "2", "3", "4", "5", "1"} {
-		gittest.Run(t, dir, "-c", "user.email=dev"+n+"@example.com", "commit", "-q", "--allow-empty", "-m", "by dev"+n)
+	callout := func() string {
+		p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Join(p.Callouts, "\n")
 	}
-
-	p, err := PreviewPush(context.Background(), dir, PushPlain, "", "", nil)
-	if err != nil {
-		t.Fatal(err)
+	commitAs := func(emails ...string) {
+		for _, email := range emails {
+			gittest.Run(t, dir, "-c", "user.email="+email, "commit", "-q", "--allow-empty", "-m", "by "+email)
+		}
 	}
-	want := "Commits carry an email other than Git's user.email (test@example.com): dev1@example.com, dev5@example.com, dev4@example.com and 2 more."
-	if !slices.Equal(p.Callouts, []string{want}) {
-		t.Fatalf("callouts = %q", p.Callouts)
+	commitAs("dev1@example.com", "dev2@example.com", "DEV2@example.com", "dev3@example.com")
+	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev3@example.com, DEV2@example.com, dev1@example.com."; got != want {
+		t.Errorf("three: %q", got)
+	}
+	commitAs("dev4@example.com", "dev5@example.com", "dev1@example.com")
+	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev1@example.com, dev5@example.com, dev4@example.com and 2 more."; got != want {
+		t.Errorf("five: %q", got)
 	}
 }
 
