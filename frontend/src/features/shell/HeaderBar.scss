@@ -125,12 +125,16 @@
 }
 
 .header-bar-repo-name {
+  // Flex boxes get no ellipsis.
+  display: block;
   flex: 0 0 auto;
   min-width: 56px;
-  max-width: 45%;
+  // Not a percentage: the tab is sized by its text, so a short branch would clip the name.
+  max-width: 148px;
   @include patterns.truncate;
   font: var(--data-md);
   font-weight: 600;
+  line-height: calc(var(--h-chip) - 2px);
   color: var(--on-surface);
 }
 
