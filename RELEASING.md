@@ -22,6 +22,8 @@ Branch `release/x.y.z` from `develop`, then:
 
 Afterwards, `grep -rn "<old version>" build` should find nothing.
 
+**Update the user guide's version** in `guide/pages/`: the footer of every page (`Docs for Current Client x.y.z`), and on `index.html` the version above the title and the **New in** note.
+
 **Finish the changelog entry** in `CHANGELOG.md`: pull requests add their user-facing changes under `## [Unreleased]` as they merge, so rename that heading to `## [x.y.z] - YYYY-MM-DD` in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form and add the `[x.y.z]:` link at the bottom. Read it as someone upgrading would: fold fixes to features new in this release into those features' entries, and check the Conventional Commit titles since the last tag (the Changelog tab lists them) for anything a pull request left out.
 
 **Check the library API:** `wails3 task api:check` compares `core/` against the newest tag.
@@ -210,4 +212,5 @@ Create the GitHub release for the tag as a **draft**, paste the version's `CHANG
 Finally, update what users read about the release:
 
 - the wiki: merge its version branch (`0.4.0`, kept current as PRs merged) into `master`, which is what GitHub renders, and check it against the changelog for anything missed
+- the website's copy of the user guide, from the release tag: `rsync -a --delete guide/pages/ ../current-site/client-docs/`, then commit it there
 - the website's Current Client page, `current-client.html`: the version beside the name, on both **Download** buttons and in the footer; the release date under the hero; and **What's new**, which lists the release's main changes and links to the changelog

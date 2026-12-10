@@ -546,6 +546,7 @@ function App({
     issuesOn,
     hostOn,
     hideExplore,
+    hasGuide: prefs.hasGuide,
     terminalsOff,
     tasks,
     viewShortcut: (tab) => `mod+${viewTabs.indexOf(tab) + 1}`,

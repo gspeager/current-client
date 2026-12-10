@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  BookText,
   Broom,
   ChartColumn,
   CircleDot,
@@ -27,7 +28,7 @@ import {
   Table,
   Tag,
 } from 'lucide-react'
-import { BranchService } from '@current-client-bindings/app'
+import { BranchService, PlatformService } from '@current-client-bindings/app'
 import type { SidebarCommand } from '../../lib/sidebarCommands'
 import type { AppTab } from '../repositories/TabBar'
 import type { useTasks } from '../tasks/useTasks'
@@ -41,6 +42,7 @@ interface AppPaletteOptions {
   issuesOn: boolean
   hostOn: boolean
   hideExplore: boolean
+  hasGuide: boolean
   terminalsOff: boolean
   tasks: ReturnType<typeof useTasks>
   viewShortcut: (tab: AppTab) => string
@@ -67,6 +69,7 @@ export function appPaletteActions({
   issuesOn,
   hostOn,
   hideExplore,
+  hasGuide,
   terminalsOff,
   tasks,
   viewShortcut,
@@ -92,6 +95,18 @@ export function appPaletteActions({
       shortcut: '?',
       run: openShortcuts,
     },
+    ...(hasGuide
+      ? [
+          {
+            id: 'user-guide',
+            label: 'User guide',
+            section: 'Views' as const,
+            icon: BookText,
+            keywords: ['help', 'docs', 'documentation', 'manual'],
+            run: () => void PlatformService.OpenGuide(),
+          },
+        ]
+      : []),
     {
       id: 'view-changes',
       label: 'Changes',
