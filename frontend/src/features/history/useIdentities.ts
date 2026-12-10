@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { IdentityService, type CommitInfo, type IdentityInfo } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
 import { identityKey } from './identityKey'
+import { setBadgeColor, useBadgeColorVersion } from '../../lib/badgeColors'
 import { useAsyncData } from '../../lib/useAsyncData'
 
 function loadIdentities(commits: CommitInfo[]): Promise<Map<string, IdentityInfo>> | null {
@@ -17,14 +18,13 @@ function loadIdentities(commits: CommitInfo[]): Promise<Map<string, IdentityInfo
 }
 
 export function useIdentities(commits: CommitInfo[]) {
-  const { data, reload } = useAsyncData(() => loadIdentities(commits), [commits], { keepData: true })
+  const refreshKey = useBadgeColorVersion()
+  const { data } = useAsyncData(() => loadIdentities(commits), [commits], { keepData: true, refreshKey })
   const [colorError, setColorError] = useState<string | null>(null)
 
   const setAuthorColor = (name: string, email: string, color: string) => {
     setColorError(null)
-    IdentityService.SetIdentityColor(name, email, color)
-      .then(reload)
-      .catch((err: unknown) => setColorError(errorMessage(err)))
+    setBadgeColor(name, email, color).catch((err: unknown) => setColorError(errorMessage(err)))
   }
 
   return { identities: data ?? new Map<string, IdentityInfo>(), colorError, setAuthorColor }

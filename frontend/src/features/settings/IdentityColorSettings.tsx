@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { SettingsService } from '@current-client-bindings/app'
+import { resetBadgeColor } from '../../lib/badgeColors'
 import { errorMessage } from '../../lib/errors'
 import { useAsyncData } from '../../lib/useAsyncData'
 import SettingsRow from './SettingsRow'
@@ -17,7 +18,7 @@ function IdentityColorSettings() {
 
   const remove = (key: string) => {
     setRemoveError(null)
-    SettingsService.RemoveIdentityColorOverride(key)
+    resetBadgeColor(key)
       .then(reload)
       .catch((err: unknown) => setRemoveError(errorMessage(err)))
   }
@@ -31,7 +32,7 @@ function IdentityColorSettings() {
         overrides === null && !loadError
           ? 'Loading…'
           : entries.length === 0
-            ? "None set. An author's color can be changed from a commit's details in History."
+            ? "None set. Change your own from your initials in the header, or an author's from a commit's details in History."
             : 'Reset returns an author to their default color.'
       }
       error={loadError ?? removeError}

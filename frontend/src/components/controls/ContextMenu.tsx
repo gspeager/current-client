@@ -1,10 +1,12 @@
 import clsx from 'clsx'
+import type { LucideIcon } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import './ContextMenu.scss'
 
 export interface ContextMenuItem {
   label: string
   onClick: () => void
+  icon?: LucideIcon
   destructive?: boolean
   disabled?: boolean
   // Starts a new group, with a line above it.
@@ -136,6 +138,7 @@ function ContextMenu({ state, onClose }: ContextMenuProps) {
               item.onClick()
             }}
           >
+            {item.icon && <item.icon size={14} strokeWidth={1.75} aria-hidden="true" />}
             {item.label}
           </button>
         </Fragment>

@@ -7,6 +7,7 @@ import {
 } from '@current-client-bindings/app'
 import { plural } from '../../lib/plural'
 import { sinceDaysAgo } from '../../lib/relativeTime'
+import { useBadgeColorVersion } from '../../lib/badgeColors'
 import { useAsyncData } from '../../lib/useAsyncData'
 import IdentityBadge from '../../components/git/IdentityBadge'
 import './ContributorsChart.scss'
@@ -27,10 +28,11 @@ async function loadContributors(repoPath: string, since: string): Promise<Contri
 
 function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
   const [sinceDays, setSinceDays] = useState(0)
+  const colors = useBadgeColorVersion()
   const { data: contributors, error } = useAsyncData(
     () => loadContributors(repoPath, sinceDaysAgo(sinceDays)),
     [repoPath, sinceDays],
-    { refreshKey: repoVersion },
+    { refreshKey: `${repoVersion}:${colors}` },
   )
 
   const total = contributors?.reduce((sum, c) => sum + c.commits, 0) ?? 0

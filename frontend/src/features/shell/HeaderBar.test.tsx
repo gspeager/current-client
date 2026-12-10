@@ -1,6 +1,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BranchService, RemoteService, RepositoryService } from '@current-client-bindings/app'
+import {
+  BranchService,
+  IdentityService,
+  RemoteService,
+  RepositoryService,
+  SettingsService,
+} from '@current-client-bindings/app'
 import type { useRepositoryLifecycle } from '../repositories/useRepositoryLifecycle'
 import HeaderBar from './HeaderBar'
 import { renderWithDialogs } from '../../test/render'
@@ -154,19 +160,6 @@ describe('HeaderBar sync cluster', () => {
     expect(screen.queryByText(/fetched 26m ago/)).not.toBeInTheDocument()
   })
 
-  it('shows the Inbox button when given a toggle, pressed while the Inbox is open', async () => {
-    const onToggleInbox = vi.fn()
-    renderHeader({ inboxOpen: true, onToggleInbox } as never)
-    const button = await screen.findByRole('button', { name: 'Inbox' })
-    expect(button).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(button)
-    expect(onToggleInbox).toHaveBeenCalled()
-
-    cleanup()
-    renderHeader({ onToggleInbox, inboxUnseen: 3 } as never)
-    expect(await screen.findByRole('button', { name: 'Inbox, 3 new' })).toHaveTextContent('3')
-  })
-
   it('colors Pull only while behind and Push only while ahead, on both segments', async () => {
     renderHeader()
     await screen.findByRole('button', { name: 'Pull 1' })
@@ -298,5 +291,64 @@ describe('HeaderBar repository pane', () => {
 
     expect(await screen.findByRole('dialog', { name: 'Open repository' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clone' })).toBeInTheDocument()
+  })
+})
+
+describe('HeaderBar user menu', () => {
+  const labels = async () => [...(await menu()).querySelectorAll('button')].map((b) => b.textContent)
+  const ada = (color: string) => ({ name: 'Ada', email: 'ada@example.com', initials: 'AD', color }) as never
+
+  it('opens the Inbox, Settings and the guide, with the Inbox count on the initials', async () => {
+    const handlers = { onOpenInbox: vi.fn(), onOpenSettings: vi.fn(), onOpenGuide: vi.fn() }
+    renderHeader({ ...handlers, inboxUnseen: 3 })
+    const initials = screen.getByRole('button', { name: 'User menu, 3 new in the Inbox' })
+    expect(initials).toHaveTextContent('3')
+
+    for (const [item, opened] of [
+      ['Inbox (3 new)', handlers.onOpenInbox],
+      ['Settings', handlers.onOpenSettings],
+      ['User guide', handlers.onOpenGuide],
+    ] as const) {
+      await userEvent.click(initials)
+      await userEvent.click(await screen.findByRole('menuitem', { name: item }))
+      expect(opened).toHaveBeenCalledOnce()
+    }
+  })
+
+  it('leaves out what it can’t open: the guide, and a color for nobody', async () => {
+    renderHeader({ onOpenInbox: vi.fn() })
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }))
+    expect(await labels()).toEqual(['Inbox', 'Settings'])
+  })
+
+  it('closes on a second click', async () => {
+    renderHeader()
+    const initials = screen.getByRole('button', { name: 'User menu' })
+    await userEvent.click(initials)
+    await menu()
+    await userEvent.click(initials)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('changes and resets the badge color, and shows it at once', async () => {
+    vi.mocked(IdentityService.GetCurrentUser)
+      .mockResolvedValueOnce(ada('#111111'))
+      .mockResolvedValueOnce(ada('#74dc74'))
+      .mockResolvedValueOnce(ada('#111111'))
+    vi.mocked(IdentityService.SetIdentityColor).mockResolvedValue()
+    vi.mocked(SettingsService.RemoveIdentityColorOverride).mockResolvedValue()
+    renderHeader()
+    const badge = await screen.findByText('AD')
+    await userEvent.click(badge)
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Badge color…' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Green' }))
+    expect(IdentityService.SetIdentityColor).toHaveBeenCalledWith('Ada', 'ada@example.com', '#74dc74')
+    await waitFor(() => expect(badge).toHaveStyle({ background: '#74dc74' }))
+    expect(screen.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    expect(SettingsService.RemoveIdentityColorOverride).toHaveBeenCalledWith('ada@example.com')
+    await waitFor(() => expect(badge).toHaveStyle({ background: '#111111' }))
   })
 })

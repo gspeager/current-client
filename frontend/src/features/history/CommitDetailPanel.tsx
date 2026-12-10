@@ -1,15 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Copy,
-  GitCommitVertical,
-  Palette,
-  ShieldAlert,
-  ShieldCheck,
-  X,
-} from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy, GitCommitVertical, ShieldAlert, ShieldCheck, X } from 'lucide-react'
 import {
   type ChangedFile,
   type CommitInfo,
@@ -29,6 +19,7 @@ import { plural } from '../../lib/plural'
 import { useDismissibleDetails } from '../../lib/useDismissibleDetails'
 import { useFileTools } from './useFileTools'
 import ChangedFileRow from '../../components/git/ChangedFileRow'
+import ColorInput from '../../components/forms/ColorInput'
 import IdentityBadge from '../../components/git/IdentityBadge'
 import ReferenceText from '../../components/git/ReferenceText'
 import type { ReferenceCards } from '../../lib/useReferenceCards'
@@ -204,16 +195,12 @@ function CommitDetailPanel({
             <span className="commit-detail-author-email">{commit.authorEmail}</span>
           </div>
           {identity && (
-            <label className="commit-detail-color" title="Change the author's badge color">
-              <Palette size={14} strokeWidth={1.75} />
-              <span className="commit-detail-color-swatch" style={{ background: identity.color }} />
-              <input
-                type="color"
-                aria-label="Badge color"
-                value={identity.color}
-                onChange={(e) => onColorChange(e.target.value)}
-              />
-            </label>
+            <ColorInput
+              color={identity.color}
+              onChange={onColorChange}
+              ariaLabel="Badge color"
+              title="Change the author's badge color"
+            />
           )}
         </div>
         {colorError && <p className="commit-detail-error">Could not set color: {colorError}</p>}

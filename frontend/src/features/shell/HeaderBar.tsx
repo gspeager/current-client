@@ -1,17 +1,18 @@
-import clsx from 'clsx'
-import { HistoryService, UndoService, type NoteInfo } from '@current-client-bindings/app'
+import { HistoryService, UndoService, type CurrentUserInfo, type NoteInfo } from '@current-client-bindings/app'
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  BookText,
   ChevronDown,
   Inbox,
+  type LucideIcon,
+  Palette,
   Plus,
   RefreshCw,
   Search,
   Settings,
   Undo2,
-  type LucideIcon,
   X,
 } from 'lucide-react'
 import { useEventCallback, useOnClickOutside } from 'usehooks-ts'
@@ -33,6 +34,7 @@ import { baseName } from '../../lib/paths'
 import { relativeTime } from '../../lib/relativeTime'
 import { useClockTick } from '../../lib/useClockTick'
 import type { useRepositoryLifecycle } from '../repositories/useRepositoryLifecycle'
+import BadgeColorDialog from './BadgeColorDialog'
 import BreadcrumbPanel, { type PanelView } from './BreadcrumbPanel'
 import QuickSwitchPalette, { type ElsewhereTarget } from './QuickSwitchPalette'
 import { ignoreDecorativeFailure } from '../../lib/errors'
@@ -54,9 +56,9 @@ interface HeaderBarProps {
   onResult?: (result: ActionResult) => void
   repo: ReturnType<typeof useRepositoryLifecycle>
   dirty: boolean
-  // Whether the Inbox, a view across every open repository beside the tabs, is open.
-  inboxOpen?: boolean
-  onToggleInbox?: () => void
+  onOpenInbox?: () => void
+  // Absent in an app that embeds Current Client without the guide.
+  onOpenGuide?: () => void
   onUndo?: () => void
   onOpenChange?: (number: number) => void
   onShowStashes?: () => void
@@ -95,6 +97,7 @@ const chipWidth = (path: string, summary?: { ahead?: number; behind?: number }) 
   baseName(path).length * 7.3 + 30 + (summary?.ahead || summary?.behind ? 24 : 0)
 const RESERVED_TAB_WIDTH = 72
 const UNDO_LABEL = 'Undo last operation'
+const NO_USER: CurrentUserInfo = { name: '', email: '', initials: '', color: 'var(--outline)' }
 
 function HeaderBar({
   repoPath,
@@ -104,8 +107,8 @@ function HeaderBar({
   onResult,
   repo,
   dirty,
-  inboxOpen = false,
-  onToggleInbox,
+  onOpenInbox,
+  onOpenGuide,
   onUndo,
   onOpenChange,
   onShowStashes,
@@ -134,7 +137,7 @@ function HeaderBar({
 }: HeaderBarProps) {
   useClockTick()
   const { branchColor } = useLaneColors()
-  const currentUser = useCurrentUser(repoPath)
+  const user = useCurrentUser(repoPath) ?? NO_USER
   const branchStatus = useBranchStatus(repoPath, repoVersion)
   const fetchAllOp = useFetchAll(
     repoPath,
@@ -180,6 +183,8 @@ function HeaderBar({
   const [searchOpen, setSearchOpen] = useState(false)
   const [dragPath, setDragPath] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [userMenu, setUserMenu] = useState<ContextMenuState | null>(null)
+  const [badgeColorOpen, setBadgeColorOpen] = useState(false)
   const [syncMenu, setSyncMenu] = useState<ContextMenuState | null>(null)
   const [panelPosition, setPanelPosition] = useState<{ top: number; left: number } | null>(null)
   const branchSwitcherRef = useRef<HTMLDetailsElement>(null)
@@ -290,6 +295,17 @@ function HeaderBar({
   const overflowTabs = inactiveTabs.filter((path) => !fitting.includes(path))
   const shownTabs = repo.tabs.filter((path) => !overflowTabs.includes(path))
   const closeTab = onCloseTab ?? repo.closeTab
+
+  const userMenuItems: ContextMenuItem[] = [
+    ...(onOpenInbox
+      ? [{ label: inboxUnseen > 0 ? `Inbox (${inboxUnseen} new)` : 'Inbox', icon: Inbox, onClick: onOpenInbox }]
+      : []),
+    { label: 'Settings', icon: Settings, onClick: () => onOpenSettings() },
+    ...(onOpenGuide ? [{ label: 'User guide', icon: BookText, onClick: onOpenGuide }] : []),
+    ...(user.name || user.email
+      ? [{ label: 'Badge color…', icon: Palette, onClick: () => setBadgeColorOpen(true), separatorBefore: true }]
+      : []),
+  ]
 
   useWindowKeydown((e) => {
     const quickOpen = (matchesShortcut(e, 'mod+K') || matchesShortcut(e, 'mod+P')) && commandOnMac(e)
@@ -510,36 +526,24 @@ function HeaderBar({
 
       {accessory}
 
-      {onToggleInbox && (
-        <button
-          type="button"
-          className={clsx('header-bar-inbox', inboxOpen && 'header-bar-inbox-open')}
-          aria-pressed={inboxOpen}
-          aria-label={inboxUnseen > 0 ? `Inbox, ${inboxUnseen} new` : 'Inbox'}
-          title={
-            inboxUnseen > 0
-              ? `${inboxUnseen} new since the last refresh, across the open repositories`
-              : 'What is waiting across the open repositories'
-          }
-          onClick={onToggleInbox}
-        >
-          <Inbox size={14} strokeWidth={1.75} />
-          <span className="header-bar-inbox-label">Inbox</span>
-          {inboxUnseen > 0 && <span className="header-bar-inbox-count">{inboxUnseen}</span>}
-        </button>
-      )}
-
       <button
         type="button"
-        className="header-bar-icon-button"
-        onClick={() => onOpenSettings()}
-        aria-label="Settings"
-        title="Settings"
+        className="header-bar-user"
+        aria-label={inboxUnseen > 0 ? `User menu, ${inboxUnseen} new in the Inbox` : 'User menu'}
+        aria-haspopup="menu"
+        aria-expanded={userMenu !== null}
+        // Or the menu closes itself on the press, and the click opens it again.
+        onMouseDown={(e) => userMenu && e.stopPropagation()}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect()
+          setUserMenu(userMenu ? null : { x: rect.right, y: rect.bottom + 4, items: userMenuItems, align: 'end' })
+        }}
       >
-        <Settings size={18} strokeWidth={1.75} />
+        <IdentityBadge identity={user} name={user.name} email={user.email} />
+        {inboxUnseen > 0 && <span className="header-bar-user-count">{inboxUnseen}</span>}
       </button>
-
-      {currentUser && <IdentityBadge identity={currentUser} name={currentUser.name} email={currentUser.email} />}
+      {userMenu && <ContextMenu state={userMenu} onClose={() => setUserMenu(null)} />}
+      {badgeColorOpen && <BadgeColorDialog user={user} onClose={() => setBadgeColorOpen(false)} />}
 
       {blamePath && <BlameView repoPath={repoPath} path={blamePath} onClose={() => setBlamePath(null)} />}
       {quickSwitchOpen && (
