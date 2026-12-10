@@ -16,7 +16,18 @@
 .context-menu-item {
   @include patterns.menu-item;
 
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--outline);
+  }
+
+  &:hover:not(:disabled) svg {
+    color: var(--on-surface);
+  }
 }
 
 .context-menu-item-destructive {

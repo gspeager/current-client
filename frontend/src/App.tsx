@@ -5,6 +5,7 @@ import {
   GitService,
   HistoryService,
   InboxService,
+  PlatformService,
   type NoteInfo,
   type PushResult,
 } from '@current-client-bindings/app'
@@ -276,7 +277,7 @@ function App({
   useWindowKeydown((e) => {
     if (e.key === 'Escape' && inboxOpen && !document.querySelector('.modal-panel, .context-menu')) {
       setInboxOpen(false)
-      document.querySelector<HTMLElement>('.header-bar-inbox')?.focus()
+      document.querySelector<HTMLElement>('.header-bar-user')?.focus()
       return
     }
     if (isTerminalToggle(e)) {
@@ -589,9 +590,9 @@ function App({
           pruneOnFetch={prefs.pruneOnFetch}
           repo={repo}
           dirty={changedCount > 0}
-          inboxOpen={inboxOpen}
           inboxUnseen={inboxUnseen}
-          onToggleInbox={() => setInboxOpen((open) => !open)}
+          onOpenInbox={() => setInboxOpen(true)}
+          onOpenGuide={prefs.hasGuide ? () => void PlatformService.OpenGuide() : undefined}
           workspaceActions={workspace.actions}
           paletteActions={paletteActions}
           settingsGroups={settingsGroups(host.hostIntegration)}

@@ -22,30 +22,29 @@
   }
 }
 
-// The count sits on the icon's top-right corner, in the review-state
-// color, reaching past the button so two digits leave the icon readable.
-.header-bar-inbox {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  @include patterns.secondary-button;
+.header-bar-user {
+  @include patterns.hit-target;
 
-  &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+  display: flex;
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+
+  .header-bar &:focus-visible {
+    outline-offset: 1px;
+  }
+
+  &:hover,
+  &[aria-expanded='true'] {
+    box-shadow: 0 0 0 2px var(--surface-highest);
   }
 }
 
-.header-bar-inbox-open {
-  background: var(--surface-container);
-  color: var(--on-surface);
-}
-
-// On the button's corner, so it arriving moves nothing.
-.header-bar-inbox-count {
+// On the badge's corner, so it arriving moves nothing.
+.header-bar-user-count {
   position: absolute;
   top: -6px;
   right: -8px;
@@ -276,8 +275,7 @@
 
 // Words make way before repository names do; icons and keycaps stay.
 @container (max-width: 1060px) {
-  .header-bar-quick-switch-label,
-  .header-bar-inbox-label {
+  .header-bar-quick-switch-label {
     display: none;
   }
 

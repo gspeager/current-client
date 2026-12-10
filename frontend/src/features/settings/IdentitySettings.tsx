@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { IdentityService } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
+import { identityChanged } from '../../lib/identities'
 import SettingsRow from './SettingsRow'
 import './settings.scss'
 import './IdentitySettings.scss'
@@ -35,6 +36,7 @@ function IdentitySettings({ onSaved }: IdentitySettingsProps) {
     IdentityService.SetGlobalUser(name, email)
       .then(() => {
         setSaved({ name, email })
+        identityChanged()
         setJustSaved(true)
         onSaved?.()
       })

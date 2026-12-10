@@ -72,7 +72,7 @@ Without those, a remote that needs an SSH passphrase or a host-key answer fails 
 
 ## User guide
 
-The guide is built into the app, so it opens without a connection: **User guide** in Go to anything or in Settings → Support, or on a Mac **Help → Current Client Guide**.
+The guide is built into the app, so it opens without a connection: **User guide** in the menu your initials open, in Go to anything or in Settings → Support, or on a Mac **Help → Current Client Guide**.
 
 ## Reporting a problem
 

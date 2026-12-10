@@ -10,6 +10,7 @@ import LoadingLine from '../../components/chrome/LoadingLine'
 import { useOpenCommit } from '../../lib/openCommit'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
+import { useIdentityVersion } from '../../lib/identities'
 import { useAsyncData } from '../../lib/useAsyncData'
 import FolderPath from './FolderPath'
 import TimelineChart from './TimelineChart'
@@ -64,13 +65,14 @@ function TimelineView({
 }: TimelineViewProps) {
   const openCommit = useOpenCommit()
   const [active, setActive] = useState<Entry | null>(null)
+  const colors = useIdentityVersion()
   const { data, error } = useAsyncData(
     () => {
       const asked: ExploreComparison = span ? { kind: 'since', ref: spanStart(span).toISOString() } : comparison
       return ExploreService.Timeline(repoPath, asked).then((info) => ({ info, comparison: asked, at: Date.now() }))
     },
     [repoPath, comparison, span],
-    { refreshKey: version, keepData: true },
+    { refreshKey: `${version}:${colors}`, keepData: true },
   )
   const { lanes, entries } = useMemo(
     () => (data ? timelineLanes(data.info, code, folder, slotOf, listed, data.at, by) : { lanes: [], entries: [] }),
