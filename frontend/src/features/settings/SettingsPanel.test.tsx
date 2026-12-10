@@ -93,6 +93,13 @@ describe('SettingsPanel', () => {
     expect(screen.getByText('Managed by organization policy.')).toBeInTheDocument()
   })
 
+  it.each([true, false])('offers the user guide only where the app serves it (%s)', (hasGuide) => {
+    renderPanel(settingsWith({ hasGuide }), true, 'Support')
+
+    expect(screen.getByRole('button', { name: 'Copy diagnostics' })).toBeInTheDocument()
+    expect(screen.queryAllByRole('button', { name: 'Open guide' })).toHaveLength(hasGuide ? 1 : 0)
+  })
+
   it('has no Integrations group in a build without host integration', () => {
     renderPanel(settingsWith(), false)
 

@@ -3,7 +3,7 @@ import BranchPill from '../../components/git/BranchPill'
 import { useRef, useState } from 'react'
 import { Monitor, Moon, Rows3, Rows4, Sun } from 'lucide-react'
 import { System } from '@wailsio/runtime'
-import { SettingsService } from '@current-client-bindings/app'
+import { PlatformService, SettingsService } from '@current-client-bindings/app'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import Switch from '../../components/forms/Switch'
 import { errorMessage } from '../../lib/errors'
@@ -374,6 +374,16 @@ function SettingsPanel({
             </SettingsGroup>
 
             <SettingsGroup title="Support">
+              {values.hasGuide && (
+                <SettingsRow
+                  label="User guide"
+                  hint="Every view and how to use it. Built into the app, so it opens without a connection."
+                >
+                  <button type="button" className="settings-button" onClick={() => void PlatformService.OpenGuide()}>
+                    Open guide
+                  </button>
+                </SettingsRow>
+              )}
               {updateCheck && <UpdateSection />}
               <DiagnosticsSection />
             </SettingsGroup>

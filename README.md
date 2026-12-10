@@ -70,6 +70,10 @@ Without those, a remote that needs an SSH passphrase or a host-key answer fails 
 
 **Fetch** in the header fetches every remote. Tick **Prune** next to it to also remove remote branches that were deleted on the remote; the choice is remembered.
 
+## User guide
+
+The guide is built into the app, so it opens without a connection: **User guide** in Go to anything or in Settings → Support, or on a Mac **Help → Current Client Guide**.
+
 ## Reporting a problem
 
 Open an issue with the bug report template, and paste in the output of Settings → Diagnostics → **Copy diagnostics**: the app and Git versions, the OS and the last errors shown, with repository paths and your home folder hidden. Nothing is sent anywhere by the app.

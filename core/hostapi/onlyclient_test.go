@@ -11,11 +11,12 @@ import (
 )
 
 // Every host API call goes through this package: no other non-test file in
-// core/ or app/ may import net/http, except app/csp.go, which only sets the
-// page's Content-Security-Policy on the asset server's responses.
+// core/ or app/ may import net/http, except two that only answer the app's own
+// window: app/csp.go, which sets its Content-Security-Policy, and app/guide.go,
+// which serves it the user guide.
 func TestNoOtherHTTPClientInCoreOrApp(t *testing.T) {
 	root := moduleRoot(t)
-	allowed := map[string]bool{filepath.Join("app", "csp.go"): true}
+	allowed := map[string]bool{filepath.Join("app", "csp.go"): true, filepath.Join("app", "guide.go"): true}
 	var offenders []string
 	for _, dir := range []string{"core", "app"} {
 		filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {

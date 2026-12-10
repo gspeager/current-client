@@ -108,7 +108,7 @@ const SETTINGS_HINTS: Record<string, string> = {
   Network: 'Background fetch, prune on fetch',
   Integrations: 'Hosts, issue trackers, tokens',
   'Identity colors': 'Badge colors',
-  Support: 'Version, check for updates, diagnostics',
+  Support: 'User guide, version, check for updates, diagnostics',
 }
 
 const SETTINGS_KEYWORDS: Record<string, string> = {
