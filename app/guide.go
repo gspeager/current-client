@@ -17,7 +17,6 @@ const (
 // which then offers no way to open it.
 var guideServed bool
 
-// GuideMiddleware serves the user guide's pages from the app itself.
 func GuideMiddleware(pages fs.FS) application.Middleware {
 	guideServed = true
 	return guideHandler(pages, new(PlatformService).OpenWebPage)
@@ -50,7 +49,6 @@ func guideHandler(pages fs.FS, openWebPage func(string) error) application.Middl
 	}
 }
 
-// OpenGuide shows the user guide, in the window it's already open in if there is one.
 func OpenGuide() {
 	current := application.Get()
 	if window, open := current.Window.GetByName(guideWindow); open {

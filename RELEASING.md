@@ -115,7 +115,7 @@ and the remote is `git://127.0.0.1/app.git`. The integration-on case needs a hos
 
 **What to exercise**, in the packaged app and not `wails3 dev`:
 
-1. Integration off, every remote local: open the repository, fetch, pull, commit, push, browse History and diffs, open Settings and Diagnostics, leave the app idle for ten minutes with background fetch off and then ten with it on. Type a misspelled word in the commit message field, since the embedded browser may try to fetch a spelling dictionary.
+1. Integration off, every remote local: open the repository, fetch, pull, commit, push, browse History and diffs, open Settings and Diagnostics, open the user guide and follow a few of its page links, leave the app idle for ten minutes with background fetch off and then ten with it on. Type a misspelled word in the commit message field, since the embedded browser may try to fetch a spelling dictionary.
 2. Integration on for the local host: open the Merge requests tab, **Refresh**, hover a marker, open the merge request whose description embeds the remote image, check out a merge request, open Settings → Integrations and **Test connection**.
 3. An issue tracker: add one in Settings → Integrations → Issue trackers at a local address that answers nothing (`http://127.0.0.1:8930/`), give it the repository, and with its integration off, rest on and open an issue key in a commit message. Then turn its integration on, **Refresh**, and open a key's issue panel.
 

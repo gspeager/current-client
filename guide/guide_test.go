@@ -1,6 +1,7 @@
 package guide
 
 import (
+	"encoding/json"
 	"io/fs"
 	"path"
 	"regexp"
@@ -58,6 +59,33 @@ func TestEveryLinkAndImageIsInTheGuide(t *testing.T) {
 			}
 			if anchor != "" && !hasID(text[file], anchor) {
 				t.Errorf("%s links to %s, a section that isn't there", name, ref)
+			}
+		}
+	}
+}
+
+func TestSearchFindsOnlyWhatIsInTheGuide(t *testing.T) {
+	script, err := fs.ReadFile(Pages(), "search-index.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := strings.TrimSuffix(strings.TrimSpace(strings.TrimPrefix(string(script), "window.DOCS_SEARCH = ")), ";")
+	var found []struct {
+		Page     string     `json:"u"`
+		Sections [][]string `json:"h"` // heading, id, text
+	}
+	if err := json.Unmarshal([]byte(list), &found); err != nil {
+		t.Fatal(err)
+	}
+	for _, result := range found {
+		content, err := fs.ReadFile(Pages(), result.Page)
+		if err != nil {
+			t.Errorf("search finds %s, which isn't in the guide", result.Page)
+			continue
+		}
+		for _, section := range result.Sections {
+			if !hasID(string(content), section[1]) {
+				t.Errorf("search finds %s#%s, a section that isn't there", result.Page, section[1])
 			}
 		}
 	}
