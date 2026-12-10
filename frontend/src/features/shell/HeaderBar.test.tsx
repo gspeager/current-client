@@ -8,6 +8,7 @@ import {
   SettingsService,
 } from '@current-client-bindings/app'
 import type { useRepositoryLifecycle } from '../repositories/useRepositoryLifecycle'
+import IdentityPrompt from '../working-copy/IdentityPrompt'
 import HeaderBar from './HeaderBar'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -328,6 +329,25 @@ describe('HeaderBar user menu', () => {
     await menu()
     await userEvent.click(initials)
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('shows an identity as soon as it is saved', async () => {
+    vi.mocked(IdentityService.GetCurrentUser).mockResolvedValueOnce({
+      name: '',
+      email: '',
+      initials: '?',
+      color: '#111111',
+    } as never)
+    vi.mocked(IdentityService.SetGlobalUser).mockResolvedValue()
+    renderHeader()
+    await screen.findByText('?')
+
+    vi.mocked(IdentityService.GetCurrentUser).mockResolvedValue(ada('#111111'))
+    renderWithDialogs(
+      <IdentityPrompt repoPath={REPO} initialName="Ada" initialEmail="ada@example.com" onSaved={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Save identity' }))
+    expect(await screen.findByText('AD')).toBeInTheDocument()
   })
 
   it('changes and resets the badge color, and shows it at once', async () => {

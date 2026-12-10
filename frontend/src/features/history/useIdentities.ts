@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { IdentityService, type CommitInfo, type IdentityInfo } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
 import { identityKey } from './identityKey'
-import { setBadgeColor, useBadgeColorVersion } from '../../lib/badgeColors'
+import { setBadgeColor, useIdentityVersion } from '../../lib/identities'
 import { useAsyncData } from '../../lib/useAsyncData'
 
 function loadIdentities(commits: CommitInfo[]): Promise<Map<string, IdentityInfo>> | null {
@@ -18,7 +18,7 @@ function loadIdentities(commits: CommitInfo[]): Promise<Map<string, IdentityInfo
 }
 
 export function useIdentities(commits: CommitInfo[]) {
-  const refreshKey = useBadgeColorVersion()
+  const refreshKey = useIdentityVersion()
   const { data } = useAsyncData(() => loadIdentities(commits), [commits], { keepData: true, refreshKey })
   const [colorError, setColorError] = useState<string | null>(null)
 

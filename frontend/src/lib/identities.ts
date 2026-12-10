@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { IdentityService, SettingsService } from '@current-client-bindings/app'
 
-// Badges are read in many places at once. A changed color tells them all to read again.
+// Identities and badge colors are read in many places at once. A change tells them all to read again.
 let version = 0
 const listeners = new Set<() => void>()
 
@@ -10,15 +10,15 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener)
 }
 
-function changed() {
+export function identityChanged() {
   version++
   listeners.forEach((listener) => listener())
 }
 
-export const useBadgeColorVersion = () => useSyncExternalStore(subscribe, () => version)
+export const useIdentityVersion = () => useSyncExternalStore(subscribe, () => version)
 
 export const setBadgeColor = (name: string, email: string, color: string) =>
-  IdentityService.SetIdentityColor(name, email, color).then(changed)
+  IdentityService.SetIdentityColor(name, email, color).then(identityChanged)
 
 // key is the author's email, or their name without one.
-export const resetBadgeColor = (key: string) => SettingsService.RemoveIdentityColorOverride(key).then(changed)
+export const resetBadgeColor = (key: string) => SettingsService.RemoveIdentityColorOverride(key).then(identityChanged)

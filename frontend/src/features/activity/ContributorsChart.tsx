@@ -7,7 +7,7 @@ import {
 } from '@current-client-bindings/app'
 import { plural } from '../../lib/plural'
 import { sinceDaysAgo } from '../../lib/relativeTime'
-import { useBadgeColorVersion } from '../../lib/badgeColors'
+import { useIdentityVersion } from '../../lib/identities'
 import { useAsyncData } from '../../lib/useAsyncData'
 import IdentityBadge from '../../components/git/IdentityBadge'
 import './ContributorsChart.scss'
@@ -28,7 +28,7 @@ async function loadContributors(repoPath: string, since: string): Promise<Contri
 
 function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
   const [sinceDays, setSinceDays] = useState(0)
-  const colors = useBadgeColorVersion()
+  const colors = useIdentityVersion()
   const { data: contributors, error } = useAsyncData(
     () => loadContributors(repoPath, sinceDaysAgo(sinceDays)),
     [repoPath, sinceDays],

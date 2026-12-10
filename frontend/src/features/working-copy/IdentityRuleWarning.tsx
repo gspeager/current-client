@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IdentityService } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
+import { identityChanged } from '../../lib/identities'
 import { useAsyncData } from '../../lib/useAsyncData'
 import './IdentityPrompt.scss'
 
@@ -24,6 +25,7 @@ function IdentityRuleWarning({ repoPath, refreshKey, onUsed }: IdentityRuleWarni
     IdentityService.UseIdentityRule(repoPath, mismatch.pattern)
       .then(() => {
         setError(null)
+        identityChanged()
         onUsed()
       })
       .catch((err: unknown) => setError(errorMessage(err)))

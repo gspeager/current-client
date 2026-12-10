@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { SettingsService } from '@current-client-bindings/app'
-import { resetBadgeColor } from '../../lib/badgeColors'
+import { resetBadgeColor } from '../../lib/identities'
 import { errorMessage } from '../../lib/errors'
 import { useAsyncData } from '../../lib/useAsyncData'
 import SettingsRow from './SettingsRow'

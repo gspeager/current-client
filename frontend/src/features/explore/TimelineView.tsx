@@ -10,7 +10,7 @@ import LoadingLine from '../../components/chrome/LoadingLine'
 import { useOpenCommit } from '../../lib/openCommit'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
-import { useBadgeColorVersion } from '../../lib/badgeColors'
+import { useIdentityVersion } from '../../lib/identities'
 import { useAsyncData } from '../../lib/useAsyncData'
 import FolderPath from './FolderPath'
 import TimelineChart from './TimelineChart'
@@ -65,7 +65,7 @@ function TimelineView({
 }: TimelineViewProps) {
   const openCommit = useOpenCommit()
   const [active, setActive] = useState<Entry | null>(null)
-  const colors = useBadgeColorVersion()
+  const colors = useIdentityVersion()
   const { data, error } = useAsyncData(
     () => {
       const asked: ExploreComparison = span ? { kind: 'since', ref: spanStart(span).toISOString() } : comparison

@@ -1,6 +1,6 @@
 import { ContributorsService, IdentityService, type IdentityInfo } from '@current-client-bindings/app'
 import type { User } from '@current-client-bindings/core/hostapi'
-import { useBadgeColorVersion } from './badgeColors'
+import { useIdentityVersion } from './identities'
 import { useAsyncData } from './useAsyncData'
 
 // displayName is the name on their commits where one matched.
@@ -32,7 +32,7 @@ export function matchAuthor(name: string, authors: Author[]): Author | null {
 // Local, like every badge: nothing is fetched for them.
 export function useNameIdentities(names: string[], repoPath = ''): Map<string, HostIdentity> {
   const key = [...new Set(names.filter(Boolean))].join('\n')
-  const refreshKey = useBadgeColorVersion()
+  const refreshKey = useIdentityVersion()
   const { data } = useAsyncData(
     async () => {
       const unique = key ? key.split('\n') : []
