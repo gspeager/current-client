@@ -25,7 +25,7 @@ function branch(name: string, current = false): BranchInfo {
   return { name, current, upstream: '', ahead: 0, behind: 0, lastCommitDate: '', worktreePath: '', tip: '' }
 }
 
-function renderSidebar(onBranchChanged = vi.fn(), sections = defaultSections()) {
+function renderSidebar(onBranchChanged = vi.fn(), sections = defaultSections(), onOpenRepository = vi.fn()) {
   renderWithDialogs(
     <BranchSidebar
       repoPath={REPO}
@@ -33,6 +33,7 @@ function renderSidebar(onBranchChanged = vi.fn(), sections = defaultSections()) 
       refreshKey={0}
       sections={sections}
       onBranchChanged={onBranchChanged}
+      onOpenRepository={onOpenRepository}
     />,
   )
   return onBranchChanged
@@ -96,6 +97,7 @@ describe('BranchSidebar groups', () => {
         refreshKey={0}
         sections={defaultSections()}
         conflict={new ConflictStateInfo({ operation: 'merge', ours: 'main', theirs: 'feature' })}
+        onOpenRepository={vi.fn()}
       />,
     )
 
@@ -113,6 +115,7 @@ describe('BranchSidebar groups', () => {
         refreshKey={0}
         sections={defaultSections()}
         conflict={new ConflictStateInfo({ operation: 'merge', ours: 'main', theirs: 'feature' })}
+        onOpenRepository={vi.fn()}
       />,
     )
 
@@ -134,6 +137,7 @@ describe('BranchSidebar groups', () => {
         refreshKey={0}
         sections={openSections()}
         conflict={new ConflictStateInfo({ operation: 'merge', ours: 'main', theirs: 'origin/login' })}
+        onOpenRepository={vi.fn()}
       />,
     )
 
@@ -342,8 +346,33 @@ describe('BranchSidebar', () => {
     renderSidebar()
 
     const marker = await screen.findByText('worktree')
-    expect(marker).toHaveAttribute('title', 'Checked out in the worktree at /projects/app-review')
+    expect(marker.title).toContain('Checked out in the worktree at /projects/app-review')
     expect(screen.getAllByText('worktree')).toHaveLength(1)
+  })
+
+  it("opens a worktree's branch rather than offering a checkout or delete Git refuses", async () => {
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([
+      { ...branch('main', true), worktreePath: REPO },
+      { ...branch('review'), worktreePath: '/projects/app-review' },
+      branch('spike'),
+    ])
+    const onOpenRepository = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue('/projects/app-review')
+    renderSidebar(vi.fn(), defaultSections(), onOpenRepository)
+
+    const row = await screen.findByRole('button', { name: /^review/ })
+    expect(screen.getByRole('button', { name: 'Delete spike' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete review' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open worktree for review' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not open the worktree at /projects/app-review')
+    await userEvent.dblClick(row)
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for review' }))
+    expect(screen.queryByRole('menuitem', { name: 'Check out' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Open worktree' }))
+
+    expect(onOpenRepository.mock.calls).toEqual(Array(3).fill(['/projects/app-review']))
+    expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
   })
 
   it('ignores a double-click or Enter on the current branch', async () => {

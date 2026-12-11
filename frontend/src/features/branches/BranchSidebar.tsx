@@ -52,6 +52,8 @@ interface BranchSidebarProps {
   // The operation in progress, for the "merging" and "incoming" badges.
   conflict?: ConflictStateInfo | null
   onBranchChanged?: () => void
+  // Opens a branch's worktree as a tab; gives nothing back when it can't.
+  onOpenRepository: (path: string) => Promise<string | void>
   onCreateChange?: (branch: string) => void
 }
 
@@ -62,6 +64,7 @@ function BranchSidebar({
   sections,
   conflict = null,
   onBranchChanged,
+  onOpenRepository,
   onCreateChange,
 }: BranchSidebarProps) {
   useClockTick()
@@ -177,13 +180,22 @@ function BranchSidebar({
     return branchPage(hostLinks!, name)
   }
 
+  // The other worktree that has the branch checked out, or ''.
+  const worktreeOf = (b?: BranchInfo) => (b && !b.current ? b.worktreePath : '')
+  const openWorktree = async (path: string) => {
+    actions.setError(null)
+    if (!(await onOpenRepository(path))) actions.setError(`Could not open the worktree at ${path}`)
+  }
+
   const branchContextMenu = (b: BranchInfo) => (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault()
     e.stopPropagation()
     setContextMenu({
       ...menuAnchor(e),
       items: [
-        { label: 'Check out', onClick: () => actions.checkout(b.name), disabled: b.current || !!blocked },
+        worktreeOf(b)
+          ? { label: 'Open worktree', onClick: () => void openWorktree(worktreeOf(b)) }
+          : { label: 'Check out', onClick: () => actions.checkout(b.name), disabled: b.current || !!blocked },
         {
           separatorBefore: true,
           label: 'Merge into current',
@@ -239,7 +251,7 @@ function BranchSidebar({
           label: 'Delete',
           onClick: () => actions.remove(b.name, false),
           destructive: true,
-          disabled: b.current,
+          disabled: b.current || !!worktreeOf(b),
         },
         ...(b.upstream
           ? [
@@ -295,6 +307,7 @@ function BranchSidebar({
       reached={(tipReach?.[b.tip] ?? []).filter((r) => r.state === 'in').map((r) => r.environment)}
       overlap={overlapFor.get(b.name)}
       onCheckout={() => actions.checkout(b.name)}
+      onOpenWorktree={() => void openWorktree(b.worktreePath)}
       onMenu={branchContextMenu(b)}
       onRename={() => void actions.rename(b.name)}
       onDelete={() => actions.remove(b.name, false)}
@@ -443,7 +456,11 @@ function BranchSidebar({
                     inOperation={!!conflict}
                     restack={restack}
                     onRestackChange={setRestack}
-                    onCheckout={(name) => !blocked && actions.checkout(name)}
+                    onCheckout={(name) => {
+                      const worktree = worktreeOf(branches.find((b) => b.name === name))
+                      if (worktree) void openWorktree(worktree)
+                      else if (!blocked) actions.checkout(name)
+                    }}
                     onRowMenu={(name) => {
                       const branch = branches.find((b) => b.name === name)
                       return branch && branchContextMenu(branch)
