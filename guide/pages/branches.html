@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branches · Current Client docs</title>
+<meta name="description" content="Check out, create, merge, rebase, compare and clean up branches, from the sidebar or the branch menu in the header.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="app-icon.png">
+<script src="in-app.js"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Lucide icons (ISC license) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wave" viewBox="220 440 830 170"><path d="M241.8,587.2C338.2,506.2 405.7,461.6 511,461.6C666.5,461.6 710.6,592 854.2,592C939.6,592 982.2,562.3 1024.5,529.4" fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol>
+  <symbol id="i-bookopen" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 24 24"><path d="M12 3v14"/><path d="M5 10h14"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-folders" viewBox="0 0 24 24"><path d="M20 17a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.9a2 2 0 0 1-1.69-.9l-.81-1.2a2 2 0 0 0-1.67-.9H8a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2Z"/><path d="M2 8v11a2 2 0 0 0 2 2h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="3"/><path d="M5 9v6"/><circle cx="5" cy="18" r="3"/><path d="M12 3v18"/><circle cx="19" cy="6" r="3"/><path d="M16 15.7A9 9 0 0 0 19 9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-pr" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-issue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <button class="btn square menu-toggle" type="button" id="nav-toggle" aria-label="Show the docs' pages" aria-expanded="false" aria-controls="docs-nav">
+      <svg class="icon icon-menu"><use href="#i-menu"/></svg>
+      <svg class="icon icon-close"><use href="#i-x"/></svg>
+    </button>
+    <button class="btn square search-toggle" type="button" id="search-toggle" aria-label="Search the docs" aria-controls="docs-nav">
+      <svg class="icon"><use href="#i-search"/></svg>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 34 8" aria-hidden="true"><use href="#i-wave" width="34" height="8"/></svg></span>
+      Current Client <span class="brand-docs">Docs</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="hide-sm" href="../current-client.html">Current Client</a>
+      <a class="hide-sm" href="https://github.com/gspeager/current-client/releases/latest" target="_blank" rel="noopener">Download</a>
+      <button class="btn square theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode">
+        <svg class="icon moon"><use href="#i-moon"/></svg>
+        <svg class="icon sun"><use href="#i-sun"/></svg>
+      </button>
+      <a class="btn head-source" href="https://github.com/gspeager/current-client" target="_blank" rel="noopener"><svg class="icon"><use href="#i-code"/></svg>Source</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout">
+  <nav class="docs-nav" id="docs-nav" aria-label="Docs pages">
+<a class="nav-back" href="../current-client.html"><svg class="icon"><use href="#i-back"/></svg>Back to Current Client</a>
+<div class="nav-actions">
+  <a class="btn btn-primary" href="https://github.com/gspeager/current-client/releases/latest" target="_blank" rel="noopener"><svg class="icon"><use href="#i-download"/></svg>Download</a>
+  <a class="btn" href="https://github.com/gspeager/current-client" target="_blank" rel="noopener"><svg class="icon"><use href="#i-code"/></svg>Source</a>
+</div>
+<div class="docs-search" role="search">
+  <label class="docs-search-box" for="docs-search"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Search the docs</span>
+    <input id="docs-search" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="docs-search-results" aria-autocomplete="list">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <ul id="docs-search-results" role="listbox" aria-label="Search results" hidden></ul>
+  <p class="sr-only" id="docs-search-status" role="status" aria-live="polite"></p>
+</div>
+<div class="nav-pages">
+<p class="nav-group" id="nav-group-1">Start here</p>
+<ul aria-labeledby="nav-group-1">
+<li><a href="index.html"><svg class="icon"><use href="#i-book"/></svg><span>Docs home</span></a></li>
+<li><a href="getting-started.html"><svg class="icon"><use href="#i-rocket"/></svg><span>Getting started</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-2">Agents</p>
+<ul aria-labeledby="nav-group-2">
+<li><a href="understanding-your-agents.html"><svg class="icon"><use href="#i-bot"/></svg><span>Understanding your agents</span></a></li>
+<li><a href="handoff.html"><svg class="icon"><use href="#i-handshake"/></svg><span>Handoff</span></a></li>
+<li><a href="read-through.html"><svg class="icon"><use href="#i-bookopen"/></svg><span>Read through</span></a></li>
+<li><a href="explore.html"><svg class="icon"><use href="#i-map"/></svg><span>Explore</span></a></li>
+<li><a href="worktree-board-and-tasks.html"><svg class="icon"><use href="#i-columns"/></svg><span>Worktree board and tasks</span></a></li>
+<li><a href="conflict-grid.html"><svg class="icon"><use href="#i-grid"/></svg><span>Conflict grid</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-3">Everyday work</p>
+<ul aria-labeledby="nav-group-3">
+<li><a href="inbox.html"><svg class="icon"><use href="#i-inbox"/></svg><span>Inbox</span></a></li>
+<li><a href="changes-and-staging.html"><svg class="icon"><use href="#i-layers"/></svg><span>Changes and staging</span></a></li>
+<li><a href="diff-viewer.html"><svg class="icon"><use href="#i-diff"/></svg><span>The diff viewer</span></a></li>
+<li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
+<li><a href="branches.html" aria-current="page"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
+<li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
+<li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
+<li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
+<li><a href="search-in-files.html"><svg class="icon"><use href="#i-search"/></svg><span>Search in files</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-4">History</p>
+<ul aria-labeledby="nav-group-4">
+<li><a href="history.html"><svg class="icon"><use href="#i-graph"/></svg><span>History and the commit graph</span></a></li>
+<li><a href="blame-and-bisect.html"><svg class="icon"><use href="#i-eye"/></svg><span>Blame and bisect</span></a></li>
+<li><a href="stashes-and-tags.html"><svg class="icon"><use href="#i-tag"/></svg><span>Stashes and tags</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-5">When things go wrong</p>
+<ul aria-labeledby="nav-group-5">
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-6">Your Git host</p>
+<ul aria-labeledby="nav-group-6">
+<li><a href="host-integration.html"><svg class="icon"><use href="#i-plug"/></svg><span>Host integration</span></a></li>
+<li><a href="connecting-hosts-and-trackers.html"><svg class="icon"><use href="#i-key"/></svg><span>Connecting hosts and trackers</span></a></li>
+<li><a href="pull-requests.html"><svg class="icon"><use href="#i-pr"/></svg><span>Pull requests and reviews</span></a></li>
+<li><a href="issues-and-trackers.html"><svg class="icon"><use href="#i-issue"/></svg><span>Issues and trackers</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-7">Insights</p>
+<ul aria-labeledby="nav-group-7">
+<li><a href="activity.html"><svg class="icon"><use href="#i-chart"/></svg><span>Activity and repository health</span></a></li>
+<li><a href="changelog-generator.html"><svg class="icon"><use href="#i-file"/></svg><span>Releases and the changelog</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-8">Configuration</p>
+<ul aria-labeledby="nav-group-8">
+<li><a href="settings.html"><svg class="icon"><use href="#i-gear"/></svg><span>Settings and preferences</span></a></li>
+<li><a href="keyboard-shortcuts.html"><svg class="icon"><use href="#i-keyboard"/></svg><span>Keyboard shortcuts</span></a></li>
+</ul>
+</div>
+  </nav>
+  <main class="doc" id="main" tabindex="-1">
+    <span class="eyebrow">Everyday work</span>
+    <h1>Branches</h1>
+    <p class="lead">Check out, create, merge, rebase, compare and clean up branches, from the sidebar or the branch menu in the header.</p>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#basics">Basics</a></li><li><a href="#remote-branches">Remote branches</a></li><li><a href="#creating-a-branch">Creating a branch</a></li><li><a href="#merging-and-rebasing">Merging and rebasing</a></li><li><a href="#upstreams">Upstreams</a></li><li><a href="#deleting-a-branch">Deleting a branch</a></li><li><a href="#cleaning-up-merged-branches">Cleaning up merged branches</a></li><li><a href="#comparing-branches">Comparing branches</a></li><li><a href="#conflict-warnings">Conflict warnings</a></li><li><a href="#switching-back-puts-you-where-you-were">Switching back puts you where you were</a></li><li><a href="#branch-review">Branch review</a></li><li><a href="#rebasing-onto-another-branch">Rebasing onto another branch</a></li><li><a href="#stacked-branches">Stacked branches</a></li><li><a href="#related">Related</a></li></ul></details></nav>
+<p>The sidebar&#39;s list has <strong>Checked out</strong> (the current branch, with <code>HEAD</code>, its ahead/behind counts and when it was last committed to), <strong>Stacks</strong> when there are any, <strong>Local branches</strong> with a count, and <strong>Remote branches</strong> with a count, closed until you open it. A filter box above them narrows both lists. A branch that would conflict with the current one carries a warning badge (hover it for the files); when a remote branch would, the Remote header says how many.</p>
+<figure class="shot small"><a class="zoom" href="images/branch-conflicts.webp" title="Open full size" aria-label="Open full size: The sidebar on pro-plan-price: its pull request #14 with CI passed and a conflict with #15 in content/pricing/pro.md, and pro-plan-wording in Branches marked with a warning icon."><img src="images/branch-conflicts.webp" width="544" height="1120" loading="lazy" alt="The sidebar on pro-plan-price: its pull request #14 with CI passed and a conflict with #15 in content/pricing/pro.md, and pro-plan-wording in Branches marked with a warning icon."></a><figcaption>A branch that would conflict with yours says so before you merge it.</figcaption></figure><h2 id="basics">Basics</h2>
+<ul>
+<li><strong>Double-click</strong> a branch, or press <strong>Enter</strong> on it, to check it out.</li>
+<li><strong>Right-click</strong>, or use the row&#39;s <strong>More actions</strong> button, for every action: <strong>Check out</strong>, <strong>Merge into current</strong>, <strong>Merge into current (no fast-forward)</strong>, <strong>Squash into current</strong>, <strong>Merge <em>main</em> into current</strong> and <a href="history.html#tidy-up-history"><strong>Tidy up history…</strong></a> (on the current branch), <strong>Rebase current onto…</strong>, <strong>Read through</strong>, <strong>Compare with current</strong>, <strong>New stacked branch…</strong>, <strong>Stack current on this</strong>, <strong>Remove from stack</strong>, <strong>Add note…</strong>, <strong>Rename…</strong>, <strong>Set upstream…</strong>, <strong>Unset upstream</strong> and <strong>Delete</strong>. When the repository has a host there is <strong>Open on host</strong> too, and <strong>Create pull request…</strong> for a pushed branch with none yet, and a branch with an upstream has <strong>Delete <em>upstream</em> on remote…</strong></li>
+<li>Each branch shows ahead/behind counts against its upstream; hover a row for when it was last committed to.</li>
+<li>A branch named after an issue, such as <code>123-fix-login</code>, shows its number as a link to that issue on your Git host, built from the remote&#39;s URL (see <a href="history.html#links-to-issues-and-pull-requests">History</a>). Clicking the number opens the issue without checking out the branch.</li>
+<li>A branch checked out in another worktree is marked as such. See <a href="worktrees-and-submodules.html">Worktrees and submodules</a>.</li>
+<li>If switching would overwrite uncommitted changes, Git refuses and the app says <strong>Uncommitted changes would be overwritten. Commit or stash them first.</strong> <a href="stashes-and-tags.html">Stashes and tags</a> covers stashing.</li>
+</ul>
+<figure class="shot narrow"><a class="zoom" href="images/branch-menu.webp" title="Open full size" aria-label="Open full size: The menu of pro-plan-price over the sidebar and Changes: Check out, the merge, squash and rebase actions, Read through, Compare with current, the stack actions, Open on host, Add note, Rename, Set and Unset upstream, and the two deletes."><img src="images/branch-menu.webp" width="1208" height="1512" loading="lazy" alt="The menu of pro-plan-price over the sidebar and Changes: Check out, the merge, squash and rebase actions, Read through, Compare with current, the stack actions, Open on host, Add note, Rename, Set and Unset upstream, and the two deletes."></a><figcaption>Every branch action in one menu, on right-click or More actions.</figcaption></figure><h2 id="remote-branches">Remote branches</h2>
+<p>Checking out a remote branch from the Remote group or the branch dropdown (for example <code>origin/fix/login</code>) creates or reuses a local branch that tracks it (<code>fix/login</code>), rather than leaving you on a detached commit. This works for remotes whose names contain a <code>/</code>, such as <code>team/origin</code>.</p>
+<h2 id="creating-a-branch">Creating a branch</h2>
+<p>The new-branch form is also a <strong>GitFlow</strong> helper: choose <strong>Start feature</strong>, <strong>Start release</strong> or <strong>Start hotfix</strong> instead of a plain branch, and it prefixes the name (<code>feature/</code>, <code>release/</code>, <code>hotfix/</code>) and checks it out. Features and releases start from <code>develop</code> when there is one, otherwise the default branch; hotfixes start from the default branch.</p>
+<p>With <a href="host-integration.html">host integration</a> or an <a href="issues-and-trackers.html#issue-trackers">issue tracker</a> on, a plain branch can be named after an issue assigned to you. Choose <strong>From an issue</strong> under the name field to list your open issues, then pick one: the name becomes <code>123-short-title</code>, <code>PROJ-123-short-title</code> or <code>OP#123-short-title</code>, so the branch links to the issue and its hover card shows the title. The list is asked of the host the first time you open it and kept until the next refresh.</p>
+<figure class="shot small"><a class="zoom" href="images/new-branch-from-issue.webp" title="Open full size" aria-label="Open full size: The new-branch form with From an issue open, listing three issues assigned to Maya."><img src="images/new-branch-from-issue.webp" width="544" height="620" loading="lazy" alt="The new-branch form with From an issue open, listing three issues assigned to Maya."></a><figcaption>With host integration on, name a branch after an issue assigned to you.</figcaption></figure><h2 id="merging-and-rebasing">Merging and rebasing</h2>
+<ul>
+<li><strong>Merge into current</strong> merges the selected branch into the branch you&#39;re on. When it can, Git moves your branch forward (a fast-forward) rather than making a merge commit.</li>
+<li><strong>Merge into current (no fast-forward)</strong> always makes a merge commit, so the history shows where the branch was merged even when a fast-forward was possible.</li>
+<li><strong>Squash into current</strong> stages all of the branch&#39;s changes as one change, without committing. Commit them yourself; the commit message starts out listing the squashed commits.</li>
+<li>If the branch is already merged, the app says <strong>Already up to date. Nothing to merge.</strong></li>
+<li>A shortcut merges the default branch, such as <code>main</code>, into the current branch.</li>
+<li>When the default branch is behind its upstream, <strong>Merge <em>main</em> into current</strong> warns first: pull it to include the latest work, or choose <strong>Merge anyway</strong>.</li>
+<li>Rebase moves the current branch onto another branch&#39;s tip.</li>
+</ul>
+<h2 id="upstreams">Upstreams</h2>
+<p><strong>Set upstream…</strong> picks the remote branch a branch tracks, and <strong>Unset upstream</strong> removes it, both without pushing. A branch&#39;s upstream is what pull, push, and the ahead/behind counts use.</p>
+<h2 id="deleting-a-branch">Deleting a branch</h2>
+<p>Deleting a branch with unmerged commits asks you to confirm a force delete. Either way, <strong>Undo</strong> appears right after, and recreates the branch at its old tip. It lasts until another branch is deleted. To recover a branch later, see <a href="undo-and-recovery.html">Undo and recovering work</a>.</p>
+<p>To remove a branch from its remote, right-click it and choose <strong>Delete <em>upstream</em> on remote…</strong> (for example <strong>Delete origin/feature/login on remote…</strong>), or right-click a remote branch in the branch dropdown and choose <strong>Delete on remote…</strong>. It always asks first.</p>
+<h2 id="cleaning-up-merged-branches">Cleaning up merged branches</h2>
+<p>Branches merged on a host with a squash or a rebase don&#39;t look merged to Git, so they pile up locally. The broom icon in the Branches header, <strong>Clean up merged branches</strong>, lists the local branches whose work is already on the default branch, squash and rebase merges included.</p>
+<figure class="shot narrow"><a class="zoom" href="images/clean-up-merged.webp" title="Open full size" aria-label="Open full size: Clean up merged branches listing four branches merged into origin/main, three selected with develop left unticked, and Delete 3 branches."><img src="images/clean-up-merged.webp" width="1136" height="524" loading="lazy" alt="Clean up merged branches listing four branches merged into origin/main, three selected with develop left unticked, and Delete 3 branches."></a><figcaption>Each branch says why it counts as merged; develop is left unticked.</figcaption></figure><ul>
+<li><strong>Why each is listed:</strong> <strong>Merged into origin/main</strong>, or, with host integration on, the pull request or merge request it was merged as.</li>
+<li><strong>Which branches are checked:</strong> those with an upstream. A branch with commits newer than what was merged is marked <strong>Newer commits</strong> and starts unselected, as do long-lived names such as <code>develop</code>, <code>staging</code> and <code>production</code>. A branch checked out in another worktree isn&#39;t listed.</li>
+<li><strong>Deleting:</strong> pick the ones to delete and choose <strong>Delete N branches</strong>. If the checked-out branch is among them, the default branch is checked out and pulled first.</li>
+<li><strong>Undo:</strong> the same <strong>Undo</strong> as for a single deletion recreates all of them at their old tips.</li>
+<li><strong>In a partial clone,</strong> squash and rebase merges aren&#39;t found, since that takes files the clone leaves out. Only a branch whose commits are all in the default branch is listed.</li>
+</ul>
+<p>Building the list never contacts the host. What it knows about merged changes comes from the last refresh.</p>
+<h2 id="comparing-branches">Comparing branches</h2>
+<p><strong>Compare with current</strong> opens a comparison of two branches: pick any two refs to see the changed files and each one&#39;s diff, without checking anything out.</p>
+<figure class="shot full" style="--fx:0;--fy:0"><a class="zoom" href="images/compare-branches.webp" title="Open full size" aria-label="Open full size: Comparing pro-plan-price with the current branch: the changed files on the left and the first one's diff."><img src="images/compare-branches.webp" width="2800" height="1668" loading="lazy" alt="Comparing pro-plan-price with the current branch: the changed files on the left and the first one's diff."></a><figcaption>Two branches compared without checking either out.</figcaption></figure><h2 id="conflict-warnings">Conflict warnings</h2>
+<p>A warning badge appears on any local branch that would conflict with your current branch if merged. Hover it to see which files would conflict. When remote branches would, the <strong>Remote branches</strong> header says how many. A remote branch last committed to more than 90 days before the repository&#39;s newest branch isn&#39;t checked; every local branch is. A branch that touches the same files but would still merge cleanly isn&#39;t flagged. In a partial clone no branch is checked, since merging would fetch the files the clone leaves out.</p>
+<div class="note"><svg class="icon"><use href="#i-info"/></svg><div><p>This prediction needs Git 2.38 or later. On older Git versions it&#39;s hidden, and the rest of the app works as usual (its own minimum is Git 2.23).</p>
+</div></div>
+<h2 id="switching-back-puts-you-where-you-were">Switching back puts you where you were</h2>
+<p>Each branch keeps its own place in Changes: the selected file, how far its diff was scrolled, and your draft commit message. Switch away for a moment and come back, even from a terminal, and they return. A branch you haven&#39;t been on yet starts with what you had, so a draft follows you to a new branch made to commit it on, and stays on the branch you wrote it on too. This lasts until the app closes or the branch is deleted, and nothing is written to the repository.</p>
+<h2 id="branch-review">Branch review</h2>
+<p><strong>Branch review</strong>, from the table button in the Branches sidebar or Go to anything, lists every local branch in one grid: how far it&#39;s ahead and behind its upstream and the default branch, whether it&#39;s merged (including squash merges), its last commit and author, and its pull request when a host is on. Click a column to sort by it, and filter to <strong>Merged</strong>, <strong>Stale</strong> (no commit in 30 days) or <strong>Unpushed</strong>.</p>
+<p>Tick branches and <strong>Delete</strong> them together. The current branch, the default branch and a branch in a worktree can&#39;t be ticked. An unmerged branch asks first, and <strong>Undo</strong> in the sidebar puts them all back.</p>
+<h2 id="rebasing-onto-another-branch">Rebasing onto another branch</h2>
+<p>Right-click a branch and choose <strong>Rebase current onto…</strong> to see what will happen before anything moves:</p>
+<ul>
+<li>The commits that will move, oldest first.</li>
+<li>Any commit predicted to stop on a conflict, with its files. This needs Git 2.40 or newer.</li>
+<li>Commits that will drop because they&#39;re already applied there, and merge commits that won&#39;t be kept.</li>
+<li>Whether pushing afterward needs a force push, which always uses <code>--force-with-lease</code>.</li>
+<li>The equivalent Git command.</li>
+</ul>
+<p><strong>Rebase</strong> runs it, or <strong>Cancel</strong> changes nothing. A rebase that stops on a conflict shows the conflict banner with <strong>Continue</strong> and <strong>Abort</strong>, and <strong>Undo</strong> takes a finished rebase back.</p>
+<h2 id="stacked-branches">Stacked branches</h2>
+<p>Work as a chain of branches, each built on the one below. In a branch&#39;s menu, <strong>New stacked branch…</strong> starts one on top of it, and <strong>Stack current on this</strong> adds the checked-out branch. The <strong>Stacks</strong> section lists each chain, and marks a layer <strong>Behind</strong> when the one below it has changed, <strong>Merged</strong> when its work is in its parent, or <strong>Gone</strong> if the branch was deleted.</p>
+<p><strong>Restack</strong> shows what each layer would do and rebases the ones that need it, moving their own commits only. It works after amending the bottom branch or merging it, by squash too, once the base branch is pulled. A merged layer leaves the stack.</p>
+<p>If a layer conflicts, it stops with the usual banner. Finish or abort it, then <strong>Restack</strong> again for the layers above. <strong>Undo restack</strong> puts every branch back, unless one has changed since. The ordinary <strong>Undo</strong> doesn&#39;t cover a restack.</p>
+<p><strong>Push all</strong> pushes each layer that isn&#39;t merged with <code>--force-with-lease</code>. If someone else has pushed to a layer since your last fetch, the push stops, and on servers that allow it none of the layers are pushed.</p>
+<p>Stacks are remembered by the app on this computer. Nothing about them is stored in the repository or sent anywhere.</p>
+<h2 id="related">Related</h2>
+<ul>
+<li><strong><a href="read-through.html">Read through</a>:</strong> <strong>Read through</strong>, in a branch&#39;s menu, opens every file the branch changes against its target, to read before it goes anywhere.</li>
+<li><strong><a href="conflict-grid.html">Conflict grid</a>:</strong> which branches would conflict with each other, from <strong>Conflict grid</strong> in Branch review or from Go to anything.</li>
+<li><strong><a href="pull-requests.html#markers-on-branches">Pull requests</a>:</strong> a branch whose upstream has a pull request or merge request shows a square marker with its number, and with <a href="host-integration.html">host integration</a> on, its state and CI result. Click it to open it on the host.</li>
+</ul>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a class="prev" href="committing.html"><span>Previous</span><strong>Committing changes</strong></a>
+      <a class="next" href="remotes-and-syncing.html"><span>Next</span><strong>Remotes and syncing</strong></a>
+    </nav>
+  </main>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#basics">Basics</a></li><li><a href="#remote-branches">Remote branches</a></li><li><a href="#creating-a-branch">Creating a branch</a></li><li><a href="#merging-and-rebasing">Merging and rebasing</a></li><li><a href="#upstreams">Upstreams</a></li><li><a href="#deleting-a-branch">Deleting a branch</a></li><li><a href="#cleaning-up-merged-branches">Cleaning up merged branches</a></li><li><a href="#comparing-branches">Comparing branches</a></li><li><a href="#conflict-warnings">Conflict warnings</a></li><li><a href="#switching-back-puts-you-where-you-were">Switching back puts you where you were</a></li><li><a href="#branch-review">Branch review</a></li><li><a href="#rebasing-onto-another-branch">Rebasing onto another branch</a></li><li><a href="#stacked-branches">Stacked branches</a></li><li><a href="#related">Related</a></li></ul></nav>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="ready"><i></i>Docs for Current Client 0.8.1</span>
+    <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>
+      <a href="https://github.com/gspeager/current-client/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      <a href="../current-client.html">Current Client</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="zoom.js" defer></script>
+<script src="search-index.js" defer></script>
+<script src="docs.js" defer></script>
+</body>
+</html>

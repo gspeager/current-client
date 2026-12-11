@@ -1,0 +1,185 @@
+/* The user guide's tokens, header, buttons and footer. Tokens are copied from frontend/src/styles/tokens;
+   docs.css lays out the pages. Fonts are bundled, never loaded from a third party. */
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/geist-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/geist-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/geist-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/geist-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2"); }
+
+:root {
+  --surface-lowest: #0a0e16;
+  --surface: #0f131c;
+  --surface-low: #181c24;
+  --surface-container: #1c2028;
+  --surface-high: #262a33;
+  --surface-highest: #31353e;
+  --on-surface: #dfe2ee;
+  --on-surface-variant: #bcc9cd;
+  --outline: #869397;
+  --outline-variant: #3d494c;
+  --primary: #4cd7f6;
+  --primary-hover: #acedff;
+  --on-primary: #003640;
+  --secondary: #c0c1ff;
+  --tertiary: #4edea3;
+  --warning: #f2b45e;
+  --error: #ffb4ab;
+  --elev-window: 0 28px 64px -24px rgba(0, 0, 0, 0.9);
+  --screen-bg: #0f131c;
+  color-scheme: dark;
+
+  --font-chrome: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+/* design-system.md §4: light is derived, not inverted */
+:root[data-theme="light"] {
+  --surface-lowest: #e6e9ef;
+  --surface: #ffffff;
+  --surface-low: #f4f6f9;
+  --surface-container: #eceff4;
+  --surface-high: #e2e6ec;
+  --surface-highest: #d3d9e1;
+  --on-surface: #131a22;
+  --on-surface-variant: #3f4a55;
+  --outline: #5b6672;
+  --outline-variant: #c3ccd6;
+  --primary: #00687a;
+  --primary-hover: #005263;
+  --on-primary: #ffffff;
+  --secondary: #3f3fd0;
+  --tertiary: #096a4a;
+  --warning: #7a5000;
+  --error: #b3261e;
+  --elev-window: 0 28px 64px -28px rgba(19, 26, 34, 0.35);
+  --screen-bg: #ffffff;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: 400 15px/24px var(--font-chrome);
+  -webkit-font-smoothing: antialiased;
+}
+img, svg { display: block; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+/* Keyboard focus: a 2px cyan outline, as in the app (design-system.md, --focus-ring) */
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+a:focus-visible { border-radius: var(--radius-sm); }
+.btn:focus-visible, .zoom:focus-visible, .doc-card:focus-visible { border-radius: inherit; }
+main:focus { outline: none; }
+.skip { position: absolute; left: 12px; top: -48px; z-index: 20; padding: 8px 12px; background: var(--surface-container); border: 1px solid var(--outline-variant); border-radius: var(--radius); color: var(--on-surface); font: 500 13px/16px var(--font-chrome); }
+.skip:focus { top: 10px; }
+code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+code { font-size: 0.86em; color: var(--on-surface-variant); background: var(--surface-container); border: 1px solid var(--surface-highest); border-radius: var(--radius-sm); padding: 1px 5px; }
+/* A link inside a line of text is a bigger target for a finger, without moving the lines */
+@media (pointer: coarse) { :is(p, li, dd, td, figcaption) > a:not([class]), .foot a { padding-block: 4px; } }
+/* In the smaller text of a card or a note, 4px leaves a link a pixel short of 24px tall */
+@media (pointer: coarse) { .note a:not([class]), .home-privacy a:not([class]) { padding-block: 5px; } }
+.icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+.wrap { max-width: 1240px; margin-inline: auto; padding-inline: 24px; }
+@media (max-width: 600px) { .wrap { padding-inline: 16px; } }
+
+/* ---------- Header: a toolbar, as in the app ---------- */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  background: var(--surface-low);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.top .wrap { height: 52px; display: flex; align-items: center; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--on-surface); font: 600 15px/20px var(--font-chrome); white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand-mark { width: 28px; height: 28px; border-radius: var(--radius-md); background: var(--surface-high); color: var(--primary); display: grid; place-items: center; }
+.brand-mark svg { width: 20px; height: auto; }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.nav a:not(.btn) { color: var(--on-surface-variant); font: 500 12.5px/16px var(--font-chrome); padding: 7px 10px; border-radius: var(--radius); white-space: nowrap; }
+@media (max-width: 1000px) { .nav a:not(.btn) { padding-inline: 7px; } }
+.nav a:not(.btn):hover { background: var(--surface-high); color: var(--on-surface); text-decoration: none; }
+
+.top .menu-toggle { display: none; }
+@media (max-width: 960px) {
+  .top .menu-toggle { display: inline-flex; }
+  .top .wrap { gap: 12px; }
+  .nav a.hide-sm { display: none; }
+}
+@media (max-width: 520px) { .nav .btn.head-source { display: none; } }
+
+/* ---------- Buttons: 32px controls, one primary per view ---------- */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 32px; padding: 0 12px;
+  border-radius: var(--radius); border: 1px solid var(--outline-variant);
+  background: var(--surface-container); color: var(--on-surface);
+  font: 500 12.5px/16px var(--font-chrome); white-space: nowrap; cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.btn:hover { background: var(--surface-high); text-decoration: none; }
+.btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 600; }
+.btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn-lg { height: 38px; padding: 0 16px; font-size: 13.5px; }
+.square {
+  width: 32px; padding: 0; justify-content: center;
+}
+/* The icon is where the button takes you, as on the rest of the site: a sun while dark, a moon while light */
+.theme-toggle .moon { display: none; }
+:root[data-theme="light"] .theme-toggle .moon { display: block; }
+:root[data-theme="light"] .theme-toggle .sun { display: none; }
+kbd { font: 600 10px/12px var(--font-mono); letter-spacing: 0.04em; background: var(--surface-high); border: 1px solid var(--outline-variant); box-shadow: 0 1px 0 0 var(--outline-variant); border-radius: var(--radius-sm); padding: 2px 5px; color: var(--on-surface-variant); }
+
+.eyebrow { display: block; font: 600 11px/14px var(--font-chrome); letter-spacing: 0.1em; text-transform: uppercase; color: var(--outline); margin-bottom: 12px; }
+.lead { margin-top: 12px; color: var(--on-surface-variant); font-size: 16px; line-height: 26px; max-width: 64ch; }
+/* ---------- Screenshots: the app window is the one floating layer ---------- */
+/* A screenshot opens full size in a dialog (zoom.js). Nothing animates. A glyph in its corner says so:
+   on hover or focus, and always where there is no hover. */
+.zoom { display: block; position: relative; cursor: zoom-in; border-radius: var(--radius-lg); }
+.zoom::after {
+  content: ""; position: absolute; top: 8px; right: 8px; width: 28px; height: 28px;
+  border: 1px solid var(--outline-variant); border-radius: var(--radius);
+  background: var(--surface-container) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dfe2ee' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='m21 3-7 7'/%3E%3Cpath d='M9 21H3v-6'/%3E%3Cpath d='m3 21 7-7'/%3E%3C/svg%3E") center / 14px no-repeat;
+  visibility: hidden;
+}
+:root[data-theme="light"] .zoom::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23131a22' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='m21 3-7 7'/%3E%3Cpath d='M9 21H3v-6'/%3E%3Cpath d='m3 21 7-7'/%3E%3C/svg%3E"); }
+.zoom:hover::after, .zoom:focus-visible::after { visibility: visible; }
+@media (hover: none) { .zoom::after { visibility: visible; } }
+/* On a phone a whole window is too small to read, so a full-window capture is cut to a part of it at a readable
+   size: --fx is how far in from the left the part starts and --fy how far down, as percentages of the capture's
+   width, so the part starts on a pane's edge and no label is cut at its left or top. .low takes its foot.
+   --fw is the width the capture is drawn at, for one narrower than a window. */
+@media (max-width: 599px) {
+  .full .zoom { aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--outline-variant); border-radius: var(--radius-lg); background: var(--screen-bg); }
+  .full .zoom img { width: var(--fw, 1000px); max-width: none; border: 0; border-radius: 0; box-shadow: none; margin-left: max(var(--fx, 0) * var(--fw, 1000px) / -100, 100% - var(--fw, 1000px)); margin-top: calc(var(--fy, 0) * var(--fw, 1000px) / -100); }
+  .full.low .zoom { display: flex; align-items: flex-end; }
+  .full.low .zoom img { flex: none; margin-top: 0; }
+}
+.zoom-dialog {
+  width: fit-content; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+  padding: 0; overflow: hidden; background: var(--surface-low); color: var(--on-surface);
+  border: 1px solid var(--outline-variant); border-radius: var(--radius-xl); box-shadow: var(--elev-window);
+}
+.zoom-dialog[open] { display: flex; flex-direction: column; }
+.zoom-dialog::backdrop { background: rgba(10, 14, 22, 0.8); }
+.zoom-bar { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--outline-variant); }
+.zoom-bar p { flex: 1; min-width: 0; font: 400 12.5px/18px var(--font-mono); color: var(--on-surface-variant); }
+.zoom-scroll { overflow: auto; overscroll-behavior: contain; }
+.zoom-scroll:focus-visible { outline-offset: -2px; }
+.zoom-scroll img { width: var(--zoom-width); max-width: 100%; height: auto; }
+@media (max-width: 760px) { .zoom-scroll img { width: min(var(--zoom-width), 1000px); max-width: none; } }
+/* ---------- Footer: a status bar ---------- */
+.foot { background: var(--surface-lowest); }
+.foot .wrap { min-height: 52px; padding-block: 14px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; font: 400 12.5px/18px var(--font-mono); color: var(--outline); }
+.foot .ready { display: flex; align-items: center; gap: 6px; }
+.foot .ready i { width: 6px; height: 6px; border-radius: 9999px; background: var(--tertiary); }
+.foot nav { display: flex; gap: 16px; flex-wrap: wrap; margin-left: auto; }
+.foot a { color: var(--on-surface-variant); }

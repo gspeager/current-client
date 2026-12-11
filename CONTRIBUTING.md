@@ -26,13 +26,13 @@ You need Go 1.26+, Node.js 18+, the [Wails v3 CLI](https://wails.io/quick-start/
 
 ```bash
 wails3 dev                                     # run with hot reload
-go test . ./app/... ./core/... ./internal/... # Go tests
+go test . ./app/... ./core/... ./guide/... ./internal/... # Go tests
 cd frontend && npm test                        # frontend tests
 cd frontend && npm run lint && npx prettier --check src
 wails3 build                                   # production build
 ```
 
-Scope Go commands to `. ./app/... ./core/... ./internal/...`; `./...` also walks iOS/Android scaffolds Wails may generate under `build/`, which don't compile on their own.
+Scope Go commands to `. ./app/... ./core/... ./guide/... ./internal/...`; `./...` also walks iOS/Android scaffolds Wails may generate under `build/`, which don't compile on their own.
 
 For changes that could affect performance, run the opt-in large-repository timing check. It generates a 50,000-commit, 20,000-file repository and times the calls the UI makes:
 
@@ -63,6 +63,7 @@ Add tests with your change: Go unit tests for parsing and logic, integration tes
 - `frontend/` — React + TypeScript. The frontend never runs commands or touches the file system; everything goes through the Wails bindings. Other apps can mount it through `frontend/src/embed.ts`, so its styles stay scoped to the `.current-client` root and it imports bindings as `@current-client-bindings/…`, never by relative path.
   - `frontend/src/features/<area>/` — one folder per area of the app (`working-copy`, `diff`, `history`, `branches`, `explore`, `read-through`, `host-changes`, `inbox`, `settings` and the rest), holding that area's view, components, hooks and helpers together. Features import the generated bindings directly.
   - `frontend/src/components/`, `lib/`, `styles/` — what more than one area uses: design-system controls and form fields, the app shell (header, navigation pane, status bar, dialogs), shared Git elements such as branch pills and identity badges, and general hooks and helpers. Code moves here once a second area needs it.
+- `guide/` — the user guide, plain HTML under `guide/pages/`, built into the app and published at gitcurrent.com. A change to what users see updates its pages in the same pull request, with `search-index.js` beside them. Screenshots are of the dark theme only. `guide_test.go` checks that every link and image is there and that nothing loads from the network.
 - `examples/embed/` — a host app that embeds Current Client. It has its own Go module; build and test it after changing `app/`, `CurrentClientApp` or anything it imports.
 
 The settings file (`internal/config`) is versioned. If a change renames, removes or reshapes a field, bump `CurrentVersion` and add a migration step in `config.go`, so existing settings files keep working; adding a new optional field needs neither.

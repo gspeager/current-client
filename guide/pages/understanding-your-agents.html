@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Understanding your agents · Current Client docs</title>
+<meta name="description" content="Follow what coding agents do to a repository, from the worktree each one starts in to the change you merge.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="app-icon.png">
+<script src="in-app.js"></script>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Lucide icons (ISC license) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wave" viewBox="220 440 830 170"><path d="M241.8,587.2C338.2,506.2 405.7,461.6 511,461.6C666.5,461.6 710.6,592 854.2,592C939.6,592 982.2,562.3 1024.5,529.4" fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="i-handshake" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></symbol>
+  <symbol id="i-bookopen" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+  <symbol id="i-diff" viewBox="0 0 24 24"><path d="M12 3v14"/><path d="M5 10h14"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-commit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><line x1="3" x2="9" y1="12" y2="12"/><line x1="15" x2="21" y1="12" y2="12"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-folders" viewBox="0 0 24 24"><path d="M20 17a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.9a2 2 0 0 1-1.69-.9l-.81-1.2a2 2 0 0 0-1.67-.9H8a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2Z"/><path d="M2 8v11a2 2 0 0 0 2 2h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5" cy="6" r="3"/><path d="M5 9v6"/><circle cx="5" cy="18" r="3"/><path d="M12 3v18"/><circle cx="19" cy="6" r="3"/><path d="M16 15.7A9 9 0 0 0 19 9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-pr" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" x2="6" y1="9" y2="21"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-issue" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <button class="btn square menu-toggle" type="button" id="nav-toggle" aria-label="Show the docs' pages" aria-expanded="false" aria-controls="docs-nav">
+      <svg class="icon icon-menu"><use href="#i-menu"/></svg>
+      <svg class="icon icon-close"><use href="#i-x"/></svg>
+    </button>
+    <button class="btn square search-toggle" type="button" id="search-toggle" aria-label="Search the docs" aria-controls="docs-nav">
+      <svg class="icon"><use href="#i-search"/></svg>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark"><svg viewBox="0 0 34 8" aria-hidden="true"><use href="#i-wave" width="34" height="8"/></svg></span>
+      Current Client <span class="brand-docs">Docs</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="hide-sm" href="../current-client.html">Current Client</a>
+      <a class="hide-sm" href="https://github.com/gspeager/current-client/releases/latest" target="_blank" rel="noopener">Download</a>
+      <button class="btn square theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode">
+        <svg class="icon moon"><use href="#i-moon"/></svg>
+        <svg class="icon sun"><use href="#i-sun"/></svg>
+      </button>
+      <a class="btn head-source" href="https://github.com/gspeager/current-client" target="_blank" rel="noopener"><svg class="icon"><use href="#i-code"/></svg>Source</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-layout">
+  <nav class="docs-nav" id="docs-nav" aria-label="Docs pages">
+<a class="nav-back" href="../current-client.html"><svg class="icon"><use href="#i-back"/></svg>Back to Current Client</a>
+<div class="nav-actions">
+  <a class="btn btn-primary" href="https://github.com/gspeager/current-client/releases/latest" target="_blank" rel="noopener"><svg class="icon"><use href="#i-download"/></svg>Download</a>
+  <a class="btn" href="https://github.com/gspeager/current-client" target="_blank" rel="noopener"><svg class="icon"><use href="#i-code"/></svg>Source</a>
+</div>
+<div class="docs-search" role="search">
+  <label class="docs-search-box" for="docs-search"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Search the docs</span>
+    <input id="docs-search" type="search" placeholder="Search docs" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="docs-search-results" aria-autocomplete="list">
+    <kbd aria-hidden="true">/</kbd>
+  </label>
+  <ul id="docs-search-results" role="listbox" aria-label="Search results" hidden></ul>
+  <p class="sr-only" id="docs-search-status" role="status" aria-live="polite"></p>
+</div>
+<div class="nav-pages">
+<p class="nav-group" id="nav-group-1">Start here</p>
+<ul aria-labeledby="nav-group-1">
+<li><a href="index.html"><svg class="icon"><use href="#i-book"/></svg><span>Docs home</span></a></li>
+<li><a href="getting-started.html"><svg class="icon"><use href="#i-rocket"/></svg><span>Getting started</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-2">Agents</p>
+<ul aria-labeledby="nav-group-2">
+<li><a href="understanding-your-agents.html" aria-current="page"><svg class="icon"><use href="#i-bot"/></svg><span>Understanding your agents</span></a></li>
+<li><a href="handoff.html"><svg class="icon"><use href="#i-handshake"/></svg><span>Handoff</span></a></li>
+<li><a href="read-through.html"><svg class="icon"><use href="#i-bookopen"/></svg><span>Read through</span></a></li>
+<li><a href="explore.html"><svg class="icon"><use href="#i-map"/></svg><span>Explore</span></a></li>
+<li><a href="worktree-board-and-tasks.html"><svg class="icon"><use href="#i-columns"/></svg><span>Worktree board and tasks</span></a></li>
+<li><a href="conflict-grid.html"><svg class="icon"><use href="#i-grid"/></svg><span>Conflict grid</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-3">Everyday work</p>
+<ul aria-labeledby="nav-group-3">
+<li><a href="inbox.html"><svg class="icon"><use href="#i-inbox"/></svg><span>Inbox</span></a></li>
+<li><a href="changes-and-staging.html"><svg class="icon"><use href="#i-layers"/></svg><span>Changes and staging</span></a></li>
+<li><a href="diff-viewer.html"><svg class="icon"><use href="#i-diff"/></svg><span>The diff viewer</span></a></li>
+<li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
+<li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
+<li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
+<li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
+<li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
+<li><a href="search-in-files.html"><svg class="icon"><use href="#i-search"/></svg><span>Search in files</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-4">History</p>
+<ul aria-labeledby="nav-group-4">
+<li><a href="history.html"><svg class="icon"><use href="#i-graph"/></svg><span>History and the commit graph</span></a></li>
+<li><a href="blame-and-bisect.html"><svg class="icon"><use href="#i-eye"/></svg><span>Blame and bisect</span></a></li>
+<li><a href="stashes-and-tags.html"><svg class="icon"><use href="#i-tag"/></svg><span>Stashes and tags</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-5">When things go wrong</p>
+<ul aria-labeledby="nav-group-5">
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-6">Your Git host</p>
+<ul aria-labeledby="nav-group-6">
+<li><a href="host-integration.html"><svg class="icon"><use href="#i-plug"/></svg><span>Host integration</span></a></li>
+<li><a href="connecting-hosts-and-trackers.html"><svg class="icon"><use href="#i-key"/></svg><span>Connecting hosts and trackers</span></a></li>
+<li><a href="pull-requests.html"><svg class="icon"><use href="#i-pr"/></svg><span>Pull requests and reviews</span></a></li>
+<li><a href="issues-and-trackers.html"><svg class="icon"><use href="#i-issue"/></svg><span>Issues and trackers</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-7">Insights</p>
+<ul aria-labeledby="nav-group-7">
+<li><a href="activity.html"><svg class="icon"><use href="#i-chart"/></svg><span>Activity and repository health</span></a></li>
+<li><a href="changelog-generator.html"><svg class="icon"><use href="#i-file"/></svg><span>Releases and the changelog</span></a></li>
+</ul>
+<p class="nav-group" id="nav-group-8">Configuration</p>
+<ul aria-labeledby="nav-group-8">
+<li><a href="settings.html"><svg class="icon"><use href="#i-gear"/></svg><span>Settings and preferences</span></a></li>
+<li><a href="keyboard-shortcuts.html"><svg class="icon"><use href="#i-keyboard"/></svg><span>Keyboard shortcuts</span></a></li>
+</ul>
+</div>
+  </nav>
+  <main class="doc" id="main" tabindex="-1">
+    <span class="eyebrow">Agents</span>
+    <h1>Understanding your agents</h1>
+    <p class="lead">Follow what coding agents do to a repository, from the worktree each one starts in to the change you merge.</p>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#1-give-each-agent-a-worktree">1. Give each agent a worktree</a></li><li><a href="#2-watch-while-they-work">2. Watch while they work</a></li><li><a href="#3-read-the-change-before-its-merged">3. Read the change before it's merged</a></li><li><a href="#4-send-it-back-and-read-only-whats-new">4. Send it back, and read only what's new</a></li><li><a href="#5-before-merging-several-at-once">5. Before merging several at once</a></li><li><a href="#6-after-its-merged">6. After it's merged</a></li><li><a href="#getting-better-work-from-your-agents">Getting better work from your agents</a></li><li><a href="#what-it-doesnt-do">What it doesn't do</a></li></ul></details></nav>
+<p>A coding agent writes a branch faster than anyone can read it. Current Client doesn&#39;t run agents or talk to them. It reads what they leave in the repository on your computer (worktrees, commits and uncommitted files) and shows it to you, so you know what changed before it&#39;s merged.</p>
+<p>This page follows an agent&#39;s work from start to finish, and names the part of the app for each step.</p>
+<h2 id="1-give-each-agent-a-worktree">1. Give each agent a worktree</h2>
+<p>Run each agent in its own <a href="worktrees-and-submodules.html">worktree</a>: a folder with its own branch, sharing the one repository. Agents then can&#39;t edit each other&#39;s files, and each one&#39;s work can be read on its own.</p>
+<ul>
+<li><strong>Add worktree</strong> in the <strong>Worktrees</strong> section checks out a new branch, or one that exists, in a new folder.</li>
+<li>Start the agent in that folder. <strong>Terminal</strong> on the worktree&#39;s column of the board opens a shell there.</li>
+<li>Name the branch after the task, such as <code>agent/coupon-codes</code>. Later the name says what the work was for.</li>
+</ul>
+<p>Then open the <a href="worktree-board-and-tasks.html">worktree board</a>, from the columns button in Worktrees or Go to anything; it&#39;s a view of the <a href="handoff.html">Handoff</a> tab. It has a column for each worktree: its branch, its changed files and lines, the commits it&#39;s ahead of and behind the default branch, how much of it you&#39;ve read, and <strong>running</strong> while its terminal has a process running.</p>
+<figure class="shot full" style="--fx:3;--fy:10.3"><a class="zoom" href="images/worktree-board.webp" title="Open full size" aria-label="Open full size: The worktree board in Handoff: five columns, one per worktree, each with its branch, changed files, commits ahead, how much of it is read and the test's last result, passed, out of date or failed, and Collisions below: a grid and the four pairs that would conflict."><img src="images/worktree-board.webp" width="2800" height="1520" loading="lazy" alt="The worktree board in Handoff: five columns, one per worktree, each with its branch, changed files, commits ahead, how much of it is read and the test's last result, passed, out of date or failed, and Collisions below: a grid and the four pairs that would conflict."></a><figcaption>One column per worktree: what's read, its tests, and which ones would collide.</figcaption></figure><h2 id="2-watch-while-they-work">2. Watch while they work</h2>
+<p>The board updates every few seconds while it&#39;s open, so one place shows every agent.</p>
+<ul>
+<li><strong>Collisions.</strong> A file with a warning mark would conflict with another worktree, uncommitted work included, and a column says when its work would conflict with the default branch. The grid below the columns counts the files for every pair. When two agents are in the same file, stop one of them, or merge one before the other carries on, while the change is still small.</li>
+<li><strong>Test results.</strong> In <a href="worktree-board-and-tasks.html#tasks">Tasks</a>, tick <strong>On board</strong> beside your test command to show its last result in each column. A result belongs to the code it ran on, so when the agent changes a file after the tests ran, it says <strong>out of date</strong>. An agent that says it&#39;s finished, beside a result that&#39;s out of date, hasn&#39;t run the tests on what it handed over.</li>
+<li><strong>Where the work goes.</strong> <strong>Open</strong> on a column opens that worktree as its own tab. There, <strong>Explore → Timeline</strong> on <strong>Today</strong> shows its commits as bubbles in a lane for each folder, with uncommitted changes as dashed circles at the <strong>now</strong> line. An agent working in folders the task never mentioned shows as a lane you didn&#39;t expect. <strong>Explore → Changes</strong> on uncommitted changes maps what it&#39;s edited so far, each file sized by its lines changed.</li>
+</ul>
+<figure class="shot full low" style="--fx:0;--fy:0"><a class="zoom" href="images/tasks.webp" title="Open full size" aria-label="Open full size: Tasks under Changes: fourteen commands with the columns On board, On commit and On push. The test task, ticked On board, ran make test and passed, and is marked out of date because totals.go has changed since. lint passed and todo-check failed."><img src="images/tasks.webp" width="2800" height="1576" loading="lazy" alt="Tasks under Changes: fourteen commands with the columns On board, On commit and On push. The test task, ticked On board, ran make test and passed, and is marked out of date because totals.go has changed since. lint passed and todo-check failed."></a><figcaption>On board is ticked for one task. Its result is out of date once the code it ran on changes.</figcaption></figure><figure class="shot full" style="--fx:54.5;--fy:22"><a class="zoom" href="images/timeline.webp" title="Open full size" aria-label="Open full size: Timeline on This week: commits as bubbles in a lane for each folder, a mark for each commit along the top, the now line, and one commit's card with its subject, hash, time, lines and folder."><img src="images/timeline.webp" width="2200" height="1400" loading="lazy" alt="Timeline on This week: commits as bubbles in a lane for each folder, a mark for each commit along the top, the now line, and one commit's card with its subject, hash, time, lines and folder."></a><figcaption>Timeline: each bubble is one commit's lines in one folder.</figcaption></figure><h2 id="3-read-the-change-before-its-merged">3. Read the change before it&#39;s merged</h2>
+<p>When an agent says it&#39;s done, open the <a href="handoff.html">Handoff</a> tab on its branch: pick it at the top, or use <strong>Read through</strong> on its column of the board, the book button on its row in Worktrees, a branch&#39;s context menu, or a pull request whose head is on your computer. Every file the change touches is there, against where its branch left the default branch, with uncommitted changes included. To see only what the agent did since its last commit, choose <strong>Uncommitted</strong>.</p>
+<figure class="shot full" style="--fx:3;--fy:10.8"><a class="zoom" href="images/handoff.webp" title="Open full size" aria-label="Open full size: Handoff on agent/coupon-codes against main: 29 files changed, 18 commits ahead, 15 of 29 read. Where it changed lists seven folders with a bar and a read count each, How it was built a bar for each of 18 commits, and Checks: 2 uncommitted files, clean into main, conflicts with 4 other branches, tests passed but out of date, 4 things worth a second look and 4 worktrees in flight."><img src="images/handoff.webp" width="2800" height="1440" loading="lazy" alt="Handoff on agent/coupon-codes against main: 29 files changed, 18 commits ahead, 15 of 29 read. Where it changed lists seven folders with a bar and a read count each, How it was built a bar for each of 18 commits, and Checks: 2 uncommitted files, clean into main, conflicts with 4 other branches, tests passed but out of date, 4 things worth a second look and 4 worktrees in flight."></a><figcaption>Handoff's summary of an agent's branch: where it changed, how it was built, and the checks.</figcaption></figure><p>Start with <strong>Summary</strong>: the files and lines, which folders it touched, a bar for each commit, and a line each for whether it merges cleanly, its tasks, what&#39;s worth a second look and the other worktrees. <a href="handoff.html#reading-an-agents-work">Reading an agent&#39;s work</a> on the Handoff page goes through the checks in order. Then:</p>
+<ul>
+<li><strong>Structure</strong> draws the folders the change touches and the links between folders it adds or removes. Did the agent stay where you expected? A new link from one folder to another is a design decision, made without anyone deciding it.</li>
+<li><strong>Files</strong> is <a href="read-through.html">Read through</a>. Its overview starts with <strong>Read first</strong>, the folders the rest of the change uses, so you read them before what depends on them, and <strong>Skim</strong>: lockfiles, generated files, renames with nothing else changed, and small edits.</li>
+<li><strong>Worth a second look</strong> lists facts worth checking, such as tests skipped or removed, test expectations changed with the code, checkers silenced, placeholders left in, a secret added (even one removed in a later commit, since it&#39;s still in what you push), new dependencies, CI files changed, and changes to agent instructions such as <code>AGENTS.md</code>. The full list is in <a href="committing.html#staged-changes-report">Committing changes</a>. Each opens its file on its line.</li>
+<li><strong>Would conflict</strong> names the files that would conflict with its target, usually the default branch, and <strong>Tasks</strong> whether the tests ran on the code as it is now.</li>
+<li><strong>Rewritten along the way</strong> counts the lines one commit wrote and a later commit in the same change changed or removed. Moved lines don&#39;t count. In the Summary&#39;s <strong>How it was built</strong>, a commit marked with rewritten lines is one where the agent redid its earlier work, and the files at the top of the section&#39;s list are where it took several tries. Read those most carefully.</li>
+</ul>
+<figure class="shot full" style="--fx:31.5;--fy:24"><a class="zoom" href="images/second-look.webp" title="Open full size" aria-label="Open full size: Read through of agent/order-export: Worth a second look with five findings, a secret-looking string, a skipped test, a silenced checker, a CI file and AGENTS.md, each with its file and line."><img src="images/second-look.webp" width="2800" height="1668" loading="lazy" alt="Read through of agent/order-export: Worth a second look with five findings, a secret-looking string, a skipped test, a silenced checker, a CI file and AGENTS.md, each with its file and line."></a><figcaption>Five facts about a six-file change, each opening its file and line.</figcaption></figure><figure class="shot narrow full" style="--fx:0;--fy:0;--fw:640px"><a class="zoom" href="images/rewritten.webp" title="Open full size" aria-label="Open full size: Rewritten along the way, opened: 202 lines of 498 written, 41%, in 17 files, ranked from api/search/rank.go with 23 lines rewritten across 6 commits."><img src="images/rewritten.webp" width="1808" height="1090" loading="lazy" alt="Rewritten along the way, opened: 202 lines of 498 written, 41%, in 17 files, ranked from api/search/rank.go with 23 lines rewritten across 6 commits."></a><figcaption>Rewritten along the way: where the change redid its own work.</figcaption></figure><p>Then read file by file. Tick each file once you&#39;ve read it, and <strong>Next unread</strong> goes on to the next. <strong>Add note</strong> leaves a note on a file, or on one line from the button beside it.</p>
+<h2 id="4-send-it-back-and-read-only-whats-new">4. Send it back, and read only what&#39;s new</h2>
+<ul>
+<li><strong>Copy review notes</strong> copies every note as text, each with its file and line. Paste them to the agent as its next instructions.</li>
+<li>When the agent has made its changes, <strong>Since last read</strong> shows only what&#39;s new to you: files you haven&#39;t read, and files that changed again, marked <strong>again</strong>, with only the lines that changed since you read them. A rebase or a merge of the default branch doesn&#39;t make what you&#39;ve read new again.</li>
+<li>A note whose line changed is marked <strong>Outdated</strong>, with the line as it was. Check each one: the agent either fixed what the note was about or wrote over it.</li>
+<li>When you create a pull request in the app, its form lists your notes, and <strong>Add to description</strong> puts the ones you choose in it.</li>
+</ul>
+<figure class="shot full" style="--fx:3.2;--fy:12"><a class="zoom" href="images/since-last-read.webp" title="Open full size" aria-label="Open full size: Since last read on agent/coupon-codes: 15 of 29 files read and 2 changed again, each marked again, and redeem.go showing only the three lines added since it was read."><img src="images/since-last-read.webp" width="2600" height="1520" loading="lazy" alt="Since last read on agent/coupon-codes: 15 of 29 files read and 2 changed again, each marked again, and redeem.go showing only the three lines added since it was read."></a><figcaption>After the agent's next round, only what changed since you read it.</figcaption></figure><h2 id="5-before-merging-several-at-once">5. Before merging several at once</h2>
+<ul>
+<li>The <a href="conflict-grid.html">Conflict grid</a>, from <a href="branches.html#branch-review">Branch review</a> (the table button in the Branches sidebar) or Go to anything, merges every pair of branches in memory and counts the files each pair would conflict in, listing the pairs that would conflict beside the grid. Nothing in your files or branches changes. Merge the branches that conflict with nothing first, then the rest one at a time.</li>
+<li><strong>Explore → Changes</strong> for a branch since its base gives files predicted to conflict a red border. A tile opens that file in Read through.</li>
+</ul>
+<figure class="shot full" style="--fx:0;--fy:0"><a class="zoom" href="images/conflict-grid.webp" title="Open full size" aria-label="Open full size: The Conflict grid: six branches against each other, with the number of files each pair would conflict in, and beside it the seven pairs that would conflict, most on CHANGELOG.md and one on two files."><img src="images/conflict-grid.webp" width="2092" height="1012" loading="lazy" alt="The Conflict grid: six branches against each other, with the number of files each pair would conflict in, and beside it the seven pairs that would conflict, most on CHANGELOG.md and one on two files."></a><figcaption>Which branches would conflict with which, before any merge.</figcaption></figure><h2 id="6-after-its-merged">6. After it&#39;s merged</h2>
+<ul>
+<li><strong>Explore → Timeline</strong> on <strong>This week</strong> or since a release shows what landed, commit by commit and folder by folder.</li>
+<li>The <strong>code map</strong>&#39;s brightness shows where the commits of the last 30 or 90 days, a year, or all time went, and the slider steps through releases to see the code grow.</li>
+<li>If a merge went wrong, <a href="undo-and-recovery.html">Undo</a> shows what will move before it puts it back, and Recover has the working tree saved before any discard, checkout or reset.</li>
+</ul>
+<figure class="shot full" style="--fx:0;--fy:0"><a class="zoom" href="images/code-map.webp" title="Open full size" aria-label="Open full size: The code map of acme-shop, a sample repository: files as tiles grouped by folder, each folder in its own color, brighter where there were more commits in 90 days."><img src="images/code-map.webp" width="2800" height="1668" loading="lazy" alt="The code map of acme-shop, a sample repository: files as tiles grouped by folder, each folder in its own color, brighter where there were more commits in 90 days."></a><figcaption>Brighter tiles had more commits in the last 90 days.</figcaption></figure><h2 id="getting-better-work-from-your-agents">Getting better work from your agents</h2>
+<p>What you see here shows where your instructions to an agent were missing something:</p>
+<ul>
+<li><strong>The same fact keeps coming up under Worth a second look.</strong> Write the rule into the agent&#39;s instructions, such as &quot;fix failing tests, don&#39;t skip them&quot;. Read through lists any change to <code>AGENTS.md</code> or similar files too, so an agent editing its own instructions doesn&#39;t go unnoticed.</li>
+<li><strong>A lot is rewritten in one folder.</strong> The task or the context for that part of the code was unclear. Say more about it, or give it to the agent as a smaller task of its own.</li>
+<li><strong>Structure shows links you didn&#39;t want.</strong> Put the boundary in the instructions, such as &quot;the frontend doesn&#39;t import from the server code&quot;.</li>
+<li><strong>Worktrees keep colliding on the same files.</strong> The tasks overlap. Split them by folder, or run them one after another.</li>
+<li><strong>A long Read through.</strong> Smaller tasks make shorter changes, and a short change gets read properly.</li>
+<li><strong>Ask agents to commit after each step.</strong> Rewritten along the way only reads commits, and Timeline only adds what&#39;s uncommitted now. A commit per step shows how the agent got there, not only where it ended.</li>
+</ul>
+<h2 id="what-it-doesnt-do">What it doesn&#39;t do</h2>
+<p>Current Client doesn&#39;t start, stop or prompt agents, and sends nothing to them or to any service. It doesn&#39;t know which agent wrote what, beyond the commit author and the worktree it was written in. Uncommitted states between commits aren&#39;t kept, so work an agent wrote and threw away before committing leaves no trace.</p>
+
+    <nav class="pager" aria-label="Previous and next page">
+      <a class="prev" href="getting-started.html"><span>Previous</span><strong>Getting started</strong></a>
+      <a class="next" href="handoff.html"><span>Next</span><strong>Handoff</strong></a>
+    </nav>
+  </main>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#1-give-each-agent-a-worktree">1. Give each agent a worktree</a></li><li><a href="#2-watch-while-they-work">2. Watch while they work</a></li><li><a href="#3-read-the-change-before-its-merged">3. Read the change before it's merged</a></li><li><a href="#4-send-it-back-and-read-only-whats-new">4. Send it back, and read only what's new</a></li><li><a href="#5-before-merging-several-at-once">5. Before merging several at once</a></li><li><a href="#6-after-its-merged">6. After it's merged</a></li><li><a href="#getting-better-work-from-your-agents">Getting better work from your agents</a></li><li><a href="#what-it-doesnt-do">What it doesn't do</a></li></ul></nav>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="ready"><i></i>Docs for Current Client 0.8.1</span>
+    <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>
+      <a href="https://github.com/gspeager/current-client/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+      <a href="../current-client.html">Current Client</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="zoom.js" defer></script>
+<script src="search-index.js" defer></script>
+<script src="docs.js" defer></script>
+</body>
+</html>

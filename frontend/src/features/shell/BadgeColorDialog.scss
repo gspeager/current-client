@@ -1,0 +1,44 @@
+.badge-color-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.badge-color-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--data-md);
+}
+
+.badge-color-swatches {
+  display: flex;
+  justify-content: space-between;
+}
+
+.badge-color-swatch {
+  width: var(--h-chip);
+  height: var(--h-chip);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+
+  .badge-color-swatches &:focus-visible {
+    outline-offset: 1px;
+  }
+
+  &[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--on-surface);
+  }
+}
+
+.badge-color-actions {
+  align-items: center;
+
+  .color-input {
+    height: var(--h-action);
+    margin-right: auto;
+  }
+}

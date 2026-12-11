@@ -2,6 +2,20 @@
 
 All notable changes to Current Client are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.8.1] - 2026-12-11
+
+### Added
+
+- **The user guide is built into the app,** so it opens without internet access and describes the version you have. Open it from **User guide** in Go to anything or the menu under your initials, **Open guide** in Settings → Support, or **Help → Current Client Guide** on macOS. It has a window of its own, with search, and a link to a website opens in your browser. An app that embeds Current Client has no guide unless it adds `app.GuideMiddleware`. ([#611](https://github.com/gspeager/current-client/pull/611))
+- **A menu under your initials,** at the right of the header. **Inbox** and **Settings** move there from buttons of their own, beside the user guide, and the count of what's new in the Inbox sits on your initials. **Badge color…** changes your badge's color: 12 swatches, a custom color, or **Reset**. ([#612](https://github.com/gspeager/current-client/pull/612))
+
+### Fixed
+
+- **The macOS Help menu no longer leaves the app.** Its one item, **Learn More**, opened wails.io in the app's own window, a site you never chose to connect to. ([#611](https://github.com/gspeager/current-client/pull/611))
+- **A branch checked out in another worktree has buttons that work.** Git won't check out or delete such a branch, but the sidebar offered both, and both failed. The branch now opens its worktree: from **Open worktree** on its row and in its menu, a double-click, or its place in a stack. Deleting it is off until the worktree is removed. ([#615](https://github.com/gspeager/current-client/pull/615))
+- **The header shows the repository's whole name beside a short branch.** With one like `main` checked out, the end of the name was cut off. A very long name now ends in an ellipsis. ([#614](https://github.com/gspeager/current-client/pull/614))
+- **Badges change at once** when you set a color or change your name or email. Some kept the old one until they were next loaded. ([#612](https://github.com/gspeager/current-client/pull/612))
+
 ## [0.8.0] - 2026-12-09
 
 This release is about what leaves your computer. Every push is shown before it goes, on the commit graph: what it sends and where, what a force-push takes off the remote, secrets, other people's emails, large files, unencrypted addresses and the hooks that run first. Settings → Network lists every connection made this session, and **Offline** stops them all. Rules commit as the right email for each remote. Gitea, Forgejo and Codeberg join GitHub and GitLab as hosts, and OpenProject joins Jira as an issue tracker, each **off until you turn it on**. The push preview reads only the repository on this computer and contacts nothing.
@@ -429,6 +443,7 @@ First public version.
 - A Changelog tab that writes Conventional Commits into `CHANGELOG.md`, or saves them as Markdown, HTML or PDF.
 - The Git layer as a Go library under `core/`, and an example of embedding the app in another Wails app.
 
+[0.8.1]: https://github.com/gspeager/current-client/releases/tag/v0.8.1
 [0.8.0]: https://github.com/gspeager/current-client/releases/tag/v0.8.0
 [0.7.0]: https://github.com/gspeager/current-client/releases/tag/v0.7.0
 [0.6.1]: https://github.com/gspeager/current-client/releases/tag/v0.6.1

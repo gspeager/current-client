@@ -36,6 +36,7 @@ type Settings struct {
 	SnapshotLimit               int                   `json:"snapshotLimit"`
 	TerminalShell               string                `json:"terminalShell"`
 	LocalCommandsOff            bool                  `json:"localCommandsOff"`
+	HasGuide                    bool                  `json:"hasGuide"`
 	Changelog                   config.ChangelogPrefs `json:"changelog"`
 }
 
@@ -86,6 +87,7 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		SnapshotLimit:               snapshotLimitOrDefault(cfg.SnapshotLimit),
 		TerminalShell:               cfg.TerminalShell,
 		LocalCommandsOff:            policy.LocalCommandsOff(),
+		HasGuide:                    guideServed,
 		Changelog:                   changelogPrefs(cfg),
 	}, nil
 }

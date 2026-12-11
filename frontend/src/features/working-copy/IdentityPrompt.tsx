@@ -2,6 +2,7 @@ import Checkbox from '../../components/forms/Checkbox'
 import { useState } from 'react'
 import { IdentityService } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
+import { identityChanged } from '../../lib/identities'
 import './IdentityPrompt.scss'
 
 interface IdentityPromptProps {
@@ -22,7 +23,12 @@ function IdentityPrompt({ repoPath, initialName, initialEmail, onSaved }: Identi
     const request = repoOnly
       ? IdentityService.SetRepoUser(repoPath, name.trim(), email.trim())
       : IdentityService.SetGlobalUser(name.trim(), email.trim())
-    request.then(onSaved).catch((err: unknown) => setError(errorMessage(err)))
+    request
+      .then(() => {
+        identityChanged()
+        onSaved()
+      })
+      .catch((err: unknown) => setError(errorMessage(err)))
   }
 
   return (

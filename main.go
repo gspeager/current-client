@@ -4,8 +4,10 @@ import (
 	"embed"
 	"log"
 	"os"
+	"runtime"
 
 	"github.com/gspeager/current-client/app"
+	"github.com/gspeager/current-client/guide"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -38,7 +40,7 @@ func main() {
 		Services:       app.Services(),
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(assets),
-			Middleware: app.CSPMiddleware(),
+			Middleware: application.ChainMiddleware(app.CSPMiddleware(), app.GuideMiddleware(guide.Pages())),
 		},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
@@ -61,15 +63,32 @@ func main() {
 		URL:              "/",
 	})
 
+	if runtime.GOOS == "darwin" {
+		currentClient.Menu.Set(macMenu())
+	}
 	app.ListenForOpenRequests(currentClient, win)
 	app.GuardWindowClose(currentClient, win)
 
 	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		width, height := win.Size()
 		app.SaveWindowSize(width, height)
+		app.CloseGuide()
 	})
 
 	if err := currentClient.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// macMenu is Wails' default menu but for Help, whose only item there sends the
+// app's window to Wails' website.
+func macMenu() *application.Menu {
+	menu := application.NewMenu()
+	for _, role := range []application.Role{
+		application.AppMenu, application.FileMenu, application.EditMenu, application.ViewMenu, application.WindowMenu,
+	} {
+		menu.AddRole(role)
+	}
+	menu.AddSubmenu("Help").Add("Current Client Guide").OnClick(func(*application.Context) { app.OpenGuide() })
+	return menu
 }

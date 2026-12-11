@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IdentityService } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
+import { identityChanged } from '../../lib/identities'
 import { baseName } from '../../lib/paths'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
@@ -27,6 +28,7 @@ function IdentityRuleSettings({ repoPaths }: IdentityRuleSettingsProps) {
       .then(() => {
         setError(null)
         after?.()
+        identityChanged()
         setVersion((v) => v + 1)
       })
       .catch((err: unknown) => setError(errorMessage(err)))

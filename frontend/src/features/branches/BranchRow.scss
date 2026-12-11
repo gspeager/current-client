@@ -116,7 +116,6 @@
   color: var(--warning);
 }
 
-// Git won't check out a branch that's already checked out in another worktree.
 .branch-row-worktree {
   flex-shrink: 0;
   color: var(--outline);

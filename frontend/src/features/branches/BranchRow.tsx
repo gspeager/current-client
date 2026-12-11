@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { KeyboardEvent, MouseEvent } from 'react'
-import { Ellipsis, Pencil, X } from 'lucide-react'
+import { Ellipsis, FolderOpen, Pencil, X } from 'lucide-react'
 import type {
   BranchChange,
   BranchInfo,
@@ -37,6 +37,7 @@ interface BranchRowProps {
   reached: string[]
   overlap?: OverlapInfo
   onCheckout: () => void
+  onOpenWorktree: () => void
   onMenu: (e: MouseEvent | KeyboardEvent) => void
   onRename: () => void
   onDelete: () => void
@@ -56,12 +57,18 @@ function BranchRow({
   reached,
   overlap,
   onCheckout,
+  onOpenWorktree,
   onMenu,
   onRename,
   onDelete,
 }: BranchRowProps) {
-  const isBlocked = !!blocked && !b.current
-  const checkout = () => !b.current && !blocked && onCheckout()
+  // Git won't check out or delete a branch that another worktree has checked out.
+  const elsewhere = !b.current && !!b.worktreePath
+  const isBlocked = !!blocked && !b.current && !elsewhere
+  const activate = () => {
+    if (elsewhere) onOpenWorktree()
+    else if (!b.current && !blocked) onCheckout()
+  }
   // What the row has no room for: where the tip is deployed, beside CI and age.
   const summary = [
     b.name,
@@ -75,13 +82,19 @@ function BranchRow({
   return (
     <li
       className={clsx('branch-row', b.current && 'branch-row-current', isBlocked && 'branch-row-blocked')}
-      onDoubleClick={checkout}
+      onDoubleClick={activate}
       onContextMenu={onMenu}
       role="button"
       tabIndex={0}
       aria-disabled={isBlocked ? true : undefined}
-      title={isBlocked ? blocked : b.current ? summary : `${summary}\nDouble-click to check out`}
-      onKeyDown={rowKeyDown(checkout, onMenu)}
+      title={
+        isBlocked
+          ? blocked
+          : b.current
+            ? summary
+            : `${summary}\nDouble-click to ${elsewhere ? 'open its worktree' : 'check out'}`
+      }
+      onKeyDown={rowKeyDown(activate, onMenu)}
     >
       <BranchPill
         bare
@@ -98,8 +111,11 @@ function BranchRow({
       {!b.current && <ChangeMarker change={change} quiet />}
       {!change && ciMark?.status !== 'success' && <CIMark repoPath={repoPath} mark={ciMark} />}
       {!incoming && <ConflictsBadge overlap={overlap} />}
-      {!b.current && b.worktreePath && (
-        <span className="branch-row-worktree" title={`Checked out in the worktree at ${b.worktreePath}`}>
+      {elsewhere && (
+        <span
+          className="branch-row-worktree"
+          title={`Checked out in the worktree at ${b.worktreePath}\nRemove the worktree to delete the branch`}
+        >
           worktree
         </span>
       )}
@@ -123,7 +139,20 @@ function BranchRow({
         >
           <Pencil size={16} strokeWidth={1.75} />
         </button>
-        {!b.current && (
+        {elsewhere && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              onOpenWorktree()
+            }}
+            aria-label={`Open worktree for ${b.name}`}
+            title="Open worktree"
+          >
+            <FolderOpen size={16} strokeWidth={1.75} />
+          </button>
+        )}
+        {!b.current && !elsewhere && (
           <button
             type="button"
             onClick={(e) => {
