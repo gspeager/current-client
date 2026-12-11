@@ -46,6 +46,10 @@ func TestAddListAndRemoveWorktrees(t *testing.T) {
 		err.Error() != "That branch is checked out in another worktree." {
 		t.Fatalf("checking out a branch twice: err = %v", err)
 	}
+	if err := DeleteBranch(ctx, dir, "existing", true); err == nil ||
+		err.Error() != "That branch is checked out in another worktree." {
+		t.Fatalf("deleting a branch in a worktree: err = %v", err)
+	}
 
 	worktrees, err := ListWorktrees(ctx, existingPath)
 	if err != nil {

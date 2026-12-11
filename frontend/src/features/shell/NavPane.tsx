@@ -74,7 +74,7 @@ interface NavPaneProps {
   onCreateChange?: (branch: string) => void
   commands: SidebarCommands
   // Opens a repository (such as a worktree or submodule) as a tab.
-  onOpenRepository: (path: string) => void
+  onOpenRepository: (path: string) => Promise<string | void>
   onOpenWorktreeBoard: () => void
   width: number
   collapsed: boolean
@@ -265,6 +265,7 @@ function NavPane({
               sections={sections}
               conflict={conflictState}
               onBranchChanged={onBranchChanged}
+              onOpenRepository={onOpenRepository}
               onCreateChange={onCreateChange}
             />
           </section>
