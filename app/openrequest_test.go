@@ -22,13 +22,17 @@ func TestParseOpenArg(t *testing.T) {
 	if err := updateConfig(func(cfg *config.Config) { cfg.RecentRepositories = []string{known} }); err != nil {
 		t.Fatal(err)
 	}
+	fileURL := "file://" + filepath.ToSlash(abs)
+	if runtime.GOOS == "windows" {
+		fileURL = "file:///" + filepath.ToSlash(abs) // file:///C:/…
+	}
 	cases := []struct {
 		name, arg string
 		want      OpenRequestInfo
 	}{
 		{"an absolute path", abs, OpenRequestInfo{Path: abs}},
 		{"a path relative to where it was run", "sub/repo", OpenRequestInfo{Path: filepath.Join(abs, "sub", "repo")}},
-		{"a file manager's file URL", "file://" + filepath.ToSlash(abs), OpenRequestInfo{Path: abs}},
+		{"a file manager's file URL", fileURL, OpenRequestInfo{Path: abs}},
 		{"a link to a known repository", link(known), OpenRequestInfo{Path: known}},
 		{"a link to an unknown repository asks", link(filepath.Join(abs, "other")), OpenRequestInfo{Path: filepath.Join(abs, "other"), Confirm: true}},
 		{"a link's path is cleaned before it's matched", link(known + "/x/.."), OpenRequestInfo{Path: known}},
@@ -134,10 +138,12 @@ func TestSingleInstanceHandsOverArgumentsWithoutTheProgramName(t *testing.T) {
 		t.Fatalf("a launch with no arguments asks for nothing: %+v", taken)
 	}
 	first := options.UniqueID
+	// The settings folder is under HOME, or %APPDATA% on Windows.
 	t.Setenv("HOME", t.TempDir())
+	t.Setenv("APPDATA", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", "")
 	if SingleInstance().UniqueID == first {
-		t.Fatal("another HOME should run its own instance")
+		t.Fatal("another settings folder should run its own instance")
 	}
 }
 

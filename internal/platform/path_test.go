@@ -18,7 +18,7 @@ func TestMergePathKeepsTheFirstOrderAndAddsWhatsMissing(t *testing.T) {
 }
 
 func TestUseLoginShellPathKeepsWhatTheAppHad(t *testing.T) {
-	t.Setenv("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
+	t.Setenv("PATH", strings.Join([]string{"/usr/bin", "/bin", "/usr/sbin", "/sbin"}, string(os.PathListSeparator)))
 	UseLoginShellPath()
 	dirs := filepath.SplitList(os.Getenv("PATH"))
 	for _, want := range []string{"/usr/bin", "/bin", "/usr/sbin", "/sbin"} {

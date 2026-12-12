@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -130,6 +131,9 @@ func TestInspectConfigFlagsSigning(t *testing.T) {
 	}
 
 	present := filepath.Join(home, "signer")
+	if runtime.GOOS == "windows" {
+		present += ".exe" // Windows finds a program by its extension.
+	}
 	if err := os.WriteFile(present, []byte("#!/bin/sh\ntouch "+filepath.Join(home, "signed")+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -166,6 +170,9 @@ func TestInspectConfigNamesAnUnknownSigningFormat(t *testing.T) {
 }
 
 func TestInspectConfigExplainsAGitTooOld(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in git is a shell script, which Windows can't run")
+	}
 	stub := filepath.Join(t.TempDir(), "git")
 	if err := os.WriteFile(stub, []byte("#!/bin/sh\nexit 129\n"), 0o755); err != nil {
 		t.Fatal(err)

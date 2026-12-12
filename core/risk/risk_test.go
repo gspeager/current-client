@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -240,9 +241,13 @@ func TestNothingStagedHasNoFindings(t *testing.T) {
 
 func TestANameWithSpecialCharactersKeepsItsPath(t *testing.T) {
 	dir := newRepo(t)
-	stage(t, dir, "café \"x\".txt", "<<<<<<< HEAD\n")
+	name := `café "x".txt`
+	if runtime.GOOS == "windows" {
+		name = `café 'x' (1).txt` // A Windows file name can't hold ".
+	}
+	stage(t, dir, name, "<<<<<<< HEAD\n")
 	findings := check(t, dir)
-	if len(findings) != 1 || findings[0].Path != "café \"x\".txt" {
+	if len(findings) != 1 || findings[0].Path != name {
 		t.Fatalf("findings = %+v", findings)
 	}
 }

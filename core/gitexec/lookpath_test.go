@@ -3,12 +3,16 @@ package gitexec
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
 func TestLookPathSearchesGitsPath(t *testing.T) {
 	dir := t.TempDir()
 	program := filepath.Join(dir, "only-beside-git")
+	if runtime.GOOS == "windows" {
+		program += ".exe" // Windows finds a program by its extension.
+	}
 	if err := os.WriteFile(program, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
