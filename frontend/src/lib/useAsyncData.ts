@@ -15,9 +15,11 @@ interface AsyncDataOptions {
 }
 
 // Only the newest request may update state, so a slow earlier response can't
-// overwrite a later one. A change in `deps` clears the data unless `keepData`
-// is set; a change in `refreshKey` (or calling `reload`) always keeps it while
-// refetching. `load` returning null means there is nothing to load.
+// overwrite a later one, and a request that is superseded or unmounted is
+// cancelled when it can be, as a binding call can, so its Go work stops. A
+// change in `deps` clears the data unless `keepData` is set; a change in
+// `refreshKey` (or calling `reload`) always keeps it while refetching. `load`
+// returning null means there is nothing to load.
 export function useAsyncData<T>(
   load: () => Promise<T> | null,
   deps: DependencyList,
@@ -26,33 +28,46 @@ export function useAsyncData<T>(
   const [state, setState] = useState<AsyncState<T>>(IDLE)
   const loadRef = useRef(load)
   const requestId = useRef(0)
+  const inFlight = useRef<Promise<T> | null>(null)
   const previousDeps = useRef<DependencyList | null>(null)
 
   useLayoutEffect(() => {
     loadRef.current = load
   })
 
-  const run = useCallback((keepData: boolean) => {
-    const id = ++requestId.current
-    const request = loadRef.current()
-    if (!request) {
-      setState(IDLE)
-      return
-    }
-    setState((prev) => ({ data: keepData ? prev.data : null, error: null, loading: true }))
-    request.then(
-      (data) => {
-        if (id === requestId.current) setState({ data, error: null, loading: false })
-      },
-      (err: unknown) => {
-        if (id === requestId.current) setState({ data: null, error: errorMessage(err), loading: false })
-      },
-    )
-  }, [])
-
   const invalidate = useCallback(() => {
     requestId.current++
+    const request = inFlight.current as (Promise<T> & { cancel?: () => unknown }) | null
+    inFlight.current = null
+    void request?.cancel?.()
   }, [])
+
+  const run = useCallback(
+    (keepData: boolean) => {
+      invalidate()
+      const id = requestId.current
+      const request = loadRef.current()
+      inFlight.current = request
+      if (!request) {
+        setState(IDLE)
+        return
+      }
+      setState((prev) => ({ data: keepData ? prev.data : null, error: null, loading: true }))
+      request.then(
+        (data) => {
+          if (id !== requestId.current) return
+          inFlight.current = null
+          setState({ data, error: null, loading: false })
+        },
+        (err: unknown) => {
+          if (id !== requestId.current) return
+          inFlight.current = null
+          setState({ data: null, error: errorMessage(err), loading: false })
+        },
+      )
+    },
+    [invalidate],
+  )
 
   useEffect(() => {
     const depsChanged =
