@@ -41,6 +41,18 @@ func GetStatus(ctx context.Context, repoPath string) ([]Status, error) {
 	return ParseStatus(result.Stdout)
 }
 
+// GetStatusWithoutLocking is GetStatus for work the user may cancel. Plain git
+// status refreshes the index, holding .git/index.lock while it runs, and a
+// cancelled command is killed, which would leave that lock behind and make the
+// next stage or commit fail.
+func GetStatusWithoutLocking(ctx context.Context, repoPath string) ([]Status, error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "--no-optional-locks", "status", "--porcelain=v2", "-z", "--untracked-files=all")
+	if err != nil {
+		return nil, err
+	}
+	return ParseStatus(result.Stdout)
+}
+
 // StatusSummary is the current branch and how many files changed, from one
 // git process.
 type StatusSummary struct {

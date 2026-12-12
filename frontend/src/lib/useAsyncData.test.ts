@@ -34,12 +34,15 @@ describe('useAsyncData', () => {
     expect(result.current.data).toBe('diff of b')
   })
 
-  it('cancels a request that is superseded or unmounted', async () => {
+  it('cancels a request that is superseded or unmounted when asked to', async () => {
     const cancelled: string[] = []
     const request = (name: string) => Object.assign(deferred<string>().promise, { cancel: () => cancelled.push(name) })
-    const { rerender, unmount } = renderHook(({ path }) => useAsyncData(() => request(path), [path]), {
-      initialProps: { path: 'a' },
-    })
+    const { rerender, unmount } = renderHook(
+      ({ path }) => useAsyncData(() => request(path), [path], { cancelSuperseded: true }),
+      {
+        initialProps: { path: 'a' },
+      },
+    )
     rerender({ path: 'b' })
     expect(cancelled).toEqual(['a'])
 
@@ -47,11 +50,23 @@ describe('useAsyncData', () => {
     expect(cancelled).toEqual(['a', 'b'])
   })
 
+  it('leaves a superseded request running unless asked to cancel it', () => {
+    const cancelled: string[] = []
+    const request = (name: string) => Object.assign(deferred<string>().promise, { cancel: () => cancelled.push(name) })
+    const { rerender, unmount } = renderHook(({ path }) => useAsyncData(() => request(path), [path]), {
+      initialProps: { path: 'a' },
+    })
+    rerender({ path: 'b' })
+    unmount()
+    expect(cancelled).toEqual([])
+  })
+
   it('does not cancel a request that has finished', async () => {
     const cancel = vi.fn()
     const request = deferred<string>()
     const { rerender } = renderHook(
-      ({ refreshKey }) => useAsyncData(() => Object.assign(request.promise, { cancel }), [], { refreshKey }),
+      ({ refreshKey }) =>
+        useAsyncData(() => Object.assign(request.promise, { cancel }), [], { refreshKey, cancelSuperseded: true }),
       { initialProps: { refreshKey: 0 } },
     )
     await act(async () => request.resolve('done'))

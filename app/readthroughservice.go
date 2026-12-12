@@ -95,9 +95,11 @@ func (info *ReadThroughInfo) resolve(ctx context.Context, repoPath string, reque
 }
 
 // forgetMarks drops the marks of branches and worktrees that are gone. The
-// screen opens without it, so a failure can wait for the next time.
+// screen opens without it, so a failure can wait for the next time. Cancelling
+// Open doesn't stop it, since a ref deletion killed partway leaves its lock
+// file behind.
 func forgetMarks(ctx context.Context, repoPath string) {
-	_ = readthrough.ForgetGone(ctx, repoPath)
+	_ = readthrough.ForgetGone(context.WithoutCancel(ctx), repoPath)
 }
 
 func (info ReadThroughInfo) changes() readthrough.Range {

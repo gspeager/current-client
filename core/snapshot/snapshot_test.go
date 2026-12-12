@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/internal/gittest"
@@ -296,5 +297,38 @@ func TestWorksBeforeTheFirstCommit(t *testing.T) {
 	}
 	if got := read(t, dir, "first.txt"); got != "first\n" {
 		t.Fatalf("restored %q", got)
+	}
+}
+
+// Taking no lock in the repository is what lets a caller cancel WorkingTree,
+// so it mustn't refresh the index, which git status does under index.lock.
+func TestWorkingTreeLeavesTheIndexAlone(t *testing.T) {
+	dir := newRepo(t)
+	index := filepath.Join(dir, ".git", "index")
+	old := time.Now().Add(-time.Hour)
+	stale := func() {
+		t.Helper()
+		later := time.Now().Add(time.Minute)
+		if err := os.Chtimes(filepath.Join(dir, "tracked.txt"), later, later); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(index, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	stale()
+	if _, _, err := WorkingTree(context.Background(), dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	if info, err := os.Stat(index); err != nil || !info.ModTime().Equal(old) {
+		t.Fatalf("WorkingTree rewrote the index: %v, %v", info.ModTime(), err)
+	}
+
+	// Plain git status would have: the check above can tell.
+	stale()
+	gittest.Run(t, dir, "status")
+	if info, _ := os.Stat(index); info.ModTime().Equal(old) {
+		t.Fatal("git status left a stale index alone, so this test proves nothing")
 	}
 }

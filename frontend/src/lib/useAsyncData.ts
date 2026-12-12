@@ -15,34 +15,38 @@ const IDLE = { data: null, error: null, loading: false }
 interface AsyncDataOptions {
   refreshKey?: unknown
   keepData?: boolean
+  // Cancel a superseded or unmounted request, as a binding call can be, so its
+  // Go work stops. Only for a load whose git commands are safe to kill: one
+  // killed while it holds a lock in the repository leaves that lock behind.
+  cancelSuperseded?: boolean
 }
 
 // Only the newest request may update state, so a slow earlier response can't
-// overwrite a later one, and a request that is superseded or unmounted is
-// cancelled when it can be, as a binding call can, so its Go work stops. A
-// change in `deps` clears the data unless `keepData` is set; a change in
-// `refreshKey` (or calling `reload`) always keeps it while refetching. `load`
-// returning null means there is nothing to load.
+// overwrite a later one. A change in `deps` clears the data unless `keepData`
+// is set; a change in `refreshKey` (or calling `reload`) always keeps it while
+// refetching. `load` returning null means there is nothing to load.
 export function useAsyncData<T>(
   load: () => Promise<T> | null,
   deps: DependencyList,
-  { refreshKey, keepData = false }: AsyncDataOptions = {},
+  { refreshKey, keepData = false, cancelSuperseded = false }: AsyncDataOptions = {},
 ) {
   const [state, setState] = useState<AsyncState<T>>(IDLE)
   const loadRef = useRef(load)
+  const cancelRef = useRef(cancelSuperseded)
   const requestId = useRef(0)
   const inFlight = useRef<Promise<T> | null>(null)
   const previousDeps = useRef<DependencyList | null>(null)
 
   useLayoutEffect(() => {
     loadRef.current = load
+    cancelRef.current = cancelSuperseded
   })
 
   const invalidate = useCallback(() => {
     requestId.current++
     const request = inFlight.current as (Promise<T> & { cancel?: () => unknown }) | null
     inFlight.current = null
-    void request?.cancel?.()
+    if (cancelRef.current) void request?.cancel?.()
   }, [])
 
   const run = useCallback(

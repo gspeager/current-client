@@ -76,9 +76,10 @@ func CopyIndex(ctx context.Context, repoPath, dir string) ([]string, error) {
 // WorkingTree writes the working tree's tracked and untracked files as a tree,
 // leaving out untracked files too large to keep, which skipped counts. It reads
 // through a copy of the index, so unchanged files aren't hashed again. With
-// git.ScratchObjects' env, it leaves no objects behind.
+// git.ScratchObjects' env, it leaves no objects behind. It takes no lock in the
+// repository, so the caller may cancel it.
 func WorkingTree(ctx context.Context, repoPath string, env []string) (tree string, skipped int, err error) {
-	statuses, err := git.GetStatus(ctx, repoPath)
+	statuses, err := git.GetStatusWithoutLocking(ctx, repoPath)
 	if err != nil {
 		return "", 0, err
 	}
