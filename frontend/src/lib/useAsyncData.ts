@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DependencyList } from 'react'
+import { quietCancelledCalls } from './cancelledCalls'
 import { errorMessage } from './errors'
+
+quietCancelledCalls()
 
 interface AsyncState<T> {
   data: T | null
