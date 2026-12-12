@@ -332,3 +332,21 @@ func TestWorkingTreeLeavesTheIndexAlone(t *testing.T) {
 		t.Fatal("git status left a stale index alone, so this test proves nothing")
 	}
 }
+
+// Git trusts an index entry whose file is older than the index, so a copy with
+// a newer time would hide a file changed just as the index was written.
+func TestCopyIndexKeepsTheIndexTime(t *testing.T) {
+	dir := newRepo(t)
+	old := time.Now().Add(-time.Hour).Truncate(time.Second)
+	if err := os.Chtimes(filepath.Join(dir, ".git", "index"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	env, err := CopyIndex(context.Background(), dir, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	copied, err := os.Stat(strings.TrimPrefix(env[0], "GIT_INDEX_FILE="))
+	if err != nil || !copied.ModTime().Equal(old) {
+		t.Fatalf("copy's time = %v, %v, want %v", copied.ModTime(), err, old)
+	}
+}

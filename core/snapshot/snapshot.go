@@ -57,15 +57,25 @@ type Snapshot struct {
 var identity = gitexec.Identity("snapshot@localhost")
 
 // CopyIndex copies the index into dir and returns the environment that uses the
-// copy, so a command can change it and the real one is untouched.
+// copy, so a command can change it and the real one is untouched. The copy
+// keeps the index's time: git trusts an entry whose file is older than the
+// index, so with a newer time a file changed just as the index was written
+// would look unchanged.
 func CopyIndex(ctx context.Context, repoPath, dir string) ([]string, error) {
 	index := filepath.Join(dir, "index")
 	if real, err := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "--git-path", "index"); err == nil {
 		if !filepath.IsAbs(real) {
 			real = filepath.Join(repoPath, real)
 		}
-		if data, err := os.ReadFile(real); err == nil {
+		if info, err := os.Stat(real); err == nil {
+			data, err := os.ReadFile(real)
+			if err != nil {
+				return nil, err
+			}
 			if err := os.WriteFile(index, data, 0o600); err != nil {
+				return nil, err
+			}
+			if err := os.Chtimes(index, info.ModTime(), info.ModTime()); err != nil {
 				return nil, err
 			}
 		}
