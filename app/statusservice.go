@@ -38,8 +38,11 @@ type SubmoduleState struct {
 // partially staged file has a diff on each side.
 func (s *StatusService) GetStatus(repoPath string) ([]FileStatus, error) {
 	// The line counts don't need the status, so they run beside it: the
-	// working tree's is the slowest of these on a large change.
-	g, ctx := errgroup.WithContext(context.Background())
+	// working tree's is the slowest of these on a large change. One failing
+	// doesn't cancel the others, since a killed git status would leave
+	// .git/index.lock behind.
+	var g errgroup.Group
+	ctx := context.Background()
 	var workStats, indexStats []git.NumstatEntry
 	g.Go(func() (err error) {
 		workStats, err = git.WorkingTreeNumstat(ctx, repoPath)
