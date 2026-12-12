@@ -18,7 +18,7 @@ export function useReadingProgress(
           )
         : null,
     [repoPath, ref, path],
-    { refreshKey, keepData: true },
+    { refreshKey, keepData: true, cancelSuperseded: true },
   )
   return data && data.files > 0 ? data : null
 }
