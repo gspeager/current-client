@@ -85,7 +85,9 @@ func WriteIdentityRule(ctx context.Context, rule identity.Rule, file string) err
 func RemoveIdentityRule(ctx context.Context, rule identity.Rule, file string) error {
 	for _, pattern := range rule.GitURLPatterns() {
 		key := identityIncludeKey(pattern)
-		origin, _ := gitexec.Run(ctx, gitexec.Command{Args: []string{"config", "--global", "--show-origin", "--get-all", key}})
+		// -z, so the file's path comes as it is: without it, Git quotes and escapes
+		// a path with a backslash or a letter outside ASCII, as Windows paths have.
+		origin, _ := gitexec.Run(ctx, gitexec.Command{Args: []string{"config", "--global", "--show-origin", "-z", "--get-all", key}})
 		result, err := gitexec.Run(ctx, gitexec.Command{Args: []string{"config", "--global", "--fixed-value", "--unset-all", key, file}})
 		if err != nil {
 			return err
@@ -94,7 +96,7 @@ func RemoveIdentityRule(ctx context.Context, rule identity.Rule, file string) er
 		if result.ExitCode != 0 && result.ExitCode != 5 {
 			return gitexec.WrapResult(result)
 		}
-		configFile, _, _ := strings.Cut(strings.TrimPrefix(origin.Stdout, "file:"), "\t")
+		configFile, _, _ := strings.Cut(strings.TrimPrefix(origin.Stdout, "file:"), "\x00")
 		if result.ExitCode == 0 && emptySection(configFile, `[includeIf "hasconfig:remote.*.url:`+pattern+`"]`) {
 			_, _ = gitexec.Run(ctx, gitexec.Command{Args: []string{"config", "--global", "--remove-section", strings.TrimSuffix(key, ".path")}})
 		}

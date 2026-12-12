@@ -19,7 +19,12 @@ func TestAWrittenIdentityRuleAppliesInMatchingRepositoriesAndComesOutWhole(t *te
 	home := gittest.Home(t)
 	before := "[user]\n\temail = me@home.example\n[includeIf \"hasconfig:remote.*.url:*://github.com/acme/*\"]\n\tpath = mine.gitconfig\n" +
 		"[includeIf \"hasconfig:remote.*.url:*@gitlab.acme.example:*/**\"]\n\t# path = old.gitconfig\n"
-	global := filepath.Join(home, ".gitconfig")
+	// Git quotes a path like this one when it names where a setting comes from.
+	global := filepath.Join(home, "José", ".gitconfig")
+	t.Setenv("GIT_CONFIG_GLOBAL", global)
+	if err := os.MkdirAll(filepath.Dir(global), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(global, []byte(before), 0o644); err != nil {
 		t.Fatal(err)
 	}
