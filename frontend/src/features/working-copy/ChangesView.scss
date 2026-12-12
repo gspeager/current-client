@@ -47,10 +47,7 @@
   flex-direction: column;
   gap: var(--space-sm);
   padding-left: var(--space-md);
-  // The diff scrolls sideways in its own pane. Hidden, not auto: the header
-  // buttons' hit areas reach past the edge, and a classic scrollbar (Windows)
-  // would show here for them.
-  overflow: hidden auto;
+  overflow-y: auto;
 }
 
 .changes-diff-header {
@@ -59,6 +56,10 @@
   align-items: center;
   gap: var(--space-sm);
   height: var(--h-row-table);
+  // Room for the last button's hit area (patterns.hit-target reaches 2px out),
+  // which would otherwise overflow the pane by 2px and show a classic
+  // scrollbar (Windows) under every diff.
+  padding-right: var(--space-2xs);
 }
 
 .changes-diff-header-spacer {
