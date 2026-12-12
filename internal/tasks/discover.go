@@ -5,6 +5,7 @@ package tasks
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -146,7 +147,8 @@ func npmTasks(repoPath string) []Task {
 	var manifest struct {
 		Scripts map[string]string `json:"scripts"`
 	}
-	if json.Unmarshal(data, &manifest) != nil {
+	// npm reads past a byte-order mark, which Windows editors and PowerShell 5.1 write.
+	if json.Unmarshal(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), &manifest) != nil {
 		return nil
 	}
 	runner := "npm run "

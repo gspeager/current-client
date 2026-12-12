@@ -63,6 +63,14 @@ func TestDiscoverUsesTheProjectsPackageManager(t *testing.T) {
 	}
 }
 
+func TestDiscoverReadsAPackageJSONWithAByteOrderMark(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "package.json", "\xef\xbb\xbf"+`{"scripts":{"test":"x"}}`)
+	if task, ok := Find(dir, nil, "npm:test"); !ok || task.Command != "npm run test" {
+		t.Fatalf("task = %+v, %v", task, ok)
+	}
+}
+
 func TestDiscoverOffersNothingFromABadFile(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "package.json", "{not json")
