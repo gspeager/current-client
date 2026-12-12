@@ -132,9 +132,13 @@
   background: var(--tertiary);
 }
 
+// A row is one line high, so a long name, such as a commit subject, is cut
+// rather than wrapped or pushed past the row's end.
 .quick-switch-row-name {
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
   color: var(--on-surface);
+  @include patterns.truncate;
 }
 
 .quick-switch-path {
