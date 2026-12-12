@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -25,7 +26,11 @@ func linesByPath(t *testing.T, dir, rev string) map[string]FileLines {
 
 func TestLineCounts(t *testing.T) {
 	dir := gittest.InitRepo(t)
-	gittest.WriteFile(t, dir, "ünï \"q\".txt", "one\ntwo\nthree")
+	quoted := `ünï "q".txt`
+	if runtime.GOOS == "windows" {
+		quoted = `ünï 'q'.txt` // A Windows file name can't hold ".
+	}
+	gittest.WriteFile(t, dir, quoted, "one\ntwo\nthree")
 	gittest.WriteFile(t, dir, "empty.txt", "")
 	gittest.WriteFile(t, dir, "image.bin", "a\x00b\n")
 	gittest.WriteFile(t, dir, "huge.txt", strings.Repeat("x\n", largestCounted/2+1))
@@ -35,7 +40,7 @@ func TestLineCounts(t *testing.T) {
 	gittest.CommitFile(t, dir, "later.txt", "x\n", "later")
 
 	files := linesByPath(t, dir, "v1")
-	if f := files["ünï \"q\".txt"]; f.Lines != 3 || f.Binary {
+	if f := files[quoted]; f.Lines != 3 || f.Binary {
 		t.Errorf("text = %+v", f)
 	}
 	if f, ok := files["empty.txt"]; !ok || f.Lines != 0 || f.Binary {

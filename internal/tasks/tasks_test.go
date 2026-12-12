@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,7 +36,8 @@ func TestDiscoverEachSourceWithoutRunningAnything(t *testing.T) {
 	touch := "touch " + marker
 	write(t, dir, "Taskfile.yml", "version: '3'\n\nvars:\n  X: y\n\ntasks:\n  build:\n    cmds:\n      - "+touch+"\n  test:unit:\n    summary: units\n\nother:\n  no: thing\n")
 	write(t, dir, "Makefile", "CC := gcc\n.PHONY: test\nbuild: dep\n\t"+touch+"\ntest:\n\t"+touch+"\n$(OUT): x\nbuild: again\n")
-	write(t, dir, "package.json", `{"scripts":{"lint":"`+touch+`","dev":"vite"}}`)
+	lint, _ := json.Marshal(touch) // escapes a Windows path's backslashes
+	write(t, dir, "package.json", `{"scripts":{"lint":`+string(lint)+`,"dev":"vite"}}`)
 	write(t, dir, "go.mod", "module x\n")
 	found := Discover(dir, []Custom{{Name: "deploy", Command: touch}})
 

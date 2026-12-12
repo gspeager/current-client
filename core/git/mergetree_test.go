@@ -187,7 +187,11 @@ func TestMergingInMemoryWritesNoObjects(t *testing.T) {
 	gittest.CommitFile(t, dir, "a.txt", "theirs\n", "their a")
 	gittest.Run(t, dir, "switch", "main")
 	gittest.CommitFile(t, dir, "a.txt", "ours\n", "our a")
-	worktree := filepath.Join(t.TempDir(), "linked: worktree")
+	name := "linked: worktree"
+	if runtime.GOOS == "windows" {
+		name = "linked worktree" // A Windows folder name can't hold :.
+	}
+	worktree := filepath.Join(t.TempDir(), name)
 	gittest.Run(t, dir, "worktree", "add", "-q", "--detach", worktree)
 	ctx := context.Background()
 	before := gittest.Run(t, dir, "count-objects")
