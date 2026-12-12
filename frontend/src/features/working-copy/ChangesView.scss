@@ -47,7 +47,10 @@
   flex-direction: column;
   gap: var(--space-sm);
   padding-left: var(--space-md);
-  overflow-y: auto;
+  // The diff scrolls sideways in its own pane. Hidden, not auto: the header
+  // buttons' hit areas reach past the edge, and a classic scrollbar (Windows)
+  // would show here for them.
+  overflow: hidden auto;
 }
 
 .changes-diff-header {
