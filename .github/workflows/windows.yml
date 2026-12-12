@@ -1,0 +1,79 @@
+# Runs the checks in CONTRIBUTING.md on Windows, where the tests once stopped
+# building without anyone noticing. Standard runners are free for public
+# repositories.
+name: Windows
+
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its run still in progress.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test on Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # Actions are pinned to a commit, so a moved tag can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install the Wails CLI at the version in go.mod
+        run: |
+          $version = go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3
+          go install "github.com/wailsapp/wails/v3/cmd/wails3@$version"
+
+      # The bindings aren't committed, and the frontend imports their types.
+      - name: Generate the frontend bindings
+        run: wails3 generate bindings -clean=true -ts
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # Type-checks too, and the Go app embeds frontend/dist.
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Lint and check formatting
+        working-directory: frontend
+        run: |
+          npm run lint
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx prettier --check src
+
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Go vet
+        run: go vet . ./app/... ./core/... ./guide/... ./internal/...
+
+      - name: Go tests
+        run: go test . ./app/... ./core/... ./guide/... ./internal/...
