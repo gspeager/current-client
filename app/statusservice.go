@@ -5,6 +5,7 @@ import (
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/repository"
+	"golang.org/x/sync/errgroup"
 )
 
 type StatusService struct{}
@@ -36,25 +37,32 @@ type SubmoduleState struct {
 // GetStatus reports staged and unstaged line counts separately, since a
 // partially staged file has a diff on each side.
 func (s *StatusService) GetStatus(repoPath string) ([]FileStatus, error) {
-	ctx := context.Background()
-	statuses, err := git.GetStatus(ctx, repoPath)
-	if err != nil {
-		return nil, err
-	}
-	workStats, err := git.WorkingTreeNumstat(ctx, repoPath)
-	if err != nil {
-		return nil, err
-	}
-	indexStats, err := git.IndexNumstat(ctx, repoPath)
-	if err != nil {
+	// The line counts don't need the status, so they run beside it: the
+	// working tree's is the slowest of these on a large change.
+	g, ctx := errgroup.WithContext(context.Background())
+	var workStats, indexStats []git.NumstatEntry
+	g.Go(func() (err error) {
+		workStats, err = git.WorkingTreeNumstat(ctx, repoPath)
+		return err
+	})
+	g.Go(func() (err error) {
+		indexStats, err = git.IndexNumstat(ctx, repoPath)
+		return err
+	})
+	var statuses []git.Status
+	var lfs map[string]bool
+	g.Go(func() (err error) {
+		if statuses, err = git.GetStatus(ctx, repoPath); err != nil {
+			return err
+		}
+		lfs, err = git.LFSPaths(ctx, repoPath, mapSlice(statuses, func(st git.Status) string { return st.Path }))
+		return err
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	workByPath := numstatByPath(workStats)
 	indexByPath := numstatByPath(indexStats)
-	lfs, err := git.LFSPaths(ctx, repoPath, mapSlice(statuses, func(st git.Status) string { return st.Path }))
-	if err != nil {
-		return nil, err
-	}
 
 	result := make([]FileStatus, len(statuses))
 	for i, st := range statuses {
