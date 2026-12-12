@@ -22,7 +22,8 @@ type BisectStatus struct {
 var (
 	bisectInProgressPattern = regexp.MustCompile(`(?m)^Bisecting: (\d+) revisions? left to test after this \(roughly (\d+) steps?\)`)
 	bisectCandidatePattern  = regexp.MustCompile(`(?m)^\[([0-9a-f]{40})\]`)
-	bisectDonePattern       = regexp.MustCompile(`(?m)^([0-9a-f]{40}) is the first bad commit`)
+	// Git 2.56 quotes the term: "is the first 'bad' commit".
+	bisectDonePattern = regexp.MustCompile(`(?m)^([0-9a-f]{40}) is the first '?bad'? commit`)
 )
 
 func BisectStart(ctx context.Context, repoPath, badRev, goodRev string) (BisectStatus, error) {
