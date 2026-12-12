@@ -105,8 +105,11 @@
   font: var(--ui-sm);
   justify-content: space-between;
 
+  // A row is one line high, so a long commit subject is cut, not wrapped.
   .quick-switch-row-name {
     flex: 1;
+    min-width: 0;
+    @include patterns.truncate;
   }
 }
 
