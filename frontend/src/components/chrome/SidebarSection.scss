@@ -38,8 +38,12 @@
   color: var(--outline);
 }
 
+// In a narrow pane the label gives way, so the count stays clear of the
+// section's buttons.
 .sidebar-section-label {
   @include patterns.eyebrow;
+  @include patterns.truncate;
+  min-width: 0;
   color: var(--outline);
 }
 
@@ -48,6 +52,7 @@
 }
 
 .sidebar-section-count {
+  flex-shrink: 0;
   color: var(--outline);
   font: var(--data-sm);
 }
