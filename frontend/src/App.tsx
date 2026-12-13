@@ -361,8 +361,10 @@ function App({
     () => ({ repoVersion, files: workingTree.files }),
     [repoVersion, workingTree.files],
   )
-  // Reading progress is counted again after Handoff, where files are ticked.
-  const readingKey = useMemo(() => ({}), [readThroughVersion, rememberedTab]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Reading progress is counted again after Handoff, where files are ticked. Only
+  // entering or leaving it counts: each count snapshots the working tree.
+  const inHandoff = rememberedTab === 'handoff'
+  const readingKey = useMemo(() => ({}), [readThroughVersion, inHandoff]) // eslint-disable-line react-hooks/exhaustive-deps
   const { hostOn, canWriteIssues, tracker } = host
   const issueActions = useMemo(
     () => ({

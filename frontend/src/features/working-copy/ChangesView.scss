@@ -56,6 +56,10 @@
   align-items: center;
   gap: var(--space-sm);
   height: var(--h-row-table);
+  // Room for the last button's hit area (patterns.hit-target reaches 2px out),
+  // which would otherwise overflow the pane by 2px and show a classic
+  // scrollbar (Windows) under every diff.
+  padding-right: var(--space-2xs);
 }
 
 .changes-diff-header-spacer {

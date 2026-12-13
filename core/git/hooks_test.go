@@ -12,18 +12,6 @@ import (
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
-func writeHook(t *testing.T, dir, name, script string) string {
-	t.Helper()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join(dir, name)
-	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
 func readHooks(t *testing.T, repo string) Hooks {
 	t.Helper()
 	hooks, err := ReadHooks(context.Background(), repo)

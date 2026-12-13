@@ -57,15 +57,25 @@ type Snapshot struct {
 var identity = gitexec.Identity("snapshot@localhost")
 
 // CopyIndex copies the index into dir and returns the environment that uses the
-// copy, so a command can change it and the real one is untouched.
+// copy, so a command can change it and the real one is untouched. The copy
+// keeps the index's time: git trusts an entry whose file is older than the
+// index, so with a newer time a file changed just as the index was written
+// would look unchanged.
 func CopyIndex(ctx context.Context, repoPath, dir string) ([]string, error) {
 	index := filepath.Join(dir, "index")
 	if real, err := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "--git-path", "index"); err == nil {
 		if !filepath.IsAbs(real) {
 			real = filepath.Join(repoPath, real)
 		}
-		if data, err := os.ReadFile(real); err == nil {
+		if info, err := os.Stat(real); err == nil {
+			data, err := os.ReadFile(real)
+			if err != nil {
+				return nil, err
+			}
 			if err := os.WriteFile(index, data, 0o600); err != nil {
+				return nil, err
+			}
+			if err := os.Chtimes(index, info.ModTime(), info.ModTime()); err != nil {
 				return nil, err
 			}
 		}
@@ -76,9 +86,10 @@ func CopyIndex(ctx context.Context, repoPath, dir string) ([]string, error) {
 // WorkingTree writes the working tree's tracked and untracked files as a tree,
 // leaving out untracked files too large to keep, which skipped counts. It reads
 // through a copy of the index, so unchanged files aren't hashed again. With
-// git.ScratchObjects' env, it leaves no objects behind.
+// git.ScratchObjects' env, it leaves no objects behind. It takes no lock in the
+// repository, so the caller may cancel it.
 func WorkingTree(ctx context.Context, repoPath string, env []string) (tree string, skipped int, err error) {
-	statuses, err := git.GetStatus(ctx, repoPath)
+	statuses, err := git.GetStatusWithoutLocking(ctx, repoPath)
 	if err != nil {
 		return "", 0, err
 	}

@@ -148,7 +148,7 @@ func TestOnDisk(t *testing.T) {
 		"file:///srv/git/a.git":       true,
 		"FILE:///srv/git/a.git":       true,
 		"git@github.com:me/a.git":     false,
-		"x:me/a.git":                  false,
+		"x:me/a.git":                  runtime.GOOS == "windows", // Git for Windows reads x: as a drive.
 		"https://github.com/me/a.git": false,
 		"ssh://git@host/a.git":        false,
 		"":                            false,

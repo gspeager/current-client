@@ -5,6 +5,7 @@ package tasks
 
 import (
 	"bufio"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -146,6 +147,9 @@ func npmTasks(repoPath string) []Task {
 	var manifest struct {
 		Scripts map[string]string `json:"scripts"`
 	}
+	// Windows PowerShell 5.1 and some Visual Studio templates write a UTF-8
+	// byte-order mark, which json.Unmarshal rejects even though npm accepts it.
+	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	if json.Unmarshal(data, &manifest) != nil {
 		return nil
 	}

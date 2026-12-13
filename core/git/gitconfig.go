@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -196,7 +197,7 @@ func globalIgnoreFile(entries []ConfigEntry) string {
 		path = expandHome(setting.Value)
 	} else if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
 		path = filepath.Join(xdg, "git", "ignore")
-	} else if home, err := os.UserHomeDir(); err == nil {
+	} else if home, err := gitHome(); err == nil {
 		path = filepath.Join(home, ".config", "git", "ignore")
 	}
 	if info, err := os.Stat(path); path == "" || err != nil || info.IsDir() {
@@ -229,9 +230,26 @@ func isTrueOrInput(value string) bool {
 
 func expandHome(path string) string {
 	if rest, ok := strings.CutPrefix(path, "~/"); ok {
-		if home, err := os.UserHomeDir(); err == nil {
+		if home, err := gitHome(); err == nil {
 			return filepath.Join(home, rest)
 		}
 	}
 	return path
+}
+
+// gitHome is the folder Git means by ~. Git for Windows takes HOME, then
+// HOMEDRIVE and HOMEPATH when that folder exists, as a home share on a company
+// network is, and only then the user's profile, which os.UserHomeDir gives.
+func gitHome() (string, error) {
+	if runtime.GOOS == "windows" {
+		if home := os.Getenv("HOME"); home != "" {
+			return home, nil
+		}
+		if drive, path := os.Getenv("HOMEDRIVE"), os.Getenv("HOMEPATH"); drive != "" && path != "" {
+			if info, err := os.Stat(drive + path); err == nil && info.IsDir() {
+				return drive + path, nil
+			}
+		}
+	}
+	return os.UserHomeDir()
 }

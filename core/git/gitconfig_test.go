@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -130,6 +131,9 @@ func TestInspectConfigFlagsSigning(t *testing.T) {
 	}
 
 	present := filepath.Join(home, "signer")
+	if runtime.GOOS == "windows" {
+		present += ".exe" // Windows finds a program by its extension.
+	}
 	if err := os.WriteFile(present, []byte("#!/bin/sh\ntouch "+filepath.Join(home, "signed")+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -166,6 +170,9 @@ func TestInspectConfigNamesAnUnknownSigningFormat(t *testing.T) {
 }
 
 func TestInspectConfigExplainsAGitTooOld(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in git is a shell script, which Windows can't run")
+	}
 	stub := filepath.Join(t.TempDir(), "git")
 	if err := os.WriteFile(stub, []byte("#!/bin/sh\nexit 129\n"), 0o755); err != nil {
 		t.Fatal(err)
@@ -262,5 +269,27 @@ func TestInspectConfigReadsAKeyWithNoValue(t *testing.T) {
 	}
 	if !isConfigTrue(entries[0].Value) {
 		t.Fatal("a key with no value is true")
+	}
+}
+
+func TestGitHomeIsTheFolderGitForWindowsUses(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("elsewhere Git and Go both take HOME")
+	}
+	share := t.TempDir()
+	drive := filepath.VolumeName(share)
+	t.Setenv("HOME", "")
+	t.Setenv("HOMEDRIVE", drive)
+	t.Setenv("HOMEPATH", strings.TrimPrefix(share, drive))
+	if home, err := gitHome(); err != nil || home != share {
+		t.Fatalf("with a home share, gitHome = %q, %v, want %q", home, err, share)
+	}
+	t.Setenv("HOMEPATH", strings.TrimPrefix(filepath.Join(share, "gone"), drive))
+	if home, _ := gitHome(); home != os.Getenv("USERPROFILE") {
+		t.Fatalf("with a missing home share, gitHome = %q, want the profile", home)
+	}
+	t.Setenv("HOME", share)
+	if home, _ := gitHome(); home != share {
+		t.Fatalf("with HOME set, gitHome = %q", home)
 	}
 }

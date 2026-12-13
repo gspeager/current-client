@@ -27,15 +27,18 @@ func TestParseBisectOutputInProgress(t *testing.T) {
 }
 
 func TestParseBisectOutputDone(t *testing.T) {
-	output := "ffd275c6ea7be51d1f28a60488db66c249bba9a4 is the first bad commit\n" +
-		"commit ffd275c6ea7be51d1f28a60488db66c249bba9a4\nAuthor: a <a@b.com>\n\n    commit 2\n"
-	got, err := parseBisectOutput(output)
-	if err != nil {
-		t.Fatalf("parseBisectOutput: %v", err)
-	}
-	want := BisectStatus{Active: true, Done: true, FoundSHA: "ffd275c6ea7be51d1f28a60488db66c249bba9a4"}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("got %+v, want %+v", got, want)
+	// Git 2.56 quotes the term; earlier versions don't.
+	for _, term := range []string{"bad", "'bad'"} {
+		output := "ffd275c6ea7be51d1f28a60488db66c249bba9a4 is the first " + term + " commit\n" +
+			"commit ffd275c6ea7be51d1f28a60488db66c249bba9a4\nAuthor: a <a@b.com>\n\n    commit 2\n"
+		got, err := parseBisectOutput(output)
+		if err != nil {
+			t.Fatalf("%s: parseBisectOutput: %v", term, err)
+		}
+		want := BisectStatus{Active: true, Done: true, FoundSHA: "ffd275c6ea7be51d1f28a60488db66c249bba9a4"}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("%s: got %+v, want %+v", term, got, want)
+		}
 	}
 }
 

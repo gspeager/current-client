@@ -2,6 +2,20 @@
 
 All notable changes to Current Client are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.8.2] - 2026-12-12
+
+### Fixed
+
+- **A bisect finishes with Git 2.56.** Git now quotes the term in its last message, "is the first 'bad' commit", which the app didn't recognize, so the mark that found the commit failed with "unrecognized bisect output". ([#640](https://github.com/gspeager/current-client/pull/640))
+- **Switching tabs no longer piles up Git processes.** The status bar's reading progress snapshotted the working tree with `git add -A` on every tab switch, so on a large change dozens could run at once. It now counts again only on entering or leaving Handoff, and stops a count it replaces. ([#629](https://github.com/gspeager/current-client/pull/629))
+- **Changes loads sooner on a large change:** the status and both line counts are read side by side. ([#637](https://github.com/gspeager/current-client/pull/637))
+- **No horizontal scrollbar under every diff on Windows.** A button's hit area reached 2 px past the diff header, enough for a classic scrollbar. ([#630](https://github.com/gspeager/current-client/pull/630))
+- **Go to anything keeps each result on one line.** A long name, such as a commit subject, wrapped into the result below or ran past the row and pushed its details out. It now ends in an ellipsis. ([#631](https://github.com/gspeager/current-client/pull/631))
+- **A section's count in the navigation pane stays clear of its buttons,** as in "Branches 51". The name gives way instead. ([#632](https://github.com/gspeager/current-client/pull/632))
+- **Removing an identity rule tidies the global Git config** when its path has a backslash or an accented letter, as Windows paths and many home folders do. An empty section was left behind. ([#634](https://github.com/gspeager/current-client/pull/634))
+- **Settings checks the right file for a Git setting that starts with `~` on Windows.** It used your profile folder, but Git for Windows looks at `HOME` first, then `HOMEDRIVE` and `HOMEPATH`, so a `~/` global ignore file could go unflagged and a `~/` signing program could be called missing. ([#635](https://github.com/gspeager/current-client/pull/635))
+- **Tasks lists the scripts of a `package.json` saved with a byte-order mark,** as Windows PowerShell 5.1 and some Visual Studio templates write it. ([#628](https://github.com/gspeager/current-client/pull/628))
+
 ## [0.8.1] - 2026-12-11
 
 ### Added
@@ -443,6 +457,7 @@ First public version.
 - A Changelog tab that writes Conventional Commits into `CHANGELOG.md`, or saves them as Markdown, HTML or PDF.
 - The Git layer as a Go library under `core/`, and an example of embedding the app in another Wails app.
 
+[0.8.2]: https://github.com/gspeager/current-client/releases/tag/v0.8.2
 [0.8.1]: https://github.com/gspeager/current-client/releases/tag/v0.8.1
 [0.8.0]: https://github.com/gspeager/current-client/releases/tag/v0.8.0
 [0.7.0]: https://github.com/gspeager/current-client/releases/tag/v0.7.0

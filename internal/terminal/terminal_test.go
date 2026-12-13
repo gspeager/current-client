@@ -81,7 +81,12 @@ func TestRunsACommandInTheRepositoryAndReadsItsOutputAndExit(t *testing.T) {
 	manager := NewManager()
 	id, r := start(t, manager, dir)
 
-	if err := manager.Write(id, []byte("pwd; echo finished-$((40+2))\n")); err != nil {
+	command, enter := "pwd; echo finished-$((40+2))", "\n"
+	if runtime.GOOS == "windows" {
+		// PowerShell, where Enter is a carriage return: a line feed adds a line.
+		command, enter = `pwd; echo "finished-$(40+2)"`, "\r"
+	}
+	if err := manager.Write(id, []byte(command+enter)); err != nil {
 		t.Fatal(err)
 	}
 	r.waitFor(t, "finished-42")
@@ -89,7 +94,7 @@ func TestRunsACommandInTheRepositoryAndReadsItsOutputAndExit(t *testing.T) {
 		t.Fatalf("not in the repository: %q", r.text())
 	}
 
-	if err := manager.Write(id, []byte("exit 3\n")); err != nil {
+	if err := manager.Write(id, []byte("exit 3"+enter)); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -300,16 +305,18 @@ func TestHeldOutputWaitsForAttach(t *testing.T) {
 
 func TestEnvironmentAddsGitAndATerminalType(t *testing.T) {
 	sep := string(os.PathListSeparator)
-	env := Environment([]string{"PATH=/usr/bin", "TERM=dumb", "HOME=/h"}, filepath.FromSlash("/opt/git/bin/git"))
+	// Git's folder must be absolute, which on Windows takes a drive.
+	gitBin := filepath.Join(t.TempDir(), "opt", "git", "bin")
+	env := Environment([]string{"PATH=/usr/bin", "TERM=dumb", "HOME=/h"}, filepath.Join(gitBin, "git"))
 	joined := strings.Join(env, "\n")
-	if !strings.Contains(joined, "PATH="+filepath.FromSlash("/opt/git/bin")+sep+"/usr/bin") {
+	if !strings.Contains(joined, "PATH="+gitBin+sep+"/usr/bin") {
 		t.Fatalf("env = %v", env)
 	}
 	if !strings.Contains(joined, "TERM=xterm-256color") || strings.Contains(joined, "TERM=dumb") || !strings.Contains(joined, "HOME=/h") {
 		t.Fatalf("env = %v", env)
 	}
-	again := Environment([]string{"PATH=/opt/git/bin" + sep + "/usr/bin"}, "/opt/git/bin/git")
-	if strings.Count(strings.Join(again, " "), "/opt/git/bin") != 1 {
+	again := Environment([]string{"PATH=" + gitBin + sep + "/usr/bin"}, filepath.Join(gitBin, "git"))
+	if strings.Count(strings.Join(again, " "), gitBin) != 1 {
 		t.Fatalf("added twice: %v", again)
 	}
 }

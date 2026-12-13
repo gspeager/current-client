@@ -80,6 +80,11 @@ func TestWatcherIgnoresReadsOfAModifiedFile(t *testing.T) {
 		t.Fatal("onChange did not fire after editing a tracked file")
 	}
 
+	// Windows can't move only the access time (os.Chtimes rewrites the modified
+	// time too), and its watcher never reports access times or modes anyway.
+	if runtime.GOOS == "windows" {
+		return
+	}
 	// git status and diff read the modified file, which only moves its access time.
 	info, err := os.Stat(path)
 	if err != nil {
@@ -94,9 +99,6 @@ func TestWatcherIgnoresReadsOfAModifiedFile(t *testing.T) {
 		}
 	}
 
-	if runtime.GOOS == "windows" {
-		return
-	}
 	if err := os.Chmod(path, 0o755); err != nil {
 		t.Fatalf("Chmod: %v", err)
 	}
