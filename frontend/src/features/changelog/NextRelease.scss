@@ -54,6 +54,10 @@
   align-items: center;
   gap: var(--space-xs);
   height: var(--h-chip);
+}
+
+.next-release-button,
+.next-release-step:not(.next-release-step-primary) {
   @include patterns.secondary-button;
 }
 
