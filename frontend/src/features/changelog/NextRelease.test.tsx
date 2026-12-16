@@ -65,6 +65,7 @@ describe('NextRelease', () => {
     const publish = await screen.findByRole('button', { name: 'Publish release…' })
     await vi.waitFor(() => expect(publish).toBeEnabled())
     expect(publish).toHaveClass('next-release-step-primary')
+    expect(getComputedStyle(publish).color).toBe('var(--on-primary-container)')
     expect(screen.getByRole('button', { name: 'Tag v0.5.0…' })).toBeDisabled()
   })
 
