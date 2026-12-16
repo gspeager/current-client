@@ -60,7 +60,7 @@
 .next-release-step {
   height: var(--h-action);
 
-  &:not(:disabled) {
+  &:not(:disabled, .next-release-step-primary) {
     border-color: var(--outline-control);
     color: var(--on-surface);
   }
