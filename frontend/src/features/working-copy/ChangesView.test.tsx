@@ -609,6 +609,25 @@ describe('ChangesView stashing', () => {
   })
 })
 
+describe('ChangesView untracked files', () => {
+  it('ignores one file by its name, and an extension as a pattern', async () => {
+    vi.mocked(StatusService.AddFileToGitignore).mockResolvedValue()
+    vi.mocked(StatusService.AddToGitignore).mockResolvedValue()
+    renderChanges([file('src/[id].tsx', { indexStatus: '?', worktreeStatus: '?' })])
+    const choose = async (name: string) => {
+      await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: 'src/[id].tsx' }) })
+      await userEvent.click(screen.getByRole('menuitem', { name }))
+    }
+
+    await choose('Add to .gitignore')
+    expect(StatusService.AddFileToGitignore).toHaveBeenCalledWith(REPO, 'src/[id].tsx')
+    expect(StatusService.AddToGitignore).not.toHaveBeenCalled()
+
+    await choose('Add *.tsx to .gitignore')
+    expect(StatusService.AddToGitignore).toHaveBeenCalledWith(REPO, '*.tsx')
+  })
+})
+
 describe('ChangesView Open on host', () => {
   beforeEach(() => {
     vi.mocked(RemoteService.HostLinks).mockResolvedValue(new Links({ blob: 'https://github.com/o/r/blob/' }))

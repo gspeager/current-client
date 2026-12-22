@@ -325,7 +325,7 @@ function WorkingTreeFileList({
       items.push({ label: 'Open on host', onClick: () => onOpenOnHost(f.origPath || f.path) })
     }
     if (untracked) {
-      items.push({ label: 'Add to .gitignore', onClick: () => actions.addToGitignore(f.path) })
+      items.push({ label: 'Add to .gitignore', onClick: () => actions.ignoreFile(f) })
       const ext = fileExtension(f.path)
       if (ext) {
         items.push({ label: `Add *.${ext} to .gitignore`, onClick: () => actions.addToGitignore(`*.${ext}`) })
