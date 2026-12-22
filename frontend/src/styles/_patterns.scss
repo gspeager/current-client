@@ -31,6 +31,25 @@
     box-shadow var(--dur-fast) var(--ease);
 }
 
+// Fades in, from an offset when one is given. Going is always instant.
+@mixin appear($duration, $from: none) {
+  --appear-from: #{$from};
+  animation: current-client-appear $duration var(--ease);
+}
+
+// A menu moves away from what opened it, which is above or below it.
+@mixin menu-below {
+  @include appear(var(--dur-base), 0 -4px);
+}
+
+@mixin menu-above {
+  @include appear(var(--dur-base), 0 4px);
+}
+
+@mixin panel-from-right {
+  @include appear(var(--dur-move), 24px 0);
+}
+
 // One step darker over whatever fill a control has. Important: hover states set the
 // `background` shorthand. Buttons and summaries have it already.
 @mixin pressed {

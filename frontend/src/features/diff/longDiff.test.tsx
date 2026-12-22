@@ -94,7 +94,8 @@ describe('a 50,000-line diff', () => {
     screen.getByRole('button', { name: 'Select added line 3' }).focus()
     scrollTo(scroller, 600_000)
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Select added line 4' })).toHaveFocus())
+    // By role, two looks can outlast the wait on a slow machine.
+    await waitFor(() => expect(screen.getByLabelText('Select added line 4')).toHaveFocus())
   })
 
   it('keeps every review thread, so a fold or a reply survives scrolling', () => {
