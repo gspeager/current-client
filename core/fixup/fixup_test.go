@@ -263,8 +263,7 @@ func addHook(t *testing.T, dir, script string) {
 	}
 }
 
-// As lint-staged with a formatter does.
-func TestWhatAHookChangesIsNotUndone(t *testing.T) {
+func TestAHookThatFormatsTheCommit(t *testing.T) {
 	// Once, so what it did to the first is there to be undone by the second.
 	const format = `[ -e .git/formatted ] && exit 0
 touch .git/formatted
@@ -277,26 +276,23 @@ cp b.txt made.txt; rm formatted`
 		t.Run(fmt.Sprintf("staged %v", staged), func(t *testing.T) {
 			dir := branch(t)
 			addHook(t, dir, format)
-			other := map[int]string{150: "fifty\n"}
 			if !staged {
-				gittest.WriteFile(t, dir, "a.txt", edited(other))
+				gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{150: "fifty\n"}))
 				gittest.Run(t, dir, "add", "a.txt")
 			}
-			all := map[int]string{10: "TEN;\n", 150: "fifty\n", 100: "HUNDRED\n"}
-			gittest.WriteFile(t, dir, "a.txt", edited(all))
+			gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN;\n", 150: "fifty\n", 100: "HUNDRED\n"}))
 			if staged {
 				gittest.Run(t, dir, "add", "a.txt")
 			}
-			var chosen []Target
-			for _, target := range targets(t, dir, "a.txt", staged) {
-				if target.Subject != "base" {
-					chosen = append(chosen, target)
-				}
+			ours := func() []Pick {
+				return picks(slices.DeleteFunc(targets(t, dir, "a.txt", staged), func(target Target) bool { return target.Subject == "base" })...)
 			}
-			if len(chosen) != 2 {
-				t.Fatalf("targets = %q", subjects(chosen))
+			// The second was worked out without what the hook did.
+			err := Commit(t.Context(), dir, staged, ours())
+			if err == nil || !strings.HasPrefix(err.Error(), "1 of 2 fixups committed. A hook changed") {
+				t.Fatalf("err = %v", err)
 			}
-			if err := Commit(t.Context(), dir, staged, picks(chosen...)); err != nil {
+			if err := Commit(t.Context(), dir, staged, ours()); err != nil {
 				t.Fatal(err)
 			}
 			if got := show(t, dir, "HEAD:a.txt"); got != edited(map[int]string{10: "TEN\n", 100: "HUNDRED\n"}) {
@@ -306,6 +302,60 @@ cp b.txt made.txt; rm formatted`
 			expect(t, "staged", strings.Fields(gittest.Output(t, dir, "diff", "--cached", "--numstat")), []string{"1", "1", "a.txt"})
 			expect(t, "not staged", strings.Fields(gittest.Output(t, dir, "diff", "--numstat")), nil)
 		})
+	}
+}
+
+// It formats and adds the files as they are on disk, whatever is staged or in conflict.
+func TestAHookThatAddsWholeFiles(t *testing.T) {
+	dir := branch(t)
+	gittest.WriteFile(t, dir, "b.txt", "stashed\n")
+	gittest.Run(t, dir, "stash", "-q")
+	gittest.CommitFile(t, dir, "b.txt", "later\n", "later")
+	if _, err := gitexec.RunIn(t.Context(), dir, "stash", "pop"); err == nil {
+		t.Fatal("no conflict")
+	}
+	conflict := gittest.Output(t, dir, "ls-files", "-s", "b.txt")
+	addHook(t, dir, `for f in a.txt b.txt; do sed -e 's/;$//' $f > formatted; cp formatted $f; done; rm formatted; git add a.txt b.txt`)
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{150: "own;\n"}))
+	gittest.Run(t, dir, "add", "a.txt")
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN;\n", 150: "own;\n"}))
+	if err := Commit(t.Context(), dir, false, picks(targets(t, dir, "a.txt", false)...)); err != nil {
+		t.Fatal(err)
+	}
+	if got := gittest.Output(t, dir, "ls-files", "-s", "b.txt"); got != conflict {
+		t.Errorf("the conflict is now %q", got)
+	}
+	// What was staged by hand stays, and the hook's change elsewhere isn't undone.
+	if got := show(t, dir, ":a.txt"); got != edited(map[int]string{10: "TEN\n", 150: "own;\n"}) {
+		t.Errorf("staged %q", got)
+	}
+}
+
+func TestWhatIsStagedMeanwhileIsKept(t *testing.T) {
+	dir := branch(t)
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n", 100: "HUNDRED\n"}))
+	staged := edited(map[int]string{10: "TEN\n", 190: "mine\n"})
+	gittest.WriteFile(t, dir, "mine", staged)
+	addHook(t, dir, `unset GIT_INDEX_FILE; git update-index --cacheinfo "100644,$(git hash-object -w mine),a.txt"`)
+	if err := Commit(t.Context(), dir, false, picks(targets(t, dir, "a.txt", false)...)); err == nil || !strings.HasPrefix(err.Error(), "1 of 2") {
+		t.Errorf("err = %v", err)
+	}
+	if got := show(t, dir, ":a.txt"); got != staged {
+		t.Errorf("staged %q", got)
+	}
+}
+
+func TestLineEndingsAreKept(t *testing.T) {
+	dir := branch(t)
+	windows := func(text string) string { return strings.ReplaceAll(text, "\n", "\r\n") }
+	gittest.CommitFile(t, dir, "w.txt", windows("one\ntwo\nthree\n"), "windows")
+	gittest.Run(t, dir, "config", "core.autocrlf", "true")
+	gittest.WriteFile(t, dir, "w.txt", windows("one\nTWO\nthree\n"))
+	if err := Commit(t.Context(), dir, false, picks(targets(t, dir, "w.txt", false)...)); err != nil {
+		t.Fatal(err)
+	}
+	if got := show(t, dir, "HEAD:w.txt"); got != windows("one\nTWO\nthree\n") {
+		t.Errorf("committed %q", got)
 	}
 }
 
@@ -336,14 +386,22 @@ func TestTwoAtOnceCommitOnce(t *testing.T) {
 	}
 }
 
-func TestAConvertedDiffHasNoTarget(t *testing.T) {
-	dir := branch(t)
-	gittest.WriteFile(t, dir, ".git/info/attributes", "*.txt diff=masked\n")
-	gittest.Run(t, dir, "config", "diff.masked.textconv", "sed s/TEN/XXX/")
-	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n"}))
-	expect(t, "targets", subjects(targets(t, dir, "a.txt", false)), nil)
-	gittest.Run(t, dir, "add", "a.txt")
-	expect(t, "staged targets", subjects(targets(t, dir, "a.txt", true)), nil)
+func TestTheFilesOwnTextIsCommitted(t *testing.T) {
+	for _, staged := range []bool{false, true} {
+		dir := branch(t)
+		gittest.WriteFile(t, dir, ".git/info/attributes", "*.txt diff=masked\n")
+		gittest.Run(t, dir, "config", "diff.masked.textconv", "sed s/[tT][eE][nN]/XXX/")
+		gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n"}))
+		if staged {
+			gittest.Run(t, dir, "add", "a.txt")
+		}
+		if err := Commit(t.Context(), dir, staged, picks(targets(t, dir, "a.txt", staged)...)); err != nil {
+			t.Fatal(err)
+		}
+		if got := show(t, dir, "HEAD:a.txt"); got != edited(map[int]string{10: "TEN\n"}) {
+			t.Errorf("committed %q", got)
+		}
+	}
 }
 
 func TestNothingIsFetchedToFindATarget(t *testing.T) {

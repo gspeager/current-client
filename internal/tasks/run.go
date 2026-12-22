@@ -30,6 +30,8 @@ type Result struct {
 type run struct {
 	cmd     *exec.Cmd
 	stopped atomic.Bool
+	// The shell has ended, and what it started may not have.
+	over atomic.Bool
 	// Closed to end the run without waiting for the rest of its output.
 	stop chan struct{}
 	done chan struct{}
@@ -61,7 +63,7 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 	cmd := shellCommand(command)
 	cmd.Dir = dir
 	cmd.Env = options.Env
-	inOwnGroup(cmd)
+	inOwnSession(cmd)
 	// A real pipe, so Wait doesn't wait for something left running in the background
 	// that still has it open.
 	reader, writer, err := os.Pipe()
@@ -99,6 +101,7 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 	}()
 	go func() {
 		err := cmd.Wait()
+		current.over.Store(true)
 		select {
 		case <-read:
 		case <-current.stop:
@@ -134,8 +137,10 @@ func (r *Runner) Stop(id string) {
 		return
 	}
 	first := current.stopped.CompareAndSwap(false, true)
-	terminal.KillTree(current.cmd.Process.Pid)
-	killGroup(current.cmd.Process.Pid)
+	if !current.over.Load() {
+		terminal.KillTree(current.cmd.Process.Pid)
+	}
+	killLeft(current.cmd.Process.Pid)
 	if first {
 		close(current.stop)
 	}

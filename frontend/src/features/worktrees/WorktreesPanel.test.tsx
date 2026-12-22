@@ -314,15 +314,20 @@ describe('a setup task', () => {
     await screen.findByRole('combobox', { name: 'Setup task' })
     await add()
     await screen.findByText('install is running')
+    vi.mocked(WorktreeService.Add).mockResolvedValue(copied({ problem: 'The disk is full.' }))
+    const addAgain = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Add worktree' }))
+      await userEvent.type(screen.getByRole('textbox', { name: 'New branch name' }), 'fix')
+      await add()
+      expect(await screen.findByText('The disk is full.')).toBeInTheDocument()
+    }
+    await addAgain()
+    expect(screen.getByText('install is running')).toBeInTheDocument()
+
     const runId = vi.mocked(TaskService.Run).mock.calls[0][2]
     act(() => handlers['task:done']({ data: { runId, exitCode: 0, durationMs: 5, stopped: false } }))
     expect(screen.getByText('install passed')).toBeInTheDocument()
-
-    vi.mocked(WorktreeService.Add).mockResolvedValue(copied({ problem: 'The disk is full.' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Add worktree' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'New branch name' }), 'fix')
-    await add()
-    expect(await screen.findByText('The disk is full.')).toBeInTheDocument()
+    await addAgain()
     expect(await screen.findByText('install not run')).toBeInTheDocument()
   })
 

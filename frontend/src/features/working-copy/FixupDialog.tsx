@@ -37,7 +37,8 @@ function FixupDialog({ repoPath, paths, staged, onFixedUp, onClose }: FixupDialo
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
-  const keyOf = (target: FixupTargetInfo) => `${target.path} ${target.id}`
+  // Without its line numbers, which a fixup made before a failure can move.
+  const keyOf = (target: FixupTargetInfo) => `${target.path} ${target.raw.slice(target.raw.indexOf('\n'))}`
   const picks = (targets ?? []).filter((target) => !left.has(keyOf(target)))
   const commits = new Map<string, FixupTargetInfo[]>()
   for (const target of targets ?? []) commits.set(target.sha, [...(commits.get(target.sha) ?? []), target])
@@ -87,7 +88,7 @@ function FixupDialog({ repoPath, paths, staged, onFixedUp, onClose }: FixupDialo
               </h3>
               {hunks.map((hunk) => (
                 <Checkbox
-                  key={keyOf(hunk)}
+                  key={`${hunk.path} ${hunk.id}`}
                   checked={!left.has(keyOf(hunk))}
                   onChange={(picked) => pick(hunk, picked)}
                   label={

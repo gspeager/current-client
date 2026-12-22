@@ -209,10 +209,12 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     reload()
   }
 
-  // A worktree added where another was removed starts without its runs.
+  // A worktree added where another was removed starts without its runs, unless one still goes on.
   const forget = (path: string) => {
     const there = (taskKey?: string) => taskKey?.startsWith(`${path}\0`)
-    setRuns((prev) => Object.fromEntries(Object.entries(prev).filter(([taskKey]) => !there(taskKey))))
+    setRuns((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([taskKey, run]) => run.status === 'running' || !there(taskKey))),
+    )
     setError((prev) => (there(prev?.taskKey) ? null : prev))
   }
 
