@@ -1,15 +1,30 @@
+import { useState } from 'react'
 import { StashService, StatusService, type FileStatus } from '@current-client-bindings/app'
 import { useDialogs } from '../../lib/useDialogs'
 import { useAction } from '../../lib/useAction'
+
+export interface MovedFile {
+  path: string
+  // Where its row lands.
+  section: 'staged' | 'unstaged'
+}
 
 // onStashed refreshes what a new stash changes beyond the working tree, such as the Stash panel.
 export function useWorkingTreeActions(repoPath: string, loadStatus: () => void, onStashed?: () => void) {
   const { confirm } = useDialogs()
   const { error: actionError, setError: setActionError, fail } = useAction()
 
-  const run = (action: Promise<unknown>) => {
+  // What the last action staged or unstaged, if it was one file. A new object each time.
+  const [moved, setMoved] = useState<MovedFile | null>(null)
+
+  const run = (action: Promise<unknown>, move: MovedFile | null = null) => {
     setActionError(null)
-    action.then(loadStatus).catch(fail)
+    action
+      .then(() => {
+        setMoved(move)
+        loadStatus()
+      })
+      .catch(fail)
   }
 
   const discardFile = async (f: FileStatus) => {
@@ -38,9 +53,10 @@ export function useWorkingTreeActions(repoPath: string, loadStatus: () => void, 
 
   return {
     actionError,
-    run,
-    stage: (f: FileStatus) => run(StatusService.StageFile(repoPath, f.path)),
-    unstage: (f: FileStatus) => run(StatusService.UnstageFile(repoPath, f.path)),
+    moved,
+    run: (action: Promise<unknown>) => run(action),
+    stage: (f: FileStatus) => run(StatusService.StageFile(repoPath, f.path), { path: f.path, section: 'staged' }),
+    unstage: (f: FileStatus) => run(StatusService.UnstageFile(repoPath, f.path), { path: f.path, section: 'unstaged' }),
     stagePaths: (paths: string[]) => run(StatusService.StageFiles(repoPath, paths)),
     unstagePaths: (paths: string[]) => run(StatusService.UnstageFiles(repoPath, paths)),
     addToGitignore: (pattern: string) => run(StatusService.AddToGitignore(repoPath, pattern)),

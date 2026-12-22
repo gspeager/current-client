@@ -1,5 +1,6 @@
 import { arrowIntoList } from '../../lib/useRovingRows'
-import { BookOpen, Check, Copy, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
+import CopyIcon from '../../components/controls/CopyIcon'
 import type { HistoryFilterInfo } from '@current-client-bindings/app'
 import Checkbox from '../../components/forms/Checkbox'
 import { BREAKING_FILTER, COMMIT_TYPES } from '../../lib/conventionalCommit'
@@ -174,7 +175,7 @@ function HistoryToolbar({
         aria-label="Copy as ASCII graph"
         title="Copy as ASCII graph"
       >
-        {copied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.5} />}
+        <CopyIcon copied={copied} />
       </button>
       <button
         type="button"
