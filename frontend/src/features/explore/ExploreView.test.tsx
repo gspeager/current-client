@@ -1,3 +1,4 @@
+import { cloneElement } from 'react'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
@@ -12,7 +13,9 @@ import {
   StructureInfo,
   TagService,
   TimelineInfo,
+  WorktreeService,
   type MapChangeInfo,
+  type MapEditInfo,
 } from '@current-client-bindings/app'
 import { OpenCommitContext } from '../../lib/openCommit'
 import { ReadThroughContext } from '../../lib/readThrough'
@@ -516,5 +519,148 @@ describe('the timeline', () => {
     expect(svg).toContain('>Timeline, uncommitted</text>')
     expect(svg).toContain('>1 commit</text>')
     expect(svg).toContain('>src</text>')
+  })
+})
+
+describe('just edited', () => {
+  const START = new Date('2026-05-04T12:00:00').getTime()
+  const edit = (path: string, secondsAgo: number, over: Partial<MapEditInfo> = {}): MapEditInfo => ({
+    path,
+    written: Date.now() - secondsAgo * 1000,
+    deleted: false,
+    committed: false,
+    lines: 40,
+    binary: false,
+    kind: '',
+    ...over,
+  })
+  const clock = (offset: number) => new Date(START + offset * 1000).toLocaleTimeString()
+  const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000))
+  const marks = () => document.querySelectorAll('.code-map-live, .code-map-cooling')
+
+  let version = 0
+  const explore = (
+    <ReadThroughContext.Provider value={readThrough}>
+      <ExploreView
+        repoPath="/repo"
+        currentBranch="feat"
+        repoVersion={0}
+        workingVersion={0}
+        onOpenWorkingFile={openWorkingFile}
+      />
+    </ReadThroughContext.Provider>
+  )
+  const show = async (edits: MapEditInfo[]) => {
+    vi.mocked(ExploreService.Edits).mockResolvedValue(edits)
+    const { rerender } = renderWithDialogs(explore)
+    await pass(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Just edited' }))
+    await pass(0)
+    // The watcher saw something, so the edits are read again.
+    return async (next: MapEditInfo[]) => {
+      vi.mocked(ExploreService.Edits).mockResolvedValue(next)
+      version++
+      rerender(cloneElement(explore, {}, cloneElement(explore.props.children, { workingVersion: version })))
+      await pass(0)
+    }
+  }
+  const all = () => fireEvent.change(screen.getByRole('combobox', { name: 'Worktrees' }), { target: { value: 'all' } })
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: START })
+    vi.mocked(WorktreeService.List).mockResolvedValue([{ path: '/repo' }, { path: '/two' }] as never)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  const facts = () => document.querySelector('.explore-facts')
+  const at = async (path: string) => {
+    act(() => screen.getByRole('listbox').focus())
+    press('Home')
+    for (let i = 0; i < 10 && !tile()?.startsWith(`${path},`); i++) press('PageDown')
+    return tile()
+  }
+
+  it('says when each file was written, edited again, deleted and out of the window', async () => {
+    const change = await show([edit('src/a.ts', 20), edit('src/new.ts', 30)])
+    expect(facts()).toHaveTextContent(`2 files in the last 5 minutes. Latest: src/a.ts, written ${clock(-20)}.`)
+    expect(await at('src/a.ts')).toBe(`src/a.ts, 300 lines, written ${clock(-20)}`)
+    // Not in HEAD, so its lines come with the edit.
+    expect(await at('src/new.ts')).toBe(`src/new.ts, 40 lines, written ${clock(-30)}`)
+    expect(await at('docs/x.md')).toBe('docs/x.md, 20 lines, not written in the last 5 minutes')
+
+    await change([edit('src/a.ts', 0), edit('docs/x.md', 0, { written: 0, deleted: true })])
+    expect(await at('src/a.ts')).toBe(`src/a.ts, 300 lines, written ${clock(1)}`)
+    expect(await at('docs/x.md')).toBe(`docs/x.md, 20 lines, deleted ${clock(1)}`)
+    for (let i = 0; i < 10; i++) await pass(31)
+    expect(await at('src/a.ts')).toBe('src/a.ts, 300 lines, not written in the last 5 minutes')
+  })
+
+  it('names the worktrees a file was edited in', async () => {
+    vi.mocked(ExploreService.OtherEdits).mockImplementation((() =>
+      Promise.resolve([{ path: '/two', branch: 'agent', files: [edit('src/a.ts', 5)] }])) as never)
+    await show([edit('src/a.ts', 20)])
+    expect(ExploreService.OtherEdits).not.toHaveBeenCalled()
+    all()
+    await pass(0)
+    expect(await at('src/a.ts')).toBe(
+      `src/a.ts, 300 lines, written ${clock(-4)} in agent, written ${clock(-20)} in feat`,
+    )
+    expect(screen.getByLabelText('Legend')).toHaveTextContent('Worktrees that edited it')
+  })
+
+  it('has one live mark at most, on the newest file, until writing stops', async () => {
+    const twenty = Array.from({ length: 20 }, (_, i) => edit(`src/f${i}.ts`, 50 - i))
+    const change = await show(twenty)
+    expect(marks()).toHaveLength(0)
+    await change([edit('src/a.ts', 0), ...twenty])
+    expect(marks()).toHaveLength(1)
+    // All twenty cool within a second or so of each other.
+    for (let i = 0; i < 90; i++) {
+      await pass(1)
+      expect(marks().length).toBeLessThanOrEqual(1)
+      if (i === 12) expect(document.querySelector('.code-map-live')).toBeNull()
+    }
+  })
+
+  it('fades a file that cools alone', async () => {
+    await show([edit('src/a.ts', 30)])
+    expect(marks()).toHaveLength(0)
+    await pass(31)
+    expect(document.querySelector('.code-map-cooling')).toBeInTheDocument()
+  })
+
+  it('holds still when paused, and with reduced motion', async () => {
+    const change = await show([edit('src/a.ts', 0)])
+    expect(marks()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(marks()).toHaveLength(0)
+    const reads = vi.mocked(ExploreService.Edits).mock.calls.length
+    await change([edit('docs/x.md', 0)])
+    await pass(400)
+    expect(ExploreService.Edits).toHaveBeenCalledTimes(reads)
+    expect(await at('src/a.ts')).toBe(`src/a.ts, 300 lines, written ${clock(0)}`)
+
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    vi.mocked(ExploreService.Edits).mockResolvedValue([edit('docs/x.md', 0)])
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    await pass(0)
+    expect(await at('docs/x.md')).toContain('written')
+    expect(marks()).toHaveLength(0)
+  })
+
+  it('opens an uncommitted file in Changes, and says why it could not read', async () => {
+    const change = await show([edit('src/a.ts', 20)])
+    await at('src/a.ts')
+    press('Enter')
+    expect(openWorkingFile).toHaveBeenCalledWith('src/a.ts')
+    act(() => (document.activeElement as HTMLElement).blur())
+    await change([])
+    expect(facts()).toHaveTextContent('Nothing written in the last 5 minutes.')
+    vi.mocked(ExploreService.Edits).mockRejectedValue(new Error('no such folder'))
+    await pass(31)
+    expect(facts()).toHaveTextContent('no such folder')
   })
 })
