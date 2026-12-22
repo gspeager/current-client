@@ -1,8 +1,9 @@
 import { cut, type Painter, type Picture } from '../../lib/picture'
 import { plural } from '../../lib/plural'
+import { drawTags, drawTicks, GAP_LABEL } from '../../lib/timeAxis'
 import { readMapColors, type MapColors } from './drawMap'
 import type { Lane } from './timelineLanes'
-import { AUTHOR_LABEL, GAP_LABEL, type TimelineLayout } from './timelineLayout'
+import { AUTHOR_LABEL, type TimelineLayout } from './timelineLayout'
 
 export interface TimelineColors extends MapColors {
   now: string
@@ -41,9 +42,10 @@ export function readTimelineColors(element: Element): TimelineColors {
 export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: TimelineColors, labels: boolean) {
   const { width, gutter, top, bottom, entries, xs, bubbles } = layout
   const tones = layout.lanes.map(({ lane }) => laneColors(lane, colors))
-  for (const { x, label } of layout.ticks) {
-    painter.line(x, top, x, bottom, colors.grid)
-    if (labels) painter.text(x, bottom + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
+  drawTicks(painter, layout, top, bottom, colors)
+  if (labels) {
+    for (const { x, label } of layout.ticks)
+      painter.text(x, bottom + 18, label, { ...DATA, size: 11, color: colors.muted, align: 'center' })
   }
   // A lane's rule stops for the stretch that's left out.
   const ruled = layout.gap ? [gutter, layout.gap.x0 + 8, layout.gap.x1 - 8, width - 8] : [gutter, width - 8]
@@ -61,11 +63,7 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
     if (entry.sha !== null) painter.rect(xs[i] - 1, top + 8, 2, 12, colors.outline)
   })
 
-  for (const tag of layout.tags) {
-    painter.path(`M${tag.x + tag.width / 2} ${tag.y + 16}V${bottom}`, { stroke: colors.outline, dash: 2 })
-    painter.rect(tag.x, tag.y, tag.width, 16, colors.folder, 3)
-    painter.text(tag.x + 4, tag.y + 12, tag.name, { ...DATA, color: colors.name })
-  }
+  drawTags(painter, layout.tags, bottom, colors)
 
   painter.within(0, 0, FILL_OPACITY, () => {
     for (const bubble of bubbles) {
