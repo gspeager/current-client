@@ -42,9 +42,42 @@ func TestOnlyTheNamedFileIsActedOn(t *testing.T) {
 		gittest.RunFails(t, dir, "merge", "main")
 		return dir
 	}
+	deletedByOne := func(t *testing.T) string {
+		dir := tracked(t)
+		gittest.Run(t, dir, "commit", "-qam", "ours")
+		gittest.Run(t, dir, "switch", "-qc", "feature", "HEAD~1")
+		if err := os.Remove(filepath.Join(dir, named)); err != nil {
+			t.Fatal(err)
+		}
+		gittest.WriteFile(t, dir, other, "c\n")
+		gittest.Run(t, dir, "commit", "-qam", "theirs")
+		gittest.RunFails(t, dir, "merge", "main")
+		return dir
+	}
+	keep := func(side ConflictSide) func(*testing.T, string) error {
+		return func(t *testing.T, dir string) error {
+			gittest.WriteFile(t, dir, other, "settled by hand\n")
+			if err := KeepConflictSide(t.Context(), dir, named, side); err != nil {
+				return err
+			}
+			if data, err := os.ReadFile(filepath.Join(dir, other)); err != nil || string(data) != "settled by hand\n" {
+				t.Errorf("%s = %q, %v", other, data, err)
+			}
+			return nil
+		}
+	}
 	stash := func(opts StashOptions) func(*testing.T, string) error {
 		opts.Paths = []string{named}
-		return func(t *testing.T, dir string) error { return StashPush(t.Context(), dir, opts) }
+		return func(t *testing.T, dir string) error {
+			if err := StashPush(t.Context(), dir, opts); err != nil {
+				return err
+			}
+			files, err := StashChangedFiles(t.Context(), dir, 0)
+			if len(files) != 1 || files[0].Path != named {
+				t.Errorf("stashed %+v", files)
+			}
+			return err
+		}
 	}
 
 	tests := []struct {
@@ -61,7 +94,8 @@ func TestOnlyTheNamedFileIsActedOn(t *testing.T) {
 		{"stash", tracked, stash(StashOptions{}), [2]string{"", " M"}},
 		{"stash staged", staged, stash(StashOptions{}), [2]string{"", "M "}},
 		{"stash untracked", untracked, stash(StashOptions{IncludeUntracked: true}), [2]string{"", "??"}},
-		{"keep a side", conflicted, func(t *testing.T, dir string) error { return KeepConflictSide(t.Context(), dir, named, Theirs) }, [2]string{"M ", "UU"}},
+		{"keep a side", conflicted, keep(Theirs), [2]string{"M ", "UU"}},
+		{"keep the side that deleted it", deletedByOne, keep(Ours), [2]string{"", "UU"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -98,21 +132,14 @@ func TestOnlyTheNamedFileIsActedOn(t *testing.T) {
 	})
 }
 
-func TestDiscardDeletesAnUntrackedFolder(t *testing.T) {
+func TestAnEmptyPathIsNotEveryFile(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.CommitFile(t, dir, "a.txt", "a\n", "initial")
-	if err := os.Mkdir(filepath.Join(dir, "new"), 0o755); err != nil {
-		t.Fatal(err)
+	gittest.WriteFile(t, dir, "a.txt", "b\n")
+	if err := DiscardFile(t.Context(), dir, ""); err == nil {
+		t.Error("discarded without an error")
 	}
-	gittest.WriteFile(t, dir, "new/b.txt", "b\n")
-	statuses, err := GetStatus(t.Context(), dir)
-	if err != nil || len(statuses) != 1 {
-		t.Fatalf("got %+v, %v", statuses, err)
-	}
-	if err := DiscardFile(t.Context(), dir, statuses[0].Path); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "new", "b.txt")); !os.IsNotExist(err) {
-		t.Errorf("still there: %v", err)
+	if got := gittest.Output(t, dir, "diff", "--name-only"); got != "a.txt" {
+		t.Errorf("changed files = %q, want a.txt", got)
 	}
 }

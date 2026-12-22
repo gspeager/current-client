@@ -240,7 +240,7 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 	default:
 		return fmt.Errorf("unknown side %q", side)
 	}
-	pathspec := ":(literal)" + path
+	pathspec := literal(path)
 	stages, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-u", "-z", "--", pathspec)
 	if err != nil {
 		return err
