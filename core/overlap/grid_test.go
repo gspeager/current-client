@@ -19,8 +19,7 @@ import (
 // gridRepo has a conflict between one and two, and between each and main.
 func gridRepo(t *testing.T) string {
 	t.Helper()
-	forgetResults()
-	dir := gittest.InitRepo(t)
+	dir := emptyRepo(t)
 	commitAt(t, dir, "shared.txt", "base\n", 100)
 	for i, name := range []string{"one", "two"} {
 		gittest.Run(t, dir, "switch", "-q", "-c", name, "main")
@@ -32,6 +31,12 @@ func gridRepo(t *testing.T) string {
 	gittest.Run(t, dir, "switch", "-q", "main")
 	commitAt(t, dir, "shared.txt", "ours\n", 5)
 	return dir
+}
+
+func emptyRepo(t *testing.T) string {
+	t.Helper()
+	forgetResults()
+	return gittest.InitRepo(t)
 }
 
 // Repositories built in the same second have the same commits, so one test's

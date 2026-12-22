@@ -94,7 +94,7 @@ describe('a 50,000-line diff', () => {
     screen.getByRole('button', { name: 'Select added line 3' }).focus()
     scrollTo(scroller, 600_000)
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
-    // By role, one look can outlast the wait on a slow machine.
+    // By role, two looks can outlast the wait on a slow machine.
     await waitFor(() => expect(screen.getByLabelText('Select added line 4')).toHaveFocus())
   })
 
