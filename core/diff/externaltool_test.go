@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/gspeager/current-client/internal/gittest"
@@ -36,7 +37,11 @@ func TestConfiguredDiffToolFallsBackToMergeTool(t *testing.T) {
 }
 
 func TestOpenInExternalToolGivesTheToolTheChosenSide(t *testing.T) {
-	const name = "file[1].txt"
+	name := "file[1].txt"
+	if runtime.GOOS == "windows" {
+		// Git's difftool there gives the tool the file the name matches as a pattern.
+		name = "file.txt"
+	}
 	dir := initExternalToolRepo(t)
 	gittest.CommitFile(t, dir, name, "committed\n", "add it")
 	// Which the name matches as a pattern.
