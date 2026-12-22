@@ -409,6 +409,11 @@ func RunTidy(ctx context.Context, repoPath, expectedHead string, steps []TidySte
 
 // FixupInto commits what's staged as a fixup of sha, for Tidy up history to fold in.
 func FixupInto(ctx context.Context, repoPath, sha string) error {
-	_, err := gitexec.RunIn(ctx, repoPath, "commit", "--no-edit", "--fixup="+sha)
+	return FixupFrom(ctx, repoPath, nil, sha)
+}
+
+// FixupFrom is FixupInto for the index that env names.
+func FixupFrom(ctx context.Context, repoPath string, env []string, sha string) error {
+	_, err := gitexec.OutputIn(ctx, repoPath, env, "commit", "--no-edit", "--fixup="+sha)
 	return err
 }

@@ -1,0 +1,54 @@
+.fixup-panel {
+  width: 560px;
+}
+
+.fixup-commits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.fixup-commit {
+  margin: 0 0 var(--space-xs);
+  overflow: hidden;
+  color: var(--on-surface);
+  font: var(--ui-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fixup-commits .checkbox {
+  display: flex;
+  min-height: var(--h-micro);
+}
+
+.fixup-commits .checkbox-label {
+  min-width: 0;
+}
+
+.fixup-commit-sha {
+  color: var(--on-surface-variant);
+  font: var(--data-md);
+}
+
+.fixup-hunk {
+  display: flex;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+}
+
+.fixup-hunk-added,
+.fixup-hunk-removed {
+  margin-left: var(--space-sm);
+}
+
+.fixup-hunk-added {
+  color: var(--tertiary);
+}
+
+.fixup-hunk-removed {
+  color: var(--error);
+}

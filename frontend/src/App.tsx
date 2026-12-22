@@ -736,6 +736,7 @@ function App({
                     void tasks.runChecklist('commit')
                     if (result) setActionResult({ text: result, undoable: true })
                   }}
+                  onTidyUp={() => requestSidebar('tidy-up')}
                   diffExpanded={prefs.diffExpanded}
                   onDiffExpandedChange={settings.setDiffExpanded}
                   initialSelectedPath={restored.selectedFilePath}
