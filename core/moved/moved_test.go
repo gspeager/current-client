@@ -77,6 +77,10 @@ func numbered(from, to int) string {
 	return b.String()
 }
 
+func within(code string) string {
+	return "    " + strings.TrimSuffix(strings.ReplaceAll(code, "\n", "\n    "), "    ")
+}
+
 func setup(name, indent string) string {
 	return "def test_" + name + "():\n" + indent + "client = make_client(settings)\n" + indent + "client.login(user, password)\n" +
 		indent + "response = client.get(address)\n\n" + indent + "assert response.status == " + name + "\n"
@@ -144,6 +148,24 @@ func TestFind(t *testing.T) {
 			map[string]string{"t.py": setup("one", "    ") + "\n" + setup("two", "    ")},
 			map[string]string{"t.py": setup("one", "\t") + "\n" + setup("two", "\t")},
 			nil,
+		},
+		{
+			"indented again under a new line, with the space between changed",
+			map[string]string{"t.py": setup("one", "    ") + "\n\n" + setup("two", "    ") + "\n\n" + setup("three", "    ")},
+			map[string]string{"t.py": "class TestOrders:\n" + within(setup("one", "    ")+"\n"+setup("two", "    ")+"\n"+setup("three", "    "))},
+			nil,
+		},
+		{
+			"indented where it was, and copied to another file",
+			map[string]string{"a.go": shop + total, "b.go": ship},
+			map[string]string{"a.go": shop + "if ready {\n" + indented + "}\n", "b.go": ship + total},
+			nil,
+		},
+		{
+			"with new code in its place that has one of its lines",
+			map[string]string{"a.go": shop + numbered(1, 7), "b.go": ship},
+			map[string]string{"a.go": shop + "func other() {\n\t" + numbered(4, 4) + "}\n", "b.go": ship + numbered(1, 7)},
+			[]string{"a.go:3 > b.go:5 7/0"},
 		},
 		{
 			"with a line from elsewhere in one of two edits",

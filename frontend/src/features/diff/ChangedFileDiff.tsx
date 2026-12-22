@@ -55,12 +55,13 @@ function ChangedFileDiff({
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [forcedPath, setForcedPath] = useState<string | null>(null)
   const force = forcedPath === file.path
-  const { data: diff, error } = useAsyncData(
-    () => loadDiff(file, force, ignoreWhitespace),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadDiff and file are new each render; the path covers what they read
+  const { data, error } = useAsyncData(
+    () => loadDiff(file, force, ignoreWhitespace).then((diff) => ({ diff, version })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadDiff and file are new each render, the path covers what they read, and version is the refresh key
     [file.path, force, ignoreWhitespace],
     { refreshKey: version },
   )
+  const diff = data?.diff
   // Split would leave one half of an added or deleted file empty.
   const oneSided = /^[AD]/.test(file.status)
   return (
@@ -90,7 +91,8 @@ function ChangedFileDiff({
           repoPath={repoPath}
           notes={notes}
           focusLine={focusLine}
-          moves={moves}
+          // Lines of the new version would mark others in the one before it.
+          moves={data?.version === version ? moves : null}
           onOpenMove={onOpenMove}
           onForceLoad={() => setForcedPath(file.path)}
         />

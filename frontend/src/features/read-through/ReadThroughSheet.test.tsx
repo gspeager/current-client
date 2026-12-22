@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   BranchService,
@@ -696,4 +696,16 @@ it('says how much is moved code, by file and in all, and opens a move at either 
   vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ files: [file('src/a.ts', { newBlob: 'edited' })] }))
   rerender(open(1))
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Moved to/ })).not.toBeInTheDocument())
+
+  // Read before the diff is, they'd mark lines of the version before.
+  let show: (diff: FileDiff) => void = () => {}
+  vi.mocked(ReadThroughService.FileDiff).mockReturnValue(new Promise((resolve) => (show = resolve)) as never)
+  vi.mocked(ReadThroughService.Moves).mockResolvedValue(new Report({ moved: 412, changed: 3, blocks: [block] }))
+  vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ files: [file('src/a.ts', { newBlob: 'again' })] }))
+  rerender(open(2))
+  await act(async () => {})
+  expect(screen.getByText('new')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Moved to/ })).not.toBeInTheDocument()
+  await act(async () => show(diff))
+  expect(screen.getByRole('button', { name: 'Moved to src/a.test.ts, line 1' })).toBeInTheDocument()
 })

@@ -72,11 +72,11 @@ interface Live {
   diffVersion: unknown
 }
 
-// The blocks a change moves, read once its diff is up. what names the change, and
-// live is for one that can still change.
+// The blocks a change moves, read once its diff is up. what names the change, null
+// when nothing is open, and live is for one that can still change.
 export function useMoves(
   diff: FileDiff | null,
-  what: string,
+  what: string | null,
   load: () => Promise<Report>,
   live?: Live,
 ): Block[] | null {
@@ -86,7 +86,7 @@ export function useMoves(
   }, [diff, what])
   const version = live?.version
   const { data } = useAsyncData(
-    () => (ready === what ? load().then(({ blocks }) => ({ blocks, version })) : null),
+    () => (what !== null && ready === what ? load().then(({ blocks }) => ({ blocks, version })) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what names what load reads, and ready says its diff is up
     [ready, what],
     { refreshKey: version, cancelSuperseded: true },

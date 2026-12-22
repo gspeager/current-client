@@ -71,18 +71,28 @@ const noFetch = "GIT_NO_LAZY_FETCH=1"
 // two commits. Lockfiles and generated files are left out. A partial clone that
 // lacks a version of a file has no blocks.
 func Find(ctx context.Context, repoPath string, env []string, args ...string) (Report, error) {
-	output, err := gitexec.OutputIn(ctx, repoPath, append([]string{noFetch}, env...), append([]string{
-		"-c", "core.quotepath=off", "-c", "core.bigFileThreshold=" + largestFile, "diff",
-		"-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--submodule=short",
-		"--inter-hunk-context=0", "--src-prefix=a/", "--dst-prefix=b/",
-	}, append(args, "--")...)...)
+	removed, added, err := changedLines(ctx, repoPath, env, args)
+	if err == nil {
+		err = markKept(ctx, repoPath, env, args, removed, added)
+	}
 	if err != nil {
 		if ctx.Err() == nil && git.PartialClone(ctx, repoPath) {
 			return Report{Blocks: []Block{}}, nil
 		}
 		return Report{}, err
 	}
-	var removed, added []line
+	return find(removed, added), nil
+}
+
+func changedLines(ctx context.Context, repoPath string, env, args []string) (removed, added []line, err error) {
+	output, err := gitexec.OutputIn(ctx, repoPath, append([]string{noFetch}, env...), append([]string{
+		"-c", "core.quotepath=off", "-c", "core.bigFileThreshold=" + largestFile, "diff",
+		"-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--submodule=short",
+		"--inter-hunk-context=0", "--src-prefix=a/", "--dst-prefix=b/",
+	}, append(args, "--")...)...)
+	if err != nil {
+		return nil, nil, err
+	}
 	diff.EachChangedLine(output, func(l diff.ChangedLine) {
 		p := l.NewPath
 		if p == "" {
@@ -99,8 +109,7 @@ func Find(ctx context.Context, repoPath string, env []string, args ...string) (R
 			removed = append(removed, line{ChangedLine: l, raw: raw, letters: letters(l.Text)})
 		}
 	}, nil)
-	markIndented(removed, added)
-	return find(removed, added), nil
+	return removed, added, nil
 }
 
 // Staged is what the index moves from HEAD.
@@ -137,29 +146,57 @@ type line struct {
 	diff.ChangedLine
 	raw     string
 	letters int
-	// indented is for a line that stayed where it was with another indentation.
-	indented bool
+	// kept is for a line that stayed where it was with another indentation.
+	kept bool
 }
 
-// markIndented pairs the lines of each hunk that differ only in their indentation.
-func markIndented(removed, added []line) {
-	type place struct {
-		hunk int
-		text string
+// markKept marks the lines that a diff blind to whitespace doesn't show. That diff is
+// only read when a file has a telling line on both sides, indented differently.
+func markKept(ctx context.Context, repoPath string, env, args []string, removed, added []line) error {
+	gone, came := indentedIn(removed, added), indentedIn(added, removed)
+	telling := func(i int) bool { return removed[i].letters >= tellingLetters }
+	if !slices.ContainsFunc(gone, telling) {
+		return nil
 	}
-	was := map[place][]int{}
-	for i, l := range removed {
-		if l.Text != "" {
-			was[place{l.Hunk, l.Text}] = append(was[place{l.Hunk, l.Text}], i)
+	stillGone, stillCame, err := changedLines(ctx, repoPath, env, append([]string{"--ignore-all-space"}, args...))
+	if err != nil {
+		return err
+	}
+	mark := func(lines []line, at []int, changed []line) {
+		type place struct {
+			old, new string
+			line     int
+		}
+		places := map[place]bool{}
+		for _, l := range changed {
+			places[place{l.OldPath, l.NewPath, l.Line}] = true
+		}
+		for _, i := range at {
+			l := lines[i]
+			lines[i].kept = !places[place{l.OldPath, l.NewPath, l.Line}]
 		}
 	}
-	for j, l := range added {
-		at := place{l.Hunk, l.Text}
-		if left := was[at]; len(left) > 0 && removed[left[0]].raw != l.raw {
-			removed[left[0]].indented, added[j].indented = true, true
-			was[at] = left[1:]
+	mark(removed, gone, stillGone)
+	mark(added, came, stillCame)
+	return nil
+}
+
+// indentedIn is the lines that others has in the same file with another indentation.
+func indentedIn(lines, others []line) []int {
+	type text struct{ path, text string }
+	raws := map[text][]string{}
+	for _, l := range others {
+		if at := (text{l.NewPath, l.Text}); l.Text != "" && !slices.Contains(raws[at], l.raw) {
+			raws[at] = append(raws[at], l.raw)
 		}
 	}
+	var found []int
+	for i, l := range lines {
+		if slices.ContainsFunc(raws[text{l.NewPath, l.Text}], func(raw string) bool { return raw != l.raw }) {
+			found = append(found, i)
+		}
+	}
+	return found
 }
 
 // follows is whether lines[i] comes straight after lines[i-1].
@@ -173,7 +210,7 @@ type match struct {
 }
 
 func find(removed, added []line) Report {
-	matches := settle(allMatches(removed, added), len(removed), len(added), removed)
+	matches := settle(allMatches(removed, added), removed, added)
 	report := Report{Blocks: []Block{}}
 	places := newPlaces(removed, added)
 	for _, chain := range chains(matches, removed, added) {
@@ -196,8 +233,7 @@ func allMatches(removed, added []line) []match {
 		}
 	}
 	same := func(i, j int) bool {
-		return removed[i].Text == added[j].Text && removed[i].Hunk != added[j].Hunk &&
-			!removed[i].indented && !added[j].indented
+		return removed[i].Text == added[j].Text && removed[i].Hunk != added[j].Hunk
 	}
 	var matches []match
 	// How far the last run found went in added, by how far apart its ends are.
@@ -225,14 +261,29 @@ func allMatches(removed, added []line) []match {
 }
 
 // settle gives each line to the longest run that has it, so no line moves twice.
-func settle(matches []match, removedCount, addedCount int, removed []line) []match {
+// A run of lines that stayed where they were takes them the same way, so a repeated
+// line isn't a move, and a line that new code happens to share is still moved.
+func settle(matches []match, removed, added []line) []match {
 	for k := range matches {
 		matches[k].letters = lettersIn(removed, matches[k])
 	}
+	stayed := append(keptRuns(removed, func(at int) match { return match{i: at, j: -1} }),
+		keptRuns(added, func(at int) match { return match{i: -1, j: at} })...)
+	matches = append(stayed, matches...)
 	slices.SortStableFunc(matches, func(a, b match) int { return b.letters - a.letters })
-	goneFrom, cameTo := make([]bool, removedCount), make([]bool, addedCount)
+	goneFrom, cameTo := make([]bool, len(removed)), make([]bool, len(added))
 	var settled []match
 	for _, m := range matches {
+		if m.i < 0 || m.j < 0 {
+			for k := range m.n {
+				if m.j < 0 {
+					goneFrom[m.i+k] = true
+				} else {
+					cameTo[m.j+k] = true
+				}
+			}
+			continue
+		}
 		free := func(k int) bool {
 			return !goneFrom[m.i+k] && !cameTo[m.j+k]
 		}
@@ -258,6 +309,22 @@ func settle(matches []match, removedCount, addedCount int, removed []line) []mat
 	}
 	slices.SortFunc(settled, func(a, b match) int { return a.j - b.j })
 	return settled
+}
+
+// keptRuns is the runs of kept lines of one file, which may go on past unchanged ones.
+func keptRuns(lines []line, starting func(at int) match) []match {
+	var runs []match
+	for i, l := range lines {
+		if !l.kept {
+			continue
+		}
+		if i == 0 || !lines[i-1].kept || lines[i-1].NewPath != l.NewPath {
+			runs = append(runs, starting(i))
+		}
+		runs[len(runs)-1].n++
+		runs[len(runs)-1].letters += l.letters
+	}
+	return runs
 }
 
 // chains joins the runs an edit split, in order.
@@ -300,7 +367,7 @@ func between(before, after match, removed, added []line) []match {
 	i := before.i + before.n
 	for j := before.j + before.n; j < after.j; j++ {
 		for k := i; k < after.i; k++ {
-			if removed[k].Text != added[j].Text || removed[k].Text == "" || removed[k].indented || added[j].indented {
+			if removed[k].Text != added[j].Text || removed[k].Text == "" || removed[k].kept || added[j].kept {
 				continue
 			}
 			if last := len(kept) - 1; last >= 0 && kept[last].i+kept[last].n == k && kept[last].j+kept[last].n == j {

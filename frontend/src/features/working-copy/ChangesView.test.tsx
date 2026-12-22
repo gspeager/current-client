@@ -917,5 +917,14 @@ describe('ChangesView moved code', () => {
     expect(screen.queryByRole('button', { name: /^Moved/ })).not.toBeInTheDocument()
     await act(async () => found(report(3)))
     expect(await link('Moved to b.ts, line 7')).toBeInTheDocument()
+
+    // With no file open there's nothing to mark, so another edit isn't a reason to read them.
+    rerender(changesView(workingTreeFor([])))
+    await act(async () => {})
+    expect(screen.queryByText('edited')).not.toBeInTheDocument()
+    const reads = vi.mocked(DiffService.GetUncommittedMoves).mock.calls.length
+    rerender(changesView(workingTreeFor([])))
+    await act(async () => {})
+    expect(DiffService.GetUncommittedMoves).toHaveBeenCalledTimes(reads)
   })
 })

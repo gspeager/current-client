@@ -174,7 +174,7 @@ function ChangesView({
 
   const moves = useMoves(
     diff,
-    `${repoPath}:${showsStaged}`,
+    selectedPath && `${repoPath}:${showsStaged}`,
     () => DiffService.GetUncommittedMoves(repoPath, showsStaged),
     { version: files, diffVersion: read?.files },
   )
