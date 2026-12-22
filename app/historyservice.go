@@ -194,6 +194,8 @@ func withLineCounts(files []git.ChangedFile, stats []git.NumstatEntry) []Changed
 type CommitRef struct {
 	SHA        string   `json:"sha"`
 	ParentSHAs []string `json:"parentShas"`
+	// Uncommitted is a worktree's changes, drawn on the commit they're on.
+	Uncommitted bool `json:"uncommitted,omitempty"`
 }
 
 type GraphNode struct {

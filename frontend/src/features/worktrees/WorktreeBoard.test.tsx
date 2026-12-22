@@ -9,7 +9,7 @@ import {
   type TaskResultInfo,
 } from '@current-client-bindings/app'
 import { ReadThroughContext } from '../../lib/readThrough'
-import { nextRead } from './useBoard'
+import { nextRead } from '../../lib/useRepeatedRead'
 import WorktreeBoard from './WorktreeBoard'
 
 const column = (name: string, over: Partial<BoardColumn> = {}, worktree = {}) =>

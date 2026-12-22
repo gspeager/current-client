@@ -32,6 +32,7 @@ type Settings struct {
 	HistoryBranchFilter         string                `json:"historyBranchFilter"`
 	HistoryFirstParent          bool                  `json:"historyFirstParent"`
 	HistoryCommitSizes          bool                  `json:"historyCommitSizes"`
+	HistoryHideWorktrees        bool                  `json:"historyHideWorktrees"`
 	DisableConventionalCommits  bool                  `json:"disableConventionalCommits"`
 	RiskRulesOff                []string              `json:"riskRulesOff"`
 	SnapshotLimit               int                   `json:"snapshotLimit"`
@@ -84,6 +85,7 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		HistoryBranchFilter:         cfg.HistoryBranchFilter,
 		HistoryFirstParent:          cfg.HistoryFirstParent,
 		HistoryCommitSizes:          cfg.HistoryCommitSizes,
+		HistoryHideWorktrees:        cfg.HistoryHideWorktrees,
 		DisableConventionalCommits:  cfg.DisableConventionalCommits,
 		RiskRulesOff:                append([]string{}, cfg.RiskRulesOff...),
 		SnapshotLimit:               snapshotLimitOrDefault(cfg.SnapshotLimit),
@@ -175,6 +177,10 @@ func (s *SettingsService) SetHistoryFirstParent(on bool) error {
 
 func (s *SettingsService) SetHistoryCommitSizes(on bool) error {
 	return updateConfig(func(cfg *config.Config) { cfg.HistoryCommitSizes = on })
+}
+
+func (s *SettingsService) SetHistoryHideWorktrees(hide bool) error {
+	return updateConfig(func(cfg *config.Config) { cfg.HistoryHideWorktrees = hide })
 }
 
 func (s *SettingsService) SetPruneOnFetch(prune bool) error {

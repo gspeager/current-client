@@ -51,6 +51,24 @@ func (s *WorktreeService) Remove(repoPath, path string, force bool) error {
 	return nil
 }
 
+type WorktreeChanges struct {
+	Path    string `json:"path"`
+	Branch  string `json:"branch"`
+	Head    string `json:"head"`
+	Changed int    `json:"changed"`
+}
+
+// OtherChanges is the other worktrees that have uncommitted changes.
+func (s *WorktreeService) OtherChanges(repoPath string) ([]WorktreeChanges, error) {
+	others, err := board.OtherWorktrees(context.Background(), repoPath)
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(others, func(u board.Uncommitted) WorktreeChanges {
+		return WorktreeChanges{Path: u.Path, Branch: u.Branch, Head: u.Head, Changed: u.Changed}
+	}), nil
+}
+
 // BoardInfo is every worktree side by side.
 type BoardInfo struct {
 	Base       string             `json:"base"`

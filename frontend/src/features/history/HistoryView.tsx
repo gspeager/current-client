@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { BranchService, HistoryService, type CommitInfo } from '@current-client-bindings/app'
+import { BranchService, HistoryService, type CommitInfo, type WorktreeChanges } from '@current-client-bindings/app'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import CommitDetailPanel from './CommitDetailPanel'
 import CommitFileDiff from './CommitFileDiff'
@@ -18,8 +18,10 @@ import { BREAKING_FILTER } from '../../lib/conventionalCommit'
 import { plural } from '../../lib/plural'
 import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
+import { useStableValue } from '../../lib/useStableValue'
 import { useCommitActions } from './useCommitActions'
 import { useCommitGraph } from './useCommitGraph'
+import { withWorkingTrees, type WorkingTree } from './workingTrees'
 import { assignLaneColors, withoutRemote } from './laneOwners'
 import type { GraphPictureOptions, GraphPictureRow } from './graphPicture'
 import SaveGraphDialog, { MOST_ROWS } from './SaveGraphDialog'
@@ -67,6 +69,9 @@ interface HistoryViewProps {
   // The working tree's changed files, from the status App already holds;
   // with any, a row above HEAD says so and opens Changes.
   changedFiles?: number
+  // The other worktrees with uncommitted changes.
+  worktrees?: WorktreeChanges[]
+  onOpenWorktree?: (path: string) => void
   onOpenChanges?: () => void
   onBranchChanged?: () => void
   // App keeps the last-seen top SHA across remounts so new commits can flash.
@@ -75,6 +80,16 @@ interface HistoryViewProps {
   onSelectedShaChange?: (sha: string) => void
   currentBranch?: string
 }
+
+const NO_WORKTREES: WorktreeChanges[] = []
+
+// A commit, or a worktree's uncommitted changes.
+interface HistoryItem {
+  commit?: CommitInfo
+  tree?: WorkingTree
+}
+
+const treeName = ({ branch, path }: WorkingTree) => branch || baseName(path ?? '')
 
 function HistoryView({
   repoPath,
@@ -89,6 +104,8 @@ function HistoryView({
   commitSizes = false,
   changedFiles = 0,
   onOpenChanges,
+  worktrees = NO_WORKTREES,
+  onOpenWorktree,
   onBranchChanged,
   previousTopSha,
   onTopShaChange,
@@ -120,34 +137,32 @@ function HistoryView({
   const head = useHeadCommit(repoPath)
   // Read only where a working-changes row can appear.
   const currentUser = useCurrentUser(changedFiles > 0 && onOpenChanges ? repoPath : null)
-  // Only where HEAD is in the list, and no filter narrows it.
-  const workingTreeParent =
-    changedFiles > 0 &&
-    onOpenChanges &&
-    head &&
-    (filter.ref === ALL_BRANCHES || filter.ref === '') &&
-    !filter.since &&
-    !filter.author &&
-    !filter.type &&
-    commits.some((c) => c.sha === head.sha)
-      ? head.sha
-      : null
-  const { graphNodes, workingNode } = useCommitGraph(commits, filter.firstParent, workingTreeParent)
+  // Only where the commit is in the list, and no filter narrows it.
+  const whole = (filter.ref === ALL_BRANCHES || filter.ref === '') && !filter.since && !filter.author && !filter.type
+  const trees = useStableValue<WorkingTree[]>(
+    whole
+      ? [
+          ...(changedFiles > 0 && onOpenChanges && head && commits.some((c) => c.sha === head.sha)
+            ? [{ id: 'working-tree', parent: head.sha }]
+            : []),
+          ...worktrees.map((w) => ({ id: `working-tree:${w.path}`, parent: w.head, path: w.path, branch: w.branch })),
+        ]
+      : [],
+  )
+  const { nodes, nodeOf } = useCommitGraph(commits, filter.firstParent, trees)
   const refsBySha = useRefBadges(repoPath)
   const rowHeight = commitRowHeight(useDensity())
   const { branchColor, laneColor } = useLaneColors()
-  const laneColors = useMemo(
-    () =>
-      assignLaneColors(
-        [...(workingNode ? [workingNode] : []), ...graphNodes],
-        (sha) => refsBySha.get(sha),
-        currentBranch,
-        branchColor,
-        laneColor,
-      ),
-    [graphNodes, workingNode, refsBySha, currentBranch, branchColor, laneColor],
-  )
-  const rowLaneColors = workingNode ? laneColors.slice(1) : laneColors
+  const colorsOf = useMemo(() => {
+    const others = new Map(trees.filter((tree) => tree.path).map((tree) => [tree.id, tree]))
+    const refsFor = (sha: string) => {
+      const tree = others.get(sha)
+      if (tree?.branch) return [{ kind: 'branch', name: tree.branch, sha }]
+      return refsBySha.get(tree?.parent ?? sha)
+    }
+    const colors = assignLaneColors(nodes, refsFor, currentBranch, branchColor, laneColor)
+    return new Map(nodes.map((node, i) => [node.sha, colors[i]]))
+  }, [nodes, trees, refsBySha, currentBranch, branchColor, laneColor])
   const hostLinks = useHostLinks(repoPath)
   // History remounts on every ref move, so the repository path is the only key.
   const changes = useBranchChanges(repoPath)
@@ -222,7 +237,7 @@ function HistoryView({
   const text = typedText(search).trim()
   const query = text.toLowerCase()
   const rows = commits
-    .map((commit, index) => ({ commit, graphNode: graphNodes[index], index }))
+    .map((commit) => ({ commit, graphNode: nodeOf.get(commit.sha) }))
     .filter(({ commit, graphNode }) => {
       if (hideMerges && (graphNode?.parentLanes.length ?? 0) > 1) return false
       if (!query) return true
@@ -233,10 +248,14 @@ function HistoryView({
       )
     })
 
-  const workingRow = workingNode && workingTreeParent && !query ? workingNode : null
-  const offset = workingRow ? 1 : 0
+  const shownTrees = query ? [] : trees.filter((tree) => nodeOf.has(tree.id))
+  const items: HistoryItem[] = withWorkingTrees(rows, (row) => row.commit.sha, shownTrees).map((row) =>
+    'id' in row ? { tree: row } : row,
+  )
+  const changedIn = (tree: WorkingTree) =>
+    tree.path ? (worktrees.find((w) => w.path === tree.path)?.changed ?? 0) : changedFiles
   const virtualizer = useVirtualizer({
-    count: rows.length + offset,
+    count: items.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 10,
@@ -245,10 +264,10 @@ function HistoryView({
   const virtualItems = virtualizer.getVirtualItems()
   const rovingRows = useRovingRows('.commit-row', {
     selectOnMove: true,
-    scrollToEdge: (edge) => virtualizer.scrollToIndex(edge === 'first' ? 0 : rows.length + offset - 1),
+    scrollToEdge: (edge) => virtualizer.scrollToIndex(edge === 'first' ? 0 : items.length - 1),
   })
   const deployedAt = useDeploymentsBySha(repoPath)
-  const shownCommits = virtualItems.flatMap((row) => (row.index < offset ? [] : [rows[row.index - offset].commit]))
+  const shownCommits = virtualItems.flatMap((row) => items[row.index].commit ?? [])
   const ciMarks = useCIStatus(
     repoPath,
     shownCommits.map((commit) => commit.sha),
@@ -265,8 +284,7 @@ function HistoryView({
 
   const jumpTo = useHistoryScroll({
     virtualizer,
-    rows,
-    offset,
+    rows: items,
     commits,
     loading,
     done,
@@ -282,15 +300,16 @@ function HistoryView({
   )
   const { scrollOffset, scrollRect } = virtualizer
   const visibleRange = useMemo(() => {
-    if (rows.length === 0 || scrollOffset === null || !scrollRect) return null
-    const first = Math.max(0, Math.floor(scrollOffset / rowHeight) - offset)
-    const last = Math.min(rows.length - 1, Math.ceil((scrollOffset + scrollRect.height) / rowHeight) - offset)
-    if (first > last) return null
+    if (scrollOffset === null || !scrollRect) return null
+    const first = Math.max(0, Math.floor(scrollOffset / rowHeight))
+    const last = Math.ceil((scrollOffset + scrollRect.height) / rowHeight)
+    const inView = items.slice(first, last + 1).flatMap(({ commit }) => commit ?? [])
+    if (inView.length === 0) return null
     return {
-      newest: Date.parse(rows[first].commit.date),
-      oldest: Date.parse(rows[last].commit.date),
+      newest: Date.parse(inView[0].date),
+      oldest: Date.parse(inView[inView.length - 1].date),
     }
-  }, [rows, offset, scrollOffset, scrollRect, rowHeight])
+  }, [items, scrollOffset, scrollRect, rowHeight])
   const searchMarkers = useMemo(
     () => (query ? rows.map((row) => ({ kind: 'match', name: row.commit.subject, date: row.commit.date })) : []),
     [rows, query],
@@ -307,10 +326,7 @@ function HistoryView({
     return <p className="history-empty-state">No commits.</p>
   }
 
-  const laneCount = [...graphNodes, ...(workingNode ? [workingNode] : [])].reduce(
-    (max, n) => Math.max(max, n.lane + 1, ...n.passThrough.map((l) => l + 1)),
-    1,
-  )
+  const laneCount = nodes.reduce((max, n) => Math.max(max, n.lane + 1, ...n.passThrough.map((l) => l + 1)), 1)
 
   // Copies the visible, filtered rows rather than a fresh git log --graph.
   const copyAsciiGraph = () => {
@@ -331,7 +347,7 @@ function HistoryView({
     if (!scroller) return
     const first = Math.max(0, Math.floor(scroller.scrollTop / rowHeight))
     const last = Math.ceil((scroller.scrollTop + scroller.clientHeight) / rowHeight)
-    const total = rows.length + offset
+    const total = items.length
     setSaving({
       shown: [Math.min(first, total - 1), Math.min(last, total)],
       width: scroller.clientWidth,
@@ -339,24 +355,29 @@ function HistoryView({
     })
   }
 
-  const pictureRows = (): GraphPictureRow[] => [
-    ...(workingRow
-      ? [{ text: plural(changedFiles, 'uncommitted file'), node: workingRow, colors: laneColors[0] }]
-      : []),
-    ...rows
+  const pictureRows = (): GraphPictureRow[] =>
+    items.flatMap(({ commit, tree }): GraphPictureRow[] => {
+      const id = commit?.sha ?? tree!.id
+      const node = nodeOf.get(id)
       // More may be loading, ahead of their part of the graph.
-      .filter(({ graphNode }) => graphNode)
-      .map(({ commit, graphNode, index }) => ({
-        commit,
-        node: graphNode,
-        colors: rowLaneColors[index],
-        head: commit.sha === head?.sha,
-        dimmed: isDimmed(commit),
-        refs: refsBySha.get(commit.sha),
-        identity: identities.get(identityKey(commit.authorName, commit.authorEmail)),
-        time: relativeTime(new Date(commit.date)),
-      })),
-  ]
+      if (!node) return []
+      const drawn = { node, colors: colorsOf.get(id) }
+      if (!commit) {
+        const files = plural(changedIn(tree!), 'uncommitted file')
+        return [{ ...drawn, text: tree!.path ? `${treeName(tree!)} · ${files}` : files }]
+      }
+      return [
+        {
+          ...drawn,
+          commit,
+          head: commit.sha === head?.sha,
+          dimmed: isDimmed(commit),
+          refs: refsBySha.get(commit.sha),
+          identity: identities.get(identityKey(commit.authorName, commit.authorEmail)),
+          time: relativeTime(new Date(commit.date)),
+        },
+      ]
+    })
 
   // The list's filters in words. Without names, an author or a search, which may be a
   // person's name, is described rather than quoted.
@@ -464,28 +485,31 @@ function HistoryView({
                     height: rowHeight,
                     transform: `translateY(${row.start}px)`,
                   }
-                  if (workingRow && row.index === 0) {
+                  const { commit, tree } = items[row.index]
+                  if (!commit) {
+                    const { id, path } = tree!
                     return (
                       <WorkingChangesRow
-                        key="working-tree"
-                        node={workingRow}
+                        key={id}
+                        node={nodeOf.get(id)!}
+                        colors={colorsOf.get(id)}
                         laneCount={laneCount}
                         rowHeight={rowHeight}
                         sized={commitSizes}
-                        changedFiles={changedFiles}
-                        user={currentUser}
+                        changedFiles={changedIn(tree!)}
+                        worktree={path ? { path, name: treeName(tree!) } : undefined}
+                        user={path ? undefined : currentUser}
                         style={rowStyle}
-                        onOpen={onOpenChanges!}
+                        onOpen={() => (path ? onOpenWorktree?.(path) : onOpenChanges?.())}
                       />
                     )
                   }
-                  const { commit, graphNode, index } = rows[row.index - offset]
                   return (
                     <CommitRow
                       key={commit.sha}
                       commit={commit}
-                      graphNode={graphNode}
-                      laneColors={rowLaneColors[index]}
+                      graphNode={nodeOf.get(commit.sha)}
+                      laneColors={colorsOf.get(commit.sha)}
                       isHead={commit.sha === head?.sha}
                       currentBranch={currentBranch}
                       laneCount={laneCount}
