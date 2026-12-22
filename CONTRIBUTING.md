@@ -34,6 +34,12 @@ wails3 build                                   # production build
 
 Scope Go commands to `. ./app/... ./core/... ./guide/... ./internal/...`; `./...` also walks iOS/Android scaffolds Wails may generate under `build/`, which don't compile on their own.
 
+GitHub runs the tests, lint and frontend build on Linux for every pull request, and both of its jobs have to pass. The same checks run on Windows after a merge to `develop`, where they take much longer. If your change touches paths, line endings, file locking or how processes start, a maintainer can run them on a branch of this repository before merging:
+
+```bash
+gh workflow run windows.yml --ref <branch>
+```
+
 For changes that could affect performance, run the opt-in large-repository timing check. It generates a 50,000-commit, 20,000-file repository and times the calls the UI makes:
 
 ```bash

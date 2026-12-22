@@ -1,0 +1,103 @@
+# The checks in CONTRIBUTING.md, on every pull request. Linux runs them in a
+# fraction of the time Windows takes; windows.yml runs them there after a merge.
+# Both jobs are required to merge, by name.
+name: Linux
+
+on:
+  pull_request:
+    branches: [develop]
+  # Tests merges together, and fills the caches pull requests read.
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its run still in progress.
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Actions are pinned to a commit, so a moved tag can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Install GTK and WebKit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev
+
+      # The app embeds frontend/dist, which the other job builds.
+      - name: Stand in for the built frontend
+        run: mkdir -p frontend/dist && touch frontend/dist/index.html
+
+      - name: Go vet
+        run: go vet . ./app/... ./core/... ./guide/... ./internal/...
+
+      - name: Go tests
+        run: go test . ./app/... ./core/... ./guide/... ./internal/...
+
+  frontend:
+    name: Frontend on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Without cgo, neither the CLI nor the bindings need GTK. The server tag gives
+      # the same bindings.
+      - name: Install the Wails CLI at the version in go.mod
+        env:
+          CGO_ENABLED: 0
+        run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
+
+      # The bindings aren't committed, and the frontend imports their types.
+      - name: Generate the frontend bindings
+        env:
+          CGO_ENABLED: 0
+        run: wails3 generate bindings -clean=true -ts -f '-tags=server'
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # Type-checks too.
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Lint and check formatting
+        working-directory: frontend
+        run: |
+          npm run lint
+          npx prettier --check src
+
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test

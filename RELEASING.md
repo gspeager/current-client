@@ -32,6 +32,12 @@ Afterwards, `grep -rn "<old version>" build` should find nothing.
 
 Open the pull request into `develop` as `chore: release x.y.z` and squash-merge it.
 
+**Check the tests on Windows:** they run after a merge, not on the pull request, so wait for the run on the release commit, and don't go on until it passes:
+
+```
+gh run list --workflow windows.yml --branch develop --limit 1
+```
+
 ## 2. Merge to `main` and tag
 
 1. Open a pull request from `develop` into `main`, and merge it with **Create a merge commit**, not a squash. A squash gives `main` a commit `develop` doesn't have, and the next release's merge then conflicts.
