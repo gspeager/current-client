@@ -171,6 +171,16 @@ describe('useRemoteSync', () => {
     expect(BranchService.SetKeepLocal).toHaveBeenLastCalledWith(REPO, 'other', true)
   })
 
+  it('says only why, when a branch stayed local because its mark could not come off', async () => {
+    vi.mocked(BranchService.KeptLocalIn).mockResolvedValue(['secret'])
+    vi.mocked(BranchService.SetKeepLocal).mockRejectedValue(new Error('could not lock config file'))
+    const { result } = renderHook(() => useRemoteSync(REPO, vi.fn()), { wrapper })
+    act(() => void result.current.push())
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
+    await vi.waitFor(() => expect(result.current.pushOp.error).toBe('could not lock config file'))
+    expect(RemoteService.Push).not.toHaveBeenCalled()
+  })
+
   it('shows what a push sends before pushing it, and pushes nothing on cancel', async () => {
     vi.mocked(RemoteService.PreviewPush).mockResolvedValue(
       preview(true, {

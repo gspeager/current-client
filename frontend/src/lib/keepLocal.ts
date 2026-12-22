@@ -37,15 +37,19 @@ export async function allowKeptLocal(
     confirmLabel: 'Allow pushing',
   })
   if (!confirmed) return null
-  const takeOff = async () => {
-    for (const name of held) await BranchService.SetKeepLocal(repoPath, name, false)
-  }
-  const putBack = async () => {
-    const left: string[] = []
-    for (const name of held) await BranchService.SetKeepLocal(repoPath, name, true).catch(() => left.push(name))
-    return left
-  }
   return (push) => {
+    const off: string[] = []
+    const takeOff = async () => {
+      for (const name of held) {
+        await BranchService.SetKeepLocal(repoPath, name, false)
+        off.push(name)
+      }
+    }
+    const putBack = async () => {
+      const left: string[] = []
+      for (const name of off) await BranchService.SetKeepLocal(repoPath, name, true).catch(() => left.push(name))
+      return left
+    }
     let cancelled = false
     // Held in an object, since a promise of a promise is only its result.
     const started = takeOff().then(() => {
