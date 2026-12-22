@@ -322,6 +322,7 @@ describe('HistoryView', () => {
     expect(vi.mocked(HistoryService.ComputeGraphLayout).mock.lastCall?.[0][0]).toEqual({
       sha: 'working-tree',
       parentShas: [history[0].sha],
+      uncommitted: true,
     })
     await user.click(row)
     expect(onOpenChanges).toHaveBeenCalled()
@@ -335,6 +336,105 @@ describe('HistoryView', () => {
     renderHistory({ changedFiles: 0, onOpenChanges })
     await screen.findByRole('row', { name: /Fix login redirect/ })
     expect(screen.queryByText(/uncommitted files/)).not.toBeInTheDocument()
+  })
+
+  describe('other worktrees', () => {
+    const [tip, base] = history
+    const worktrees = [
+      { path: '/work/app', branch: 'main', head: tip.sha, changed: 2 },
+      { path: '/work/fix', branch: 'fix/login', head: base.sha, changed: 1 },
+      { path: '/work/review', branch: '', head: base.sha, changed: 4 },
+      { path: '/work/old', branch: 'old', head: 'not-in-the-list', changed: 9 },
+    ]
+    const shownRows = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.getAttribute('aria-label')!.replace(/, \w{7}, Ada Lovelace$/, ''))
+    beforeEach(() => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      vi.mocked(HistoryService.ComputeGraphLayout).mockImplementation(
+        (refs) => Promise.resolve(refs.map((r) => new GraphNode({ sha: r.sha, lane: 0, parentLanes: [0] }))) as never,
+      )
+    })
+
+    it('have a row each above the commit they are on, under the open one, that opens them', async () => {
+      const onOpenWorktree = vi.fn()
+      renderHistory({ changedFiles: 3, onOpenChanges: vi.fn(), worktrees, onOpenWorktree })
+      await screen.findByRole('row', { name: /^3 uncommitted/ })
+      expect(shownRows()).toEqual([
+        '3 uncommitted files',
+        'main, 2 uncommitted files',
+        'Fix login redirect',
+        'fix/login, 1 uncommitted file',
+        'review, 4 uncommitted files',
+        'Initial commit',
+      ])
+      await userEvent.click(screen.getByRole('row', { name: /^review/ }))
+      expect(onOpenWorktree).toHaveBeenCalledExactlyOnceWith('/work/review')
+
+      await userEvent.type(screen.getByRole('searchbox'), 'commit')
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Initial commit']))
+    })
+
+    it('are passed by the arrow keys, and opened by Enter', async () => {
+      const onOpenWorktree = vi.fn()
+      renderHistory({ worktrees, onOpenWorktree })
+      const top = await screen.findByRole('row', { name: /^Fix login redirect/ })
+      await screen.findByRole('row', { name: /^review/ })
+      await userEvent.click(top)
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+      expect(screen.getByRole('row', { name: /^review/ })).toHaveFocus()
+      await userEvent.keyboard('{ArrowDown}')
+      expect(screen.getByRole('row', { name: /^Initial commit/ })).toHaveFocus()
+      expect(screen.getByRole('row', { name: /^Initial commit/ })).toHaveAttribute('aria-selected', 'true')
+      expect(onOpenWorktree).not.toHaveBeenCalled()
+
+      await userEvent.keyboard('{ArrowUp}{Enter}')
+      expect(onOpenWorktree).toHaveBeenCalledExactlyOnceWith('/work/review')
+    })
+
+    it('leave what is on screen where it is when one comes or goes above it', async () => {
+      const props = { repoPath: REPO, onOpenWorktree: vi.fn() }
+      const { rerender } = renderWithDialogs(<HistoryView {...props} />)
+      await screen.findByRole('row', { name: /Initial commit/ })
+      const scroller = document.querySelector('.history-scroll')!
+      const show = async (shown: typeof worktrees) => {
+        rerender(<HistoryView {...props} worktrees={shown} />)
+        await act(async () => {})
+      }
+
+      await show(worktrees.slice(0, 1))
+      expect(shownRows()).toHaveLength(3)
+      expect(scroller.scrollTop).toBe(0)
+
+      scroller.scrollTop = 80
+      await show(worktrees.slice(0, 3))
+      expect(shownRows()).toHaveLength(5)
+      expect(scroller.scrollTop).toBe(80 + 2 * 38)
+      await show([])
+      expect(scroller.scrollTop).toBe(80 - 38)
+
+      // One that checks out an older commit goes from above what's on screen to below it.
+      await show([worktrees[0], worktrees[1]])
+      scroller.scrollTop = 38
+      await show([worktrees[1], { ...worktrees[0], head: base.sha }])
+      expect(shownRows()).toHaveLength(4)
+      expect(scroller.scrollTop).toBe(0)
+    })
+
+    it('leave the list alone when another search finds as many commits', async () => {
+      renderHistory({ worktrees, onOpenWorktree: vi.fn() })
+      await screen.findByRole('row', { name: /^review/ })
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'login' } })
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Fix login redirect']))
+      const scroller = document.querySelector('.history-scroll')!
+      scroller.scrollTop = 20
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'commit' } })
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Initial commit']))
+      expect(scroller.scrollTop).toBe(20)
+    })
   })
 
   it('follows only first parents when the toggle is on, saving the choice and drawing one lane', async () => {

@@ -74,6 +74,7 @@ import ChangesView from './features/working-copy/ChangesView'
 import BlameView from './features/history/BlameView'
 import FileHistoryPanel from './features/history/FileHistoryPanel'
 import HistoryView from './features/history/HistoryView'
+import { useOtherChanges } from './features/worktrees/useOtherChanges'
 import ExploreView from './features/explore/ExploreView'
 import type { AddedWorktree } from './features/worktrees/WorktreesPanel'
 import HandoffView, { type HandoffRequest, type HandoffTabView } from './features/handoff/HandoffView'
@@ -406,6 +407,11 @@ function App({
     (rememberedTab === 'explore' && hideExplore)
       ? 'working-copy'
       : rememberedTab
+  const otherChanges = useOtherChanges(
+    viewPath,
+    active && activeTab === 'history' && !prefs.historyHideWorktrees,
+    repoVersion,
+  )
   const narrowWindow = useWindowNarrowerThan(NARROW_SIDEBAR_WIDTH)
   // Views with their own lists give the sidebar's width to their content; its
   // rail stays, and opening it there lasts until the app closes.
@@ -423,6 +429,10 @@ function App({
     setInboxOpen(false)
     setInboxTarget(target)
     if (target.path !== repo.repoPath) repo.openRecent(target.path)
+  }
+  const openWorktreeChanges = async (path: string) => {
+    const opened = await repo.openRecent(path)
+    if (opened) setInboxTarget({ path: opened, kind: 'changes' })
   }
   const openInboxTarget = useEventCallback((target: InboxTarget) => {
     switch (target.kind) {
@@ -812,6 +822,8 @@ function App({
                   commitSizes={prefs.historyCommitSizes}
                   changedFiles={changedCount}
                   onOpenChanges={() => setActiveTab('working-copy')}
+                  worktrees={prefs.historyHideWorktrees ? undefined : otherChanges}
+                  onOpenWorktree={(path) => void openWorktreeChanges(path)}
                   onBranchChanged={onBranchChanged}
                   previousTopSha={restored.historyTopSha}
                   // A list from an older commit on would make every one above it new.
