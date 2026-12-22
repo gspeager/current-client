@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"sync"
 
 	"github.com/gspeager/current-client/core/board"
 	"github.com/gspeager/current-client/core/git"
@@ -15,6 +16,8 @@ import (
 
 type WorktreeService struct {
 	board board.Reader
+	// copying is the worktrees being copied into, by git.PathKey.
+	copying sync.Map
 }
 
 type WorktreeInfo struct {
@@ -108,6 +111,9 @@ func (s *WorktreeService) Add(repoPath, path, branch string, create bool, choice
 			chosen = append(chosen, c.Path)
 		}
 	}
+	key := git.PathKey(path)
+	s.copying.Store(key, true)
+	defer s.copying.Delete(key)
 	result, err := git.CopyIgnored(ctx, repoPath, path, chosen)
 	info := WorktreeCopyInfo{
 		Files:   result.Files,
@@ -170,6 +176,9 @@ func rememberCopies(repoPath string, choices []CopyChoice) error {
 }
 
 func (s *WorktreeService) Remove(repoPath, path string, force bool) error {
+	if _, copying := s.copying.Load(git.PathKey(path)); copying {
+		return errors.New("Files are still being copied into this worktree. Remove it when that is done.")
+	}
 	ctx := context.Background()
 	if err := git.RemoveWorktree(ctx, repoPath, path, force); err != nil {
 		return err

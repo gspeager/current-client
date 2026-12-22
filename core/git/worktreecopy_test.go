@@ -3,11 +3,13 @@ package git
 import (
 	"context"
 	"errors"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -118,7 +120,7 @@ func reasons(skipped []CopySkip) map[string]string {
 
 func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, repo, ".gitignore", "data/\nmixed/\n")
+	put(t, repo, ".gitignore", "data/\nmixed/\nn/\n")
 	put(t, repo, "data/out.bin", "built")
 	put(t, repo, "data/sub/keep.env", "TOKEN=1")
 	put(t, repo, "mixed/.gitignore", "*.env\n")
@@ -126,9 +128,13 @@ func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 	// Ignores itself and all beside it, as Python's and Husky's folders do.
 	put(t, repo, ".venv/.gitignore", "*\n")
 	put(t, repo, ".venv/lib/a.py", "a")
-	put(t, worktree, ".gitignore", "data/*\n!data/sub/\ndata/sub/*\n!data/sub/keep.env\n")
+	put(t, repo, "n/repo/a.txt", "a")
+	gittest.Run(t, filepath.Join(repo, "n/repo"), "init", "-q")
+	gittest.Run(t, filepath.Join(repo, "n/repo"), "add", ".")
+	gittest.Run(t, filepath.Join(repo, "n/repo"), "commit", "-qm", "nested")
+	put(t, worktree, ".gitignore", "data/*\n!data/sub/\ndata/sub/*\n!data/sub/keep.env\nn/*\n!n/repo/\n")
 
-	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"data/", "mixed/", ".venv/lib/a.py", ".venv/lib/"})
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"data/", "mixed/", "n/", ".venv/lib/a.py", ".venv/lib/"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,11 +143,42 @@ func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 		t.Errorf("result = %+v, with changes\n%s", got, left)
 	}
 	want := map[string]string{"data/sub/keep.env": CopyNotIgnored, "mixed/.gitignore": CopyNotIgnored, "mixed/a.env": CopyNotIgnored}
-	if why := reasons(got.Skipped); !reflect.DeepEqual(why, want) {
+	why := reasons(got.Skipped)
+	if why["n/repo/a.txt"] != CopyNotIgnored || why["n/repo/.git/HEAD"] != CopyNotIgnored {
+		t.Errorf("a nested repository: %v", why)
+	}
+	maps.DeleteFunc(why, func(name, _ string) bool { return strings.HasPrefix(name, "n/repo/") })
+	if !reflect.DeepEqual(why, want) {
 		t.Errorf("left out %v, want %v", why, want)
+	}
+	for _, emptied := range []string{"n", "mixed", "data/sub"} {
+		if _, err := os.Lstat(filepath.Join(worktree, emptied)); err == nil {
+			t.Errorf("%s was left behind, empty", emptied)
+		}
 	}
 	if got := contentOf(t, worktree, ".venv/lib/a.py"); got != "a" {
 		t.Errorf("a folder that ignores itself = %q", got)
+	}
+}
+
+func TestCopyIgnoredKnowsAFileByAnotherSpelling(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("needs a disk that ignores case and how accents are written")
+	}
+	repo, worktree := worktreeCopyRepo(t)
+	put(t, worktree, "Conf/app.env", "example")
+	gittest.Run(t, worktree, "add", "-f", "Conf/app.env")
+	gittest.Run(t, worktree, "commit", "-qm", "an example")
+	gittest.Run(t, worktree, "sparse-checkout", "set", "--no-cone", "/*", "!/Conf/")
+	put(t, worktree, ".gitignore", "conf/\ndata/*\n!data/caf\u00e9.env\n")
+	put(t, repo, ".gitignore", "conf/\ndata/\n")
+	put(t, repo, "conf/app.env", "TOKEN=1")
+	put(t, repo, "data/cafe\u0301.env", "TOKEN=2")
+
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/", "data/"})
+	want := map[string]string{"conf/app.env": CopyNotIgnored, "data/cafe\u0301.env": CopyNotIgnored}
+	if why := reasons(got.Skipped); err != nil || !reflect.DeepEqual(why, want) || !reflect.DeepEqual(got.Secrets, []string{"conf/.env"}) {
+		t.Errorf("result = %+v, %v", got, err)
 	}
 }
 
@@ -238,14 +275,15 @@ func TestCopyIgnoredTakesBackAFolderThatFailsHalfway(t *testing.T) {
 	if err := os.Chmod(filepath.Join(repo, "node_modules/b/index.js"), 0); err != nil {
 		t.Fatal(err)
 	}
-	put(t, worktree, "node_modules/own.js", "own")
+	// Kept, but nothing is said of it: the whole folder failed.
+	put(t, worktree, "node_modules/a/index.js", "own")
 
 	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"node_modules/", ".env"})
 	if err != nil || got.Files != 1 || len(got.Skipped) != 1 || got.Skipped[0].Reason != CopyFailed || got.Skipped[0].Path != "node_modules/" || got.Skipped[0].Detail == "" {
 		t.Errorf("result = %+v, %v", got, err)
 	}
 	entries, err := os.ReadDir(filepath.Join(worktree, "node_modules"))
-	if err != nil || len(entries) != 1 || entries[0].Name() != "own.js" {
+	if err != nil || len(entries) != 1 || entries[0].Name() != "a" {
 		t.Errorf("left behind = %v, %v", entries, err)
 	}
 	if got := contentOf(t, worktree, ".env"); got != "TOKEN=1" {
@@ -285,11 +323,11 @@ func TestAnOrdinaryCopyKeepsModeAndTime(t *testing.T) {
 	}
 }
 
-func TestUndoSaysWhatItCouldNotRemove(t *testing.T) {
+func TestRemovingAgainSaysWhatItCouldNotRemove(t *testing.T) {
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("needs a folder that can't be changed")
 	}
-	dir := t.TempDir()
+	dir := gittest.InitRepo(t)
 	put(t, dir, "locked/.env", "TOKEN=1")
 	if err := os.Chmod(filepath.Join(dir, "locked"), 0o500); err != nil {
 		t.Fatal(err)
@@ -301,6 +339,10 @@ func TestUndoSaysWhatItCouldNotRemove(t *testing.T) {
 	}
 	defer target.Close()
 	c := copier{target: target, made: []madeEntry{{"locked/.env", madeFile}}}
+	if err := c.takeBackUnignored(context.Background(), dir); err != nil || reasons(c.skipped)["locked/.env"] != CopyExposed {
+		t.Errorf("taking back = %v, %+v", err, c.skipped)
+	}
+	c = copier{target: target, made: []madeEntry{{"locked/.env", madeFile}}}
 	if err := c.undo(0); err == nil || reasons(c.skipped)["locked/.env"] != CopyStuck {
 		t.Errorf("undo = %v, %+v", err, c.skipped)
 	}

@@ -3,12 +3,13 @@ import type { CopyItem, WorktreeCopyInfo } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
 
 const LEFT_OUT: Record<string, string> = {
+  exposed: "Not ignored on this branch, and couldn't be removed. Delete by hand",
   stuck: "Couldn't be removed again, delete by hand",
   failed: 'Not copied',
   notIgnored: 'Not ignored on this branch, not copied',
   outside: 'Links out of the new worktree or in a circle, not copied',
   special: 'Sockets, junctions and linked Git folders, not copied',
-  gone: 'No longer ignored, or holds a worktree, not copied',
+  gone: 'No longer there, no longer ignored or holds a worktree, not copied',
   kept: 'Already there, kept',
 }
 

@@ -180,6 +180,7 @@
 <ul>
 <li><strong>A list to share:</strong> a <code>.worktreeinclude</code> file at the top of the repository, with the same patterns as <code>.gitignore</code>, chooses files for everyone. What it matches is listed with a check mark before anything is copied, and can be unchecked. A file Git tracks or doesn&#39;t ignore is never copied, even if it matches.</li>
 <li><strong>What&#39;s left out:</strong> a file the new worktree already has, a file its branch doesn&#39;t ignore, a link that leads out of the new worktree, and on Windows a junction. Each is listed after the worktree is added.</li>
+<li><strong>Added by itself:</strong> an ignored <code>.gitignore</code> in a folder above a chosen file, because it says what&#39;s ignored there.</li>
 <li><strong>If a copy fails,</strong> what was copied of that file or folder is removed again. The worktree and the other copies stay.</li>
 <li><strong>Files with secrets,</strong> such as <code>.env</code>, are then in two places, which is said when it happens. Removing the worktree deletes its copy.</li>
 <li><strong>Space:</strong> on macOS (APFS), and on Linux with Btrfs or XFS, copies take next to no space until a file changes.</li>

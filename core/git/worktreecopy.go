@@ -121,7 +121,8 @@ const (
 	CopySpecial    = "special"    // a socket, a device, a Windows junction or another repository's worktree
 	CopyGone       = "gone"       // no longer ignored where it was, or it holds a worktree now
 	CopyFailed     = "failed"     // nothing of it is left behind
-	CopyStuck      = "stuck"      // it should have been removed again, and couldn't be
+	CopyStuck      = "stuck"      // it failed, and what was copied couldn't be removed again
+	CopyExposed    = "exposed"    // Git doesn't ignore it there, and it couldn't be removed again
 )
 
 type CopySkip struct {
@@ -160,7 +161,7 @@ func CopyIgnored(ctx context.Context, from, to string, paths []string) (CopyResu
 		return none, err
 	}
 	defer target.Close()
-	c := copier{source: source, target: target, folders: map[string]bool{}}
+	c := copier{source: source, target: target}
 
 	rules, rest := c.plan(listed, paths)
 	for _, p := range rules {
@@ -255,9 +256,7 @@ type madeEntry struct {
 type copier struct {
 	source, target *os.Root
 	// made is everything created, oldest first.
-	made []madeEntry
-	// folders is the ones among made.
-	folders map[string]bool
+	made    []madeEntry
 	skipped []CopySkip
 }
 
@@ -333,45 +332,119 @@ func (c *copier) undo(keep int) error {
 				c.skip(CopyStuck, made.name, err.Error())
 			}
 		}
-		delete(c.folders, made.name)
 	}
 	c.made = c.made[:keep]
 	return failed
 }
 
+// takeBackUnignored goes by git status, which decides what could be committed.
+// check-ignore takes another spelling of a name for another file.
 func (c *copier) takeBackUnignored(ctx context.Context, repoPath string) error {
-	for {
-		var names []string
-		for _, made := range c.made {
-			if made.kind != madeFolder {
-				names = append(names, made.name)
-			}
-		}
-		ignored, _, err := ignoredIn(ctx, repoPath, names)
+	for again := true; again; {
+		again = false
+		listed, err := c.listed(ctx, repoPath)
 		if err != nil {
 			return err
 		}
-		again := false
-		c.made = slices.DeleteFunc(c.made, func(made madeEntry) bool {
-			if made.kind == madeFolder || ignored[made.name] {
-				return false
+		var kept []madeEntry
+		var skipped []CopySkip
+		emptied := map[string]bool{}
+		// A folder was made before what's in it.
+		for _, made := range slices.Backward(c.made) {
+			exposed := isIn(listed, made.name)
+			if made.kind == madeFolder {
+				if (exposed || emptied[made.name]) && c.target.Remove(made.name) == nil {
+					emptied[path.Dir(made.name)] = true
+				} else {
+					kept = append(kept, made)
+				}
+				continue
 			}
-			if err := c.target.Remove(made.name); err != nil {
-				c.skip(CopyStuck, made.name, err.Error())
-				return true
+			if !exposed {
+				kept = append(kept, made)
+				continue
 			}
-			c.skip(CopyNotIgnored, made.name, "")
-			for folder := path.Dir(made.name); c.folders[folder] && c.target.Remove(folder) == nil; folder = path.Dir(folder) {
-				delete(c.folders, folder)
+			if err := c.target.Remove(made.name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				skipped = append(skipped, CopySkip{Reason: CopyExposed, Path: made.name, Detail: err.Error()})
+				continue
 			}
+			skipped = append(skipped, CopySkip{Reason: CopyNotIgnored, Path: made.name})
+			emptied[path.Dir(made.name)] = true
 			// What it ignored may not be any more.
 			again = again || path.Base(made.name) == ".gitignore"
+		}
+		slices.Reverse(kept)
+		slices.Reverse(skipped)
+		c.made, c.skipped = kept, append(c.skipped, skipped...)
+	}
+	return nil
+}
+
+func isIn(folders map[string]bool, name string) bool {
+	for ; name != "."; name = path.Dir(name) {
+		if folders[name] {
 			return true
-		})
-		if !again {
-			return nil
 		}
 	}
+	return false
+}
+
+// listed is what git status shows in the new worktree, by the names in made. A
+// nested repository is shown as its folder.
+func (c *copier) listed(ctx context.Context, repoPath string) (map[string]bool, error) {
+	result, err := gitexec.RunChecked(ctx, gitexec.Command{
+		Dir:  repoPath,
+		Args: []string{"status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"},
+		Env:  []string{"GIT_OPTIONAL_LOCKS=0"},
+	})
+	if err != nil {
+		return nil, err
+	}
+	names := make(map[string]bool, len(c.made))
+	for _, made := range c.made {
+		names[made.name] = true
+	}
+	listed := map[string]bool{}
+	var bySize map[int64][]madeInfo
+	for _, entry := range strings.Split(result.Stdout, "\x00") {
+		if len(entry) < 4 {
+			continue
+		}
+		name := strings.TrimSuffix(entry[3:], "/")
+		listed[name] = true
+		if names[name] {
+			continue
+		}
+		// Git may spell it another way than the disk, in case or in accents.
+		info, err := c.target.Lstat(name)
+		if err != nil {
+			continue
+		}
+		if bySize == nil {
+			bySize = c.madeBySize()
+		}
+		for _, made := range bySize[info.Size()] {
+			if os.SameFile(info, made.info) {
+				listed[made.name] = true
+			}
+		}
+	}
+	return listed, nil
+}
+
+type madeInfo struct {
+	name string
+	info fs.FileInfo
+}
+
+func (c *copier) madeBySize() map[int64][]madeInfo {
+	bySize := map[int64][]madeInfo{}
+	for _, made := range c.made {
+		if info, err := c.target.Lstat(made.name); err == nil {
+			bySize[info.Size()] = append(bySize[info.Size()], madeInfo{made.name, info})
+		}
+	}
+	return bySize
 }
 
 func (c *copier) parents(folder string) error {
@@ -397,7 +470,6 @@ func (c *copier) folder(name string, mode fs.FileMode) (bool, error) {
 	}
 	if err == nil {
 		c.made = append(c.made, madeEntry{name, madeFolder})
-		c.folders[name] = true
 	}
 	return err == nil, err
 }
