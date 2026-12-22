@@ -5,7 +5,7 @@ import type { ConflictFileInfo, ConflictPartInfo } from '@current-client-binding
 import Kbd from '../../components/controls/Kbd'
 import { plural } from '../../lib/plural'
 import { toggled } from '../../lib/sets'
-import { matchesShortcut } from '../../lib/shortcuts'
+import { isTypingTarget, matchesShortcut } from '../../lib/shortcuts'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import { useDiffWrap } from '../diff/diffWrap'
 import StepFooter from '../diff/StepFooter'
@@ -48,27 +48,32 @@ function Field({
   disabled?: boolean
   onChange: (text: string) => void
 }) {
-  const shown = text.replace(/\n$/, '')
+  const shown = ends ? text.replace(/\n$/, '') : text
+  const change = (value: string) => {
+    // The first Enter in an empty field makes the one line it already shows.
+    if (value === '' || (ends && text === '' && value === '\n')) onChange(value)
+    else onChange(value + (ends ? '\n' : ''))
+  }
   return (
     <div className="conflict-field">
       <pre aria-hidden="true">{shown + ' '}</pre>
       <textarea
         aria-label={label}
         value={shown}
-        placeholder={placeholder}
+        placeholder={text === '\n' ? 'One blank line' : placeholder}
         readOnly={disabled}
         spellCheck={false}
         autoComplete="off"
         autoCapitalize="off"
         rows={1}
-        onChange={(e) => onChange(e.target.value === '' ? '' : e.target.value + (ends ? '\n' : ''))}
+        onChange={(e) => change(e.target.value)}
       />
     </div>
   )
 }
 
 function Lines({ text }: { text: string }) {
-  if (text === '') return <p className="conflict-none">No lines</p>
+  if (text === '' || text === '\n') return <p className="conflict-none">{text ? 'One blank line' : 'No lines'}</p>
   return <pre className="conflict-lines">{text.replace(/\n$/, '')}</pre>
 }
 
@@ -82,7 +87,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
   const left = conflicts.filter((i) => !choices[i]).length
   const at = Math.min(current, conflicts.length - 1)
 
-  const take = (part: number, take: Take) => !disabled && onChoose(part, { take, text: '' })
+  const take = (part: number, take: Take) => !disabled && onChoose(part, { take, text: choices[part]?.text ?? '' })
 
   const step = (by: number) => {
     const next = Math.min(conflicts.length - 1, Math.max(0, at + by))
@@ -93,15 +98,17 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
   }
 
   useWindowKeydown((e) => {
-    if (conflicts.length === 0) return
+    if (conflicts.length === 0 || document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+    const typing = isTypingTarget(e.target)
+    const inside = !!root.current?.contains(document.activeElement)
+    if (typing && !inside) return
     const forward = matchesShortcut(e, 'F7') || matchesShortcut(e, 'alt+ArrowDown')
     if (forward || matchesShortcut(e, 'shift+F7') || matchesShortcut(e, 'alt+ArrowUp')) {
       e.preventDefault()
       step(forward ? 1 : -1)
       return
     }
-    const typing = e.target instanceof HTMLTextAreaElement
-    if (typing || e.metaKey || e.ctrlKey || e.altKey || !root.current?.contains(document.activeElement)) return
+    if (typing || e.metaKey || e.ctrlKey || e.altKey || !inside) return
     const taken = ({ 1: 'ours', 2: 'theirs', 3: 'ours-theirs' } as Record<string, Take>)[e.key]
     if (taken) take(conflicts[at], taken)
   })
@@ -115,7 +122,13 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
     const lines = linesOf(text)
     const before = i === 0 ? 0 : CONTEXT
     const after = i === file.parts.length - 1 ? 0 : CONTEXT
-    if (file.parts.length === 1 || lines.length < FOLDED_FROM || opened.has(i) || choices[i]) {
+    if (
+      file.parts.length === 1 ||
+      lines.length < FOLDED_FROM ||
+      opened.has(i) ||
+      choices[i] ||
+      part.markers.length > 0
+    ) {
       return (
         <div key={i} className="conflict-text">
           <Field
@@ -215,6 +228,9 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
             <div className="conflict-column-actions">
               {takeButton('ours-theirs', 'Use both', `${ours.name}, then ${theirs.name}`, '3')}
               {takeButton('theirs-ours', 'Other way around', `${theirs.name}, then ${ours.name}`)}
+              {choice?.text &&
+                choice.take !== 'text' &&
+                takeButton('text', 'Typed text', 'Back to what was typed here')}
               {choice && (
                 <button type="button" className="conflict-use" disabled={disabled} onClick={() => onChoose(i, null)}>
                   Reset

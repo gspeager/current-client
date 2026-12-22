@@ -2,7 +2,14 @@ import { useEffect } from 'react'
 import { ConflictService } from '@current-client-bindings/app'
 import { useAction } from '../../lib/useAction'
 import { useAsyncData } from '../../lib/useAsyncData'
-import { conflictsLeft, saveConflictDraft, setConflictDraft, useConflictDraft, type Choice } from './drafts'
+import {
+  conflictsLeft,
+  hasMarkersLeft,
+  saveConflictDraft,
+  setConflictDraft,
+  useConflictDraft,
+  type Choice,
+} from './drafts'
 
 // A conflicted file and what has been chosen for it. Nothing is written until save.
 export function useConflictFile(repoPath: string, path: string | null, refreshKey: unknown) {
@@ -18,6 +25,8 @@ export function useConflictFile(repoPath: string, path: string | null, refreshKe
   const file = draft?.file ?? read
   const choices = draft?.choices ?? {}
 
+  const busy = running || !!draft?.saving || draft?.savedFrom !== undefined
+
   const settled = draft?.savedFrom !== undefined && draft.savedFrom !== read
   useEffect(() => {
     if (settled && path) setConflictDraft(repoPath, path, null)
@@ -25,7 +34,7 @@ export function useConflictFile(repoPath: string, path: string | null, refreshKe
   useEffect(() => setError(null), [path, setError])
 
   const choose = (part: number, choice: Choice | null) => {
-    if (!file || !path) return
+    if (!file || !path || busy) return
     const next = { ...choices }
     if (choice) next[part] = choice
     else delete next[part]
@@ -42,12 +51,14 @@ export function useConflictFile(repoPath: string, path: string | null, refreshKe
   return {
     file,
     choices,
+    markersLeft: !!file && hasMarkersLeft({ file, choices }),
     left: file ? conflictsLeft({ file, choices }) : 0,
     total: file?.parts.filter((part) => part.conflict).length ?? 0,
     dirty: draft !== null && draft.savedFrom === undefined,
     // Something else wrote the file since the first choice was made.
-    outdated: !!draft && !!read && draft.savedFrom === undefined && read.version !== draft.file.version,
-    busy: running || draft?.savedFrom !== undefined,
+    outdated:
+      !!draft && !!read && !draft.saving && draft.savedFrom === undefined && read.version !== draft.file.version,
+    busy,
     error: draft ? saveError : (saveError ?? readError),
     choose,
     save,

@@ -185,7 +185,7 @@
 <p><strong>Resolve</strong> shows each conflict in three columns: your branch&#39;s version, the result, and the incoming branch&#39;s version, with each side named after its branch. In a narrow window they&#39;re stacked. For each conflict:</p>
 <ul>
 <li><strong>Use main</strong> and <strong>Use feature-x</strong> take one side. <strong>Use both</strong> takes the left side followed by the right one, and <strong>Other way around</strong> the reverse.</li>
-<li>The result can be typed in, whether or not a side was taken first. An empty result keeps nothing.</li>
+<li>The result can be typed in, whether or not a side was taken first. An empty result keeps nothing. If you take a side after typing, <strong>Typed text</strong> brings back what you typed.</li>
 <li><strong>Show base</strong> shows what both sides started from.</li>
 <li><strong>Reset</strong> leaves the conflict to be settled again.</li>
 </ul>
@@ -194,7 +194,7 @@
 <p>Nothing is written to the file until you say so:</p>
 <ul>
 <li><strong>Save</strong> writes what you&#39;ve chosen so far into the file. It stays conflicted, and conflicts you haven&#39;t settled keep their markers.</li>
-<li><strong>Mark resolved</strong> saves, then marks the file resolved.</li>
+<li><strong>Mark resolved</strong> saves, then marks the file resolved. It asks first when conflicts or lines that look like conflict markers are left.</li>
 </ul>
 <p>Until then your choices are kept while you look at other files or tabs, but not after the app closes. If something else changes the file in the meantime, your choices stay on screen but can&#39;t be saved over it. Copy what you need, then use <strong>Read it again</strong> to start from the file as it is now.</p>
 <p>Once every conflicted file is resolved, <strong>Continue merge</strong> in the composer becomes enabled. Edit the message if you like, then continue; the operation finishes with that message.</p>

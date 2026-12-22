@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -261,6 +262,29 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 	return err
 }
 
+// MergeAttributes is how many characters Git's conflict markers have in a file, and
+// whether Git writes any: with merge unset or binary it leaves our version there.
+func MergeAttributes(ctx context.Context, repoPath, path string) (markerSize int, merges bool, err error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "check-attr", "-z", "conflict-marker-size", "merge", "--", path)
+	if err != nil {
+		return 0, false, err
+	}
+	markerSize, merges = 7, true
+	// "<path> NUL <attribute> NUL <value> NUL" for each
+	fields := strings.Split(result.Stdout, "\x00")
+	for i := 0; i+2 < len(fields); i += 3 {
+		switch value := fields[i+2]; fields[i+1] {
+		case "conflict-marker-size":
+			if size, err := strconv.Atoi(value); err == nil && size > 0 {
+				markerSize = size
+			}
+		case "merge":
+			merges = value != "unset" && value != "binary"
+		}
+	}
+	return markerSize, merges, nil
+}
+
 // ConflictMarkerLine is the 1-based line of the first "<<<<<<< " marker in a
 // working-tree file, or 0 when it has none. It reads as it goes, so a large
 // binary file isn't held in memory.
@@ -271,7 +295,11 @@ func ConflictMarkerLine(repoPath, path string) (int, error) {
 	}
 	defer f.Close()
 	r := bufio.NewReader(f)
-	marker := []byte("<<<<<<< ")
+	size, _, err := MergeAttributes(context.Background(), repoPath, path)
+	if err != nil {
+		return 0, err
+	}
+	marker := append(bytes.Repeat([]byte("<"), size), ' ')
 	line, atLineStart := 1, true
 	for {
 		chunk, err := r.ReadSlice('\n')

@@ -3,7 +3,14 @@ import type { ContextMenuItem } from '../../components/controls/ContextMenu'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { plural } from '../../lib/plural'
 import { useDialogs } from '../../lib/useDialogs'
-import { conflictsLeft, saveConflictDraft, setConflictDraft, unsavedDraft } from '../conflicts/drafts'
+import {
+  conflictDraft,
+  conflictsLeft,
+  hasMarkersLeft,
+  saveConflictDraft,
+  setConflictDraft,
+  unsavedDraft,
+} from '../conflicts/drafts'
 
 type Side = 'ours' | 'theirs'
 
@@ -61,14 +68,24 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
 
   // Says what is still in the file, or null when it's settled.
   const leftIn = async (path: string) => {
-    const draft = unsavedDraft(repoPath, path)
-    if (draft) return conflictsLeft(draft) > 0 ? plural(conflictsLeft(draft), 'conflict') : null
+    const read =
+      unsavedDraft(repoPath, path) ??
+      (await ConflictService.GetConflictFile(repoPath, path).then(
+        (file) => ({ file, choices: {} }),
+        () => null,
+      ))
+    if (read && !read.file.whole) {
+      const left = conflictsLeft(read)
+      if (left > 0) return plural(left, 'conflict')
+      return hasMarkersLeft(read) ? 'lines that look like conflict markers' : null
+    }
     const line = await ConflictService.ConflictMarkerLine(repoPath, path).catch(() => 0)
     return line > 0 ? `conflict markers, from line ${line}` : null
   }
 
   const markResolved = async (...files: FileStatus[]) => {
     const paths = files.map((f) => f.path)
+    if (paths.some((path) => conflictDraft(repoPath, path)?.saving)) return
     const left = await Promise.all(paths.map(leftIn))
     const unsettled = paths.flatMap((path, i) => (left[i] ? [`${path} still has ${left[i]}.`] : []))
     const drafted = paths.filter((path) => unsavedDraft(repoPath, path))
@@ -88,13 +105,18 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
     }
     run(
       (async () => {
-        for (const path of drafted) {
-          await saveConflictDraft(repoPath, path)
-          setConflictDraft(repoPath, path, null)
+        const written: string[] = []
+        try {
+          for (const path of drafted) {
+            await saveConflictDraft(repoPath, path)
+            written.push(path)
+          }
+          await (paths.length === 1
+            ? StatusService.StageFile(repoPath, paths[0])
+            : StatusService.StageFiles(repoPath, paths))
+        } finally {
+          written.forEach((path) => setConflictDraft(repoPath, path, null))
         }
-        await (paths.length === 1
-          ? StatusService.StageFile(repoPath, paths[0])
-          : StatusService.StageFiles(repoPath, paths))
       })(),
     )
   }

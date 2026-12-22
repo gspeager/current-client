@@ -2,6 +2,7 @@ package conflict
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -84,12 +85,15 @@ func brief(file File) []string {
 
 const far = "1\n2\n3\n4\n5\n6\n7\n8\n"
 
+func heading(name string) string { return name + "\n=======\n" + far }
+
 func TestReadFindsTheConflicts(t *testing.T) {
 	diff3 := []string{"merge.conflictStyle", "diff3"}
 	for _, test := range []struct {
 		name               string
 		base, ours, theirs string
 		config             []string
+		attributes         string
 		edit               func(string) string
 		want               []string
 	}{
@@ -108,6 +112,19 @@ func TestReadFindsTheConflicts(t *testing.T) {
 		{name: "text that looks like a conflict", base: "<<<<<<< x\n1\n=======\n2\n>>>>>>> y\n" + far + "a\n",
 			ours: "<<<<<<< x\n1\n=======\n2\n>>>>>>> y\n" + far + "A\n", theirs: "<<<<<<< x\n1\n=======\n2\n>>>>>>> y\n" + far + "AA\n",
 			want: []string{"=<<<<<<< x\n1\n=======\n2\n>>>>>>> y\n" + far, "A\n|AA\n|a\n"}},
+		{name: "text only one side has that looks like a conflict", base: "1\n" + far + "a\n",
+			ours: "<<<<<<< x\n1\n=======\n1\n>>>>>>> y\n" + far + "A\n", theirs: "1\n" + far + "AA\n",
+			want: []string{"=<<<<<<< x\n1\n=======\n1\n>>>>>>> y\n" + far, "A\n|AA\n|a\n"}},
+		{name: "markers of another size", base: "a\n", ours: "A\n", theirs: "AA\n", attributes: "*.txt conflict-marker-size=10",
+			want: []string{"A\n|AA\n|a\n"}},
+		{name: "headings underlined like the middle", base: "Install\n=======\n", ours: "Install\n=======\nOptions\n=======\n", theirs: "Install\n=======\nY\n",
+			want: []string{"=Install\n=======\n", "Options\n=======\n|Y\n|"}},
+		{name: "a heading one side renamed and the other removed", base: heading("Old") + heading("Next"), ours: heading("New") + heading("Next"), theirs: heading("Next"),
+			want: []string{"New\n=======\n" + far + "||Old\n=======\n" + far, "=" + heading("Next")}},
+		{name: "the same with the base in the markers", base: heading("Old") + heading("Next"), ours: heading("New") + heading("Next"), theirs: heading("Next"), config: diff3,
+			want: []string{"New\n=======\n" + far + "||Old\n=======\n" + far, "=" + heading("Next")}},
+		{name: "one of its two parts in the merge that has the base", base: "a\nb\nc\n", ours: "A\n" + far + "C\n", theirs: "AA\n" + far + "CC\n",
+			want: []string{"A\n|AA\n", "=" + far, "C\n|CC\n"}},
 		{name: "one settled by hand already", base: "a\n" + far + "b\n", ours: "A\n" + far + "B\n", theirs: "AA\n" + far + "BB\n",
 			edit: func(disk string) string {
 				_, rest, _ := strings.Cut(disk, ">>>>>>> feature\n")
@@ -121,7 +138,9 @@ func TestReadFindsTheConflicts(t *testing.T) {
 			want: []string{"=a\n", "B\n|BB\n|b\n"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			dir := merged(t, test.base, test.ours, test.theirs, test.config...)
+			dir := repo(t, test.base, test.ours, test.theirs, test.config...)
+			gittest.WriteFile(t, dir, ".git/info/attributes", test.attributes)
+			mustConflict(t, dir, "merge", "feature")
 			if test.edit != nil {
 				gittest.WriteFile(t, dir, "a.txt", test.edit(onDisk(t, dir)))
 			}
@@ -132,7 +151,30 @@ func TestReadFindsTheConflicts(t *testing.T) {
 	}
 }
 
-// Which side is ours depends on the operation, and follows Git.
+// So they aren't taken for settled.
+func TestMarkersLeftInTheTextAreNamed(t *testing.T) {
+	dir := merged(t, far+"a\n"+far, "=======\n"+far+"A\n"+far, far+"AA\n"+far+"||||||| x\n")
+	gittest.WriteFile(t, dir, "a.txt", strings.Replace(onDisk(t, dir), "A\n", "A and more\n", 1))
+	file := mustRead(t, dir)
+	if want := []string{"<<<<<<< HEAD", ">>>>>>> feature"}; len(file.Parts) != 1 || !reflect.DeepEqual(file.Parts[0].Markers, want) {
+		t.Errorf("parts = %+v", file.Parts)
+	}
+}
+
+// Git makes one conflict of all of these, and hundreds when it's asked for the base.
+func TestReadManyConflictsCloseTogether(t *testing.T) {
+	var sides [3]strings.Builder
+	for i := range 1500 {
+		for side := range sides {
+			fmt.Fprintf(&sides[side], "%d by %d\nsame %d\nsame too %d\n", i, side, i, i)
+		}
+	}
+	file := mustRead(t, merged(t, sides[0].String(), sides[1].String(), sides[2].String()))
+	if len(file.Parts) != 2 || !file.Parts[0].HasBase || !strings.HasPrefix(file.Parts[0].Base, "0 by 0\n") {
+		t.Errorf("%d parts", len(file.Parts))
+	}
+}
+
 // Git makes one conflict of these, and two when it's asked for the base.
 func TestTheBaseOfConflictsCloseTogether(t *testing.T) {
 	for _, test := range []struct {
@@ -152,6 +194,7 @@ func TestTheBaseOfConflictsCloseTogether(t *testing.T) {
 	}
 }
 
+// Which side is ours depends on the operation, and follows Git.
 func TestReadDuringEachOperation(t *testing.T) {
 	for _, test := range []struct {
 		name string
@@ -184,6 +227,22 @@ func TestAFileWithoutPartsIsWhole(t *testing.T) {
 	}{
 		{"binary", func(t *testing.T) string { return merged(t, "a\x00", "b\x00", "c\x00") }},
 		{"a carriage return within a line", func(t *testing.T) string { return merged(t, "a\n", "A\rA\n", "AA\n") }},
+		{"one Git is told not to merge", func(t *testing.T) string {
+			dir := repo(t, "a\n", "A\n", "AA\n")
+			gittest.WriteFile(t, dir, ".git/info/attributes", "*.txt -merge")
+			mustConflict(t, dir, "merge", "feature")
+			return dir
+		}},
+		{"a link", func(t *testing.T) string {
+			dir := merged(t, "a\n", "A\n", "AA\n")
+			if err := os.Remove(filepath.Join(dir, "a.txt")); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Symlink("other.txt", filepath.Join(dir, "a.txt")); err != nil {
+				t.Skip(err)
+			}
+			return dir
+		}},
 		{"deleted by one side", func(t *testing.T) string {
 			dir := repo(t, "a\n", "A\n", "AA\n")
 			gittest.Run(t, dir, "rm", "-q", "a.txt")
@@ -220,6 +279,8 @@ func TestWritePutsInWhatWasChosen(t *testing.T) {
 		{name: "one, leaving the other's markers", sides: two, choices: []Choice{{Part: 0, Take: Theirs}},
 			want: "AA\n" + far + "<<<<<<< HEAD\nB\n=======\nBB\n>>>>>>> feature\n"},
 		{name: "both at the end of a file without a last line ending", sides: [3]string{"a", "A", "AA"}, choices: []Choice{{Take: OursFirst}}, want: "A\nAA"},
+		{name: "a last line without its ending that the file has twice", sides: [3]string{"}\n" + far + "a", "}\n" + far + "}", "}\n" + far + "b"},
+			choices: []Choice{{Part: 1, Take: Ours}}, want: "}\n" + far + "}"},
 		{name: "Windows line endings", sides: two, config: []string{"core.autocrlf", "true"},
 			choices: []Choice{{Part: 0, Take: Ours}, {Part: 1, Take: Text, Text: "1\nnew\n8\n"}, {Part: 2, Take: Text, Text: "x\ny\n"}},
 			want:    "A\r\n1\r\nnew\r\n8\r\nx\r\ny\r\n"},
@@ -260,6 +321,18 @@ func TestWriteKeepsMixedLineEndings(t *testing.T) {
 	}
 	if got, want := onDisk(t, dir), "A\r\n1\r\n2\n3\r\nfour\n5\n6\r\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestAnEditWhileItsWrittenIsKept(t *testing.T) {
+	dir := merged(t, "a\n", "A\n", "AA\n")
+	r, err := readFile(t.Context(), dir, "a.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	gittest.WriteFile(t, dir, "a.txt", "since\n")
+	if err := r.replace("A\n"); !errors.Is(err, ErrChanged) || onDisk(t, dir) != "since\n" {
+		t.Errorf("err = %v, file = %q", err, onDisk(t, dir))
 	}
 }
 

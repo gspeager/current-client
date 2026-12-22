@@ -80,12 +80,13 @@ func (s *ConflictService) ConflictMarkerLine(repoPath, path string) (int, error)
 }
 
 type ConflictPartInfo struct {
-	Conflict bool   `json:"conflict"`
-	Text     string `json:"text"`
-	Ours     string `json:"ours"`
-	Theirs   string `json:"theirs"`
-	Base     string `json:"base"`
-	HasBase  bool   `json:"hasBase"`
+	Conflict bool     `json:"conflict"`
+	Text     string   `json:"text"`
+	Markers  []string `json:"markers"`
+	Ours     string   `json:"ours"`
+	Theirs   string   `json:"theirs"`
+	Base     string   `json:"base"`
+	HasBase  bool     `json:"hasBase"`
 }
 
 type ConflictFileInfo struct {
@@ -109,8 +110,11 @@ func (s *ConflictService) GetConflictFile(repoPath, path string) (ConflictFileIn
 	}
 	return ConflictFileInfo{
 		Version: file.Version,
-		Parts:   mapSlice(file.Parts, func(p conflict.Part) ConflictPartInfo { return ConflictPartInfo(p) }),
-		Whole:   file.Whole,
+		Parts: mapSlice(file.Parts, func(p conflict.Part) ConflictPartInfo {
+			p.Markers = append([]string{}, p.Markers...)
+			return ConflictPartInfo(p)
+		}),
+		Whole: file.Whole,
 	}, nil
 }
 
