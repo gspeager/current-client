@@ -310,12 +310,18 @@ func TestAHookThatAddsWholeFiles(t *testing.T) {
 	dir := branch(t)
 	gittest.WriteFile(t, dir, "b.txt", "stashed\n")
 	gittest.Run(t, dir, "stash", "-q")
+	gittest.CommitFile(t, dir, "i.png", "\x00", "image")
 	gittest.CommitFile(t, dir, "b.txt", "later\n", "later")
 	if _, err := gitexec.RunIn(t.Context(), dir, "stash", "pop"); err == nil {
 		t.Fatal("no conflict")
 	}
 	conflict := gittest.Output(t, dir, "ls-files", "-s", "b.txt")
-	addHook(t, dir, `for f in a.txt b.txt; do sed -e 's/;$//' $f > formatted; cp formatted $f; done; rm formatted; git add a.txt b.txt`)
+	// An image staged one way and different on disk can't be merged with what the hook adds.
+	gittest.WriteFile(t, dir, "i.png", "\x00staged")
+	gittest.Run(t, dir, "add", "i.png")
+	gittest.WriteFile(t, dir, "i.png", "\x00later")
+	image := gittest.Output(t, dir, "ls-files", "-s", "i.png")
+	addHook(t, dir, `for f in a.txt b.txt; do sed -e 's/;$//' $f > formatted; cp formatted $f; done; rm formatted; git add a.txt b.txt i.png`)
 	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{150: "own;\n"}))
 	gittest.Run(t, dir, "add", "a.txt")
 	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN;\n", 150: "own;\n"}))
@@ -324,6 +330,9 @@ func TestAHookThatAddsWholeFiles(t *testing.T) {
 	}
 	if got := gittest.Output(t, dir, "ls-files", "-s", "b.txt"); got != conflict {
 		t.Errorf("the conflict is now %q", got)
+	}
+	if got := gittest.Output(t, dir, "ls-files", "-s", "i.png"); got != image {
+		t.Errorf("the image staged is now %q", got)
 	}
 	// What was staged by hand stays, and the hook's change elsewhere isn't undone.
 	if got := show(t, dir, ":a.txt"); got != edited(map[int]string{10: "TEN\n", 150: "own;\n"}) {
