@@ -153,7 +153,7 @@ func agedConflicts(t *testing.T, headDays int, branchDays ...int) string {
 }
 
 func TestPredictLeavesOutOldRemoteBranches(t *testing.T) {
-	dir := agedConflicts(t, 1, 30, 89, 91, 800)
+	dir := agedConflicts(t, 0, 30, 89, 91, 800)
 	got, err := Predict(context.Background(), dir)
 	if err != nil {
 		t.Fatal(err)
