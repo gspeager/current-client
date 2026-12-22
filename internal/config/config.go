@@ -120,8 +120,11 @@ type Config struct {
 	BoardTasks map[string][]string `json:"boardTasks,omitempty"`
 	// WorktreeCopies is kept by the shared Git folder, like BoardTasks.
 	WorktreeCopies map[string]WorktreeCopy `json:"worktreeCopies,omitempty"`
-	// By repository path, then task id: the task's tasks.Fingerprint when it was
-	// approved.
+	// SetupTasks is the task id to run in a new worktree, kept like BoardTasks.
+	SetupTasks map[string]string `json:"setupTasks,omitempty"`
+	// By worktree path and by the shared Git directory, then task id: the task's
+	// tasks.Fingerprint when it was approved. A worktree's own is kept too, so two
+	// whose files differ don't take turns asking.
 	TaskApprovals map[string]map[string]string `json:"taskApprovals,omitempty"`
 	// By repository path.
 	TaskChecklist map[string]TaskChecklist `json:"taskChecklist,omitempty"`

@@ -7,6 +7,7 @@ import {
   RepositoryService,
   WorktreeService,
   type CopyChoice,
+  type TaskInfo,
   type WorktreeCopyInfo,
   type WorktreeInfo,
 } from '@current-client-bindings/app'
@@ -24,6 +25,8 @@ import { shortSha } from '../../lib/text'
 import { useAction } from '../../lib/useAction'
 import CopyFiles from './CopyFiles'
 import CopyNotes from './CopyNotes'
+import type { useTasks } from '../tasks/useTasks'
+import SetupNote from './SetupNote'
 import './WorktreesPanel.scss'
 
 const NEW_BRANCH = ''
@@ -32,6 +35,8 @@ const NEW_BRANCH = ''
 export interface AddedWorktree {
   folder: string
   copy: WorktreeCopyInfo
+  // The task chosen to run in it.
+  setup?: TaskInfo
 }
 
 interface WorktreesPanelProps {
@@ -44,6 +49,8 @@ interface WorktreesPanelProps {
   onOpenRepository: (path: string) => void
   onWorktreesChanged?: () => void
   onOpenBoard: () => void
+  // Left out where local commands are off.
+  tasks?: Pick<ReturnType<typeof useTasks>, 'list' | 'run' | 'stop' | 'runOf' | 'error' | 'setSetup'>
 }
 
 function parentFolder(path: string): string {
@@ -59,6 +66,7 @@ function WorktreesPanel({
   onOpenRepository,
   onWorktreesChanged,
   onOpenBoard,
+  tasks,
 }: WorktreesPanelProps) {
   const {
     data: worktrees,
@@ -79,6 +87,7 @@ function WorktreesPanel({
   )
   const [picked, setPicked] = useState<{ from: CopyChoice[]; choices: CopyChoice[] } | null>(null)
   const choices = picked && picked.from === ignored ? picked.choices : ignored
+  const setup = tasks?.list?.tasks.find((task) => task.id === tasks.list?.setup)
   const rowMenu = useRowMenu()
   const readThrough = useOpenReadThrough()
   const error = loadError ?? actionError
@@ -107,7 +116,9 @@ function WorktreesPanel({
     void run(() => WorktreeService.Add(repoPath, folder, branch, existingBranch === NEW_BRANCH, choices ?? [])).then(
       (copy) => {
         if (!copy) return
-        onAdded({ folder, copy })
+        onAdded({ folder, copy, setup })
+        // Without its files, the task could fail for want of them.
+        if (setup && !copy.problem) void tasks?.run(setup, folder)
         setShowNew(false)
         setExistingBranch(NEW_BRANCH)
         setNewBranchName('')
@@ -253,6 +264,21 @@ function WorktreesPanel({
               {ignored && choices && choices.length > 0 && (
                 <CopyFiles choices={choices} onChange={(next) => setPicked({ from: ignored, choices: next })} />
               )}
+              {!!tasks?.list?.tasks.length && (
+                <select
+                  aria-label="Setup task"
+                  title="Runs in the new worktree once it's added"
+                  value={setup?.id ?? ''}
+                  onChange={(e) => void tasks.setSetup(e.target.value)}
+                >
+                  <option value="">No setup task</option>
+                  {tasks.list.tasks.map((task) => (
+                    <option key={task.id} value={task.id}>
+                      Then run {task.command}
+                    </option>
+                  ))}
+                </select>
+              )}
               {ignoredError && <p className="worktrees-panel-error">{ignoredError}</p>}
               <button
                 type="button"
@@ -282,6 +308,7 @@ function WorktreesPanel({
             </p>
             {added.copy.files > 0 && <p className="worktrees-panel-note">{plural(added.copy.files, 'file')} copied</p>}
             <CopyNotes copy={added.copy} />
+            {added.setup && tasks && <SetupNote task={added.setup} path={added.folder} tasks={tasks} />}
           </div>
         )}
         {error && <p className="worktrees-panel-error">{error}</p>}

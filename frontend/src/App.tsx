@@ -721,6 +721,7 @@ function App({
             onOpenRepository={repo.openRecent}
             onOpenWorktreeBoard={() => openHandoff('worktrees')}
             addedWorktree={addedWorktrees[repo.repoPath] ?? null}
+            tasks={terminalsOff ? undefined : tasks}
             onWorktreeAdded={worktreeAdded(repo.repoPath)}
             width={navWidth.width}
             collapsed={navCollapsed}

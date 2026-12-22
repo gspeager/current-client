@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -92,11 +93,14 @@ func TestChecklistAndCustomCommands(t *testing.T) {
 	if err := s.SetChecklist(repo, "push", []string{"make:x"}); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.SetSetup(repo, "custom:deploy"); err != nil {
+		t.Fatal(err)
+	}
 	list, err := s.List(repo)
 	if err != nil || len(list.Tasks) != 1 || list.Tasks[0].Command != "echo again" || !list.Tasks[0].Custom {
 		t.Fatalf("list = %+v, %v", list, err)
 	}
-	if len(list.BeforeCommit) != 1 || list.BeforeCommit[0] != "custom:deploy" || list.BeforePush[0] != "make:x" {
+	if len(list.BeforeCommit) != 1 || list.BeforeCommit[0] != "custom:deploy" || list.BeforePush[0] != "make:x" || list.Setup != "custom:deploy" {
 		t.Fatalf("checklist = %+v", list)
 	}
 	if err := s.RemoveCustom(repo, "deploy"); err != nil {
@@ -296,9 +300,11 @@ func TestAStoppedRunLeavesTheLastResult(t *testing.T) {
 	}
 }
 
-func TestANewWorktreeHasTheRepositorysTasksAndNoApprovals(t *testing.T) {
+func TestANewWorktreeHasTheRepositorysTasksAndApprovals(t *testing.T) {
 	repo := taskRepo(t)
+	gittest.CommitFile(t, repo, "Makefile", "setup:\n\ttrue\n", "make")
 	runTask(t, repo, "custom:pass")
+	runTask(t, repo, "make:setup")
 	var s TaskService
 	if err := s.SetOnBoard(repo, []string{"custom:pass"}); err != nil {
 		t.Fatal(err)
@@ -313,29 +319,40 @@ func TestANewWorktreeHasTheRepositorysTasksAndNoApprovals(t *testing.T) {
 	gittest.Run(t, repo, "worktree", "add", "-q", "-b", "other", worktree)
 
 	list, err := s.List(worktree)
-	if err != nil || len(list.Tasks) != 4 || !reflect.DeepEqual(list.OnBoard, []string{"custom:pass"}) {
+	if err != nil || len(list.Tasks) != 5 || !reflect.DeepEqual(list.OnBoard, []string{"custom:pass"}) {
 		t.Fatalf("list = %+v, %v", list, err)
 	}
 	for _, task := range list.Tasks {
-		if task.Approved {
-			t.Errorf("%s is approved in a new worktree", task.ID)
+		if want := task.ID == "custom:pass" || task.ID == "make:setup"; task.Approved != want {
+			t.Errorf("%s approved in a new worktree = %v, want %v", task.ID, task.Approved, want)
 		}
-	}
-	if err := s.Run(worktree, "custom:pass", "r"); !errors.Is(err, errTaskNotApproved) {
-		t.Errorf("an unapproved run: %v", err)
 	}
 	if results, _ := s.Results(worktree); len(results) != 0 {
 		t.Errorf("results of a worktree nothing ran in = %+v", results)
 	}
 
+	// Another branch's Makefile is another command, and approving it leaves the first.
+	gittest.WriteFile(t, worktree, "Makefile", "setup:\n\tfalse\n")
+	if err := s.Run(worktree, "make:setup", "r"); !errors.Is(err, errTaskNotApproved) {
+		t.Errorf("a changed command ran without being seen: %v", err)
+	}
+	runTask(t, worktree, "make:setup")
+	runTask(t, worktree, "custom:pass")
+	for _, path := range []string{repo, worktree} {
+		list, _ := s.List(path)
+		if i := slices.IndexFunc(list.Tasks, func(task TaskInfo) bool { return task.ID == "make:setup" }); !list.Tasks[i].Approved {
+			t.Errorf("%s asks again after the other's was approved", path)
+		}
+	}
+
 	// The repository's own command wins over an older one of its name.
-	if list, _ = s.List(repo); len(list.Tasks) != 5 {
+	if list, _ = s.List(repo); len(list.Tasks) != 6 {
 		t.Errorf("the first worktree lists %+v", list.Tasks)
 	}
 	if err := s.RemoveCustom(repo, "pass"); err != nil {
 		t.Fatal(err)
 	}
-	if list, _ = s.List(repo); len(list.Tasks) != 4 {
+	if list, _ = s.List(repo); len(list.Tasks) != 5 {
 		t.Errorf("after removing one, it lists %+v", list.Tasks)
 	}
 }

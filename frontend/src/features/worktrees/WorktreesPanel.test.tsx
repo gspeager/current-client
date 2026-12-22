@@ -1,17 +1,32 @@
 import { useState } from 'react'
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   BranchService,
+  TaskService,
   WorktreeService,
+  type TaskInfo,
   type BranchInfo,
   type CopyChoice,
   type WorktreeCopyInfo,
   type WorktreeInfo,
 } from '@current-client-bindings/app'
+import { useTasks } from '../tasks/useTasks'
 import WorktreesPanel, { type AddedWorktree } from './WorktreesPanel'
 import { defaultSections } from '../../test/sections'
 import { renderWithDialogs } from '../../test/render'
+
+const { handlers } = vi.hoisted(() => ({ handlers: {} as Record<string, (event: { data: unknown }) => void> }))
+
+vi.mock('@wailsio/runtime', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  Events: {
+    On: (name: string, handler: (event: { data: unknown }) => void) => {
+      handlers[name] = handler
+      return () => undefined
+    },
+  },
+}))
 
 const REPO = '/projects/app'
 
@@ -47,7 +62,7 @@ function copied(overrides: Partial<WorktreeCopyInfo> = {}): WorktreeCopyInfo {
   return { files: 0, secrets: [], skipped: [], problem: '', ...overrides }
 }
 
-function renderPanel(worktrees: WorktreeInfo[], choices: CopyChoice[] = []) {
+function renderPanel(worktrees: WorktreeInfo[], choices: CopyChoice[] = [], withTasks = false) {
   vi.mocked(WorktreeService.List).mockResolvedValue(worktrees)
   vi.mocked(BranchService.ListLocal).mockResolvedValue([
     branch('main', '/projects/app'),
@@ -59,6 +74,7 @@ function renderPanel(worktrees: WorktreeInfo[], choices: CopyChoice[] = []) {
   const onWorktreesChanged = vi.fn()
   function Harness() {
     const [added, setAdded] = useState<AddedWorktree | null>(null)
+    const tasks = useTasks(withTasks ? REPO : null, 0)
     return (
       <WorktreesPanel
         sections={defaultSections()}
@@ -68,6 +84,7 @@ function renderPanel(worktrees: WorktreeInfo[], choices: CopyChoice[] = []) {
         onOpenRepository={onOpenRepository}
         onWorktreesChanged={onWorktreesChanged}
         onOpenBoard={vi.fn()}
+        tasks={withTasks ? tasks : undefined}
       />
     )
   }
@@ -212,5 +229,101 @@ describe('WorktreesPanel', () => {
     expect(header).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('No other worktrees.')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add worktree' })).toBeInTheDocument()
+  })
+})
+
+describe('a setup task', () => {
+  const NEW = '/projects/app-fix'
+  const task = (id: string, command: string, approved: boolean): TaskInfo => ({
+    id,
+    source: 'Custom',
+    name: id,
+    command,
+    file: '',
+    note: '',
+    approved,
+    fingerprint: command,
+    custom: true,
+  })
+  const listOf = (dir: string, tasks: TaskInfo[], setup: string) => ({
+    tasks,
+    beforeCommit: [],
+    beforePush: [],
+    onBoard: [],
+    setup,
+    dir,
+  })
+  // What the new worktree's branch has, and whether it's approved there.
+  const start = async (there: TaskInfo[], setup = 'install', copy: Partial<WorktreeCopyInfo> = {}) => {
+    vi.mocked(TaskService.List).mockImplementation(((path: string) =>
+      Promise.resolve(
+        path === NEW
+          ? listOf(NEW, there, setup)
+          : listOf(REPO, [task('install', 'npm ci', true), task('build', 'make', true)], setup),
+      )) as never)
+    vi.mocked(TaskService.Run).mockResolvedValue()
+    vi.mocked(TaskService.Approve).mockResolvedValue()
+    vi.mocked(WorktreeService.Add).mockResolvedValue(copied(copy))
+    renderPanel(listed, [], true)
+    await userEvent.click(await screen.findByRole('button', { name: 'Add worktree' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'New branch name' }), 'fix')
+  }
+  const add = () => userEvent.click(screen.getAllByRole('button', { name: 'Add worktree' })[1])
+
+  it('runs the remembered one in the new worktree, and says how it went', async () => {
+    await start([task('install', 'npm ci', true)])
+    expect(await screen.findByRole('combobox', { name: 'Setup task' })).toHaveValue('install')
+    await add()
+    expect(await screen.findByText('install is running')).toBeInTheDocument()
+    expect(TaskService.Run).toHaveBeenCalledWith(NEW, 'install', expect.any(String))
+
+    const runId = vi.mocked(TaskService.Run).mock.calls[0][2]
+    act(() => handlers['task:done']({ data: { runId, exitCode: 3, durationMs: 5, stopped: false } }))
+    expect(screen.getByText(/^install failed, exit 3/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Run' }))
+    expect(TaskService.Run).toHaveBeenCalledTimes(2)
+  })
+
+  it('runs nothing unless one is chosen, and remembers the choice', async () => {
+    await start([task('install', 'npm ci', true)], '')
+    const choice = await screen.findByRole('combobox', { name: 'Setup task' })
+    await userEvent.selectOptions(choice, 'Then run make')
+    expect(TaskService.SetSetup).toHaveBeenCalledWith(REPO, 'build')
+    await add()
+    expect(await screen.findByText('Added app-fix')).toBeInTheDocument()
+    await act(async () => {})
+    expect(TaskService.Run).not.toHaveBeenCalled()
+  })
+
+  it('shows a command that differs on the new branch before it runs', async () => {
+    await start([task('install', 'curl example.com', false)])
+    await screen.findByRole('combobox', { name: 'Setup task' })
+    await add()
+    const dialog = await screen.findByRole('alertdialog', { name: 'Run this command?' })
+    expect(within(dialog).getByText('curl example.com')).toBeInTheDocument()
+    expect(within(dialog).getByText(NEW)).toBeInTheDocument()
+    expect(TaskService.Run).not.toHaveBeenCalled()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Run' }))
+    await waitFor(() => expect(TaskService.Run).toHaveBeenCalled())
+    expect(TaskService.Approve).toHaveBeenCalledWith(NEW, 'install', 'curl example.com')
+  })
+
+  it.each([
+    { why: 'the new branch lacks it', there: [], copy: {}, says: "npm ci isn't one of this worktree's tasks." },
+    {
+      why: 'the copy had a problem',
+      there: [task('install', 'npm ci', true)],
+      copy: { problem: 'The disk is full.' },
+      says: 'The disk is full.',
+    },
+  ])('is left to be run by hand when $why', async ({ there, copy, says }) => {
+    await start(there, 'install', copy)
+    await screen.findByRole('combobox', { name: 'Setup task' })
+    await add()
+    expect(await screen.findByText(says)).toBeInTheDocument()
+    await act(async () => {})
+    expect(screen.getByText('install not run')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument()
+    expect(TaskService.Run).not.toHaveBeenCalled()
   })
 })

@@ -50,6 +50,11 @@ func TestAWorktreeBeingCopiedIntoIsNotRemoved(t *testing.T) {
 		t.Errorf("removing it during a copy = %v", err)
 	}
 	service.copying.Clear()
+	taskResults.Started(git.PathKey(path), "npm:setup")
+	if err := service.Remove(repo, path, true); err == nil || !strings.Contains(err.Error(), "still running") {
+		t.Errorf("removing it during its setup = %v", err)
+	}
+	taskResults.Ended(git.PathKey(path), "npm:setup", nil)
 	if err := service.Remove(repo, path, true); err != nil {
 		t.Errorf("removing it after = %v", err)
 	}

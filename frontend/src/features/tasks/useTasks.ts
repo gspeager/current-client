@@ -131,11 +131,15 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
 
   // Shows the command and folder before its first run, and again if it has changed.
   // The list is read again first, since editing a Makefile moves no ref.
-  // path is another worktree's, whose approvals are its own.
+  // path is another worktree's, where the command can differ.
   const run = async (listed: TaskInfo, path = repoPath) => {
     if (!path) return
     const fresh = await TaskService.List(path).catch(() => null)
-    const task = fresh?.tasks.find((item) => item.id === listed.id) ?? listed
+    const task = fresh ? fresh.tasks.find((item) => item.id === listed.id) : listed
+    if (!task) {
+      setError(`${listed.command} isn't one of this worktree's tasks.`)
+      return
+    }
     if (!task.approved) {
       const confirmed = await confirm({
         title: 'Run this command?',
@@ -200,6 +204,12 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     reload()
   }
 
+  const setSetup = async (id: string) => {
+    if (!repoPath) return
+    await TaskService.SetSetup(repoPath, id).catch((err: unknown) => setError(errorMessage(err)))
+    reload()
+  }
+
   const runOf = (taskId: string, path = repoPath): TaskRun | undefined => runs[key(taskId, path)]
 
   return {
@@ -215,6 +225,7 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     runChecklist,
     setChecklist,
     setOnBoard,
+    setSetup,
     reload,
   }
 }
