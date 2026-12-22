@@ -1,5 +1,18 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useEventListener, useOnClickOutside } from 'usehooks-ts'
+
+// Chromium keeps the style of what a closed <details> hides, so an animation
+// plays only the first time it opens unless it's started over. An observer runs
+// before the menu is painted, and the toggle event after.
+const restarts = new MutationObserver((changes) => {
+  for (const { target } of changes) {
+    const menu = (target as HTMLDetailsElement).lastElementChild as HTMLElement | null
+    if (!(target as HTMLDetailsElement).open || !menu) continue
+    menu.style.animation = 'none'
+    void menu.offsetWidth
+    menu.style.animation = ''
+  }
+})
 
 // Closes a <details> menu on Escape or a click outside it. Setting .open fires
 // the element's toggle event, so a controlled menu's onToggle still sees it.
@@ -11,6 +24,9 @@ export function useDismissibleDetails() {
   useOnClickOutside(ref, close)
   useEventListener('keydown', (e) => {
     if (e.key === 'Escape') close()
+  })
+  useEffect(() => {
+    if (ref.current) restarts.observe(ref.current, { attributeFilter: ['open'] })
   })
   return ref
 }

@@ -1,5 +1,13 @@
 @use 'patterns';
 
+// What patterns.appear plays.
+@keyframes current-client-appear {
+  from {
+    opacity: 0;
+    translate: var(--appear-from);
+  }
+}
+
 // Classes components use without a stylesheet of their own.
 .visually-hidden {
   position: absolute;

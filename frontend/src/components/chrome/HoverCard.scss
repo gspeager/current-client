@@ -1,5 +1,8 @@
-// design-system.md: nothing slides or fades in; it appears.
+@use '../../styles/patterns';
+
 .hover-card {
+  @include patterns.appear(var(--dur-fast));
+
   position: fixed;
   z-index: var(--z-popover);
   width: 320px;
