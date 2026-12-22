@@ -57,13 +57,13 @@
 }
 
 .terminal-panel-hide {
-  @include patterns.eased;
-
   margin-left: auto;
 }
 
 .terminal-panel-action,
 .terminal-panel-hide {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   height: var(--h-micro);

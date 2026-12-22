@@ -1,3 +1,5 @@
+@use '../patterns';
+
 // Everything is scoped to the .current-client root so Current Client can be embedded in another
 // app's page without its styles reaching outside it. :where() keeps each rule
 // at the specificity it had as a page-wide rule.
@@ -48,11 +50,9 @@
     }
   }
 
-  // Pressed, a control goes one step darker over whatever fill it has. Important:
-  // hover states set the `background` shorthand.
   button:not(:disabled, [aria-disabled='true']):active,
   summary:active {
-    background-image: linear-gradient(var(--press), var(--press)) !important;
+    @include patterns.pressed;
   }
 
   // Native selects keep their OS menu, under the app's own arrow.

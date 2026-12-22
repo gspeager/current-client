@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useSlidingMarker } from './useSlidingMarker'
 import './SegmentedControl.scss'
@@ -21,6 +21,10 @@ interface SegmentedControlProps<T extends string> {
 function SegmentedControl<T extends string>({ value, onChange, options, fill = false }: SegmentedControlProps<T>) {
   const picked = useRef<T>()
   const container = useSlidingMarker<HTMLDivElement>(value, { picked: picked.current === value })
+  // After the marker's own effect: a pick slides it once, not each time its value comes back.
+  useLayoutEffect(() => {
+    picked.current = undefined
+  }, [value])
   return (
     <div ref={container} className={clsx('segmented-control', fill && 'segmented-control-fill')}>
       {options.map((option) => {

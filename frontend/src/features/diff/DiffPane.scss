@@ -92,8 +92,6 @@
 }
 
 .diff-stage-hunk {
-  @include patterns.eased;
-
   color: var(--on-surface);
   background: var(--surface-highest);
 

@@ -31,6 +31,12 @@
     box-shadow var(--dur-fast) var(--ease);
 }
 
+// One step darker over whatever fill a control has. Important: hover states set the
+// `background` shorthand. Buttons and summaries have it already.
+@mixin pressed {
+  background-image: linear-gradient(var(--press), var(--press)) !important;
+}
+
 @mixin disabled {
   &:disabled {
     opacity: 0.6;

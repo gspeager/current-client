@@ -62,6 +62,13 @@ describe('useSlidingMarker', () => {
     await userEvent.click(screen.getByRole('button', { name: 'elsewhere' }))
     expect(screen.getByRole('button', { name: 'B' })).toHaveAttribute('aria-pressed', 'true')
     expect(starts).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: 'A' }))
+    expect(starts).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'elsewhere' }))
+    await userEvent.click(screen.getByRole('button', { name: 'elsewhere' }))
+    expect(screen.getByRole('button', { name: 'A' })).toHaveAttribute('aria-pressed', 'true')
+    expect(starts).toHaveLength(1)
   })
 
   it('slides between the tabs of one repository, not into another one', () => {

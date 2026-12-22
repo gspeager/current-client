@@ -180,8 +180,6 @@
 }
 
 .commit-composer-coauthors-option {
-  @include patterns.eased;
-
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -222,6 +220,8 @@
   font: var(--ui-xs);
 
   button {
+    @include patterns.eased;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -270,6 +270,10 @@
 
   &:hover {
     background: var(--surface-container);
+  }
+
+  &:active {
+    @include patterns.pressed;
   }
 }
 
