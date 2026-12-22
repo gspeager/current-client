@@ -434,19 +434,57 @@ func addBase(ctx context.Context, repoPath string, parts []raw, ours, base, thei
 		return
 	}
 	for i, p := range missing {
-		var found []raw
-		for _, m := range merged {
-			if holds(m.ours, p.ours) && holds(m.theirs, p.theirs) {
-				found = append(found, m)
+		for n := 1; ; n++ {
+			runs := runsOf(merged, n, base)
+			var found []raw
+			for _, m := range runs {
+				if holds(m.ours, p.ours) && holds(m.theirs, p.theirs) {
+					found = append(found, m)
+				}
+			}
+			if len(found) > 1 && len(runs) == len(missing) && holds(runs[i].ours, p.ours) && holds(runs[i].theirs, p.theirs) {
+				found = []raw{runs[i]}
+			}
+			if len(found) == 1 {
+				p.base, p.hasBase = found[0].base, true
+			}
+			if len(found) > 0 || len(runs) == 0 {
+				break
 			}
 		}
-		switch {
-		case len(found) == 1:
-			p.base, p.hasBase = found[0].base, true
-		case len(found) > 1 && len(merged) == len(missing) && holds(merged[i].ours, p.ours) && holds(merged[i].theirs, p.theirs):
-			p.base, p.hasBase = merged[i].base, true
+	}
+}
+
+// remerged is a conflict of a merge with its base, and the text before it.
+type remerged struct {
+	raw
+	before string
+}
+
+// Git makes one conflict of two with this many lines between them or fewer, but not
+// where it's asked for the base too.
+const joinedWithin = 3
+
+// runsOf is each run of n conflicts that Git would have made one of.
+func runsOf(merged []remerged, n int, base string) []raw {
+	var runs []raw
+next:
+	for i := 0; i+n <= len(merged); i++ {
+		run := merged[i].raw
+		for _, m := range merged[i+1 : i+n] {
+			if len(lines(m.before)) > joinedWithin {
+				continue next
+			}
+			run.ours += m.before + m.ours
+			run.theirs += m.before + m.theirs
+			run.base += m.before + m.base
+		}
+		// It isn't there where both sides made the same change in between.
+		if n == 1 || holds(base, run.base) {
+			runs = append(runs, run)
 		}
 	}
+	return runs
 }
 
 func holds(all, block string) bool {
@@ -457,7 +495,7 @@ func holds(all, block string) bool {
 // Longer than any marker a file is likely to have.
 const ownMarkers = 61
 
-func mergeAgain(ctx context.Context, repoPath, ours, base, theirs string) ([]raw, error) {
+func mergeAgain(ctx context.Context, repoPath, ours, base, theirs string) ([]remerged, error) {
 	dir, err := os.MkdirTemp("", "current-client-conflict-*")
 	if err != nil {
 		return nil, err
@@ -480,10 +518,13 @@ func mergeAgain(ctx context.Context, repoPath, ours, base, theirs string) ([]raw
 		return nil, gitexec.WrapResult(result)
 	}
 	parts := split(result.Stdout, ownMarkers, ours, theirs)
-	var conflicts []raw
+	var conflicts []remerged
+	before := ""
 	for _, p := range parts {
 		if p.conflict {
-			conflicts = append(conflicts, p)
+			conflicts = append(conflicts, remerged{raw: p, before: before})
+		} else {
+			before = p.text
 		}
 	}
 	return conflicts, nil

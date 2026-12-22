@@ -133,6 +133,25 @@ func TestReadFindsTheConflicts(t *testing.T) {
 }
 
 // Which side is ours depends on the operation, and follows Git.
+// Git makes one conflict of these, and two when it's asked for the base.
+func TestTheBaseOfConflictsCloseTogether(t *testing.T) {
+	for _, test := range []struct {
+		name, base, ours, theirs string
+		want                     []string
+	}{
+		{"joined", "a\n1\n2\nb\n" + far + "c\n", "A\n1\n2\nB\n" + far + "C\n", "x\n1\n2\ny\n" + far + "z\n",
+			[]string{"A\n1\n2\nB\n|x\n1\n2\ny\n|a\n1\n2\nb\n", "=" + far, "C\n|z\n|c\n"}},
+		{"with the same change between them", "a\n1\n2\n3\nb\n", "A\n1\nT\n3\nB\n", "x\n1\nT\n3\ny\n",
+			[]string{"A\n1\nT\n3\nB\n|x\n1\nT\n3\ny\n"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := brief(mustRead(t, merged(t, test.base, test.ours, test.theirs))); !reflect.DeepEqual(got, test.want) {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
 func TestReadDuringEachOperation(t *testing.T) {
 	for _, test := range []struct {
 		name string
