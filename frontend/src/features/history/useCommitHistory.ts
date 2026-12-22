@@ -27,20 +27,21 @@ export function useCommitHistory(
   // Pages requested before the latest repo/filter change are discarded.
   const generation = useRef(0)
   // Known at once, where the state waits for a render: a page asked for in between
-  // would load the same commits again.
+  // would load the same commits again, and one that came would be added to a list
+  // that was just cleared.
   const settled = useRef(true)
   const ended = useRef(false)
-  const loaded = useRef(0)
+  const loaded = useRef<CommitInfo[]>([])
 
   const fetchPage = (limit: number) => {
     const requested = generation.current
     settled.current = false
     setLoading(true)
-    HistoryService.GetHistory(repoPath, limit, loaded.current, filter)
+    HistoryService.GetHistory(repoPath, limit, loaded.current.length, filter)
       .then((page) => {
         if (requested !== generation.current) return
-        loaded.current += page.length
-        setCommits((prev) => [...prev, ...page])
+        loaded.current = [...loaded.current, ...page]
+        setCommits(loaded.current)
         if (page.length < limit) {
           ended.current = true
           setDone(true)
@@ -63,15 +64,15 @@ export function useCommitHistory(
 
   // Loads every commit down to a row a jump has asked for.
   const loadThrough = useEventCallback((row: number) => {
-    if (!settled.current || ended.current || row < loaded.current) return
-    fetchPage(row - loaded.current + PAGE_SIZE)
+    if (!settled.current || ended.current || row < loaded.current.length) return
+    fetchPage(row - loaded.current.length + PAGE_SIZE)
   })
 
   const restart = useEventCallback(() => {
     generation.current++
     ended.current = false
-    loaded.current = 0
-    setCommits([])
+    loaded.current = []
+    setCommits(loaded.current)
     setDone(false)
     setError(null)
     fetchPage(initialLoadThrough ? initialLoadThrough + 50 : PAGE_SIZE)
