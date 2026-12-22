@@ -262,6 +262,8 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 	return err
 }
 
+const usualMarkerSize = 7
+
 // MergeAttributes is how many characters Git's conflict markers have in a file, and
 // whether Git writes any: with merge unset or binary it leaves our version there.
 func MergeAttributes(ctx context.Context, repoPath, path string) (markerSize int, merges bool, err error) {
@@ -269,7 +271,7 @@ func MergeAttributes(ctx context.Context, repoPath, path string) (markerSize int
 	if err != nil {
 		return 0, false, err
 	}
-	markerSize, merges = 7, true
+	markerSize, merges = usualMarkerSize, true
 	// "<path> NUL <attribute> NUL <value> NUL" for each
 	fields := strings.Split(result.Stdout, "\x00")
 	for i := 0; i+2 < len(fields); i += 3 {
@@ -297,7 +299,7 @@ func ConflictMarkerLine(repoPath, path string) (int, error) {
 	r := bufio.NewReader(f)
 	size, _, err := MergeAttributes(context.Background(), repoPath, path)
 	if err != nil {
-		return 0, err
+		size = usualMarkerSize
 	}
 	marker := append(bytes.Repeat([]byte("<"), size), ' ')
 	line, atLineStart := 1, true
