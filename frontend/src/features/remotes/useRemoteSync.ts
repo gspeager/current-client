@@ -3,6 +3,7 @@ import { BranchService, RemoteService, type PushResult } from '@current-client-b
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import type { ActionResult } from '../../lib/actionResult'
 import { errorMessage } from '../../lib/errors'
+import { allowKeptLocal } from '../../lib/keepLocal'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
@@ -34,7 +35,7 @@ export function useRemoteSync(
     onSynced()
     onResult?.({ text: 'Pulled', undoable: true })
   }
-  const { show } = useDialogs()
+  const { confirm, show } = useDialogs()
   // A second click while the first preview is read pushes nothing more.
   const previewing = useRef(false)
   const preview = async (path: string, kind: PushKind, remote: string, branch: string, options: PushPreviewOptions) => {
@@ -57,6 +58,7 @@ export function useRemoteSync(
   const pushSettingUpstream = async (path: string, then?: (result: PushResult) => void) => {
     try {
       const [status, remoteName] = await Promise.all([BranchService.CurrentBranchStatus(path), primaryRemoteName(path)])
+      if (!(await allowKeptLocal(confirm, path, 'branches', [status.current]))) return
       const protection = await protectionFor(path, `${remoteName}/${status.current}`, 'push')
       const confirmed = await preview(path, 'set-upstream', remoteName, status.current, {
         title: 'Push and set upstream',
@@ -79,6 +81,7 @@ export function useRemoteSync(
     if (!repoPath) return
     pushOp.setError(null)
     try {
+      if (!(await allowKeptLocal(confirm, repoPath, 'push'))) return
       const protection = await protectionFor(repoPath, '', 'push')
       const confirmed = await preview(repoPath, 'push', '', '', {
         title: protection ? 'Push to a protected branch' : 'Push',
@@ -112,6 +115,7 @@ export function useRemoteSync(
         pushOp.setError('No upstream configured to force-push to.')
         return
       }
+      if (!(await allowKeptLocal(confirm, repoPath, 'branches', [status.current]))) return
       const protection = await protectionFor(repoPath, status.upstream, 'force-push')
       const previewed = await preview(repoPath, 'force', '', '', {
         title: 'Force-push',
@@ -143,6 +147,7 @@ export function useRemoteSync(
     if (!repoPath) return
     try {
       const remote = await primaryRemoteName(repoPath)
+      if (!(await allowKeptLocal(confirm, repoPath, 'tags', [''], remote))) return
       const confirmed = await preview(repoPath, 'tags', remote, '', {
         title: 'Push tags',
         confirmLabel: 'Push tags',

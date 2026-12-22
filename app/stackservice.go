@@ -307,6 +307,7 @@ func (s *StackService) PushAll(ctx context.Context, repoPath, root, remote strin
 		return err
 	}
 	var branches []string
+	tips := map[string]string{}
 	for _, link := range layers {
 		// Merged: a host may have deleted it, and this would bring it back.
 		if link.Merged {
@@ -314,14 +315,20 @@ func (s *StackService) PushAll(ctx context.Context, repoPath, root, remote strin
 		}
 		if tip, err := git.ResolveCommit(ctx, repoPath, "refs/heads/"+link.Branch); err == nil {
 			branches = append(branches, link.Branch)
-			// What the push overwrites on the remote, as of the last fetch.
-			if theirs, err := git.ResolveCommit(ctx, repoPath, "refs/remotes/"+remote+"/"+link.Branch); err == nil && theirs != tip {
-				snapshotTip(repoPath, "force-push", link.Branch, theirs)
-			}
+			tips[link.Branch] = tip
 		}
 	}
 	if len(branches) == 0 {
 		return &gitexec.AppError{Message: "This stack has no branches to push."}
+	}
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: branches}); err != nil {
+		return err
+	}
+	for _, branch := range branches {
+		// What the push overwrites on the remote, as of the last fetch.
+		if theirs, err := git.ResolveCommit(ctx, repoPath, "refs/remotes/"+remote+"/"+branch); err == nil && theirs != tips[branch] {
+			snapshotTip(repoPath, "force-push", branch, theirs)
+		}
 	}
 	return git.PushStack(ctx, repoPath, remote, branches)
 }

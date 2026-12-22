@@ -46,6 +46,7 @@ function Harness({
       <StackSection
         repoPath="/repo"
         list={info}
+        keptLocal={[]}
         current="top"
         inOperation={inOperation}
         restack={restack}

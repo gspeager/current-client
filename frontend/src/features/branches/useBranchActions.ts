@@ -33,6 +33,8 @@ export function useBranchActions({
   const { confirm, prompt } = useDialogs()
   const { error, setError, fail, run } = useAction()
   const [squashed, setSquashed] = useState<string | null>(null)
+  // The branch just kept local, until dismissed or allowed.
+  const [keptLocal, setKeptLocal] = useState<string | null>(null)
   const [deleted, setDeleted] = useState<DeletedBranch[] | null>(null)
 
   const { checkingOut, track } = useCheckingOut()
@@ -133,6 +135,14 @@ export function useBranchActions({
       })
   }
 
+  const setKeepLocal = (name: string, on: boolean) =>
+    void run(() =>
+      BranchService.SetKeepLocal(repoPath, name, on).then(() => {
+        setKeptLocal(on ? name : null)
+        reloadBranches()
+      }),
+    )
+
   const unsetUpstream = (name: string) =>
     void run(() => BranchService.UnsetUpstream(repoPath, name).then(onBranchesChanged))
 
@@ -168,6 +178,9 @@ export function useBranchActions({
     rebaseOnto,
     remove,
     unsetUpstream,
+    keptLocal,
+    setKeptLocal,
+    setKeepLocal,
     restore,
   }
 }

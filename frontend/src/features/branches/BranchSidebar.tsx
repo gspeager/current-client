@@ -9,6 +9,7 @@ import {
   OverlapService,
   RemoteService,
 } from '@current-client-bindings/app'
+import { useDialogs } from '../../lib/useDialogs'
 import CompareModal from '../history/CompareModal'
 import { useOpenReadThrough } from '../../lib/readThrough'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
@@ -69,6 +70,7 @@ function BranchSidebar({
 }: BranchSidebarProps) {
   useClockTick()
   const { branchColor } = useLaneColors()
+  const { confirm } = useDialogs()
   const {
     data: branches,
     error: loadError,
@@ -170,7 +172,7 @@ function BranchSidebar({
     branchesChanged()
   }
 
-  const createChange = (name: string) => createChangeFor(repoPath, name, onCreateChange)
+  const createChange = (name: string) => createChangeFor(confirm, repoPath, name, onCreateChange)
 
   // The branch's merge request when one is known, else its tree on the host.
   const branchHostPage = (b: BranchInfo): string => {
@@ -245,6 +247,10 @@ function BranchSidebar({
         },
         { separatorBefore: true, label: 'Rename…', onClick: () => actions.rename(b.name) },
         { label: 'Set upstream…', onClick: () => setUpstreamFor(b) },
+        {
+          label: b.keptLocal ? 'Allow pushing' : 'Keep local',
+          onClick: () => actions.setKeepLocal(b.name, !b.keptLocal),
+        },
         ...(b.upstream ? [{ label: 'Unset upstream', onClick: () => actions.unsetUpstream(b.name) }] : []),
         {
           separatorBefore: true,
@@ -336,7 +342,11 @@ function BranchSidebar({
   // Git refuses a checkout mid-operation, so the rows say so instead of failing.
   const blocked = conflict ? `Finish the ${operationNoun(conflict.operation)} first` : null
   const localOpen = sections.isOpen('branches-local', true)
-  const { deleted, squashed } = actions
+  const { deleted, squashed, keptLocal } = actions
+  const keptLocalOn =
+    keptLocal &&
+    (remoteBranches?.find((name) => localNameFor(name, remoteNames) === keptLocal) ??
+      branches?.find((b) => b.name === keptLocal)?.upstream)
   const remoteOpen = sections.isOpen('branches-remote', false)
 
   return (
@@ -422,6 +432,17 @@ function BranchSidebar({
             Changes from {squashed} are staged. Commit them to finish the squash.
           </p>
         )}
+        {keptLocal && (
+          <p className="branch-sidebar-notice branch-sidebar-kept-local" role="status">
+            <span>
+              Current Client won&apos;t push {keptLocal}. git push in a terminal still does.
+              {keptLocalOn && ` What's already on ${keptLocalOn} stays there.`}
+            </span>
+            <button type="button" aria-label="Dismiss" title="Dismiss" onClick={() => actions.setKeptLocal(null)}>
+              <X size={14} strokeWidth={1.75} />
+            </button>
+          </p>
+        )}
         {branches === null ? (
           <p className="branch-sidebar-hint">Loading branches…</p>
         ) : branches.length === 0 ? (
@@ -459,6 +480,7 @@ function BranchSidebar({
                     repoPath={repoPath}
                     list={stackList}
                     current={branchStatus?.current ?? null}
+                    keptLocal={branches.filter((b) => b.keptLocal).map((b) => b.name)}
                     inOperation={!!conflict}
                     restack={restack}
                     onRestackChange={setRestack}

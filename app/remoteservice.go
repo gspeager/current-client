@@ -156,16 +156,19 @@ type PushResult struct {
 }
 
 func (s *RemoteService) Push(ctx context.Context, repoPath string, auth *gitexec.Credential) (PushResult, error) {
-	return s.push(ctx, repoPath, auth, func(ctx context.Context) (string, error) { return git.PushOutput(ctx, repoPath) })
+	return s.push(ctx, repoPath, keepLocalAsk{Kind: askPush}, auth, func(ctx context.Context) (string, error) { return git.PushOutput(ctx, repoPath) })
 }
 
 func (s *RemoteService) PushSetUpstream(ctx context.Context, repoPath, remote, branch string, auth *gitexec.Credential) (PushResult, error) {
-	return s.push(ctx, repoPath, auth, func(ctx context.Context) (string, error) {
+	return s.push(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: []string{branch}}, auth, func(ctx context.Context) (string, error) {
 		return git.PushSetUpstreamOutput(ctx, repoPath, remote, branch)
 	})
 }
 
-func (s *RemoteService) push(ctx context.Context, repoPath string, auth *gitexec.Credential, push func(context.Context) (string, error)) (PushResult, error) {
+func (s *RemoteService) push(ctx context.Context, repoPath string, ask keepLocalAsk, auth *gitexec.Credential, push func(context.Context) (string, error)) (PushResult, error) {
+	if err := refuseKeptLocal(ctx, repoPath, ask); err != nil {
+		return PushResult{}, err
+	}
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return PushResult{}, err
@@ -193,7 +196,11 @@ func (s *RemoteService) push(ctx context.Context, repoPath string, auth *gitexec
 // (a remote named upstream on the same host) the target is upstream's
 // project. Empty when no remote points at a hosted project.
 func (s *RemoteService) CreateChangeLink(repoPath, branch string) (string, error) {
-	link, _, err := s.createChangeLink(context.Background(), repoPath, branch)
+	ctx := context.Background()
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: []string{branch}}); err != nil {
+		return "", err
+	}
+	link, _, err := s.createChangeLink(ctx, repoPath, branch)
 	return link, err
 }
 
@@ -258,6 +265,9 @@ func createLinkIn(output string) string {
 }
 
 func (s *RemoteService) PushTags(ctx context.Context, repoPath, remote string, auth *gitexec.Credential) error {
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askTags, Remote: remote, Names: []string{""}}); err != nil {
+		return err
+	}
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return err
@@ -268,12 +278,16 @@ func (s *RemoteService) PushTags(ctx context.Context, repoPath, remote string, a
 // ForcePush refuses unless the remote branch is at expected, the commit the
 // preview showed; "" leaves it to the remote-tracking ref when the push runs.
 func (s *RemoteService) ForcePush(ctx context.Context, repoPath, expected string, auth *gitexec.Credential) error {
+	status, statusErr := git.CurrentBranchStatus(ctx, repoPath)
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: []string{status.Current}}); err != nil {
+		return err
+	}
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return err
 	}
 	// What the push overwrites on the remote, as of the last fetch.
-	if status, err := git.CurrentBranchStatus(ctx, repoPath); err == nil && status.Upstream != "" {
+	if statusErr == nil && status.Upstream != "" {
 		tip := expected
 		if tip == "" {
 			tip, _ = git.ResolveCommit(ctx, repoPath, "refs/remotes/"+status.Upstream)

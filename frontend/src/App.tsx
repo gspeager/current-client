@@ -9,6 +9,9 @@ import {
   type NoteInfo,
   type PushResult,
 } from '@current-client-bindings/app'
+import { useDialogs } from './lib/useDialogs'
+import { ignoreDecorativeFailure } from './lib/errors'
+import { allowKeptLocal } from './lib/keepLocal'
 import ConflictBanner from './features/branches/ConflictBanner'
 import HeaderBar from './features/shell/HeaderBar'
 import KeepAlive from './components/chrome/KeepAlive'
@@ -123,6 +126,7 @@ function App({
     setSettingsOpen(true)
   }
   const [standupOpen, setStandupOpen] = useState(false)
+  const { confirm } = useDialogs()
   const [createChangeFor, setCreateChangeFor] = useState<string | null>(null)
 
   // Hidden behind a host app's view and never shown, nothing reads the repository
@@ -446,7 +450,12 @@ function App({
   }, [inboxTarget, repo.repoPath, openInboxTarget])
 
   // With the host on, the in-app form; otherwise the host's pre-filled page.
-  const requestCreateChange = integration ? (branch: string) => setCreateChangeFor(branch) : undefined
+  const requestCreateChange = integration
+    ? (branch: string) =>
+        void allowKeptLocal(confirm, repo.repoPath ?? '', 'branches', [branch]).then((allowed) => {
+          if (allowed) setCreateChangeFor(branch)
+        }, ignoreDecorativeFailure)
+    : undefined
   // After a merge from the app whose branch is local, the sidebar opens
   // Clean up merged branches; the palette asks for its forms the same way.
   const [sidebarCommands] = useState(createSidebarCommands)

@@ -22,7 +22,17 @@ function worktree(path: string, overrides: Partial<WorktreeInfo> = {}): Worktree
 }
 
 function branch(name: string, worktreePath = ''): BranchInfo {
-  return { name, current: false, upstream: '', ahead: 0, behind: 0, lastCommitDate: '', worktreePath, tip: '' }
+  return {
+    name,
+    current: false,
+    upstream: '',
+    ahead: 0,
+    behind: 0,
+    lastCommitDate: '',
+    worktreePath,
+    tip: '',
+    keptLocal: false,
+  }
 }
 
 function renderPanel(worktrees: WorktreeInfo[]) {
