@@ -1,59 +1,122 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { CommitInfo, DiffService, FileDiff, HistoryService } from '@current-client-bindings/app'
+import { DiffService, FileDiff, FileVersionInfo, HistoryService, TagService } from '@current-client-bindings/app'
 import FileHistoryPanel from './FileHistoryPanel'
 import { IgnoreWhitespaceContext } from '../diff/ignoreWhitespace'
+import { giveElementsLayout } from '../../test/bindings'
 import { REPO } from '../../test/factories'
 
+const version = (n: number, fields: Partial<FileVersionInfo> = {}) =>
+  new FileVersionInfo({
+    sha: `${n}`.repeat(40),
+    parentShas: n > 1 ? [`${n - 1}`.repeat(40)] : [],
+    subject: `change ${n}`,
+    authorName: 'Ada',
+    date: `2026-11-0${n}T10:00:00Z`,
+    path: 'src/notes.txt',
+    counted: true,
+    added: n,
+    ...fields,
+  })
+const sha = (n: number) => `${n}`.repeat(40)
+// The newest first, renamed by the third.
+const VERSIONS = [
+  version(4),
+  version(3, { oldPath: 'src/old.txt' }),
+  version(2, { path: 'src/old.txt', added: 0, binary: true }),
+  version(1, { path: 'src/old.txt' }),
+]
+const added = (content: string) =>
+  new FileDiff({
+    hunks: [
+      {
+        header: '@@ -0,0 +1 @@',
+        raw: '',
+        lines: [{ kind: 'added', oldLine: 0, newLine: 1, content, moved: false, inOurs: false, inTheirs: false }],
+      },
+    ],
+  })
+
+const setUp = (versions = VERSIONS) => {
+  giveElementsLayout()
+  vi.mocked(HistoryService.GetFileVersions).mockResolvedValue(versions)
+  vi.mocked(TagService.ListTags).mockResolvedValue([])
+  vi.mocked(DiffService.GetRefDiff).mockImplementation((async (_: string, path: string, _from: string, to: string) =>
+    added(`${path} at ${to[0]}`)) as unknown as typeof DiffService.GetRefDiff)
+  vi.mocked(DiffService.GetRenameDiff).mockImplementation((async (_: string, old: string, path: string) =>
+    added(`${old} to ${path}`)) as unknown as typeof DiffService.GetRenameDiff)
+}
+const show = () => render(<FileHistoryPanel repoPath={REPO} path="src/notes.txt" onClose={vi.fn()} />)
+
 describe('FileHistoryPanel', () => {
-  it("lets a commit's diff fill the pane, as in Compare and Stash", async () => {
-    vi.mocked(HistoryService.GetFileHistory).mockResolvedValue([
-      new CommitInfo({
-        sha: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0',
-        parentShas: ['0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b3a2f1e'],
-        subject: 'feat: run',
-        authorName: 'Ada',
-        date: '2026-11-01T10:00:00Z',
-      }),
-    ])
-    const line = {
-      kind: 'added',
-      oldLine: 0,
-      newLine: 1,
-      content: 'run()',
-      moved: false,
-      inOurs: false,
-      inTheirs: false,
+  it("steps through versions by keyboard, each diffed by the file's name then", async () => {
+    setUp()
+    show()
+    expect(await screen.findByText('src/notes.txt at 4')).toBeInTheDocument()
+    expect(screen.getByRole('listbox', { name: 'Versions' })).toHaveFocus()
+
+    await userEvent.keyboard('{ArrowDown}')
+    expect(await screen.findByText('src/old.txt to src/notes.txt')).toBeInTheDocument()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(await screen.findByText('src/old.txt at 2')).toBeInTheDocument()
+    await userEvent.keyboard('{End}')
+    expect(await screen.findByText('src/old.txt at 1')).toBeInTheDocument()
+  })
+
+  it('has one selection in the timeline and the list, and says what each bubble is', async () => {
+    setUp()
+    show()
+    const timeline = await screen.findByRole('listbox', { name: 'Timeline' })
+    const bubble = () => within(timeline).getByRole('option').getAttribute('aria-label')
+    const row = () => within(screen.getByRole('listbox', { name: 'Versions' })).getByRole('option', { selected: true })
+    expect(bubble()).toMatch(/^change 4, 4444444, by Ada, .*2026, 4 lines added$/)
+
+    act(() => timeline.focus())
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(bubble()).toMatch(/3 lines added, renamed from src\/old\.txt$/)
+    expect(row()).toHaveTextContent('change 3')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(bubble()).toMatch(/binary$/)
+    await userEvent.keyboard('{Home}')
+    expect(row()).toHaveTextContent('change 1')
+
+    await userEvent.click(screen.getByRole('option', { name: /change 4/ }))
+    expect(bubble()).toMatch(/^change 4/)
+  })
+
+  it('lists the newest versions while the rest are counted, and keeps the selection then', async () => {
+    setUp()
+    let count: (versions: FileVersionInfo[]) => void = () => {}
+    vi.mocked(HistoryService.GetFileVersions).mockImplementation(((_repo: string, _path: string, limit: number) =>
+      limit > 0
+        ? Promise.resolve(VERSIONS.slice(0, 2))
+        : new Promise((resolve) => (count = resolve))) as unknown as typeof HistoryService.GetFileVersions)
+    show()
+    await userEvent.click(await screen.findByRole('option', { name: /change 3/ }))
+    expect(screen.queryByRole('listbox', { name: 'Timeline' })).not.toBeInTheDocument()
+
+    await act(async () => count([version(5), ...VERSIONS]))
+    expect(screen.getByRole('listbox', { name: 'Timeline' })).toBeInTheDocument()
+    expect(screen.getAllByRole('option', { selected: true })).toHaveLength(2)
+    for (const option of screen.getAllByRole('option', { selected: true })) {
+      expect(option).toHaveAccessibleName(/change 3/)
     }
-    vi.mocked(DiffService.GetRefDiff).mockResolvedValue(
-      new FileDiff({ newPath: 'src/app.ts', hunks: [{ header: '@@ -0,0 +1 @@', raw: '', lines: [line] }] }),
-    )
-    const { baseElement } = render(<FileHistoryPanel repoPath={REPO} path="src/app.ts" onClose={vi.fn()} />)
-
-    await userEvent.click(await screen.findByRole('button', { name: /feat: run/ }))
-
-    await screen.findByText('run()')
-    expect(baseElement.querySelector('.file-history-diff > .diff-view-fill')).not.toBeNull()
+    expect(screen.getByRole('option', { name: /change 1/ })).toBeInTheDocument()
   })
 
   it('starts from Settings’ whitespace choice, which the panel can change', async () => {
-    vi.mocked(HistoryService.GetFileHistory).mockResolvedValue([
-      new CommitInfo({ sha: 'a1b2c3d', parentShas: ['0f9e8d7'], subject: 'feat: run', authorName: 'Ada', date: '' }),
-    ])
-    vi.mocked(DiffService.GetRefDiff).mockResolvedValue(new FileDiff({ newPath: 'src/app.ts' }))
+    setUp([version(2)])
     render(
       <IgnoreWhitespaceContext.Provider value>
-        <FileHistoryPanel repoPath={REPO} path="src/app.ts" onClose={vi.fn()} />
+        <FileHistoryPanel repoPath={REPO} path="src/notes.txt" onClose={vi.fn()} />
       </IgnoreWhitespaceContext.Provider>,
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: /feat: run/ }))
-    await vi.waitFor(() =>
-      expect(DiffService.GetRefDiff).toHaveBeenCalledWith(REPO, 'src/app.ts', '0f9e8d7', 'a1b2c3d', false, true),
-    )
+    await screen.findByText('src/notes.txt at 2')
+    expect(DiffService.GetRefDiff).toHaveBeenLastCalledWith(REPO, 'src/notes.txt', sha(1), sha(2), false, true)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Ignore whitespace' }))
     await vi.waitFor(() =>
-      expect(DiffService.GetRefDiff).toHaveBeenLastCalledWith(REPO, 'src/app.ts', '0f9e8d7', 'a1b2c3d', false, false),
+      expect(DiffService.GetRefDiff).toHaveBeenLastCalledWith(REPO, 'src/notes.txt', sha(1), sha(2), false, false),
     )
   })
 })

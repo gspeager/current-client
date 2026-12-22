@@ -18,6 +18,8 @@ type ImageDiffMode = 'side' | 'swipe' | 'onion'
 
 interface ImageDiffProps extends ImageSources {
   path: string
+  // Its name before, which a rename changed.
+  oldPath: string
   // Reloads the images in place when it changes, such as after the file changes on disk.
   refreshKey?: unknown
 }
@@ -54,7 +56,7 @@ function ImageVersion({ label, content, src }: { label: string; content: FileCon
   )
 }
 
-function ImageDiff({ repoPath, path, before, after, refreshKey }: ImageDiffProps) {
+function ImageDiff({ repoPath, path, oldPath, before, after, refreshKey }: ImageDiffProps) {
   const [mode, setMode] = useState<ImageDiffMode>('side')
   const [position, setPosition] = useState(50)
   // Callers build before/after inline.
@@ -62,10 +64,10 @@ function ImageDiff({ repoPath, path, before, after, refreshKey }: ImageDiffProps
   const { data, error } = useAsyncData(
     () =>
       Promise.all([
-        DiffService.GetFileContent(repoPath, path, versions.before),
+        DiffService.GetFileContent(repoPath, oldPath, versions.before),
         DiffService.GetFileContent(repoPath, path, versions.after),
       ]),
-    [repoPath, path, versions],
+    [repoPath, path, oldPath, versions],
     { refreshKey },
   )
 

@@ -31,6 +31,15 @@ describe('image diffs', () => {
     expect(screen.getByRole('img', { name: 'After' })).toHaveStyle({ opacity: '0.25' })
   })
 
+  it('reads the version before a rename by its old name', async () => {
+    vi.mocked(DiffService.GetFileContent).mockResolvedValue(content('same'))
+    const renamed = new FileDiff({ binary: true, oldPath: 'old.png', newPath: 'logo.png' })
+    render(<DiffViewer diff={renamed} path="logo.png" viewMode="split" images={images} />)
+
+    expect(await screen.findByRole('img', { name: 'Before' })).toBeInTheDocument()
+    expect(DiffService.GetFileContent).toHaveBeenCalledWith(REPO, 'old.png', images.before)
+  })
+
   it('shows an added image on its own', async () => {
     vi.mocked(DiffService.GetFileContent)
       .mockResolvedValueOnce(new FileContent({ found: false }))

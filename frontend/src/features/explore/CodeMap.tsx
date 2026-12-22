@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useEventCallback } from 'usehooks-ts'
-import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { canvasPainter } from '../../lib/picture'
+import { useCanvas, useElementSize } from '../../lib/useCanvas'
 import { drawMap, readMapColors } from './drawMap'
 import { folderOf } from './folderAreas'
 import { headerAt, layoutMap, neighbor, tileAt, type Direction, type MapItem, type MapLayout } from './mapLayout'
@@ -40,26 +40,11 @@ export function stepInto(layout: MapLayout, root: string, path: string): string 
 // it for the tile that's pointed at or focused.
 function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActive, onLayout }: CodeMapProps) {
   const box = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const { element: themed } = useCurrentClientRoot()
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const size = useElementSize(box)
   const [active, setActive] = useState<string | null>(null)
   const [overHeader, setOverHeader] = useState<string | null>(null)
   const [focused, setFocused] = useState(false)
   const [pointed, setPointed] = useState(false)
-
-  useLayoutEffect(() => {
-    const el = box.current!
-    // A hidden view has no size, and keeps its picture.
-    const measure = () => {
-      if (el.clientWidth > 0) setSize({ width: el.clientWidth, height: el.clientHeight })
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
 
   const layout = useMemo(() => layoutMap(items, root, size.width, size.height), [items, root, size])
   const index = useMemo(() => layout.tiles.findIndex((tile) => tile.item.path === active), [layout, active])
@@ -76,28 +61,7 @@ function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActiv
     reportActive(tile?.item ?? null)
   }, [tile?.item, reportActive])
 
-  useLayoutEffect(() => {
-    const draw = () => {
-      const el = canvas.current
-      const context = el?.getContext('2d')
-      if (!el || !context || layout.width === 0) return
-      const ratio = window.devicePixelRatio || 1
-      el.width = Math.round(layout.width * ratio)
-      el.height = Math.round(layout.height * ratio)
-      context.scale(ratio, ratio)
-      drawMap(canvasPainter(context), layout, readMapColors(el))
-    }
-    draw()
-    const observer = new MutationObserver(draw)
-    if (themed) observer.observe(themed, { attributes: true, attributeFilter: ['data-theme'] })
-    // Text drawn before its font has loaded is in a fallback, so it's drawn again.
-    let current = true
-    void document.fonts?.ready.then(() => current && draw())
-    return () => {
-      current = false
-      observer.disconnect()
-    }
-  }, [layout, themed])
+  const canvas = useCanvas(layout, (context, shape, el) => drawMap(canvasPainter(context), shape, readMapColors(el)))
 
   const at = (e: MouseEvent) => {
     const bounds = box.current!.getBoundingClientRect()

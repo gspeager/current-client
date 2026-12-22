@@ -597,6 +597,40 @@ func TestRenamedIndexDiffShowsOnlyTheEdit(t *testing.T) {
 	}
 }
 
+func TestGetRenameDiffComparesTheOldNameWithTheNew(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	content := strings.Repeat("line\n", 20)
+	gittest.CommitFile(t, dir, "old.txt", content, "initial")
+	gittest.WriteFile(t, dir, "copy.txt", content+"added\n")
+	gittest.Run(t, dir, "add", "copy.txt")
+	gittest.Run(t, dir, "commit", "-m", "copy, keeping the original")
+
+	fd, err := GetRenameDiff(context.Background(), dir, "HEAD~1", "old.txt", "HEAD", "copy.txt", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fd.OldPath != "old.txt" || fd.NewPath != "copy.txt" {
+		t.Errorf("paths = %q → %q, want both names", fd.OldPath, fd.NewPath)
+	}
+	var changed []Line
+	for _, h := range fd.Hunks {
+		for _, l := range h.Lines {
+			if l.Kind != LineContext {
+				changed = append(changed, l)
+			}
+		}
+	}
+	if len(changed) != 1 || changed[0].Kind != LineAdded || changed[0].Content != "added" {
+		t.Errorf("changed %+v, want just the added line", changed)
+	}
+
+	// Without a change there are no headers to read the names from.
+	same, err := GetRenameDiff(context.Background(), dir, "HEAD~1", "old.txt", "HEAD", "old.txt", false)
+	if err != nil || same.OldPath != "old.txt" || len(same.Hunks) != 0 {
+		t.Errorf("got %+v, %v, want the name and no lines", same, err)
+	}
+}
+
 func TestRevisionFileSize(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.CommitFile(t, dir, "f.txt", "12345", "initial")

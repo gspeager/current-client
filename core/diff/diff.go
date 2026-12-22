@@ -134,13 +134,26 @@ func GetRangeDiff(ctx context.Context, repoPath string, env []string, from, to, 
 	return ParseUnifiedDiff(result.Stdout)
 }
 
-func diffArgs(revArgs []string, ignoreWhitespace bool, path string) []string {
+// GetRenameDiff compares a file across a commit that renamed or copied it.
+func GetRenameDiff(ctx context.Context, repoPath, from, origPath, to, path string, ignoreWhitespace bool) (FileDiff, error) {
+	fd, err := runDiff(ctx, repoPath, append(diffOptions(ignoreWhitespace), from+":"+origPath, to+":"+path))
+	if err != nil {
+		return FileDiff{}, err
+	}
+	fd.OldPath, fd.NewPath = origPath, path
+	return fd, nil
+}
+
+func diffOptions(ignoreWhitespace bool) []string {
 	args := []string{"diff", "--no-color", "--no-ext-diff", "-U20"}
 	if ignoreWhitespace {
 		args = append(args, "--ignore-all-space")
 	}
-	args = append(args, revArgs...)
-	return append(args, "--", path)
+	return args
+}
+
+func diffArgs(revArgs []string, ignoreWhitespace bool, path string) []string {
+	return append(append(diffOptions(ignoreWhitespace), revArgs...), "--", path)
 }
 
 func runDiff(ctx context.Context, repoPath string, args []string) (FileDiff, error) {

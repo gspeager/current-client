@@ -117,11 +117,12 @@ describe('the code', () => {
   })
 
   it("opens a file's history", async () => {
-    vi.mocked(HistoryService.GetFileHistory).mockResolvedValue([])
+    vi.mocked(HistoryService.GetFileVersions).mockResolvedValue([])
     view()
     await focusMap()
     press('Enter')
-    await waitFor(() => expect(HistoryService.GetFileHistory).toHaveBeenCalledWith('/repo', 'src/a.ts', 200, 0))
+    const history = await screen.findByRole('dialog', { name: 'File history' })
+    expect(history).toHaveTextContent('src/a.ts')
   })
 
   it('keeps its place while focus is elsewhere', async () => {
