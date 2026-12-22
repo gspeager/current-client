@@ -89,10 +89,8 @@ func (r *EditReader) In(ctx context.Context, path string, since time.Time) ([]Ed
 		}
 	}
 	if !git.PartialClone(ctx, path) {
-		committed, err := committedHere(ctx, path, since, soon)
-		if err != nil {
-			return nil, err
-		}
+		// Failing, it leaves the uncommitted ones to be shown.
+		committed, _ := committedHere(ctx, path, since, soon)
 		for _, file := range committed {
 			add(file.path, true, file.before)
 		}
@@ -109,8 +107,7 @@ type committedFile struct {
 	before time.Time
 }
 
-// committedHere is the files committed since a time by hand in this worktree, newest
-// first. Git writes files as it moves HEAD any other way.
+// committedHere is the files committed since a time by hand in this worktree. Git writes files as it moves HEAD any other way.
 func committedHere(ctx context.Context, path string, since, before time.Time) ([]committedFile, error) {
 	moves, err := git.Reflog(ctx, path, recentMoves)
 	if err != nil {
@@ -118,36 +115,49 @@ func committedHere(ctx context.Context, path string, since, before time.Time) ([
 	}
 	var commits []string
 	until := map[string]time.Time{}
-	for _, move := range moves {
+	var files []committedFile
+	for i, move := range moves {
 		if move.Date.Before(since) {
 			break
 		}
 		if !strings.HasPrefix(move.Action, "commit") {
 			before = move.Date
+		} else if strings.HasPrefix(move.Action, "commit (amend)") && i+1 < len(moves) {
+			// The rest of the commit is as it was, and may be one Git replayed.
+			result, err := gitexec.RunIn(ctx, path, "diff", "--no-renames", "--name-only", "-z", moves[i+1].SHA, move.SHA, "--")
+			if err != nil {
+				return nil, err
+			}
+			files = append(files, listed(result.Stdout, before)...)
 		} else if _, again := until[move.SHA]; !again {
 			commits = append(commits, move.SHA)
 			until[move.SHA] = before
 		}
 	}
 	if len(commits) == 0 {
-		return nil, nil
+		return files, nil
 	}
 	// Of a merge, -c lists only the files that differ from both sides.
-	args := []string{"log", "--no-walk=unsorted", "-c", "--root", "--no-renames", "--name-only", "-z", "--format=%x01%H"}
+	args := []string{"log", "--no-show-signature", "--no-walk=unsorted", "-c", "--root", "--no-renames", "--name-only", "-z", "--format=%x01%H"}
 	result, err := gitexec.RunIn(ctx, path, append(append(args, commits...), "--")...)
 	if err != nil {
 		return nil, err
 	}
-	var files []committedFile
 	for _, record := range strings.Split(result.Stdout, "\x01")[1:] {
 		sha, names, _ := strings.Cut(record, "\x00")
-		for _, name := range strings.Split(strings.TrimPrefix(names, "\n"), "\x00") {
-			if name != "" {
-				files = append(files, committedFile{name, until[sha]})
-			}
-		}
+		files = append(files, listed(strings.TrimPrefix(names, "\n"), until[sha])...)
 	}
 	return files, nil
+}
+
+func listed(names string, before time.Time) []committedFile {
+	var files []committedFile
+	for name := range strings.SplitSeq(names, "\x00") {
+		if name != "" {
+			files = append(files, committedFile{name, before})
+		}
+	}
+	return files
 }
 
 // InOthers is In for every worktree but the one repoPath is in, without those that

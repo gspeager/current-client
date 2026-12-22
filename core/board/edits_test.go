@@ -89,7 +89,9 @@ func TestEditsAreWhatWasWrittenAndNotWhatGitWrote(t *testing.T) {
 }
 
 func TestCommittedEditsAndCommitsGitReplayed(t *testing.T) {
-	agoOf := func(minutes int) string { return time.Now().Add(-time.Duration(minutes) * time.Minute).Format(time.RFC3339) }
+	agoOf := func(minutes int) string {
+		return time.Now().Add(-time.Duration(minutes) * time.Minute).Format(time.RFC3339)
+	}
 	hook := func(t *testing.T, dir, script string) {
 		t.Helper()
 		if err := os.MkdirAll(filepath.Join(dir, ".git", "hooks"), 0o755); err != nil {
@@ -105,6 +107,11 @@ func TestCommittedEditsAndCommitsGitReplayed(t *testing.T) {
 		want []string
 	}{
 		{"rebased", func(t *testing.T, dir string) { gittest.Run(t, dir, "rebase", "-q", "main") }, nil},
+		{"rebased, then amended", func(t *testing.T, dir string) {
+			gittest.Run(t, dir, "rebase", "-q", "main")
+			gittest.WriteFile(t, dir, "other.txt", "amended\n")
+			gittest.Run(t, dir, "commit", "-qa", "--amend", "-m", "again")
+		}, []string{"other.txt 0m committed 1"}},
 		{"cherry-picked", func(t *testing.T, dir string) {
 			gittest.Run(t, dir, "switch", "-q", "main")
 			gittest.Run(t, dir, "cherry-pick", "feature")
