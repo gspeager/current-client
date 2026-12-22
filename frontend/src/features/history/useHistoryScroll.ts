@@ -45,7 +45,8 @@ export function useHistoryScroll({
     const rowHeight = virtualizer.options.estimateSize(0)
     const top = was.rows.slice(Math.floor(scroller.scrollTop / rowHeight)).find((row) => row.commit)?.commit
     const at = (list: typeof rows) => list.findIndex((row) => row.commit === top)
-    if (top) scroller.scrollTop += (at(rows) - at(was.rows)) * rowHeight
+    // Another search can list as many commits, without this one.
+    if (top && at(rows) >= 0) scroller.scrollTop += (at(rows) - at(was.rows)) * rowHeight
   })
 
   // initialLoadThrough guarantees the commit is loaded, not visible.

@@ -423,6 +423,18 @@ describe('HistoryView', () => {
       expect(shownRows()).toHaveLength(4)
       expect(scroller.scrollTop).toBe(0)
     })
+
+    it('leave the list alone when another search finds as many commits', async () => {
+      renderHistory({ worktrees, onOpenWorktree: vi.fn() })
+      await screen.findByRole('row', { name: /^review/ })
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'login' } })
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Fix login redirect']))
+      const scroller = document.querySelector('.history-scroll')!
+      scroller.scrollTop = 20
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'commit' } })
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Initial commit']))
+      expect(scroller.scrollTop).toBe(20)
+    })
   })
 
   it('follows only first parents when the toggle is on, saving the choice and drawing one lane', async () => {
