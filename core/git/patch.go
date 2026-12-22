@@ -64,7 +64,7 @@ func DiffPatchForPaths(ctx context.Context, repoPath string, paths []string) (st
 	if len(paths) == 0 {
 		return "", nil
 	}
-	return diffPatch(ctx, repoPath, append([]string{"--"}, paths...)...)
+	return diffPatch(ctx, repoPath, append([]string{"--"}, literals(paths)...)...)
 }
 
 func diffPatch(ctx context.Context, repoPath string, pathspec ...string) (string, error) {

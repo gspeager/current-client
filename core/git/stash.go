@@ -84,7 +84,7 @@ func StashPush(ctx context.Context, repoPath string, opts StashOptions) error {
 		_, err := gitexec.RunIn(ctx, repoPath, args...)
 		return err
 	}
-	return stashPaths(ctx, repoPath, append(append(args, "--"), opts.Paths...), opts)
+	return stashPaths(ctx, repoPath, append(append(args, "--"), literals(opts.Paths)...), opts)
 }
 
 // `git stash push -- <paths>` still saves the whole index, so files staged but
@@ -111,7 +111,7 @@ func stashPaths(ctx context.Context, repoPath string, args []string, opts StashO
 
 	staged, err := gitexec.RunIn(ctx, repoPath, "write-tree")
 	if err != nil || withIndex("read-tree", "HEAD") != nil ||
-		withIndex(append([]string{"reset", "-q", strings.TrimSpace(staged.Stdout), "--"}, opts.Paths...)...) != nil {
+		withIndex(append([]string{"reset", "-q", strings.TrimSpace(staged.Stdout), "--"}, literals(opts.Paths)...)...) != nil {
 		_, err := gitexec.RunIn(ctx, repoPath, args...)
 		return err
 	}
@@ -121,7 +121,7 @@ func stashPaths(ctx context.Context, repoPath string, args []string, opts StashO
 	if opts.KeepIndex {
 		return nil
 	}
-	_, err = gitexec.RunIn(ctx, repoPath, append([]string{"reset", "-q", "--"}, opts.Paths...)...)
+	_, err = gitexec.RunIn(ctx, repoPath, append([]string{"reset", "-q", "--"}, literals(opts.Paths)...)...)
 	return err
 }
 

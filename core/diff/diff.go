@@ -76,7 +76,7 @@ func GetWorkingTreeDiff(ctx context.Context, repoPath, path string, force, ignor
 }
 
 func isUntracked(ctx context.Context, repoPath, path string) bool {
-	result, err := gitexec.RunIn(ctx, repoPath, "ls-files", "--others", "--exclude-standard", "--", path)
+	result, err := gitexec.RunIn(ctx, repoPath, "ls-files", "--others", "--exclude-standard", "--", ":(literal)"+path)
 	return err == nil && strings.TrimSpace(result.Stdout) != ""
 }
 

@@ -94,11 +94,17 @@ func TestUpdateSubmodulesInitialisesAClone(t *testing.T) {
 	t.Setenv("GIT_CONFIG_COUNT", "1")
 	t.Setenv("GIT_CONFIG_KEY_0", "protocol.file.allow")
 	t.Setenv("GIT_CONFIG_VALUE_0", "always")
+	if err := UpdateSubmodules(ctx, clone, []string{"vendor/[l]ib"}); err == nil {
+		t.Error("a path was taken as a pattern")
+	}
 	if err := UpdateSubmodules(ctx, clone, nil); err != nil {
 		t.Fatalf("UpdateSubmodules: %v", err)
 	}
 	if got := gittest.Run(t, clone+"/vendor/lib", "rev-parse", "HEAD"); got != first {
 		t.Fatalf("submodule HEAD = %q, want the recorded %q", got, first)
+	}
+	if err := UpdateSubmodules(ctx, clone, []string{"vendor/lib"}); err != nil {
+		t.Errorf("UpdateSubmodules of one: %v", err)
 	}
 	if submodules, _ := ListSubmodules(ctx, clone); !submodules[0].Initialized || submodules[0].CommitChanged {
 		t.Fatalf("after updating = %+v", submodules)
