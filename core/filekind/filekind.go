@@ -31,6 +31,19 @@ var testPath = regexp.MustCompile(`(^|/)(tests?|__tests__|specs?|testdata|__snap
 	`|[^/]_(test|spec)\.[a-z]+$|[^/]\.(test|spec)\.[a-z]+$` +
 	`|[^/](Test|Tests|Spec)\.(java|kt|kts|scala|groovy|cs|fs|vb|swift|php|m|mm)$`)
 
+var secretName = regexp.MustCompile(`(?i)^(\.env(\..+)?|.+\.env|\.npmrc|\.pypirc|\.netrc|_netrc|\.htpasswd|credentials(\..+)?|secrets?\..+|.+\.(pem|key|p12|pfx|jks|keystore|tfvars)|id_(rsa|dsa|ecdsa|ed25519))$`)
+
+var sampleName = regexp.MustCompile(`(?i)[._-](example|sample|template|dist|defaults?)$`)
+
+var installedPath = regexp.MustCompile(`(^|/)(node_modules|vendor|\.?venv|site-packages)/`)
+
+// IsSecret is a name that credentials are usually kept under, outside
+// installed packages, whose test keys are public.
+func IsSecret(file string) bool {
+	name := path.Base(file)
+	return secretName.MatchString(name) && !sampleName.MatchString(name) && !installedPath.MatchString(file)
+}
+
 func IsGenerated(file string) bool {
 	return generatedPath.MatchString(file)
 }

@@ -164,7 +164,7 @@
     <span class="eyebrow">Everyday work</span>
     <h1>Worktrees and submodules</h1>
     <p class="lead">A worktree is a second folder with its own branch checked out, sharing one repository. Submodules are repositories nested inside this one. Each has a section in the sidebar.</p>
-    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></details></nav>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#copying-ignored-files">Copying ignored files</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></details></nav>
 <h2 id="worktrees">Worktrees</h2>
 <p>With worktrees, several branches are checked out at once, such as a fix on <code>main</code> while a feature is half done, without stashing or switching.</p>
 <ul>
@@ -175,6 +175,15 @@
 </ul>
 <figure class="shot small"><a class="zoom" href="images/sidebar-sections.webp" title="Open full size" aria-label="Open full size: The lower sidebar sections: Stash, Tags, Remotes with origin on github.com, and Worktrees listing this one and the pricing-faq worktree."><img src="images/sidebar-sections.webp" width="544" height="1460" loading="lazy" alt="The lower sidebar sections: Stash, Tags, Remotes with origin on github.com, and Worktrees listing this one and the pricing-faq worktree."></a><figcaption>Worktrees, last in the sidebar, lists this folder and the pricing-faq worktree.</figcaption></figure><p>A branch checked out in one worktree can&#39;t be checked out in another. The branch list marks those branches and opens the worktree in place of checking one out. To delete such a branch, remove its worktree first.</p>
 <p>The <a href="worktree-board-and-tasks.html">worktree board</a> shows every worktree side by side, with what each has changed and which would collide.</p>
+<h2 id="copying-ignored-files">Copying ignored files</h2>
+<p>A new worktree has only the files Git tracks, so <code>.env</code>, local settings and installed packages are missing from it. <strong>Copy ignored files</strong>, under <strong>Add worktree</strong>, brings along the ones you choose from the worktree that&#39;s open. The choice is remembered for the repository on this computer.</p>
+<ul>
+<li><strong>A list to share:</strong> a <code>.worktreeinclude</code> file at the top of the repository, with the same patterns as <code>.gitignore</code>, chooses files for everyone. What it matches is listed with a check mark before anything is copied, and can be unchecked. A file Git tracks or doesn&#39;t ignore is never copied, even if it matches.</li>
+<li><strong>What&#39;s left out:</strong> a file the new worktree already has, a file its branch doesn&#39;t ignore, and a link that leads out of the repository. Each is named after the worktree is added.</li>
+<li><strong>If a copy fails,</strong> what was copied of that file or folder is removed again. The worktree and the other copies stay.</li>
+<li><strong>Files with secrets,</strong> such as <code>.env</code>, are then in two places, which is said when it happens. Removing the worktree deletes its copy.</li>
+<li><strong>Space:</strong> on macOS (APFS), and on Linux with Btrfs or XFS, copies take next to no space until a file changes.</li>
+</ul>
 <h2 id="submodules">Submodules</h2>
 <p>A submodule is another repository included inside yours at a specific commit. The <strong>Submodules</strong> section appears only in repositories that have them.</p>
 <ul>
@@ -191,7 +200,7 @@
       <a class="next" href="terminal-panel.html"><span>Next</span><strong>The terminal panel</strong></a>
     </nav>
   </main>
-  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></nav>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#copying-ignored-files">Copying ignored files</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></nav>
 </div>
 
 <footer class="foot">

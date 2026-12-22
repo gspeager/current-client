@@ -1,0 +1,36 @@
+@use '../../styles/patterns';
+
+.copy-files {
+  @include patterns.disclosure;
+
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.copy-files-count {
+  color: var(--outline);
+  font: var(--data-sm);
+}
+
+.copy-files-list {
+  @include patterns.list-reset;
+
+  max-height: 168px;
+  margin-top: var(--space-xs);
+  overflow-y: auto;
+
+  .checkbox {
+    display: flex;
+    height: var(--h-micro);
+  }
+
+  .checkbox-label {
+    display: flex;
+    min-width: 0;
+  }
+}
+
+.copy-files-note {
+  margin: var(--space-xs) 0 0;
+  color: var(--outline);
+}

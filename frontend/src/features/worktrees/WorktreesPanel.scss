@@ -69,6 +69,13 @@
   }
 }
 
+.worktrees-panel-note {
+  margin: var(--space-2xs) 0 0;
+  color: var(--outline);
+  font: var(--ui-xs);
+  overflow-wrap: anywhere;
+}
+
 .worktrees-panel-hint {
   @include patterns.panel-hint;
 }

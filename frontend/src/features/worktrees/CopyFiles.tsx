@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import type { CopyChoice } from '@current-client-bindings/app'
+import Checkbox from '../../components/forms/Checkbox'
+import PathText from '../../components/git/PathText'
+import './CopyFiles.scss'
+
+// Chosen and listed ones come first, so none of them is past the end.
+const MOST_SHOWN = 200
+
+interface CopyFilesProps {
+  choices: CopyChoice[]
+  onChange: (choices: CopyChoice[]) => void
+}
+
+function CopyFiles({ choices, onChange }: CopyFilesProps) {
+  const chosen = choices.filter((c) => c.chosen).length
+  const listed = choices.filter((c) => c.included).length
+  const more = choices.length - MOST_SHOWN
+  // Open when something is already chosen, so nothing is copied unseen.
+  const [open, setOpen] = useState(chosen > 0)
+  return (
+    <details className="copy-files" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <ChevronRight size={12} strokeWidth={2} />
+        Copy ignored files
+        <span className="copy-files-count">
+          {chosen} of {choices.length}
+        </span>
+      </summary>
+      {listed > 0 && <p className="copy-files-note">{listed} listed in .worktreeinclude</p>}
+      <ul className="copy-files-list">
+        {choices.slice(0, MOST_SHOWN).map((choice, i) => (
+          <li key={choice.path}>
+            <Checkbox
+              checked={choice.chosen}
+              onChange={(on) => onChange(choices.map((c, at) => (at === i ? { ...c, chosen: on } : c)))}
+              label={<PathText path={choice.path} />}
+              mono
+            />
+          </li>
+        ))}
+      </ul>
+      {more > 0 && <p className="copy-files-note">{more} more. List them in .worktreeinclude to copy them.</p>}
+    </details>
+  )
+}
+
+export default CopyFiles

@@ -36,10 +36,113 @@ func (s *WorktreeService) List(repoPath string) ([]WorktreeInfo, error) {
 	return mapSlice(worktrees, func(w git.Worktree) WorktreeInfo { return WorktreeInfo(w) }), nil
 }
 
+// CopyChoice is an ignored file or folder a new worktree can be given.
+type CopyChoice struct {
+	Path string `json:"path"`
+	// Included means .worktreeinclude lists it.
+	Included bool `json:"included"`
+	Chosen   bool `json:"chosen"`
+}
+
+type CopySkipInfo struct {
+	Reason string `json:"reason"`
+	Path   string `json:"path"`
+	Count  int    `json:"count"`
+	Detail string `json:"detail"`
+}
+
+type WorktreeCopyInfo struct {
+	Files   int            `json:"files"`
+	Secrets []string       `json:"secrets"`
+	Skipped []CopySkipInfo `json:"skipped"`
+	// Problem is why nothing more was copied into the worktree, which was still added.
+	Problem string `json:"problem"`
+}
+
+// CopyChoices is the open worktree's ignored files, chosen ones first: the last
+// choice, or .worktreeinclude for what it hasn't covered.
+func (s *WorktreeService) CopyChoices(repoPath string) ([]CopyChoice, error) {
+	paths, err := git.IgnoredPaths(context.Background(), repoPath)
+	if err != nil {
+		return nil, err
+	}
+	last := configOrDefault().WorktreeCopies[tasksKey(repoPath)]
+	choices := mapSlice(paths, func(p git.IgnoredPath) CopyChoice {
+		chosen := slices.Contains(last.Copy, p.Path) || p.Included && !slices.Contains(last.Skip, p.Path)
+		return CopyChoice{Path: p.Path, Included: p.Included, Chosen: chosen}
+	})
+	slices.SortStableFunc(choices, func(a, b CopyChoice) int {
+		rank := func(c CopyChoice) int {
+			switch {
+			case c.Chosen:
+				return 0
+			case c.Included:
+				return 1
+			}
+			return 2
+		}
+		return rank(a) - rank(b)
+	})
+	return choices, nil
+}
+
 // Add checks out branch in a new worktree at path, creating the branch from
-// HEAD first when create is set.
-func (s *WorktreeService) Add(repoPath, path, branch string, create bool) error {
-	return git.AddWorktree(context.Background(), repoPath, path, branch, create, "")
+// HEAD first when create is set, then copies the chosen ignored files into it
+// and remembers the choice. choices is nil where they were never shown.
+func (s *WorktreeService) Add(repoPath, path, branch string, create bool, choices []CopyChoice) (WorktreeCopyInfo, error) {
+	ctx := context.Background()
+	if err := git.AddWorktree(ctx, repoPath, path, branch, create, ""); err != nil {
+		return WorktreeCopyInfo{}, err
+	}
+	var chosen []string
+	for _, c := range choices {
+		if c.Chosen {
+			chosen = append(chosen, c.Path)
+		}
+	}
+	result, err := git.CopyIgnored(ctx, repoPath, path, chosen)
+	info := WorktreeCopyInfo{
+		Files:   result.Files,
+		Secrets: append([]string{}, result.Secrets...),
+		Skipped: mapSlice(result.Skipped, func(skip git.CopySkip) CopySkipInfo { return CopySkipInfo(skip) }),
+	}
+	if err == nil {
+		err = rememberCopies(repoPath, choices)
+	}
+	if err != nil {
+		info.Problem = err.Error()
+	}
+	return info, nil
+}
+
+// rememberCopies keeps earlier choices about files that aren't there now.
+func rememberCopies(repoPath string, choices []CopyChoice) error {
+	if len(choices) == 0 {
+		return nil
+	}
+	return updateConfig(func(cfg *config.Config) {
+		key := tasksKey(repoPath)
+		last := cfg.WorktreeCopies[key]
+		shown := func(path string) bool {
+			return slices.ContainsFunc(choices, func(c CopyChoice) bool { return c.Path == path })
+		}
+		next := config.WorktreeCopy{
+			Copy: slices.DeleteFunc(slices.Clone(last.Copy), shown),
+			Skip: slices.DeleteFunc(slices.Clone(last.Skip), shown),
+		}
+		for _, c := range choices {
+			switch {
+			case c.Chosen:
+				next.Copy = append(next.Copy, c.Path)
+			case c.Included:
+				next.Skip = append(next.Skip, c.Path)
+			}
+		}
+		if cfg.WorktreeCopies == nil {
+			cfg.WorktreeCopies = map[string]config.WorktreeCopy{}
+		}
+		cfg.WorktreeCopies[key] = next
+	})
 }
 
 func (s *WorktreeService) Remove(repoPath, path string, force bool) error {
