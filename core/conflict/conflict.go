@@ -359,6 +359,10 @@ func region(all []string, from, size int, left, right *side) (raw, int) {
 			leftEnd, inOurs := left.find(p.ours)
 			rightEnd, inTheirs := right.find(p.theirs)
 			if inOurs && inTheirs {
+				// The file's own text, such as a page about conflicts.
+				if holds(left.text, p.text) && holds(right.text, p.text) {
+					return raw{}, 0
+				}
 				left.at, right.at = leftEnd, rightEnd
 				return p, at + 1
 			}
@@ -385,7 +389,7 @@ type side struct {
 // find is where the lines end in what's left of the side.
 func (s *side) find(block string) (end int, ok bool) {
 	block = unix(block)
-	for at := s.at; ; at++ {
+	for at := s.at; at <= len(s.text); at++ {
 		i := strings.Index(s.text[at:], strings.TrimSuffix(block, "\n"))
 		if i < 0 {
 			return 0, false
@@ -398,10 +402,11 @@ func (s *side) find(block string) (end int, ok bool) {
 		case at > 0 && s.text[at-1] != '\n':
 		case end <= len(s.text) && s.text[end-1] == '\n':
 			return end, true
-		case end == len(s.text)+1:
+		case at < len(s.text) && strings.TrimSuffix(s.text[at:], "\n") == strings.TrimSuffix(block, "\n"):
 			return len(s.text), true
 		}
 	}
+	return 0, false
 }
 
 // ending is a last block without the line ending its side doesn't have.
