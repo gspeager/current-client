@@ -85,9 +85,9 @@ All Git commands go through `core/gitexec`. Arguments are always passed as a lis
 - **Motion explains a change.** Something moves only to show what changed, where it went, or that it's happening now. Never as decoration, and never on load.
 - **Short, and once.** A control answers within 140 ms (`--dur-base`). Something that opens, folds or changes place may take up to 180 ms (`--dur-move`). No bounce, overshoot, shimmer or items arriving one after another.
 - **One thing at a time.** A change moves one part of the window, as a whole. When many elements change together, such as a map redrawn or a long list reordered, they switch at once.
-- **One live mark on screen.** Only something happening now may keep moving, such as the file being written this second. It's one small mark that brightens and dims over two seconds or more, and it stops when the activity does, when the window is hidden, and when it's paused.
+- **One live mark on screen.** Only something happening now may keep moving, such as the file being written this second. It's one small mark that brightens and dims over two seconds or more, and it stops when the activity does, when the window is hidden, and when it's paused. An action someone started may also show one working sign, a turning icon or a thin moving line, where it was started. It stops when the action does.
 - **Motion never makes anyone wait.** Text, diffs and lists appear at once, scrolling isn't animated, and a click or key takes effect while something is still moving.
-- **It's never the only sign.** What motion shows is also there in words, shape or color once it stops. With `prefers-reduced-motion`, everything changes at once and a live mark holds still.
+- **It's never the only sign.** What motion shows is also there in words, shape or color once it stops. With `prefers-reduced-motion`, everything changes at once, and a live mark or working sign holds still.
 - **Dragging:** a row being dragged follows the pointer, and rows it passes move out of its way within 140 ms. A drop has no settle animation.
 - File paths truncate from the left so the file name stays visible.
 - Labels are short and factual ("Unstage hunk", "Discard"), sentence case, no exclamation marks.
