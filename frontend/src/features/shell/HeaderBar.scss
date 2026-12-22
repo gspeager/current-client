@@ -164,6 +164,7 @@
 }
 
 .header-bar-sync {
+  @include patterns.eased;
   @include patterns.hit-target(1px);
 
   display: inline-flex;
@@ -249,6 +250,8 @@
 }
 
 .header-bar-quick-switch {
+  @include patterns.eased;
+
   display: flex;
   align-items: center;
   flex: 0 1 216px;
@@ -289,6 +292,8 @@
 }
 
 .header-bar-tabs-more {
+  @include patterns.eased;
+
   flex-shrink: 0;
   height: var(--h-chip);
   padding: 0 var(--space-sm);

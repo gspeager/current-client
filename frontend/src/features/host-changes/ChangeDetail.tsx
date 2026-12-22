@@ -28,6 +28,7 @@ import { useHostLinks } from '../../lib/useHostLinks'
 import { useReferenceCards } from '../../lib/useReferenceCards'
 import { reviewGroups, reviewRequestedOf } from '../../components/git/ReviewSummary'
 import Tab from '../../components/controls/Tab'
+import { useSlidingMarker } from '../../components/controls/useSlidingMarker'
 import ReviewDialog from '../review/ReviewDialog'
 import { useReviewActions } from '../review/useReviewActions'
 import MergeChangeDialog from './MergeChangeDialog'
@@ -83,6 +84,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
     [repoPath, change.headSha],
   )
   const [tab, setTab] = useState<DetailTab>('overview')
+  const tabMarker = useSlidingMarker<HTMLElement>(tab)
   // The refresh caches no pipeline for a change whose list entry carried its
   // CI, so the Checks tab asks for the head's once when the cache has none.
   const { data: fetchedMarks } = useAsyncData(
@@ -383,7 +385,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
           onClose={() => setMerging(false)}
         />
       )}
-      <nav className="host-change-tabs" aria-label="Detail">
+      <nav ref={tabMarker} className="host-change-tabs" aria-label="Detail">
         {tabs.map((t) => (
           <Tab
             key={t.id}

@@ -49,6 +49,7 @@
 }
 
 .host-change-tabs {
+  isolation: isolate;
   display: flex;
   height: var(--h-tab-bar);
   border-bottom: var(--border-structure);

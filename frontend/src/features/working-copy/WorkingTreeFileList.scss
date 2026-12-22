@@ -104,6 +104,8 @@
 }
 
 .changes-section-bulk {
+  @include patterns.eased;
+
   @include patterns.hit-target(2px);
   height: var(--h-micro);
   background: none;

@@ -76,6 +76,8 @@
 
 .diff-stage-hunk,
 .diff-discard-hunk {
+  @include patterns.eased;
+
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -90,6 +92,8 @@
 }
 
 .diff-stage-hunk {
+  @include patterns.eased;
+
   color: var(--on-surface);
   background: var(--surface-highest);
 

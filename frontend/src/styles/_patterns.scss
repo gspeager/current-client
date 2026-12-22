@@ -23,6 +23,14 @@
   letter-spacing: var(--eyebrow-tracking);
 }
 
+// Eases a hover. Not for rows of a list, where moving the pointer would leave a trail.
+@mixin eased {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
 @mixin disabled {
   &:disabled {
     opacity: 0.6;
@@ -52,6 +60,8 @@
 }
 
 @mixin primary-button {
+  @include eased;
+
   height: var(--h-field);
   padding: 0 var(--space-sm);
   background: var(--primary-container);
@@ -88,6 +98,8 @@
 }
 
 @mixin icon-button {
+  @include eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,6 +138,8 @@
   }
 
   button {
+    @include eased;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -147,6 +161,8 @@
 
 // A row in a context or split-button menu.
 @mixin menu-item {
+  @include eased;
+
   width: 100%;
   height: var(--h-row-tree);
   padding: 0 var(--space-sm);
@@ -167,6 +183,8 @@
 
 // Callers set the height.
 @mixin secondary-button {
+  @include eased;
+
   padding: 0 var(--space-sm);
   background: none;
   border: var(--border-structure);
@@ -185,6 +203,7 @@
 }
 
 @mixin tab-close {
+  @include eased;
   @include hit-target(4px);
 
   display: flex;
@@ -220,6 +239,8 @@
 
 // The small outlined button in panel headers and rows. Callers set the color.
 @mixin micro-button($height: var(--h-micro)) {
+  @include eased;
+
   height: $height;
   padding: 0 var(--space-xs);
   background: none;

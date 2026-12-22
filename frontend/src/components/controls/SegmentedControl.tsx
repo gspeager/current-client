@@ -1,5 +1,7 @@
 import clsx from 'clsx'
+import { useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { useSlidingMarker } from './useSlidingMarker'
 import './SegmentedControl.scss'
 
 interface SegmentedControlOption<T extends string> {
@@ -17,8 +19,10 @@ interface SegmentedControlProps<T extends string> {
 }
 
 function SegmentedControl<T extends string>({ value, onChange, options, fill = false }: SegmentedControlProps<T>) {
+  const picked = useRef<T>()
+  const container = useSlidingMarker<HTMLDivElement>(value, { picked: picked.current === value })
   return (
-    <div className={clsx('segmented-control', fill && 'segmented-control-fill')}>
+    <div ref={container} className={clsx('segmented-control', fill && 'segmented-control-fill')}>
       {options.map((option) => {
         const Icon = option.icon
         return (
@@ -31,8 +35,12 @@ function SegmentedControl<T extends string>({ value, onChange, options, fill = f
                 : 'segmented-control-option'
             }
             aria-pressed={value === option.value}
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              picked.current = option.value
+              onChange(option.value)
+            }}
           >
+            <span className={clsx('sliding-marker', value === option.value && 'sliding-marker-active')} />
             {Icon && <Icon size={14} strokeWidth={1.75} />}
             {option.label}
           </button>

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useState } from 'react'
 import PathText from '../../components/git/PathText'
 import Tab from '../../components/controls/Tab'
+import { useSlidingMarker } from '../../components/controls/useSlidingMarker'
 import { joinPath } from '../../lib/paths'
 import RecentRepoGrid from './RecentRepoGrid'
 import type { useRepositoryLifecycle } from './useRepositoryLifecycle'
@@ -21,11 +22,12 @@ interface RepoSwitcherProps {
 // Open · Clone · New: the one place a repository is opened or created.
 function RepoSwitcher({ repo, defaultLocation = '', onOpenSettings, centered = false }: RepoSwitcherProps) {
   const [tab, setTab] = useState<RepoTab>('open')
+  const tabMarker = useSlidingMarker<HTMLDivElement>(tab)
   const [query, setQuery] = useState('')
 
   return (
     <div className={clsx('repo-switcher', centered && 'repo-switcher-centered')}>
-      <div className="repo-switcher-tabs">
+      <div ref={tabMarker} className="repo-switcher-tabs">
         <Tab active={tab === 'open'} onClick={() => setTab('open')}>
           Open
         </Tab>

@@ -82,6 +82,8 @@
   gap: var(--space-sm);
 
   button {
+    @include patterns.eased;
+
     flex: 1;
     display: inline-flex;
     align-items: center;

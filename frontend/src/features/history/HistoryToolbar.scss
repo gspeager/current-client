@@ -57,6 +57,8 @@
 }
 
 .history-toolbar-filters-toggle {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -135,6 +137,8 @@
 }
 
 .history-toolbar-copy-graph {
+  @include patterns.eased;
+
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

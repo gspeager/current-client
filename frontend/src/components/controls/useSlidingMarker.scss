@@ -1,0 +1,16 @@
+// The container isolates, and its items are positioned, so the marker passes behind
+// their text.
+.sliding-marker {
+  position: absolute;
+  z-index: var(--z-behind);
+  inset: 0;
+  border-radius: inherit;
+  visibility: hidden;
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.sliding-marker-active {
+  visibility: visible;
+  transition: transform var(--dur-move) var(--ease);
+}

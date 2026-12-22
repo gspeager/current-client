@@ -32,6 +32,8 @@
 
 .tidy-handle,
 .tidy-move {
+  @include patterns.eased;
+
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

@@ -127,6 +127,8 @@
 }
 
 .commit-composer-coauthors-toggle {
+  @include patterns.eased;
+
   @include patterns.hit-target;
   display: inline-flex;
   align-items: center;
@@ -178,6 +180,8 @@
 }
 
 .commit-composer-coauthors-option {
+  @include patterns.eased;
+
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -252,6 +256,8 @@
 }
 
 .commit-composer-menu-checkbox {
+  @include patterns.eased;
+
   display: flex;
   align-items: center;
   gap: var(--space-xs);

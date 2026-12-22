@@ -36,6 +36,8 @@
 }
 
 .tasks-icon {
+  @include patterns.eased;
+
   @include patterns.hit-target;
 
   flex-shrink: 0;

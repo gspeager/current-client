@@ -41,6 +41,8 @@
 }
 
 .read-through-refresh {
+  @include patterns.eased;
+
   display: inline-flex;
   margin-left: auto;
   flex-shrink: 0;

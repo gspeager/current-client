@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ariaShortcut, shortcutLabel } from '../../lib/shortcuts'
 import './Tab.scss'
 
+// Its container takes useSlidingMarker's ref.
 interface TabProps {
   active: boolean
   onClick: () => void
@@ -27,6 +28,7 @@ function Tab({ active, onClick, children, label, off, shortcut }: TabProps) {
       title={off ?? (shortcut && shortcutLabel(shortcut))}
       aria-keyshortcuts={shortcut && ariaShortcut(shortcut)}
     >
+      <span className={clsx('sliding-marker', active && 'sliding-marker-active')} />
       {children}
       {off && <span className="tab-off-label">off</span>}
     </button>
