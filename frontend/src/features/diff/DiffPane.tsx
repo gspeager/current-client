@@ -17,9 +17,10 @@ import {
   type UIEvent,
 } from 'react'
 import { ChevronsUpDown, CornerDownRight, CornerUpLeft, MessageSquarePlus } from 'lucide-react'
-import type { DiffLine, LineSelection } from '@current-client-bindings/app'
+import type { DiffLine, FixupTargetInfo, LineSelection } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
+import { shortSha } from '../../lib/text'
 import { useDiffWrap } from './diffWrap'
 import {
   buildPaneRows,
@@ -46,6 +47,11 @@ export interface HunkActions {
   onStageHunk?: (hunkRaw: string, lines?: LineSelection) => void
   onUnstageHunk?: (hunkRaw: string, lines?: LineSelection) => void
   onDiscardHunk?: (hunkRaw: string, lines?: LineSelection) => void
+  // The commit each hunk belongs to, by its text, for one that belongs to just one.
+  fixups?: Map<string, FixupTargetInfo>
+  onFixupHunk?: (target: FixupTargetInfo) => void
+  // One is being committed, and the next has to wait for the lines as they are after it.
+  fixingUp?: boolean
   // Discarding selected lines is only possible in the working tree.
   canDiscardLines?: boolean
 }
@@ -290,6 +296,9 @@ function HunkActionButtons({
   onUnstageHunk,
   onDiscardHunk,
   canDiscardLines,
+  fixups,
+  onFixupHunk,
+  fixingUp = false,
 }: HunkActions & { raw: string; lines?: LineSelection }) {
   const toggle = onStageHunk ?? onUnstageHunk
   if (!toggle) return null
@@ -298,8 +307,14 @@ function HunkActionButtons({
   const toggleLabel = `${onStageHunk ? 'Stage' : 'Unstage'} ${what}`
   const discardLabel = count ? `Discard ${what}` : 'Discard'
   const run = (action: (hunkRaw: string, lines?: LineSelection) => void) => (count ? action(raw, lines) : action(raw))
-  return (
+  const target = count || !onFixupHunk ? undefined : fixups?.get(raw)
+  const actions = (
     <span className="diff-hunk-actions">
+      {target && (
+        <button type="button" className="diff-fixup-hunk" disabled={fixingUp} onClick={() => onFixupHunk?.(target)}>
+          Fixup into <span className="diff-hunk-sha">{shortSha(target.sha)}</span>
+        </button>
+      )}
       <button type="button" className="diff-stage-hunk" aria-label={toggleLabel} onClick={() => run(toggle)}>
         {toggleLabel}
         <Kbd>{onStageHunk ? 'S' : 'U'}</Kbd>
@@ -316,6 +331,15 @@ function HunkActionButtons({
         </button>
       )}
     </span>
+  )
+  if (!target) return actions
+  return (
+    <>
+      <span className="diff-hunk-commit" title={target.subject}>
+        {target.subject}
+      </span>
+      {actions}
+    </>
   )
 }
 

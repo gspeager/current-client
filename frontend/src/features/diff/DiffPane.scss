@@ -71,10 +71,25 @@
 .diff-hunk-actions {
   flex: 0 0 auto;
   display: flex;
+  align-items: center;
   gap: var(--space-xs);
 }
 
+.diff-hunk-commit {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40ch;
+  margin-left: auto;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.diff-hunk-sha {
+  font: var(--data-sm);
+}
+
 .diff-stage-hunk,
+.diff-fixup-hunk,
 .diff-discard-hunk {
   @include patterns.eased;
 
@@ -91,13 +106,19 @@
   cursor: pointer;
 }
 
-.diff-stage-hunk {
+.diff-stage-hunk,
+.diff-fixup-hunk {
   color: var(--on-surface);
   background: var(--surface-highest);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--outline-variant);
   }
+}
+
+.diff-fixup-hunk:disabled {
+  color: var(--outline);
+  cursor: default;
 }
 
 .diff-discard-hunk {

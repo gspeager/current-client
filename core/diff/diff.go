@@ -100,6 +100,16 @@ func GetIndexDiff(ctx context.Context, repoPath, path string, ignoreWhitespace b
 	return runDiff(ctx, repoPath, diffArgs([]string{"--cached"}, ignoreWhitespace, path))
 }
 
+// GetUnconvertedDiff is the index's diff, or else the working tree's, in the file's own
+// text where a textconv filter would show something else in its place.
+func GetUnconvertedDiff(ctx context.Context, repoPath, path string, staged bool) (FileDiff, error) {
+	args := []string{"--no-textconv"}
+	if staged {
+		args = append(args, "--cached")
+	}
+	return runDiff(ctx, repoPath, diffArgs(args, false, path))
+}
+
 // GetRenamedIndexDiff is GetIndexDiff for a staged rename: given both paths,
 // git pairs them and shows only what changed, rather than the whole file as new.
 func GetRenamedIndexDiff(ctx context.Context, repoPath, origPath, path string, ignoreWhitespace bool) (FileDiff, error) {
@@ -148,7 +158,8 @@ func GetRenameDiff(ctx context.Context, repoPath, from, origPath, to, path strin
 // The prefixes are what HeaderPath takes off, whatever diff.noprefix or
 // diff.mnemonicPrefix say.
 func diffOptions(ignoreWhitespace bool) []string {
-	args := []string{"diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U20"}
+	// With it, a blank context line comes without its leading space.
+	args := []string{"-c", "diff.suppressBlankEmpty=false", "diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U20"}
 	if ignoreWhitespace {
 		args = append(args, "--ignore-all-space")
 	}
