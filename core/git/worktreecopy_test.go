@@ -130,8 +130,6 @@ func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 	put(t, repo, ".venv/lib/a.py", "a")
 	put(t, repo, "n/repo/a.txt", "a")
 	gittest.Run(t, filepath.Join(repo, "n/repo"), "init", "-q")
-	gittest.Run(t, filepath.Join(repo, "n/repo"), "add", ".")
-	gittest.Run(t, filepath.Join(repo, "n/repo"), "commit", "-qm", "nested")
 	put(t, worktree, ".gitignore", "data/*\n!data/sub/\ndata/sub/*\n!data/sub/keep.env\nn/*\n!n/repo/\n")
 
 	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"data/", "mixed/", "n/", ".venv/lib/a.py", ".venv/lib/"})
@@ -161,6 +159,25 @@ func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 	}
 }
 
+func TestCopyIgnoredLeavesASubmodulesPlaceEmpty(t *testing.T) {
+	repo, worktree := worktreeCopyRepo(t)
+	put(t, repo, ".gitignore", "lib/\n.worktrees/\n")
+	put(t, repo, "lib/.gitignore", "*\n")
+	put(t, repo, "lib/one/s.env", "TOKEN=1")
+	put(t, repo, "lib/two.txt", "two")
+	head := gittest.Run(t, repo, "rev-parse", "HEAD")
+	gittest.Run(t, worktree, "update-index", "--add", "--cacheinfo", "160000,"+head+",lib/one")
+	gittest.Run(t, worktree, "commit", "-qm", "a submodule")
+
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"lib/"})
+	if why := reasons(got.Skipped); err != nil || why["lib/one"] != CopyKept || contentOf(t, worktree, "lib/one/s.env") != "missing" {
+		t.Errorf("result = %+v, %v", got, err)
+	}
+	if got := contentOf(t, worktree, "lib/two.txt"); got != "two" {
+		t.Errorf("beside it = %q", got)
+	}
+}
+
 func TestCopyIgnoredKnowsAFileByAnotherSpelling(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("needs a disk that ignores case and how accents are written")
@@ -171,12 +188,17 @@ func TestCopyIgnoredKnowsAFileByAnotherSpelling(t *testing.T) {
 	gittest.Run(t, worktree, "commit", "-qm", "an example")
 	gittest.Run(t, worktree, "sparse-checkout", "set", "--no-cone", "/*", "!/Conf/")
 	put(t, worktree, ".gitignore", "conf/\ndata/*\n!data/caf\u00e9.env\n")
-	put(t, repo, ".gitignore", "conf/\ndata/\n")
+	put(t, repo, ".gitignore", "conf/\ndata/\nmixed/\n")
+	put(t, repo, "mixed/.GITIGNORE", "*.env\n")
+	put(t, repo, "mixed/a.env", "TOKEN=3")
 	put(t, repo, "conf/app.env", "TOKEN=1")
 	put(t, repo, "data/cafe\u0301.env", "TOKEN=2")
 
-	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/", "data/"})
-	want := map[string]string{"conf/app.env": CopyNotIgnored, "data/cafe\u0301.env": CopyNotIgnored}
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/", "data/", "mixed/"})
+	want := map[string]string{
+		"conf/app.env": CopyNotIgnored, "data/cafe\u0301.env": CopyNotIgnored,
+		"mixed/.GITIGNORE": CopyNotIgnored, "mixed/a.env": CopyNotIgnored,
+	}
 	if why := reasons(got.Skipped); err != nil || !reflect.DeepEqual(why, want) || !reflect.DeepEqual(got.Secrets, []string{"conf/.env"}) {
 		t.Errorf("result = %+v, %v", got, err)
 	}

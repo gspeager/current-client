@@ -162,6 +162,9 @@ func CopyIgnored(ctx context.Context, from, to string, paths []string) (CopyResu
 	}
 	defer target.Close()
 	c := copier{source: source, target: target}
+	if c.submodules, err = submodulePaths(ctx, to); err != nil {
+		return none, err
+	}
 
 	rules, rest := c.plan(listed, paths)
 	for _, p := range rules {
@@ -170,7 +173,13 @@ func CopyIgnored(ctx context.Context, from, to string, paths []string) (CopyResu
 		}
 	}
 	// Spares copying a large folder only to remove it again.
-	ignored, unclear, err := ignoredIn(ctx, to, rest)
+	var folders []string
+	for _, p := range rest {
+		if strings.HasSuffix(p, "/") {
+			folders = append(folders, p)
+		}
+	}
+	ignored, unclear, err := ignoredIn(ctx, to, folders)
 	if err != nil {
 		return none, errors.Join(err, c.undo(0))
 	}
@@ -179,7 +188,7 @@ func CopyIgnored(ctx context.Context, from, to string, paths []string) (CopyResu
 			c.skip(CopyFailed, p, detail)
 			continue
 		}
-		if _, err := source.Lstat(path.Join(p, ".gitignore")); !ignored[p] && err != nil {
+		if _, err := source.Lstat(path.Join(p, ".gitignore")); strings.HasSuffix(p, "/") && !ignored[p] && err != nil {
 			c.skip(CopyNotIgnored, p, "")
 			continue
 		}
@@ -240,6 +249,20 @@ func ignoredIn(ctx context.Context, repoPath string, paths []string) (ignored ma
 	return ignored, unclear, err
 }
 
+func submodulePaths(ctx context.Context, repoPath string) (map[string]bool, error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "ls-files", "--stage", "-z")
+	if err != nil {
+		return nil, err
+	}
+	paths := map[string]bool{}
+	for _, entry := range nulFields(result.Stdout) {
+		if _, name, ok := strings.Cut(entry, "\t"); ok && strings.HasPrefix(entry, "160000 ") {
+			paths[name] = true
+		}
+	}
+	return paths, nil
+}
+
 type madeKind int
 
 const (
@@ -255,6 +278,9 @@ type madeEntry struct {
 
 type copier struct {
 	source, target *os.Root
+	// submodules is where the new worktree has them, set up or not. A file in the
+	// place of one would keep it from being set up, and git status doesn't show it.
+	submodules map[string]bool
 	// made is everything created, oldest first.
 	made    []madeEntry
 	skipped []CopySkip
@@ -370,8 +396,8 @@ func (c *copier) takeBackUnignored(ctx context.Context, repoPath string) error {
 			}
 			skipped = append(skipped, CopySkip{Reason: CopyNotIgnored, Path: made.name})
 			emptied[path.Dir(made.name)] = true
-			// What it ignored may not be any more.
-			again = again || path.Base(made.name) == ".gitignore"
+			// What it ignored may not be any more. Where the disk ignores case, so does Git.
+			again = again || strings.EqualFold(path.Base(made.name), ".gitignore")
 		}
 		slices.Reverse(kept)
 		slices.Reverse(skipped)
@@ -461,8 +487,12 @@ func (c *copier) parents(folder string) error {
 	return err
 }
 
-// folder is false when something other than a folder has its place, a link to one too.
+// folder is false when something other than a plain folder has its place, such
+// as a link to one or a submodule.
 func (c *copier) folder(name string, mode fs.FileMode) (bool, error) {
+	if c.submodules[name] {
+		return false, nil
+	}
 	err := c.target.Mkdir(name, mode.Perm()|0o700)
 	if errors.Is(err, fs.ErrExist) {
 		info, err := c.target.Lstat(name)
