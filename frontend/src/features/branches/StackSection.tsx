@@ -83,7 +83,8 @@ function StackSection({
     try {
       const remote = await primaryRemoteName(repoPath)
       const branches = stack.layers.filter((layer) => !layer.missing && !layer.merged).map((layer) => layer.branch)
-      if (!(await allowKeptLocal(confirm, repoPath, 'branches', branches))) return
+      const allow = await allowKeptLocal(confirm, repoPath, 'branches', [stack.base, ...branches])
+      if (!allow) return
       const protections = await Promise.all(
         branches.map((branch) => protectionFor(repoPath, `${remote}/${branch}`, 'force-push')),
       )
@@ -99,6 +100,7 @@ function StackSection({
         confirmLabel: 'Push all',
       })
       if (!confirmed) return
+      await allow()
       void push.run(
         (auth) => StackService.PushAll(repoPath, stack.root, remote, auth),
         () => {

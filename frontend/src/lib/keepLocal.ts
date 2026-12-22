@@ -6,8 +6,9 @@ export const KEPT_LOCAL = "Kept local: Current Client doesn't push it. git push 
 // 'push' is a plain push, 'branches' the named ones, 'tags' the named ones or, for '', all.
 type Kind = 'push' | 'branches' | 'tags'
 
-// Offers to allow pushing the branches kept local that something would publish,
-// and resolves with whether to carry on. Go refuses again, so a failed check says
+// Offers to allow pushing the branches kept local that something would publish.
+// Resolves with null to stop, or with what takes off the marks, to call once
+// nothing can be cancelled any more. Go refuses again, so a failed check says
 // nothing here.
 export async function allowKeptLocal(
   confirm: Dialogs['confirm'],
@@ -15,9 +16,9 @@ export async function allowKeptLocal(
   kind: Kind,
   names: string[] = [],
   remote = '',
-): Promise<boolean> {
+): Promise<(() => Promise<void>) | null> {
   const held = await BranchService.KeptLocalIn(repoPath, kind, remote, names).catch(() => [])
-  if (!held?.length) return true
+  if (!held?.length) return async () => {}
   const list = held.join(', ')
   const one = held.length === 1
   const confirmed = await confirm({
@@ -31,7 +32,8 @@ export async function allowKeptLocal(
       .join(' '),
     confirmLabel: 'Allow pushing',
   })
-  if (!confirmed) return false
-  for (const name of held) await BranchService.SetKeepLocal(repoPath, name, false)
-  return true
+  if (!confirmed) return null
+  return async () => {
+    for (const name of held) await BranchService.SetKeepLocal(repoPath, name, false)
+  }
 }

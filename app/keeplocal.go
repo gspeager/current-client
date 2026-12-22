@@ -2,8 +2,8 @@ package app
 
 import (
 	"context"
-	"slices"
 	"strings"
+	"sync"
 
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
@@ -32,6 +32,14 @@ func (s *BranchService) SetKeepLocal(repoPath, branch string, on bool) error {
 	return nil
 }
 
+// deletedKept is the branches deleted with their mark, by name and tip, so
+// restoring one restores it. Git deletes the mark with the branch.
+var deletedKept sync.Map
+
+func deletedKeptKey(repoPath, name, tip string) string {
+	return strings.Join([]string{tasksKey(repoPath), name, tip}, "\x00")
+}
+
 // KeptLocalIn is the branches kept local that hold back what kind, remote and
 // names describe, for the frontend to offer to allow. Every push asks again.
 func (s *BranchService) KeptLocalIn(ctx context.Context, repoPath, kind, remote string, names []string) ([]string, error) {
@@ -53,8 +61,7 @@ func keptLocalIn(ctx context.Context, repoPath string, ask keepLocalAsk) ([]stri
 		}
 		return held, nil
 	default:
-		kept, err := git.KeptLocal(ctx, repoPath)
-		return slices.DeleteFunc(kept, func(name string) bool { return !slices.Contains(ask.Names, name) }), err
+		return git.KeptLocalNamed(ctx, repoPath, ask.Names)
 	}
 }
 

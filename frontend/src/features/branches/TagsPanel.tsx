@@ -104,7 +104,9 @@ function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
     setBusyName(name)
     primaryRemoteName(repoPath)
       .then(async (remote) => {
-        if (!(await allowKeptLocal(confirm, repoPath, 'tags', [name], remote))) return
+        const allow = await allowKeptLocal(confirm, repoPath, 'tags', [name], remote)
+        if (!allow) return
+        await allow()
         await withSignIn((auth) => TagService.PushTag(repoPath, remote, name, auth), signIn)
       })
       .catch(fail)

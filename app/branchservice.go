@@ -81,7 +81,13 @@ func (s *BranchService) CheckoutBranch(repoPath, name string) error {
 }
 
 func (s *BranchService) CreateBranchAt(repoPath, name, startPoint string) error {
-	return git.CreateBranchAt(context.Background(), repoPath, name, startPoint)
+	if err := git.CreateBranchAt(context.Background(), repoPath, name, startPoint); err != nil {
+		return err
+	}
+	if _, kept := deletedKept.LoadAndDelete(deletedKeptKey(repoPath, name, startPoint)); kept {
+		return s.SetKeepLocal(repoPath, name, true)
+	}
+	return nil
 }
 
 func (s *BranchService) SetUpstream(repoPath, branch, remoteBranch string) error {
@@ -115,8 +121,15 @@ func (s *BranchService) DeleteBranch(repoPath, name string, force bool) (string,
 	if force && !git.CommitOnAnotherRef(ctx, repoPath, tip, "refs/heads/"+name) {
 		snapshotTip(repoPath, "branch delete", name, tip)
 	}
+	kept, err := git.KeptLocalNamed(ctx, repoPath, []string{name})
+	if err != nil {
+		return "", err
+	}
 	if err := git.DeleteBranch(ctx, repoPath, name, force); err != nil {
 		return tip, err
+	}
+	if len(kept) > 0 {
+		deletedKept.Store(deletedKeptKey(repoPath, name, tip), true)
 	}
 	forgetMarks(ctx, repoPath)
 	return tip, nil

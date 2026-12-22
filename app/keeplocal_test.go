@@ -74,3 +74,48 @@ func TestNothingSendsABranchKeptLocal(t *testing.T) {
 		t.Error("allowed again, but not pushed")
 	}
 }
+
+func TestAStackOnABranchKeptLocalIsntPushed(t *testing.T) {
+	repo, remote := recoverRepo(t), t.TempDir()
+	gittest.Run(t, remote, "init", "-q", "--bare", "-b", "main")
+	gittest.Run(t, repo, "remote", "add", "origin", remote)
+	gittest.Run(t, repo, "switch", "-q", "-c", "secret")
+	gittest.CommitFile(t, repo, "secret.txt", "one\n", "secret")
+	if err := (&BranchService{}).SetKeepLocal(repo, "secret", true); err != nil {
+		t.Fatal(err)
+	}
+	stacks := &StackService{}
+	if err := stacks.NewLayer(repo, "top", "secret"); err != nil {
+		t.Fatal(err)
+	}
+	gittest.CommitFile(t, repo, "top.txt", "top\n", "top")
+	err := stacks.PushAll(context.Background(), repo, "top", "origin", nil)
+	if err == nil || !strings.Contains(err.Error(), "secret is kept local") || gittest.Run(t, remote, "for-each-ref") != "" {
+		t.Errorf("push all: %v", err)
+	}
+}
+
+func TestRestoringADeletedBranchKeepsItLocal(t *testing.T) {
+	repo := recoverRepo(t)
+	branches := &BranchService{}
+	for _, name := range []string{"secret", "plain"} {
+		if err := branches.CreateBranch(repo, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := branches.SetKeepLocal(repo, "secret", true); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"secret", "plain"} {
+		tip, err := branches.DeleteBranch(repo, name, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := branches.CreateBranchAt(repo, name, tip); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if kept, err := git.KeptLocal(context.Background(), repo); err != nil || len(kept) != 1 || kept[0] != "secret" {
+		t.Errorf("kept local after restoring both: %v, %v", kept, err)
+	}
+}

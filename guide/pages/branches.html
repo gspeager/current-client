@@ -193,13 +193,14 @@
 <h2 id="upstreams">Upstreams</h2>
 <p><strong>Set upstream…</strong> picks the remote branch a branch tracks, and <strong>Unset upstream</strong> removes it, both without pushing. A branch&#39;s upstream is what pull, push, and the ahead/behind counts use.</p>
 <h2 id="keeping-a-branch-local">Keeping a branch local</h2>
-<p>Right-click a branch and choose <strong>Keep local</strong> to stop it being pushed by accident: an experiment, or work that isn&#39;t ready to be seen. A crossed-out cloud marks it in the sidebar and the header.</p>
+<p>Right-click a branch and choose <strong>Keep local</strong> to stop it being pushed by accident: an experiment, or work that isn&#39;t ready to be seen. A small disk marks it in the sidebar and the header.</p>
 <p>While it&#39;s on, Current Client holds back anything that would send the branch: <strong>Push</strong>, <strong>Push and set upstream</strong>, <strong>Force-push</strong>, <strong>Push all</strong> for a stack it&#39;s in, creating a pull request or merge request from it, and pushing a tag whose commits only it has. Each says why and offers <strong>Allow pushing</strong>, which is on the branch&#39;s menu too.</p>
 <ul>
 <li>It holds back this app only. <code>git push</code> in a terminal still works.</li>
 <li>What was already pushed stays on the remote.</li>
-<li>Merge the branch into another, or start one from it, and pushing that one sends its commits.</li>
-<li>The mark is kept in this repository&#39;s own Git configuration on this computer. It follows a rename and goes when the branch is deleted.</li>
+<li>Merge the branch into another, or start one from it, and pushing that one sends its commits. The push preview says how many.</li>
+<li>In a repository with submodules that Git pushes along, a branch kept local in a submodule isn&#39;t sent with its parent.</li>
+<li>The mark is kept in this repository&#39;s own Git configuration on this computer. It follows a rename and goes when the branch is deleted. <strong>Undo</strong> after a deletion brings it back, and a branch created from <a href="undo-and-recovery.html">Recover</a> later needs marking again.</li>
 </ul>
 <h2 id="deleting-a-branch">Deleting a branch</h2>
 <p>Deleting a branch with unmerged commits asks you to confirm a force delete. Either way, <strong>Undo</strong> appears right after, and recreates the branch at its old tip. It lasts until another branch is deleted. To recover a branch later, see <a href="undo-and-recovery.html">Undo and recovering work</a>.</p>

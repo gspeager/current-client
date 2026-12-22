@@ -54,7 +54,9 @@ function PublishReleaseForm({
     e.preventDefault()
     if (running) return
     void run(async () => {
-      if (!(await allowKeptLocal(confirm, repoPath, 'tags', [draft.tag], draft.remote))) return
+      const allow = await allowKeptLocal(confirm, repoPath, 'tags', [draft.tag], draft.remote)
+      if (!allow) return
+      await allow()
       setPublished(
         await withSignIn(async (auth) => {
           await TagService.PushTag(repoPath, draft.remote, draft.tag, auth)

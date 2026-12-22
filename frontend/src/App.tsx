@@ -10,8 +10,7 @@ import {
   type PushResult,
 } from '@current-client-bindings/app'
 import { useDialogs } from './lib/useDialogs'
-import { ignoreDecorativeFailure } from './lib/errors'
-import { allowKeptLocal } from './lib/keepLocal'
+import { mayCreateChange } from './lib/createChange'
 import ConflictBanner from './features/branches/ConflictBanner'
 import HeaderBar from './features/shell/HeaderBar'
 import KeepAlive from './components/chrome/KeepAlive'
@@ -452,9 +451,9 @@ function App({
   // With the host on, the in-app form; otherwise the host's pre-filled page.
   const requestCreateChange = integration
     ? (branch: string) =>
-        void allowKeptLocal(confirm, repo.repoPath ?? '', 'branches', [branch]).then((allowed) => {
-          if (allowed) setCreateChangeFor(branch)
-        }, ignoreDecorativeFailure)
+        void mayCreateChange(confirm, repo.repoPath ?? '', branch).then((may) => {
+          if (may) setCreateChangeFor(branch)
+        })
     : undefined
   // After a merge from the app whose branch is local, the sidebar opens
   // Clean up merged branches; the palette asks for its forms the same way.

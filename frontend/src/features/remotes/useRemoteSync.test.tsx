@@ -77,34 +77,44 @@ describe('useRemoteSync', () => {
   })
 
   it.each([
-    ['push', 'Push', ['push', '', []]],
-    ['pushSetUpstream', 'PushSetUpstream', ['branches', '', ['main']]],
-    ['forcePush', 'ForcePush', ['branches', '', ['main']]],
-    ['pushTags', 'PushTags', ['tags', 'origin', ['']]],
-  ] as const)('%s offers to allow a branch kept local, and sends nothing until then', async (action, method, asked) => {
-    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({
-      current: 'main',
-      upstream: 'origin/main',
-    } as BranchStatusInfo)
-    vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl: '', pushUrl: '' }])
-    vi.mocked(RemoteService.PushWarning).mockResolvedValue(null)
-    vi.mocked(RemoteService[method]).mockResolvedValue(new PushResult() as never)
-    vi.mocked(BranchService.KeptLocalIn).mockResolvedValue(['secret'])
-    vi.mocked(BranchService.SetKeepLocal).mockResolvedValue()
-    const { result } = renderHook(() => useRemoteSync(REPO, vi.fn()), { wrapper })
+    ['push', 'Push', 'Push', ['push', '', []]],
+    ['pushSetUpstream', 'PushSetUpstream', 'Push', ['branches', '', ['main']]],
+    ['forcePush', 'ForcePush', 'Force-push', ['branches', '', ['main']]],
+    ['pushTags', 'PushTags', 'Push tags', ['tags', 'origin', ['']]],
+  ] as const)(
+    '%s offers to allow a branch kept local, and sends nothing until then',
+    async (action, method, confirm, asked) => {
+      vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({
+        current: 'main',
+        upstream: 'origin/main',
+      } as BranchStatusInfo)
+      vi.mocked(RemoteService.List).mockResolvedValue([{ name: 'origin', fetchUrl: '', pushUrl: '' }])
+      vi.mocked(RemoteService.PushWarning).mockResolvedValue(null)
+      vi.mocked(RemoteService[method]).mockResolvedValue(new PushResult() as never)
+      vi.mocked(RemoteService.PreviewPush).mockResolvedValue(preview(true, {}))
+      vi.mocked(BranchService.KeptLocalIn).mockResolvedValue(['secret'])
+      vi.mocked(BranchService.SetKeepLocal).mockResolvedValue()
+      const { result } = renderHook(() => useRemoteSync(REPO, vi.fn()), { wrapper })
 
-    act(() => void result.current[action]())
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
-    expect(BranchService.KeptLocalIn).toHaveBeenCalledWith(REPO, ...asked)
-    expect(RemoteService.PreviewPush).not.toHaveBeenCalled()
+      act(() => void result.current[action]())
+      await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+      expect(BranchService.KeptLocalIn).toHaveBeenCalledWith(REPO, ...asked)
+      expect(RemoteService.PreviewPush).not.toHaveBeenCalled()
 
-    act(() => void result.current[action]())
-    await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
-    // A force-push always shows its preview.
-    if (action === 'forcePush') await userEvent.click(await screen.findByRole('button', { name: 'Force-push' }))
-    await vi.waitFor(() => expect(RemoteService[method]).toHaveBeenCalledOnce())
-    expect(BranchService.SetKeepLocal).toHaveBeenCalledExactlyOnceWith(REPO, 'secret', false)
-  })
+      act(() => void result.current[action]())
+      await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
+      await screen.findByText('origin/main')
+      await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      await act(async () => {})
+      expect(BranchService.SetKeepLocal).not.toHaveBeenCalled()
+
+      act(() => void result.current[action]())
+      await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
+      await userEvent.click(await screen.findByRole('button', { name: confirm }))
+      await vi.waitFor(() => expect(RemoteService[method]).toHaveBeenCalledOnce())
+      expect(BranchService.SetKeepLocal).toHaveBeenCalledExactlyOnceWith(REPO, 'secret', false)
+    },
+  )
 
   it('shows what a push sends before pushing it, and pushes nothing on cancel', async () => {
     vi.mocked(RemoteService.PreviewPush).mockResolvedValue(

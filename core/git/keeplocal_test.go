@@ -2,10 +2,13 @@ package git
 
 import (
 	"context"
+	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
@@ -40,6 +43,19 @@ func TestKeepLocalFollowsTheBranch(t *testing.T) {
 		}
 	}
 	kept("client/v1.2")
+	// Git shows it under a longer name while a tag, or a remote's HEAD, has the same one.
+	gittest.Run(t, dir, "tag", "client/v1.2", "main")
+	kept("heads/client/v1.2")
+	for _, on := range []bool{false, true} {
+		if err := SetKeepLocal(ctx, dir, "heads/client/v1.2", on); err != nil {
+			t.Fatal(err)
+		}
+		if named, err := KeptLocalNamed(ctx, dir, []string{"client/v1.2"}); err != nil || (len(named) == 1) != on {
+			t.Errorf("marked %v: %v, %v", on, named, err)
+		}
+	}
+	gittest.Run(t, dir, "tag", "-d", "client/v1.2")
+	kept("client/v1.2")
 	if err := RenameBranch(ctx, dir, "client/v1.2", "Client.new"); err != nil {
 		t.Fatal(err)
 	}
@@ -65,29 +81,54 @@ func TestKeptLocalInPush(t *testing.T) {
 		onMain bool
 		want   []string
 	}{
-		{name: "only the current branch", want: []string{"secret"}},
+		{name: "only the current branch, with a mirror elsewhere", config: [][2]string{{"remote.other.mirror", "true"}}, want: []string{"secret"}},
 		{name: "another branch", onMain: true},
 		{name: "matching, on the remote", onMain: true, config: [][2]string{{"push.default", "matching"}}, want: []string{"pushed"}},
 		{name: "a refspec for every branch", onMain: true, config: [][2]string{{"remote.origin.push", "+refs/heads/*:refs/heads/x/*"}}, want: []string{"pushed", "secret"}},
 		{name: "a refspec by short name", onMain: true, config: [][2]string{{"remote.origin.push", "HEAD"}, {"remote.origin.push", "secret:shared"}}, want: []string{"secret"}},
 		{name: "a refspec for HEAD", onMain: true, config: [][2]string{{"push.default", "matching"}, {"remote.origin.push", "HEAD"}}},
 		{name: "a refspec that leaves one out", onMain: true, config: [][2]string{{"remote.origin.push", "refs/heads/*"}, {"remote.origin.push", "^refs/heads/secret"}}, want: []string{"pushed"}},
+		{name: "a refspec that names one short to leave out, which Git ignores", onMain: true, config: [][2]string{{"remote.origin.push", "refs/heads/*"}, {"remote.origin.push", "^secret"}}, want: []string{"pushed", "secret"}},
+		{name: "a refspec for tags", onMain: true, config: [][2]string{{"remote.origin.push", "refs/tags/*"}}, want: []string{"secret"}},
+		{name: "a refspec for one tag", onMain: true, config: [][2]string{{"remote.origin.push", "v1"}}, want: []string{"secret"}},
+		{name: "matching, with a fetch that leaves branches out", onMain: true, config: [][2]string{{"push.default", "matching"}, {"remote.partial.fetch", "refs/heads/main:refs/remotes/partial/main"}, {"branch.main.pushRemote", "partial"}}, want: []string{"pushed", "secret"}},
+		{name: "matching, to an address", onMain: true, config: [][2]string{{"push.default", "matching"}, {"branch.main.pushRemote", "ORIGIN"}}, want: []string{"pushed", "secret"}},
 		{name: "a refspec for matching branches", onMain: true, config: [][2]string{{"remote.origin.push", ":"}}, want: []string{"pushed"}},
 		{name: "a mirror", onMain: true, config: [][2]string{{"remote.origin.mirror", "true"}}, want: []string{"pushed", "secret"}},
 	}
 	dir := keepLocalRepo(t, "pushed", "secret")
 	gittest.Run(t, dir, "push", "-q", "origin", "pushed")
+	gittest.Run(t, dir, "switch", "-q", "pushed")
+	gittest.CommitFile(t, dir, "more.txt", "more\n", "more")
+	gittest.Run(t, dir, "tag", "v1", "secret")
+	origin := gittest.Run(t, dir, "remote", "get-url", "origin")
 	gittest.Run(t, dir, "remote", "add", "other", t.TempDir())
+	gittest.Run(t, dir, "config", "remote.partial.url", origin)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			gittest.Run(t, dir, "switch", "-q", map[bool]string{true: "main", false: "secret"}[tt.onMain])
 			for _, setting := range tt.config {
+				setting[1] = strings.ReplaceAll(setting[1], "ORIGIN", origin)
 				gittest.Run(t, dir, "config", "--add", setting[0], setting[1])
 				t.Cleanup(func() { gittest.Run(t, dir, "config", "--unset", setting[0], "^"+regexp.QuoteMeta(setting[1])+"$") })
 			}
 			got, err := KeptLocalInPush(context.Background(), dir)
 			if err != nil || !slices.Equal(got, tt.want) {
 				t.Errorf("got %v, %v, want %v", got, err, tt.want)
+			}
+			// What Git itself would send. It refuses the first row, which has no upstream.
+			out, _ := gitexec.Run(context.Background(), gitexec.Command{Dir: dir, Args: []string{"push", "--dry-run", "--porcelain"}})
+			for _, line := range lines(out.Stdout) {
+				source, _, ok := strings.Cut(strings.TrimLeft(line, "*+! \t"), ":")
+				if !ok || strings.HasPrefix(line, "=") || !strings.HasPrefix(source, "refs/") && source != "HEAD" {
+					continue
+				}
+				for _, name := range []string{"pushed", "secret"} {
+					sent := gittest.Run(t, dir, "rev-list", source, "--not", "main", "--remotes")
+					if strings.Contains(sent, gittest.Run(t, dir, "rev-parse", "refs/heads/"+name)) && !slices.Contains(got, name) {
+						t.Errorf("Git sends %s: %s", name, line)
+					}
+				}
 			}
 		})
 	}
@@ -119,4 +160,69 @@ func TestKeptLocalInTags(t *testing.T) {
 	// Another branch has them too, so they're no longer only the kept one's.
 	gittest.Run(t, dir, "branch", "shared", "secret")
 	check("above")
+	gittest.Run(t, dir, "branch", "-D", "shared")
+
+	// The commits an amend left behind are still its own.
+	gittest.Run(t, dir, "switch", "-q", "secret")
+	gittest.Run(t, dir, "tag", "before", "secret")
+	gittest.Run(t, dir, "commit", "-q", "--amend", "-m", "amended")
+	check("before", "secret")
+}
+
+func TestThePreviewCountsWhatComesFromABranchKeptLocal(t *testing.T) {
+	dir := keepLocalRepo(t)
+	gittest.CommitFile(t, dir, "main.txt", "main\n", "not pushed yet")
+	gittest.Run(t, dir, "switch", "-q", "-c", "secret")
+	if err := SetKeepLocal(context.Background(), dir, "secret", true); err != nil {
+		t.Fatal(err)
+	}
+	callouts := func(branch string) []string {
+		t.Helper()
+		p, err := PreviewPush(context.Background(), dir, PushSetUpstream, "origin", branch, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Callouts
+	}
+	gittest.CommitFile(t, dir, "secret.txt", "secret\n", "secret")
+	gittest.Run(t, dir, "switch", "-q", "main")
+	if got := callouts("main"); len(got) != 0 {
+		t.Errorf("a branch the kept one started from: %v", got)
+	}
+	gittest.Run(t, dir, "switch", "-q", "-c", "top", "secret")
+	if got := callouts("top"); !slices.Equal(got, []string{"1 commit is from secret, which is kept local."}) {
+		t.Errorf("a branch started from it: %v", got)
+	}
+}
+
+func TestAPushLeavesASubmodulesKeptBranchBehind(t *testing.T) {
+	ctx := context.Background()
+	lib := keepLocalRepo(t)
+	dir := keepLocalRepo(t)
+	origin := gittest.Run(t, lib, "remote", "get-url", "origin")
+	gittest.Run(t, dir, "-c", "protocol.file.allow=always", "submodule", "add", "-q", origin, "lib")
+	gittest.Run(t, dir, "commit", "-qm", "add lib")
+	inside := filepath.Join(dir, "lib")
+	gittest.Run(t, inside, "config", "user.name", "T")
+	gittest.Run(t, inside, "config", "user.email", "t@example.com")
+	if err := SetKeepLocal(ctx, inside, "main", true); err != nil {
+		t.Fatal(err)
+	}
+	for _, setting := range [][2]string{{"push.recurseSubmodules", "on-demand"}, {"push.recurseSubmodules", "only"}, {"submodule.recurse", "true"}} {
+		gittest.Run(t, dir, "config", setting[0], setting[1])
+		if _, err := PushOutput(ctx, dir); setting[1] != "only" && err != nil {
+			t.Fatalf("%v, with nothing new in it: %v", setting, err)
+		}
+		gittest.CommitFile(t, inside, "lib.txt", setting[1]+"\n", "kept")
+		gittest.Run(t, dir, "commit", "-qam", "bump lib")
+		if _, err := PushOutput(ctx, dir); err == nil || !strings.Contains(err.Error(), "The submodule lib has a branch kept local") {
+			t.Errorf("%v: %v", setting, err)
+		}
+		if sent := gittest.Run(t, inside, "ls-remote", "origin", "main"); strings.Contains(sent, gittest.Run(t, inside, "rev-parse", "HEAD")) {
+			t.Errorf("%v sent it", setting)
+		}
+		gittest.Run(t, dir, "config", "--unset", setting[0])
+		gittest.Run(t, inside, "reset", "-q", "--hard", "origin/main")
+		gittest.Run(t, dir, "reset", "-q", "--hard", "HEAD~1")
+	}
 }

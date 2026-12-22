@@ -306,9 +306,11 @@ func (s *StackService) PushAll(ctx context.Context, repoPath, root, remote strin
 	if err != nil {
 		return err
 	}
-	var branches []string
+	// Pushing a layer sends what it's built on too.
+	var branches, sent []string
 	tips := map[string]string{}
 	for _, link := range layers {
+		sent = append(sent, link.Parent)
 		// Merged: a host may have deleted it, and this would bring it back.
 		if link.Merged {
 			continue
@@ -321,7 +323,7 @@ func (s *StackService) PushAll(ctx context.Context, repoPath, root, remote strin
 	if len(branches) == 0 {
 		return &gitexec.AppError{Message: "This stack has no branches to push."}
 	}
-	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: branches}); err != nil {
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: append(sent, branches...)}); err != nil {
 		return err
 	}
 	for _, branch := range branches {

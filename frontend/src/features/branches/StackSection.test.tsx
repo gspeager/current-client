@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { BranchService, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RemoteService, StackService, type StackListInfo } from '@current-client-bindings/app'
 import { useState } from 'react'
@@ -159,6 +159,8 @@ describe('StackSection', () => {
     await user.click(screen.getByRole('button', { name: 'Push all' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Push all' })
     expect(within(dialog).getByText(/Push top to origin with --force-with-lease/)).toBeInTheDocument()
+    // What the stack is built on goes along with it.
+    expect(BranchService.KeptLocalIn).toHaveBeenCalledWith('/repo', 'branches', '', ['main', 'top'])
     expect(StackService.PushAll).not.toHaveBeenCalled()
 
     await user.click(within(dialog).getByRole('button', { name: 'Push all' }))
