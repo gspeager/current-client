@@ -25,9 +25,12 @@ func (r *recorder) text() string {
 	return r.output.String()
 }
 
+// PowerShell can take over ten seconds to start on a busy CI machine.
+const shellWait = 30 * time.Second
+
 func (r *recorder) waitFor(t *testing.T, text string) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(shellWait)
 	for !strings.Contains(r.text(), text) {
 		if time.Now().After(deadline) {
 			t.Fatalf("no %q in %q", text, r.text())
@@ -102,7 +105,7 @@ func TestRunsACommandInTheRepositoryAndReadsItsOutputAndExit(t *testing.T) {
 		if code != 3 {
 			t.Fatalf("exit code = %d", code)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(shellWait):
 		t.Fatal("the shell didn't exit")
 	}
 	if err := manager.Write(id, []byte("x")); err == nil {
