@@ -7,7 +7,7 @@ const STEPS = [10, 50, 250, 1000]
 
 function CommitSize({ size: { added, removed, files } }: { size: CommitSizeInfo }) {
   const lines = added + removed
-  const changed = lines > 0 ? `+${added.toLocaleString()} -${removed.toLocaleString()}` : 'No lines of text'
+  const changed = lines > 0 ? `+${added.toLocaleString()} -${removed.toLocaleString()}` : 'No lines changed'
   const label = `${changed} in ${plural(files, 'file')}`
   return (
     <span

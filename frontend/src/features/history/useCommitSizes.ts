@@ -1,27 +1,32 @@
 import { useEffect, useReducer } from 'react'
-import { HistoryService, type CommitSizeInfo } from '@current-client-bindings/app'
+import { HistoryService, type CommitInfo, type CommitSizeInfo } from '@current-client-bindings/app'
 import { useStableValue } from '../../lib/useStableValue'
 
 const DEBOUNCE_MS = 150
 
-// Kept while the app runs, since a commit's size never changes. null has none to show.
+// Kept while the app runs. By the parents too, since a shallow clone has none at its
+// edge until it's deepened. null has none to show.
 const known = new Map<string, CommitSizeInfo | null>()
-const keyOf = (repoPath: string, sha: string) => `${repoPath}\0${sha}`
+type Sized = Pick<CommitInfo, 'sha' | 'parentShas'>
+const keyOf = (repoPath: string, { sha, parentShas }: Sized) => [repoPath, sha, ...parentShas].join('\0')
 
 // Sizes of the commits on screen, read together once scrolling pauses.
-export function useCommitSizes(repoPath: string, shas: string[]) {
+export function useCommitSizes(repoPath: string, commits: Sized[]) {
   const [, redraw] = useReducer((n: number) => n + 1, 0)
-  const shown = useStableValue(shas)
+  const shown = useStableValue(commits.map(({ sha, parentShas }) => ({ sha, parentShas })))
 
   useEffect(() => {
-    const batch = shown.filter((sha) => !known.has(keyOf(repoPath, sha)))
+    const batch = shown.filter((commit) => !known.has(keyOf(repoPath, commit)))
     if (batch.length === 0) return
     let reading: ReturnType<typeof HistoryService.GetCommitSizes> | undefined
     const timer = window.setTimeout(() => {
-      reading = HistoryService.GetCommitSizes(repoPath, batch)
+      reading = HistoryService.GetCommitSizes(
+        repoPath,
+        batch.map((commit) => commit.sha),
+      )
       reading.then(
         (sizes) => {
-          batch.forEach((sha) => known.set(keyOf(repoPath, sha), sizes?.[sha] ?? null))
+          batch.forEach((commit) => known.set(keyOf(repoPath, commit), sizes?.[commit.sha] ?? null))
           redraw()
         },
         () => undefined,
@@ -33,5 +38,5 @@ export function useCommitSizes(repoPath: string, shas: string[]) {
     }
   }, [repoPath, shown])
 
-  return (sha: string) => known.get(keyOf(repoPath, sha)) ?? null
+  return (commit: Sized) => known.get(keyOf(repoPath, commit)) ?? null
 }

@@ -7,7 +7,8 @@ import (
 	"github.com/gspeager/current-client/core/gitexec"
 )
 
-// CommitSize is what a commit changed, in all its files.
+// CommitSize is what a commit changed, in all its files. A rename is two files,
+// as in ChangedFiles.
 type CommitSize struct {
 	Added   int
 	Removed int
@@ -43,6 +44,9 @@ func CommitSizes(ctx context.Context, repoPath string, shas []string) (map[strin
 		for _, file := range files {
 			size.Added += file.Added
 			size.Removed += file.Removed
+			if file.OrigPath != "" {
+				size.Files++
+			}
 		}
 		sizes[sha] = size
 	}

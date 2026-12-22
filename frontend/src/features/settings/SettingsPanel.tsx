@@ -197,7 +197,7 @@ function SettingsPanel({
               </SettingsRow>
               <SettingsRow
                 label="Commit sizes"
-                hint="A bar on each commit in History for the lines it added and removed."
+                hint="A bar on each commit in History for the lines it added and removed, where the list has room."
               >
                 <Switch checked={values.historyCommitSizes} onChange={setHistoryCommitSizes} ariaLabel="Commit sizes" />
               </SettingsRow>

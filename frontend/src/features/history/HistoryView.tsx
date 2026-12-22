@@ -255,7 +255,7 @@ function HistoryView({
   )
   const sizeOf = useCommitSizes(
     repoPath,
-    commitSizes ? shownCommits.filter((commit) => commit.parentShas.length < 2).map((commit) => commit.sha) : [],
+    commitSizes ? shownCommits.filter((commit) => commit.parentShas.length < 2) : [],
   )
 
   // As many as a picture can hold, for the dialog to offer.
@@ -492,7 +492,7 @@ function HistoryView({
                       hostLinks={hostLinks}
                       changes={changes}
                       repoPath={repoPath}
-                      size={commitSizes ? sizeOf(commit.sha) : undefined}
+                      size={commitSizes ? sizeOf(commit) : undefined}
                       ci={ciMarks[commit.sha]}
                       environments={deployedAt.get(commit.sha)}
                       referenceCards={referenceCards}

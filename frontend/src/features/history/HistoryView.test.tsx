@@ -227,7 +227,7 @@ describe('HistoryView', () => {
 
     expect(await screen.findByRole('img', { name: '+9,000 -1,000 in 1 file' })).toHaveStyle({ width: '100%' })
     expect(screen.getByRole('img', { name: '+1 -1 in 2 files' })).toHaveStyle({ width: '20%' })
-    expect(screen.getByRole('img', { name: 'No lines of text in 1 file' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'No lines changed in 1 file' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Size' })).toBeInTheDocument()
     expect(HistoryService.GetCommitSizes).toHaveBeenCalledExactlyOnceWith(
       REPO,

@@ -24,7 +24,7 @@ func TestCommitSizes(t *testing.T) {
 	gittest.WriteFile(t, dir, "c.txt", "c\n")
 	gittest.Run(t, dir, "add", ".")
 	gittest.Run(t, dir, "commit", "-m", "rename and add")
-	want[head()] = CommitSize{Added: 2, Removed: 1, Files: 2}
+	want[head()] = CommitSize{Added: 2, Removed: 1, Files: 3}
 
 	gittest.CommitFile(t, dir, "image.bin", "\x00\x01\x02", "binary only")
 	want[head()] = CommitSize{Files: 1}
@@ -45,6 +45,11 @@ func TestCommitSizes(t *testing.T) {
 	}
 	if !maps.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+	for sha, size := range got {
+		if files, err := ChangedFiles(ctx, dir, sha); err != nil || len(files) != size.Files {
+			t.Errorf("%s: %d files, but its details list %v, %v", sha, size.Files, files, err)
+		}
 	}
 }
 
