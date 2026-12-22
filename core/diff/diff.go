@@ -103,8 +103,7 @@ func GetIndexDiff(ctx context.Context, repoPath, path string, ignoreWhitespace b
 // GetRenamedIndexDiff is GetIndexDiff for a staged rename: given both paths,
 // git pairs them and shows only what changed, rather than the whole file as new.
 func GetRenamedIndexDiff(ctx context.Context, repoPath, origPath, path string, ignoreWhitespace bool) (FileDiff, error) {
-	args := diffArgs([]string{"--cached", "-M"}, ignoreWhitespace, origPath)
-	return runDiff(ctx, repoPath, append(args, path))
+	return runDiff(ctx, repoPath, diffArgs([]string{"--cached", "-M"}, ignoreWhitespace, origPath, path))
 }
 
 // An empty toRef compares fromRef against the working tree, not a second ref.
@@ -123,10 +122,11 @@ func GetRangeDiff(ctx context.Context, repoPath string, env []string, from, to, 
 	if to != "" {
 		revs = append(revs, to)
 	}
-	args := diffArgs(revs, ignoreWhitespace, path)
+	paths := []string{path}
 	if origPath != "" {
-		args = append(args, origPath)
+		paths = append(paths, origPath)
 	}
+	args := diffArgs(revs, ignoreWhitespace, paths...)
 	result, err := gitexec.RunChecked(ctx, gitexec.Command{Dir: repoPath, Env: env, Args: args})
 	if err != nil {
 		return FileDiff{}, err
@@ -155,8 +155,13 @@ func diffOptions(ignoreWhitespace bool) []string {
 	return args
 }
 
-func diffArgs(revArgs []string, ignoreWhitespace bool, path string) []string {
-	return append(append(diffOptions(ignoreWhitespace), revArgs...), "--", path)
+func diffArgs(revArgs []string, ignoreWhitespace bool, paths ...string) []string {
+	args := append(append(diffOptions(ignoreWhitespace), revArgs...), "--")
+	for _, path := range paths {
+		// Without this, a name such as [id].tsx matches other files too.
+		args = append(args, ":(literal)"+path)
+	}
+	return args
 }
 
 func runDiff(ctx context.Context, repoPath string, args []string) (FileDiff, error) {
