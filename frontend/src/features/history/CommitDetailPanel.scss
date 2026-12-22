@@ -64,6 +64,8 @@
 }
 
 .commit-detail-copy-sha {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -192,6 +194,8 @@
   box-shadow: var(--elev-modal);
 
   button {
+    @include patterns.eased;
+
     display: flex;
     align-items: center;
     justify-content: flex-start;

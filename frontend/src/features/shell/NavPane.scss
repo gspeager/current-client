@@ -113,6 +113,8 @@
 }
 
 .nav-pane-tool {
+  @include patterns.eased;
+
   display: flex;
   min-width: 0;
   white-space: nowrap;

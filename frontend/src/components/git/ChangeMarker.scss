@@ -1,6 +1,10 @@
+@use '../../styles/patterns';
+
 // design-system.md: PRs are squares, --secondary is PR/review state. The lane
 // color of the pill beside it is untouched.
 .change-marker {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);

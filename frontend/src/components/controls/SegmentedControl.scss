@@ -1,4 +1,7 @@
+@use '../../styles/patterns';
+
 .segmented-control {
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2xs);
@@ -8,6 +11,9 @@
 }
 
 .segmented-control-option {
+  @include patterns.eased;
+
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -26,9 +32,12 @@
 }
 
 .segmented-control-option-active {
-  background: var(--surface-highest);
   color: var(--on-surface);
   font-weight: 600;
+}
+
+.segmented-control .sliding-marker {
+  background: var(--surface-highest);
 }
 
 .segmented-control-fill {

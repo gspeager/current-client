@@ -1,3 +1,5 @@
+@use '../patterns';
+
 // Everything is scoped to the .current-client root so Current Client can be embedded in another
 // app's page without its styles reaching outside it. :where() keeps each rule
 // at the specificity it had as a page-wide rule.
@@ -46,6 +48,11 @@
       outline: 2px solid var(--primary);
       outline-offset: -2px;
     }
+  }
+
+  button:not(:disabled, [aria-disabled='true']):active,
+  summary:active {
+    @include patterns.pressed;
   }
 
   // Native selects keep their OS menu, under the app's own arrow.

@@ -157,6 +157,25 @@ func (s *HistoryService) GetChangedFiles(repoPath, sha string) ([]ChangedFile, e
 	return withLineCounts(files, stats), nil
 }
 
+type CommitSizeInfo struct {
+	Added   int `json:"added"`
+	Removed int `json:"removed"`
+	Files   int `json:"files"`
+}
+
+// GetCommitSizes leaves out merges, and everything in a partial clone.
+func (s *HistoryService) GetCommitSizes(ctx context.Context, repoPath string, shas []string) (map[string]CommitSizeInfo, error) {
+	sizes, err := git.CommitSizes(ctx, repoPath, shas)
+	if err != nil {
+		return nil, err
+	}
+	infos := make(map[string]CommitSizeInfo, len(sizes))
+	for sha, size := range sizes {
+		infos[sha] = CommitSizeInfo(size)
+	}
+	return infos, nil
+}
+
 func withLineCounts(files []git.ChangedFile, stats []git.NumstatEntry) []ChangedFile {
 	statsByPath := numstatByPath(stats)
 	return mapSlice(files, func(f git.ChangedFile) ChangedFile {

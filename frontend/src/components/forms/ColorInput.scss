@@ -1,4 +1,8 @@
+@use '../../styles/patterns';
+
 .color-input {
+  @include patterns.eased;
+
   position: relative;
   flex-shrink: 0;
   display: inline-flex;

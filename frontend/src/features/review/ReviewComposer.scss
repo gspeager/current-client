@@ -37,6 +37,8 @@
 }
 
 .review-composer-button {
+  @include patterns.eased;
+
   height: var(--h-chip);
   padding: 0 var(--space-sm);
   background: none;

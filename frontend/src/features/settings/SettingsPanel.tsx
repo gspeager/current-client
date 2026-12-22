@@ -110,6 +110,7 @@ function SettingsPanel({
     setAutoFetchIntervalMinutes,
     setLaneColorTheme,
     setDensity,
+    setHistoryCommitSizes,
     setDisableConventionalCommits,
     setPruneOnFetch,
     setOffline,
@@ -193,6 +194,12 @@ function SettingsPanel({
                     { value: 'compact', label: 'Compact', icon: Rows4 },
                   ]}
                 />
+              </SettingsRow>
+              <SettingsRow
+                label="Commit sizes"
+                hint="A bar on each commit in History for the lines it added and removed, where the list has room."
+              >
+                <Switch checked={values.historyCommitSizes} onChange={setHistoryCommitSizes} ariaLabel="Commit sizes" />
               </SettingsRow>
               <SettingsRow label="Lane colors" hint="Branch colors in the commit graph, branch pills and sidebar dots.">
                 <select

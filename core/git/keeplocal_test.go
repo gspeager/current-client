@@ -210,7 +210,7 @@ func TestAPushLeavesASubmodulesKeptBranchBehind(t *testing.T) {
 	}
 	for _, setting := range [][2]string{{"push.recurseSubmodules", "on-demand"}, {"push.recurseSubmodules", "only"}, {"submodule.recurse", "true"}} {
 		gittest.Run(t, dir, "config", setting[0], setting[1])
-		if _, err := PushOutput(ctx, dir); setting[1] != "only" && err != nil {
+		if _, err := PushOutput(ctx, dir); (err != nil) != (setting[1] == "only") {
 			t.Fatalf("%v, with nothing new in it: %v", setting, err)
 		}
 		gittest.CommitFile(t, inside, "lib.txt", setting[1]+"\n", "kept")

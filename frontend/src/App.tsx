@@ -627,6 +627,7 @@ function App({
         />
         {shortcutsOpen && <ShortcutSheet onClose={() => setShortcutsOpen(false)} />}
         <TabBar
+          repoPath={repo.repoPath}
           active={activeTab}
           onChange={changeTab}
           changesLabel={changesLabel}
@@ -758,6 +759,7 @@ function App({
                   onRefChange={(ref) => settings.setHistoryBranchFilter(savedFromRef(ref))}
                   firstParent={prefs.historyFirstParent}
                   onFirstParentChange={settings.setHistoryFirstParent}
+                  commitSizes={prefs.historyCommitSizes}
                   changedFiles={changedCount}
                   onOpenChanges={() => setActiveTab('working-copy')}
                   onBranchChanged={onBranchChanged}

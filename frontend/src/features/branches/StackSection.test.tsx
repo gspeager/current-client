@@ -1,6 +1,6 @@
-import { BranchService, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RemoteService, StackService, type StackListInfo } from '@current-client-bindings/app'
+import { BranchService, RemoteService, StackService, type StackListInfo } from '@current-client-bindings/app'
 import { useState } from 'react'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import StackSection from './StackSection'

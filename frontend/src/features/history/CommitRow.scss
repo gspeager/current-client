@@ -28,8 +28,22 @@
   }
 }
 
-// Narrow lists keep the subject: the author column drops to the badge,
-// then the hash drops. CI and time never do.
+.commit-row-sized {
+  grid-template-columns: 108px minmax(0, 1fr) 124px 40px 64px 20px 60px;
+}
+
+@container (max-width: 960px) {
+  .commit-row-sized {
+    grid-template-columns: 108px minmax(0, 1fr) 124px 64px 20px 60px;
+
+    .commit-row-size {
+      display: none;
+    }
+  }
+}
+
+// Narrow lists keep the subject: the size goes first, the author column drops to
+// the badge, then the hash drops. CI and time never do.
 @container (max-width: 880px) {
   .commit-row {
     grid-template-columns: 108px minmax(0, 1fr) 20px 64px 20px 60px;
@@ -85,6 +99,8 @@
   height: 100%;
 
   button {
+    @include patterns.eased;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;

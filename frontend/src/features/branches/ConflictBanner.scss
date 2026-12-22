@@ -46,6 +46,8 @@
 }
 
 .conflict-banner-abort {
+  @include patterns.eased;
+
   flex-shrink: 0;
   height: var(--h-chip);
   padding: 0 var(--space-sm);
