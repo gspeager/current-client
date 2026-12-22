@@ -40,6 +40,7 @@ import { filePage, openWebPage } from '../../lib/hostPages'
 import { useWorkingTreeActions } from './useWorkingTreeActions'
 import { useConflictResolution } from './useConflictResolution'
 import ConflictResolver from '../conflicts/ConflictResolver'
+import ProposalsStrip from '../conflicts/ProposalsStrip'
 import { keepConflictDrafts } from '../conflicts/drafts'
 import { useConflictFile } from '../conflicts/useConflictFile'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
@@ -55,6 +56,7 @@ interface ChangesViewProps {
   onCommitted?: (result?: string) => void
   onTidyUp?: () => void
   onFixUpHunks?: (request: FixupRequest) => void
+  onReviewProposals?: (paths: string[]) => void
   // The diff takes the file list's space too while a file is open.
   diffExpanded?: boolean
   onDiffExpandedChange?: (expanded: boolean) => void
@@ -88,6 +90,7 @@ function ChangesView({
   onCommitted,
   onTidyUp,
   onFixUpHunks,
+  onReviewProposals,
   diffExpanded = false,
   onDiffExpandedChange,
   initialSelectedPath = null,
@@ -342,6 +345,13 @@ function ChangesView({
             hostLinks?.blob && headCommit ? (path) => openWebPage(filePage(hostLinks, headCommit.sha, path)) : undefined
           }
           mergeMode={conflict !== null}
+        />
+        <ProposalsStrip
+          repoPath={repoPath}
+          paths={conflicted.map((f) => f.path)}
+          refreshKey={files}
+          onReview={onReviewProposals}
+          onUndone={loadStatus}
         />
         <FixupStrip
           repoPath={repoPath}

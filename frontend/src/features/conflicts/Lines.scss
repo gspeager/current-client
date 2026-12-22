@@ -1,0 +1,17 @@
+.conflict-lines {
+  margin: 0;
+  padding: 0 var(--space-sm);
+  overflow-x: auto;
+  color: var(--on-surface-variant);
+  font: var(--code);
+  white-space: pre;
+  tab-size: 4;
+}
+
+.conflict-none {
+  margin: 0;
+  padding: 0 var(--space-sm);
+  color: var(--outline);
+  font: var(--ui-xs);
+  line-height: 20px;
+}

@@ -1,0 +1,34 @@
+@use '../../styles/patterns';
+
+.proposals-strip {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-xs);
+  border-top: var(--border-structure);
+}
+
+.proposals-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-xs);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+
+  button {
+    @include patterns.micro-button(var(--h-chip));
+
+    color: var(--on-surface);
+
+    @include patterns.disabled;
+  }
+}
+
+.proposals-strip-error {
+  margin: 0;
+  color: var(--error);
+  font: var(--ui-xs);
+}

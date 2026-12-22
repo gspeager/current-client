@@ -17,6 +17,7 @@ const conflict = (ours: string, theirs: string, base?: string) => ({
   theirs,
   base: base ?? '',
   hasBase: base !== undefined,
+  proposal: null,
 })
 const text = (text: string, markers: string[] = []) => ({
   conflict: false,
@@ -26,6 +27,7 @@ const text = (text: string, markers: string[] = []) => ({
   theirs: '',
   base: '',
   hasBase: false,
+  proposal: null,
 })
 const LONG = Array.from({ length: 12 }, (_, i) => `line ${i + 1}\n`).join('')
 const FILE: ConflictFileInfo = {
@@ -115,6 +117,30 @@ describe('resolving a conflicted file', () => {
     await userEvent.click(within(first).getByRole('button', { name: 'Show base' }))
     expect(within(first).getByRole('group', { name: 'Base' })).toHaveTextContent('a')
     expect(within(await region(2)).getByRole('button', { name: 'Show base' })).toBeDisabled()
+  })
+
+  it('says how a rule would settle a conflict, and leaves it to be taken', async () => {
+    const proposed = (ours: string, theirs: string, take: string, reason: string, sure: boolean) => ({
+      ...conflict(ours, theirs),
+      proposal: { take, reason, sure },
+    })
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({
+      ...FILE,
+      parts: [
+        proposed('a\n', ' a\n', 'ours', 'The sides differ only in whitespace', true),
+        text('mid\n'),
+        proposed('b\n', 'c\n', 'ours-theirs', 'Both sides only added lines', false),
+      ],
+    })
+    show()
+    const first = await region(1)
+    expect(first).toHaveTextContent('The sides differ only in whitespace.')
+    expect(await region(2)).toHaveTextContent('Both sides only added lines. The order may matter.')
+    expect(result(1)).toHaveValue('')
+    await userEvent.click(within(first).getByRole('button', { name: 'Keep main' }))
+    expect(result(1)).toHaveValue('a')
+    await userEvent.click(within(await region(2)).getByRole('button', { name: 'Keep both' }))
+    expect(result(2)).toHaveValue('b\nc')
   })
 
   it('goes from conflict to conflict and takes a side by keyboard, but not while typing', async () => {

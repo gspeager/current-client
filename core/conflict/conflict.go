@@ -42,6 +42,8 @@ type Part struct {
 	// told, such as for a file both sides added.
 	Base    string
 	HasBase bool
+	// Proposal is how a rule would settle the conflict, or nil.
+	Proposal *Proposal
 }
 
 type File struct {
@@ -103,10 +105,12 @@ func Read(ctx context.Context, repoPath, path string) (File, error) {
 		addBase(ctx, repoPath, r.parts, r.side)
 	}
 	file := File{Version: r.version}
-	for _, p := range r.parts {
+	proposals := r.proposals(path)
+	for i, p := range r.parts {
 		file.Parts = append(file.Parts, Part{
 			Conflict: p.conflict, Text: unix(p.text), Markers: p.markers,
 			Ours: unix(p.ours), Theirs: unix(p.theirs), Base: unix(p.base), HasBase: p.hasBase,
+			Proposal: proposals[i],
 		})
 	}
 	return file, nil
@@ -123,10 +127,19 @@ func Write(ctx context.Context, repoPath, path, version string, choices []Choice
 	if r.whole || r.version != version {
 		return ErrChanged
 	}
+	content, err := r.with(path, choices)
+	if err != nil {
+		return err
+	}
+	return replace(r.name, string(r.data), content, r.mode)
+}
+
+// with is the file's content with what was chosen.
+func (r read) with(path string, choices []Choice) (string, error) {
 	chosen := map[int]Choice{}
 	for _, c := range choices {
 		if c.Part < 0 || c.Part >= len(r.parts) || c.Take != Text && !r.parts[c.Part].conflict {
-			return fmt.Errorf("no conflict %d in %s", c.Part, path)
+			return "", fmt.Errorf("no conflict %d in %s", c.Part, path)
 		}
 		chosen[c.Part] = c
 	}
@@ -149,10 +162,10 @@ func Write(ctx context.Context, repoPath, path, version string, choices []Choice
 		case Text:
 			pieces = append(pieces, p.edited(c.Text, r.ending()))
 		default:
-			return fmt.Errorf("unknown choice %q", c.Take)
+			return "", fmt.Errorf("unknown choice %q", c.Take)
 		}
 	}
-	return r.replace(joined(pieces, r.ending()))
+	return joined(pieces, r.ending()), nil
 }
 
 // joined ends each piece's last line where more follows.
@@ -206,21 +219,21 @@ func (r read) ending() string {
 }
 
 // replace writes beside the file and then renames, so a full disk or a crash leaves
-// the file as it was.
-func (r read) replace(content string) error {
-	temp, err := os.CreateTemp(filepath.Dir(r.name), ".current-client-*")
+// the file as it was. It's left alone too when it's no longer what it was.
+func replace(name, was, content string, mode os.FileMode) error {
+	temp, err := os.CreateTemp(filepath.Dir(name), ".current-client-*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(temp.Name())
 	_, err = temp.WriteString(content)
-	if err = errors.Join(err, temp.Chmod(r.mode), temp.Close()); err != nil {
+	if err = errors.Join(err, temp.Chmod(mode), temp.Close()); err != nil {
 		return err
 	}
-	if now, err := os.ReadFile(r.name); err != nil || !bytes.Equal(now, r.data) {
+	if now, err := os.ReadFile(name); err != nil || string(now) != was {
 		return ErrChanged
 	}
-	return os.Rename(temp.Name(), r.name)
+	return os.Rename(temp.Name(), name)
 }
 
 func readFile(ctx context.Context, repoPath, path string) (read, error) {

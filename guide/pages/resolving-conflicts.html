@@ -198,6 +198,16 @@
 </ul>
 <p>Until then your choices are kept while you look at other files or tabs, but not after the app closes. If something else changes the file in the meantime, your choices stay on screen but can&#39;t be saved over it. Copy what you need, then use <strong>Read it again</strong> to start from the file as it is now.</p>
 <p>Once every conflicted file is resolved, <strong>Continue merge</strong> in the composer becomes enabled. Edit the message if you like, then continue; the operation finishes with that message.</p>
+<h3 id="conflicts-that-need-no-decision">Conflicts that need no decision</h3>
+<p>Some conflicts can be settled by a fixed rule. The strip under the file list counts them (&quot;4 of 6 conflicts need no decision&quot;), and <strong>Review…</strong> lists each with its reason and both sides:</p>
+<ul>
+<li>Both sides made the same change, such as with different line endings.</li>
+<li>The sides differ only in whitespace at the start or end of lines, or in blank lines.</li>
+<li>The sides have the same imports in a different order.</li>
+</ul>
+<p>Nothing is changed until you accept. Clear the box beside any you want to decide yourself, then <strong>Accept</strong> keeps your branch&#39;s lines for the rest and marks a file resolved once it has no conflicts left. The app takes a <a href="undo-and-recovery.html">snapshot</a> first, and <strong>Undo</strong> in the strip brings the conflicts back, the latest accepted first, until their files change again, the operation ends or the app closes.</p>
+<p>In <strong>Resolve</strong>, the reason is shown on the conflict itself. There you also see where both sides only added lines, or have the same lines in a different order. The order may matter, so those aren&#39;t in the list.</p>
+<p>Lockfiles and generated files are never proposed, because a text merge of them is often wrong. Differences in whitespace are proposed only for languages where it has no meaning, so not in Python, YAML, Makefiles or Markdown, nor in a file with a string that runs over several lines.</p>
 <h3 id="viewing-the-file">Viewing the file</h3>
 <p><strong>Side by side</strong> shows your branch&#39;s version on the left and the incoming branch&#39;s on the right, with only the lines that differ marked and each column numbered by that side&#39;s version of the file. <strong>File</strong> shows the file as it is on disk, conflict markers and all. A footer under either walks the conflict blocks (&quot;Block 1 of 3&quot;, with previous and next; the same keys work here).</p>
 <h2 id="backing-out">Backing out</h2>

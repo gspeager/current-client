@@ -352,7 +352,7 @@ func TestAnEditWhileItsWrittenIsKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	gittest.WriteFile(t, dir, "a.txt", "since\n")
-	if err := r.replace("A\n"); !errors.Is(err, ErrChanged) || onDisk(t, dir) != "since\n" {
+	if err := replace(r.name, string(r.data), "A\n", r.mode); !errors.Is(err, ErrChanged) || onDisk(t, dir) != "since\n" {
 		t.Errorf("err = %v, file = %q", err, onDisk(t, dir))
 	}
 }

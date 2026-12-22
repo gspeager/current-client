@@ -51,7 +51,6 @@
   @include patterns.truncate;
 }
 
-.conflict-lines,
 .conflict-field pre,
 .conflict-field textarea {
   margin: 0;
@@ -61,22 +60,9 @@
   tab-size: 4;
 }
 
-.conflict-lines {
-  overflow-x: auto;
-  color: var(--on-surface-variant);
-}
-
 .conflict-scroll-wrapped :is(.conflict-lines, .conflict-field pre, .conflict-field textarea) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.conflict-none {
-  margin: 0;
-  padding: 0 var(--space-sm);
-  color: var(--outline);
-  font: var(--ui-xs);
-  line-height: 20px;
 }
 
 // The hidden text gives the field its height.
@@ -188,6 +174,17 @@
 
 .conflict-base-toggle {
   margin-left: auto;
+}
+
+.conflict-proposal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
 }
 
 .conflict-base {
