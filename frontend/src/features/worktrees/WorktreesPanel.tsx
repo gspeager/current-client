@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { useSidebarCommand } from '../../lib/sidebarCommands'
 import { BookOpen, Columns3, FolderGit2, FolderOpen, Plus, X } from 'lucide-react'
 import { RowActionButtons, useRowMenu, type RowAction } from '../../components/controls/RowActions'
-import { BranchService, RepositoryService, WorktreeService, type WorktreeInfo } from '@current-client-bindings/app'
+import {
+  BranchService,
+  RepositoryService,
+  WorktreeService,
+  type CopyChoice,
+  type WorktreeCopyInfo,
+  type WorktreeInfo,
+} from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
 import { toBranchName } from '../../lib/branchName'
 import { errorMessage } from '../../lib/errors'
@@ -12,14 +19,26 @@ import { useDialogs } from '../../lib/useDialogs'
 import { useOpenReadThrough } from '../../lib/readThrough'
 import SidebarSection from '../../components/chrome/SidebarSection'
 import type { SidebarSections } from '../../lib/useSidebarSections'
+import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
 import { useAction } from '../../lib/useAction'
+import CopyFiles from './CopyFiles'
+import CopyNotes from './CopyNotes'
 import './WorktreesPanel.scss'
 
 const NEW_BRANCH = ''
 
+// What was last added, and what became of its files.
+export interface AddedWorktree {
+  folder: string
+  copy: WorktreeCopyInfo
+}
+
 interface WorktreesPanelProps {
   repoPath: string
+  // Kept by the app, since a long copy can finish with another repository open.
+  added: AddedWorktree | null
+  onAdded: (added: AddedWorktree | null) => void
   refreshKey?: unknown
   sections: SidebarSections
   onOpenRepository: (path: string) => void
@@ -33,6 +52,8 @@ function parentFolder(path: string): string {
 
 function WorktreesPanel({
   repoPath,
+  added,
+  onAdded,
   refreshKey,
   sections,
   onOpenRepository,
@@ -46,13 +67,18 @@ function WorktreesPanel({
   } = useAsyncData(() => WorktreeService.List(repoPath), [repoPath], { refreshKey })
   const { data: branches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath], { refreshKey })
   const { confirm } = useDialogs()
-  const { error: actionError, setError: setActionError, fail } = useAction()
+  const { error: actionError, setError: setActionError, fail, run, running } = useAction()
   const [showNew, setShowNew] = useState(false)
   useSidebarCommand('new-worktree', () => setShowNew(true))
   const [existingBranch, setExistingBranch] = useState(NEW_BRANCH)
   const [newBranchName, setNewBranchName] = useState('')
   const [parent, setParent] = useState<string | null>(null)
-  const [created, setCreated] = useState<string | null>(null)
+  const { data: ignored, error: ignoredError } = useAsyncData(
+    () => (showNew ? WorktreeService.CopyChoices(repoPath) : null),
+    [repoPath, showNew],
+  )
+  const [picked, setPicked] = useState<{ from: CopyChoice[]; choices: CopyChoice[] } | null>(null)
+  const choices = picked && picked.from === ignored ? picked.choices : ignored
   const rowMenu = useRowMenu()
   const readThrough = useOpenReadThrough()
   const error = loadError ?? actionError
@@ -78,17 +104,17 @@ function WorktreesPanel({
   }
 
   const add = () => {
-    setActionError(null)
-    WorktreeService.Add(repoPath, folder, branch, existingBranch === NEW_BRANCH)
-      .then(() => {
-        setCreated(folder)
+    void run(() => WorktreeService.Add(repoPath, folder, branch, existingBranch === NEW_BRANCH, choices ?? [])).then(
+      (copy) => {
+        if (!copy) return
+        onAdded({ folder, copy })
         setShowNew(false)
         setExistingBranch(NEW_BRANCH)
         setNewBranchName('')
         setParent(null)
         changed()
-      })
-      .catch(fail)
+      },
+    )
   }
 
   const remove = async (w: WorktreeInfo, force = false) => {
@@ -105,7 +131,10 @@ function WorktreesPanel({
     }
     setActionError(null)
     WorktreeService.Remove(repoPath, w.path, force)
-      .then(changed)
+      .then(() => {
+        if (baseName(w.path) === baseName(added?.folder ?? '')) onAdded(null)
+        changed()
+      })
       .catch(async (err: unknown) => {
         if (!force && errorMessage(err) === 'This worktree has changes.') {
           const confirmed = await confirm({
@@ -221,20 +250,39 @@ function WorktreesPanel({
                   </button>
                 </p>
               )}
-              <button type="button" className="worktrees-panel-create" onClick={add} disabled={!folder}>
-                Add worktree
+              {ignored && choices && choices.length > 0 && (
+                <CopyFiles choices={choices} onChange={(next) => setPicked({ from: ignored, choices: next })} />
+              )}
+              {ignoredError && <p className="worktrees-panel-error">{ignoredError}</p>}
+              <button
+                type="button"
+                className="worktrees-panel-create"
+                onClick={add}
+                disabled={!folder || running || (!ignored && !ignoredError)}
+              >
+                {running ? 'Adding…' : ignored || ignoredError ? 'Add worktree' : 'Reading ignored files…'}
               </button>
             </div>
           )
         }
       >
-        {created && (
-          <p className="worktrees-panel-created" role="status">
-            <span>Added {baseName(created)}</span>
-            <button type="button" onClick={() => onOpenRepository(created)}>
-              Open
-            </button>
-          </p>
+        {added && (
+          <div role="status">
+            <p className="worktrees-panel-created">
+              <span>Added {baseName(added.folder)}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onAdded(null)
+                  onOpenRepository(added.folder)
+                }}
+              >
+                Open
+              </button>
+            </p>
+            {added.copy.files > 0 && <p className="worktrees-panel-note">{plural(added.copy.files, 'file')} copied</p>}
+            <CopyNotes copy={added.copy} />
+          </div>
         )}
         {error && <p className="worktrees-panel-error">{error}</p>}
         {worktrees === null ? (

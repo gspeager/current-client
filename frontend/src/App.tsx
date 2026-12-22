@@ -72,6 +72,7 @@ import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
 import HistoryView from './features/history/HistoryView'
 import ExploreView from './features/explore/ExploreView'
+import type { AddedWorktree } from './features/worktrees/WorktreesPanel'
 import HandoffView, { type HandoffRequest, type HandoffTabView } from './features/handoff/HandoffView'
 import { openingOf, type ReadThroughOpening } from './lib/readThrough'
 import { useCurrentClientRoot } from './lib/currentClientRoot'
@@ -125,6 +126,9 @@ function App({
     setSettingsOpen(true)
   }
   const [standupOpen, setStandupOpen] = useState(false)
+  const [addedWorktrees, setAddedWorktrees] = useState<Record<string, AddedWorktree | null>>({})
+  const worktreeAdded = (path: string) => (added: AddedWorktree | null) =>
+    setAddedWorktrees((all) => ({ ...all, [path]: added }))
   const { confirm } = useDialogs()
   const [createChange, setCreateChange] = useState<{ branch: string; allow: () => Promise<void> } | null>(null)
 
@@ -716,6 +720,8 @@ function App({
             onCreateChange={requestCreateChange}
             onOpenRepository={repo.openRecent}
             onOpenWorktreeBoard={() => openHandoff('worktrees')}
+            addedWorktree={addedWorktrees[repo.repoPath] ?? null}
+            onWorktreeAdded={worktreeAdded(repo.repoPath)}
             width={navWidth.width}
             collapsed={navCollapsed}
             onCollapsedChange={setNavCollapsed}
