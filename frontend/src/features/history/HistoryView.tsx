@@ -5,6 +5,7 @@ import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components
 import CommitDetailPanel from './CommitDetailPanel'
 import CommitFileDiff from './CommitFileDiff'
 import CommitRow from './CommitRow'
+import { useCommitSizes } from './useCommitSizes'
 import WorkingChangesRow from './WorkingChangesRow'
 import HistoryToolbar from './HistoryToolbar'
 import { FILTER_KEYS, describeSince, typedText } from './typedFilters'
@@ -61,6 +62,8 @@ interface HistoryViewProps {
   onRefChange?: (ref: string) => void
   firstParent?: boolean
   onFirstParentChange?: (on: boolean) => void
+  // A bar on each row for the lines it changed.
+  commitSizes?: boolean
   // The working tree's changed files, from the status App already holds;
   // with any, a row above HEAD says so and opens Changes.
   changedFiles?: number
@@ -83,6 +86,7 @@ function HistoryView({
   onRefChange,
   firstParent = false,
   onFirstParentChange,
+  commitSizes = false,
   changedFiles = 0,
   onOpenChanges,
   onBranchChanged,
@@ -244,9 +248,14 @@ function HistoryView({
     scrollToEdge: (edge) => virtualizer.scrollToIndex(edge === 'first' ? 0 : rows.length + offset - 1),
   })
   const deployedAt = useDeploymentsBySha(repoPath)
+  const shownCommits = virtualItems.flatMap((row) => (row.index < offset ? [] : [rows[row.index - offset].commit]))
   const ciMarks = useCIStatus(
     repoPath,
-    virtualItems.flatMap((row) => (row.index < offset ? [] : [rows[row.index - offset].commit.sha])),
+    shownCommits.map((commit) => commit.sha),
+  )
+  const sizeOf = useCommitSizes(
+    repoPath,
+    commitSizes ? shownCommits.filter((commit) => commit.parentShas.length < 2).map((commit) => commit.sha) : [],
   )
 
   // As many as a picture can hold, for the dialog to offer.
@@ -438,11 +447,13 @@ function HistoryView({
                 style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
               >
                 <div role="row" className="visually-hidden">
-                  {['Graph', 'Commit', 'Author', 'Hash', 'CI', 'Time', 'Actions'].map((name) => (
-                    <span key={name} role="columnheader">
-                      {name}
-                    </span>
-                  ))}
+                  {['Graph', 'Commit', 'Author', ...(commitSizes ? ['Size'] : []), 'Hash', 'CI', 'Time', 'Actions'].map(
+                    (name) => (
+                      <span key={name} role="columnheader">
+                        {name}
+                      </span>
+                    ),
+                  )}
                 </div>
                 {virtualItems.map((row) => {
                   const rowStyle = {
@@ -460,6 +471,7 @@ function HistoryView({
                         node={workingRow}
                         laneCount={laneCount}
                         rowHeight={rowHeight}
+                        sized={commitSizes}
                         changedFiles={changedFiles}
                         user={currentUser}
                         style={rowStyle}
@@ -480,6 +492,7 @@ function HistoryView({
                       hostLinks={hostLinks}
                       changes={changes}
                       repoPath={repoPath}
+                      size={commitSizes ? sizeOf(commit.sha) : undefined}
                       ci={ciMarks[commit.sha]}
                       environments={deployedAt.get(commit.sha)}
                       referenceCards={referenceCards}
