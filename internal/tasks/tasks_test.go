@@ -170,7 +170,7 @@ func TestStopEndsWhatAFinishedShellLeftOnWindows(t *testing.T) {
 	}
 	dir := t.TempDir()
 	held := filepath.Join(dir, "held.txt")
-	if err := os.WriteFile(filepath.Join(dir, "leave.bat"), []byte("start /b cmd /c \"ping -n 60 127.0.0.1 > held.txt\"\r\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "leave.bat"), []byte("start /b cmd /c \"start /b cmd /c ping -n 60 127.0.0.1 ^> held.txt\"\r\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	runner := NewRunner()

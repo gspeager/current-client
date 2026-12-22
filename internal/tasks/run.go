@@ -29,6 +29,7 @@ type Result struct {
 
 type run struct {
 	cmd     *exec.Cmd
+	group   *group
 	stopped atomic.Bool
 	// The shell has ended, and what it started may not have.
 	over atomic.Bool
@@ -63,7 +64,7 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 	cmd := shellCommand(command)
 	cmd.Dir = dir
 	cmd.Env = options.Env
-	inOwnSession(cmd)
+	prepare(cmd)
 	// A real pipe, so Wait doesn't wait for something left running in the background
 	// that still has it open.
 	reader, writer, err := os.Pipe()
@@ -79,7 +80,7 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 		reader.Close()
 		return err
 	}
-	current := &run{cmd: cmd, done: make(chan struct{}), stop: make(chan struct{})}
+	current := &run{cmd: cmd, group: groupOf(cmd), done: make(chan struct{}), stop: make(chan struct{})}
 	r.mu.Lock()
 	r.runs[id] = current
 	r.mu.Unlock()
@@ -109,6 +110,7 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 		r.mu.Lock()
 		delete(r.runs, id)
 		r.mu.Unlock()
+		current.group.close()
 		close(current.done)
 		if options.OnDone != nil {
 			options.OnDone(Result{ExitCode: exitCode(err), Duration: time.Since(started), Stopped: current.stopped.Load()})
@@ -140,7 +142,7 @@ func (r *Runner) Stop(id string) {
 	if !current.over.Load() {
 		terminal.KillTree(current.cmd.Process.Pid)
 	}
-	killLeft(current.cmd.Process.Pid)
+	current.group.kill()
 	if first {
 		close(current.stop)
 	}
