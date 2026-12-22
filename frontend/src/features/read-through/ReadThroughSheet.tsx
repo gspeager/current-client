@@ -54,6 +54,8 @@ function againText({ gone, conflict, sinceAdded, sinceRemoved }: ReadThroughFile
   return since
 }
 
+const versionsOf = (files: ReadThroughFile[]) => new Map(files.map((f) => [f.path, f.newBlob + f.oldBlob]))
+
 const versionOf = (file: ReadThroughFile) => `${file.newBlob}:${file.path}`
 
 interface ReadThroughSheetProps {
@@ -149,7 +151,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
     [range],
     { keepData: true },
   )
-  const versions = useMemo(() => info?.files.map((f) => f.newBlob + f.oldBlob).join(), [info])
+  const versions = useMemo(() => info && [...versionsOf(info.files).values()].join(), [info])
   // The overview lists them, so they're only read again for it.
   const findingsOf = useRef('')
   if (path === null) findingsOf.current = `${info?.head}:${versions}`
@@ -178,12 +180,15 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
     { refreshKey: findingsOf.current, keepData: true },
   )
   const { data: moves, error: movesError } = useAsyncData(
-    () => (range && range.base ? ReadThroughService.Moves(range) : null),
+    () =>
+      range && range.base
+        ? ReadThroughService.Moves(range).then((report) => ({ report, versions: versionsOf(info!.files) }))
+        : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read again when a file's version changes
     [info?.key, info?.base],
     { refreshKey: `${info?.head}:${versions}`, keepData: true, cancelSuperseded: true },
   )
-  const movedIn = useMemo(() => movedByFile(moves?.blocks ?? []), [moves])
+  const movedIn = useMemo(() => movedByFile(moves?.report.blocks ?? []), [moves])
   // Results are kept per worktree, so only where the change is checked out.
   const { data: tasks } = useAsyncData(
     () =>
@@ -436,8 +441,13 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                 edit: editNote,
               }}
               focusLine={focusLine}
-              // What changed since is another diff, with lines of its own.
-              moves={sinceDiff ? null : moves?.blocks}
+              // What changed since is another diff, with lines of its own, and a file
+              // edited since the moves were read has other lines too.
+              moves={
+                sinceDiff || moves?.versions.get(selected.path) !== versionsOf([selected]).get(selected.path)
+                  ? null
+                  : moves?.report.blocks
+              }
               onOpenMove={(end) => openFile(end.path, end.line, end.oldLine)}
               images={
                 sinceDiff
@@ -512,7 +522,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
                     />
                   )}
                   <MovedCode
-                    report={moves}
+                    report={moves?.report ?? null}
                     error={movesError}
                     whole={since}
                     listed={(file) => whole.some((f) => f.path === file)}

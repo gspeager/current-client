@@ -39,7 +39,10 @@ export function movedLines(blocks: Block[], path: string, diff: FileDiff): Moved
   const end = ({ path, origPath }: Place) => ({ path, origPath })
   for (const block of blocks) {
     if (block.to.path === path) mark(block, '+', { way: 'from', ...end(block.from), line: 0, oldLine: block.from.line })
-    if (block.from.path === path) mark(block, '-', { way: 'to', ...end(block.to), line: block.to.line, oldLine: 0 })
+    // A list without renames has the old name as a file of its own.
+    if (block.from.path === path || block.from.origPath === path) {
+      mark(block, '-', { way: 'to', ...end(block.to), line: block.to.line, oldLine: 0 })
+    }
   }
   return moved
 }
@@ -60,31 +63,42 @@ export function movedByFile(blocks: Block[]): Map<string, string> {
   return new Map([...totals].map(([path, total]) => [path, movedText(total)]))
 }
 
-const shapeOf = (diff: FileDiff) => diff.hunks.map((hunk) => hunk.header).join()
+const textOf = (diff: FileDiff) => diff.hunks.map((hunk) => hunk.raw).join('\n')
 
-// The blocks a change moves, read once its diff is up. what names the change; one
-// that can still change is read again with each new diff.
+interface Live {
+  // Changes with the working tree, and so with what a read would find.
+  version: unknown
+  // The version the diff was read for.
+  diffVersion: unknown
+}
+
+// The blocks a change moves, read once its diff is up. what names the change, and
+// live is for one that can still change.
 export function useMoves(
   diff: FileDiff | null,
   what: string,
   load: () => Promise<Report>,
-  { live = false }: { live?: boolean } = {},
+  live?: Live,
 ): Block[] | null {
   const [ready, setReady] = useState<string | null>(null)
   useEffect(() => {
     if (diff) setReady(what)
   }, [diff, what])
+  const version = live?.version
   const { data } = useAsyncData(
-    () => {
-      if (ready !== what || (live && !diff)) return null
-      const shape = live ? shapeOf(diff!) : ''
-      return load().then((report) => ({ blocks: report.blocks, shape }))
-    },
+    () => (ready === what ? load().then(({ blocks }) => ({ blocks, version })) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what names what load reads, and ready says its diff is up
     [ready, what],
-    { refreshKey: live ? diff : undefined, cancelSuperseded: true },
+    { refreshKey: version, cancelSuperseded: true },
   )
-  // Lines counted before an edit would mark the wrong ones after it.
-  if (!data || (live && (!diff || data.shape !== shapeOf(diff)))) return null
+  // Lines counted before an edit would mark the wrong ones after it. A diff that
+  // still reads the same keeps its marks until the next read is done.
+  const [checked, setChecked] = useState<{ blocks: Block[]; text: string } | null>(null)
+  if (!data || !diff) return null
+  if (!live) return data.blocks
+  const text = textOf(diff)
+  const known = checked?.blocks === data.blocks && checked.text === text
+  if (!known && data.version !== live.diffVersion) return null
+  if (!known) setChecked({ blocks: data.blocks, text })
   return data.blocks
 }

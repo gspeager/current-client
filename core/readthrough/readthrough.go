@@ -69,16 +69,10 @@ func Findings(ctx context.Context, repoPath string, r Range, off []string) (risk
 
 // Moves is the code the range moves from one place to another.
 func Moves(ctx context.Context, repoPath string, r Range) (moved.Report, error) {
-	if !r.Uncommitted {
-		return moved.Find(ctx, repoPath, nil, r.Base, r.Head)
+	if r.Uncommitted {
+		return moved.Uncommitted(ctx, repoPath, r.Base)
 	}
-	env, discard := git.ScratchObjects(ctx, repoPath)
-	defer discard()
-	tree, _, err := snapshot.WorkingTree(ctx, repoPath, env)
-	if err != nil {
-		return moved.Report{}, err
-	}
-	return moved.Find(ctx, repoPath, env, r.Base, tree)
+	return moved.Find(ctx, repoPath, nil, r.Base, r.Head)
 }
 
 // Base is the merge base of target and head, or builtOn when head is a branch

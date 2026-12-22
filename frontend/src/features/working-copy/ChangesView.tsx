@@ -158,22 +158,25 @@ function ChangesView({
   const force = forcedPath !== null && forcedPath === selectedPath
   // A staged rename is diffed from its old path, so only the edit shows.
   const origPath = (showsStaged && staged.find((f) => f.path === selectedPath)?.origPath) || ''
-  const { data: diff, error: diffError } = useAsyncData(
+  const { data: read, error: diffError } = useAsyncData(
     () => {
       if (!selectedPath) return null
-      return showsStaged
+      const diff = showsStaged
         ? DiffService.GetIndexDiff(repoPath, selectedPath, origPath, force, ignoreWhitespace)
         : DiffService.GetWorkingTreeDiff(repoPath, selectedPath, force, ignoreWhitespace)
+      return diff.then((diff) => ({ diff, files }))
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- files is the refresh key
     [repoPath, selectedPath, showsStaged, origPath, ignoreWhitespace, force],
     { refreshKey: files },
   )
+  const diff = read?.diff ?? null
 
   const moves = useMoves(
     diff,
     `${repoPath}:${showsStaged}`,
     () => DiffService.GetUncommittedMoves(repoPath, showsStaged),
-    { live: true },
+    { version: files, diffVersion: read?.files },
   )
   const openMove = ({ path, line, oldLine }: MoveEnd) => {
     openFile(path, openSection)

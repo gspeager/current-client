@@ -182,8 +182,9 @@
 <p>Code a change takes out of one place and puts in another is marked in its own color at both ends, in the same file or in two. The first line of a moved block names the other end; click it to go there.</p>
 <ul>
 <li><strong>Edited on the way:</strong> a block that moved and changed a little is still recognized, and the lines that changed inside it show as added and removed. A different indentation doesn&#39;t count as a change.</li>
-<li><strong>Not marked:</strong> imports, braces and other lines many files share, unless they&#39;re part of a larger block, and lockfiles and generated files.</li>
+<li><strong>Not marked between files:</strong> imports, braces and other lines many files share, unless they&#39;re part of a larger block, and lockfiles and generated files. Within one file, any two or more lines put back unchanged somewhere else are marked, without a link when they&#39;re only lines like these.</li>
 <li>The diff shows first, and the marks come once the whole change has been read. In Changes, that&#39;s everything staged or everything unstaged, whichever the open file is in. Staging works the same with or without them.</li>
+<li>In a partial clone, code is matched only where both versions of the files are already here, since nothing is downloaded for it.</li>
 <li>Marks between files show in Changes, in a commit or a range of commits, in Compare, and in <a href="read-through.html#moved-code">Read through</a>.</li>
 </ul>
 <h2 id="special-cases">Special cases</h2>

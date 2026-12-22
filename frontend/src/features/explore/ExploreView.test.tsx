@@ -253,8 +253,8 @@ describe('changes', () => {
   })
 
   it('compares with a release, and opens the difference', async () => {
-    vi.mocked(CompareService.GetChangedFiles).mockResolvedValue([change('src/a.ts', 'M')])
-    vi.mocked(DiffService.GetRefDiff).mockResolvedValue(new FileDiff({ hunks: [] }))
+    vi.mocked(CompareService.GetChangedFiles).mockResolvedValue([change('src/a.ts', 'R', { origPath: 'src/was.ts' })])
+    vi.mocked(DiffService.GetRenameDiff).mockResolvedValue(new FileDiff({ hunks: [] }))
     vi.mocked(DiffService.GetDependencySummary).mockResolvedValue({ available: false, changes: [] })
     vi.mocked(BranchService.ListRemote).mockResolvedValue([])
     await changes([change('src/a.ts', 'M')])
@@ -267,6 +267,18 @@ describe('changes', () => {
     await focusMap()
     press('Enter')
     await waitFor(() => expect(CompareService.GetChangedFiles).toHaveBeenCalledWith('/repo', 'v1', 'HEAD'))
+    // Asked for by its new name alone, a renamed file would read as new.
+    await waitFor(() =>
+      expect(DiffService.GetRenameDiff).toHaveBeenCalledWith(
+        '/repo',
+        'src/was.ts',
+        'src/a.ts',
+        'v1',
+        'HEAD',
+        false,
+        false,
+      ),
+    )
   })
 
   it('says when nothing has changed, or there is nothing to compare with', async () => {

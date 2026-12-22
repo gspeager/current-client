@@ -680,7 +680,7 @@ it('says how much is moved code, by file and in all, and opens a move at either 
     changed: 3,
   }
   vi.mocked(ReadThroughService.Moves).mockResolvedValue(new Report({ moved: 412, changed: 3, blocks: [block] }))
-  await opened()
+  const { rerender } = await opened()
   const section = within(await screen.findByRole('region', { name: 'Moved code' }))
   expect(section.getByRole('heading').parentElement).toHaveTextContent('412 lines moved, 3 changed')
   expect(screen.getByRole('button', { name: /^a\.ts.*412 lines moved, 3 changed/ })).toBeInTheDocument()
@@ -690,4 +690,10 @@ it('says how much is moved code, by file and in all, and opens a move at either 
   await userEvent.click(section.getByRole('button', { name: /src\/a\.ts → src\/a\.test\.ts/ }))
   await userEvent.click(await screen.findByRole('button', { name: 'Moved from src/a.ts, old line 1' }))
   expect(await screen.findByRole('button', { name: 'Moved to src/a.test.ts, line 1' })).toBeInTheDocument()
+
+  // Edited since, its lines aren't where the report says until it's read again.
+  vi.mocked(ReadThroughService.Moves).mockReturnValue(new Promise(() => {}) as never)
+  vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ files: [file('src/a.ts', { newBlob: 'edited' })] }))
+  rerender(open(1))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Moved to/ })).not.toBeInTheDocument())
 })

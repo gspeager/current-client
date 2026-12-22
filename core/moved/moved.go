@@ -64,15 +64,22 @@ type Report struct {
 	Blocks []Block `json:"blocks"`
 }
 
+// Reading moves is no reason to download anything. Git older than 2.45 ignores this.
+const noFetch = "GIT_NO_LAZY_FETCH=1"
+
 // Find reads the blocks moved in what `git diff` compares given args, such as
-// two commits. Lockfiles and generated files are left out.
+// two commits. Lockfiles and generated files are left out. A partial clone that
+// lacks a version of a file has no blocks.
 func Find(ctx context.Context, repoPath string, env []string, args ...string) (Report, error) {
-	output, err := gitexec.OutputIn(ctx, repoPath, env, append([]string{
+	output, err := gitexec.OutputIn(ctx, repoPath, append([]string{noFetch}, env...), append([]string{
 		"-c", "core.quotepath=off", "-c", "core.bigFileThreshold=" + largestFile, "diff",
 		"-U0", "-M", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--submodule=short",
 		"--inter-hunk-context=0", "--src-prefix=a/", "--dst-prefix=b/",
-	}, args...)...)
+	}, append(args, "--")...)...)
 	if err != nil {
+		if ctx.Err() == nil && git.PartialClone(ctx, repoPath) {
+			return Report{Blocks: []Block{}}, nil
+		}
 		return Report{}, err
 	}
 	var removed, added []line
@@ -84,13 +91,15 @@ func Find(ctx context.Context, repoPath string, env []string, args ...string) (R
 		if kind := filekind.Of(p); kind == filekind.Lockfile || kind == filekind.Generated {
 			return
 		}
-		l.Text = strings.TrimSpace(l.Text)
+		raw := l.Text
+		l.Text = strings.TrimSpace(raw)
 		if l.Added {
-			added = append(added, line{ChangedLine: l, letters: letters(l.Text)})
+			added = append(added, line{ChangedLine: l, raw: raw, letters: letters(l.Text)})
 		} else {
-			removed = append(removed, line{ChangedLine: l, letters: letters(l.Text)})
+			removed = append(removed, line{ChangedLine: l, raw: raw, letters: letters(l.Text)})
 		}
 	}, nil)
+	markIndented(removed, added)
 	return find(removed, added), nil
 }
 
@@ -102,19 +111,55 @@ func Staged(ctx context.Context, repoPath string) (Report, error) {
 // Unstaged is what the working tree moves from the index, untracked files
 // included. A file that was renamed is two files here, as it is until it's staged.
 func Unstaged(ctx context.Context, repoPath string) (Report, error) {
-	env, discard := git.ScratchObjects(ctx, repoPath)
+	return withWorkingTree(ctx, repoPath, func(tree string) []string {
+		// Git compares a tree with the index only from the tree's side.
+		return []string{"--no-renames", "--cached", "-R", tree}
+	})
+}
+
+// Uncommitted is what's moved from a commit to the working tree.
+func Uncommitted(ctx context.Context, repoPath, from string) (Report, error) {
+	return withWorkingTree(ctx, repoPath, func(tree string) []string { return []string{from, tree} })
+}
+
+func withWorkingTree(ctx context.Context, repoPath string, args func(tree string) []string) (Report, error) {
+	env, discard := git.ScratchWrites(ctx, repoPath)
 	defer discard()
+	env = append(env, noFetch)
 	tree, _, err := snapshot.WorkingTree(ctx, repoPath, env)
 	if err != nil {
 		return Report{}, err
 	}
-	// Git compares a tree with the index only from the tree's side.
-	return Find(ctx, repoPath, env, "--no-renames", "--cached", "-R", tree)
+	return Find(ctx, repoPath, env, args(tree)...)
 }
 
 type line struct {
 	diff.ChangedLine
+	raw     string
 	letters int
+	// indented is for a line that stayed where it was with another indentation.
+	indented bool
+}
+
+// markIndented pairs the lines of each hunk that differ only in their indentation.
+func markIndented(removed, added []line) {
+	type place struct {
+		hunk int
+		text string
+	}
+	was := map[place][]int{}
+	for i, l := range removed {
+		if l.Text != "" {
+			was[place{l.Hunk, l.Text}] = append(was[place{l.Hunk, l.Text}], i)
+		}
+	}
+	for j, l := range added {
+		at := place{l.Hunk, l.Text}
+		if left := was[at]; len(left) > 0 && removed[left[0]].raw != l.raw {
+			removed[left[0]].indented, added[j].indented = true, true
+			was[at] = left[1:]
+		}
+	}
 }
 
 // follows is whether lines[i] comes straight after lines[i-1].
@@ -151,8 +196,8 @@ func allMatches(removed, added []line) []match {
 		}
 	}
 	same := func(i, j int) bool {
-		// Lines put back where they were have only changed their indentation.
-		return removed[i].Text == added[j].Text && removed[i].Hunk != added[j].Hunk
+		return removed[i].Text == added[j].Text && removed[i].Hunk != added[j].Hunk &&
+			!removed[i].indented && !added[j].indented
 	}
 	var matches []match
 	// How far the last run found went in added, by how far apart its ends are.
@@ -221,10 +266,17 @@ func chains(matches []match, removed, added []line) [][]match {
 		return to - from, to >= from && to-from <= widestEdit && lines[from-1].Hunk == lines[to].Hunk
 	}
 	var out [][]match
+	// The chains that end close enough to go on. A run from elsewhere can sit in an
+	// edit, so there can be several.
+	var open []int
 	for _, m := range matches {
 		joined := false
-		// A run from elsewhere can sit in the edit, so the newest chain isn't always the one.
-		for c := len(out) - 1; c >= 0 && !joined; c-- {
+		open = slices.DeleteFunc(open, func(c int) bool {
+			last := out[c][len(out[c])-1]
+			return m.j-(last.j+last.n) > widestEdit
+		})
+		for k := len(open) - 1; k >= 0 && !joined; k-- {
+			c := open[k]
 			last := out[c][len(out[c])-1]
 			gone, near := apart(removed, last.i+last.n, m.i)
 			came, close := apart(added, last.j+last.n, m.j)
@@ -232,11 +284,9 @@ func chains(matches []match, removed, added []line) [][]match {
 				out[c] = append(append(out[c], between(last, m, removed, added)...), m)
 				joined = true
 			}
-			if m.j-(last.j+last.n) > widestEdit {
-				break
-			}
 		}
 		if !joined {
+			open = append(open, len(out))
 			out = append(out, []match{m})
 		}
 	}
@@ -250,7 +300,7 @@ func between(before, after match, removed, added []line) []match {
 	i := before.i + before.n
 	for j := before.j + before.n; j < after.j; j++ {
 		for k := i; k < after.i; k++ {
-			if removed[k].Text != added[j].Text || removed[k].Text == "" {
+			if removed[k].Text != added[j].Text || removed[k].Text == "" || removed[k].indented || added[j].indented {
 				continue
 			}
 			if last := len(kept) - 1; last >= 0 && kept[last].i+kept[last].n == k && kept[last].j+kept[last].n == j {

@@ -117,7 +117,7 @@ interface Moves {
   onOpen?: OpenMove
 }
 
-// At the end of a moved block's first row, over it, so the row grid stays as it is.
+// At the end of a moved block's first row.
 function MoveLink({ end, path, onOpen }: { end: MoveEnd; path: string; onOpen: OpenMove }) {
   const Icon = end.way === 'from' ? CornerUpLeft : CornerDownRight
   const line = end.line || end.oldLine

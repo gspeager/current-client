@@ -881,9 +881,11 @@ describe('ChangesView moved code', () => {
 
     await act(async () => found(report(3)))
     await userEvent.click(await link('Moved to b.ts, line 7'))
-    await vi.waitFor(() => expect(DiffService.GetUncommittedMoves).toHaveBeenCalledTimes(2))
-    await act(async () => found(report(3)))
     expect(await link('Moved from a.ts, old line 3')).toBeInTheDocument()
+    // The link followed is gone, and focus with it unless the diff takes it.
+    expect(document.body).not.toHaveFocus()
+    // Reading them costs a snapshot of the working tree, so another file isn't a reason to.
+    expect(DiffService.GetUncommittedMoves).toHaveBeenCalledTimes(1)
 
     vi.mocked(DiffService.StageHunk).mockResolvedValue()
     await userEvent.click(screen.getByRole('button', { name: 'Stage hunk' }))
@@ -897,14 +899,23 @@ describe('ChangesView moved code', () => {
     await link('Moved to b.ts, line 7')
 
     let found: (moves: Report) => void = () => {}
-    vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(diffOf('removed', 4))
     vi.mocked(DiffService.GetUncommittedMoves).mockImplementation(
       (() => new Promise((resolve) => (found = resolve))) as never,
     )
+    vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(diffOf('removed', 3))
     rerender(changesView(workingTreeFor([file('a.ts')])))
-    await screen.findAllByText('@@ removed 4 @@')
+    await act(async () => {})
+    expect(await link('Moved to b.ts, line 7')).toBeInTheDocument()
+
+    // The same hunk header over other lines.
+    const edited = diffOf('removed', 3)
+    edited.hunks[0].raw = 'edited'
+    edited.hunks[0].lines[0].content = 'edited'
+    vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(edited)
+    rerender(changesView(workingTreeFor([file('a.ts')])))
+    await screen.findAllByText('edited')
     expect(screen.queryByRole('button', { name: /^Moved/ })).not.toBeInTheDocument()
-    await act(async () => found(report(4)))
+    await act(async () => found(report(3)))
     expect(await link('Moved to b.ts, line 7')).toBeInTheDocument()
   })
 })

@@ -3,6 +3,7 @@ package moved
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -66,6 +67,21 @@ func found(t *testing.T, before, after map[string]string) []string {
 	return out
 }
 
+const elsewhere = "var somethingElse = compute(everything, everywhere)\n"
+
+func numbered(from, to int) string {
+	var b strings.Builder
+	for i := from; i <= to; i++ {
+		fmt.Fprintf(&b, "var number%d = compute(first%d, second%d)\n", i, i, i)
+	}
+	return b.String()
+}
+
+func setup(name, indent string) string {
+	return "def test_" + name + "():\n" + indent + "client = make_client(settings)\n" + indent + "client.login(user, password)\n" +
+		indent + "response = client.get(address)\n\n" + indent + "assert response.status == " + name + "\n"
+}
+
 func TestFind(t *testing.T) {
 	const shop, ship = "package shop\n\n", "package shop\n\nvar rate = 3\n\n"
 	// Enough of its own that Git doesn't read a new file as an old one renamed.
@@ -122,6 +138,19 @@ func TestFind(t *testing.T) {
 			map[string]string{"a.go": shop + total},
 			map[string]string{"a.go": shop + "if ready {\n" + indented + "}\n"},
 			nil,
+		},
+		{
+			"indented again, with lines it repeats",
+			map[string]string{"t.py": setup("one", "    ") + "\n" + setup("two", "    ")},
+			map[string]string{"t.py": setup("one", "\t") + "\n" + setup("two", "\t")},
+			nil,
+		},
+		{
+			"with a line from elsewhere in one of two edits",
+			map[string]string{"a.go": shop + numbered(1, 24), "c.go": ship + elsewhere, "b.go": ship},
+			map[string]string{"a.go": shop, "c.go": ship, "b.go": ship + numbered(1, 6) + elsewhere + numbered(8, 15) +
+				"var changed = 1\n" + numbered(17, 24)},
+			[]string{"a.go:3 > b.go:5 22/2"},
 		},
 		{
 			"lines many files share",
@@ -234,5 +263,33 @@ func TestUncommittedMovesByWhatIsStaged(t *testing.T) {
 	gittest.Run(t, repo, "add", "-A")
 	if staged, err := Staged(ctx, repo); err != nil || staged.Moved != 15 {
 		t.Errorf("staged = %+v, %v; want both functions", staged, err)
+	}
+}
+
+func TestPartialCloneFetchesAndKeepsNothing(t *testing.T) {
+	origin := gittest.InitRepo(t)
+	gittest.Run(t, origin, "config", "uploadpack.allowFilter", "true")
+	gittest.CommitFile(t, origin, "a.go", total, "one")
+	gittest.CommitFile(t, origin, "a.go", "package a\n", "two")
+	gittest.CommitFile(t, origin, "a.go", "package b\n", "three")
+	clone := filepath.Join(t.TempDir(), "clone")
+	gittest.Run(t, origin, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(origin), clone)
+	objects := func() string {
+		return gittest.Run(t, clone, "count-objects", "-v") +
+			gittest.Run(t, clone, "rev-list", "--objects", "--all", "--missing=print")
+	}
+	before := objects()
+
+	report, err := Find(context.Background(), clone, nil, "HEAD~2", "HEAD~1")
+	if err != nil || len(report.Blocks) != 0 {
+		t.Errorf("without the old versions: %v, %v", report, err)
+	}
+	gittest.WriteFile(t, clone, "a.go", "package b\n\n"+total)
+	gittest.Run(t, clone, "config", "user.name", "Test")
+	if _, err := Unstaged(context.Background(), clone); err != nil {
+		t.Error(err)
+	}
+	if after := objects(); after != before {
+		t.Errorf("objects before:\n%s\nand after:\n%s", before, after)
 	}
 }

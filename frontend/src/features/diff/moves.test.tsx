@@ -39,6 +39,10 @@ const newFile = diffOf([
   ...[21, 22, 23, 24, 25, 40, 41].map((n) => line('added', n)),
 ])
 
+it('marks what left a file listed under the name it had', () => {
+  expect([...movedLines([across, within], 'was.ts', newFile).keys()]).toEqual(['-1', '-2'])
+})
+
 it('marks what moved, not what was edited on the way', () => {
   expect([...movedLines([across, within], 'new.ts', newFile).keys()]).toEqual([
     '+21',

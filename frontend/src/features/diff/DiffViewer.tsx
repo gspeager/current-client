@@ -193,7 +193,10 @@ function DiffViewer({
   const focused = useRef<DiffFocus | null>(null)
   useEffect(() => {
     if (!focusLine || focused.current === focusLine) return
-    if (handle.current?.revealLine(focusLine.line, focusLine.oldLine)) focused.current = focusLine
+    if (!handle.current?.revealLine(focusLine.line, focusLine.oldLine)) return
+    focused.current = focusLine
+    // What was followed here may have gone with the file it was in.
+    if (document.activeElement === document.body) paneRef.current?.focus({ preventScroll: true })
   }, [focusLine, diff])
 
   // The pane only exists once the diff has lines to show.
