@@ -7,6 +7,7 @@ import (
 
 	"github.com/gspeager/current-client/core/conflict"
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/gitexec"
 )
 
 type ConflictService struct {
@@ -288,8 +289,11 @@ func (s *ConflictService) UndoAccepted(repoPath string, id int) ([]string, error
 	accepted.Lock()
 	defer accepted.Unlock()
 	at, _, _, err := accepted.latest(ctx)
-	if err != nil || at < 0 || accepted.all[at].id != id {
+	if err != nil {
 		return nil, err
+	}
+	if at < 0 || accepted.all[at].id != id {
+		return nil, &gitexec.AppError{Message: "Nothing was undone, because the conflicts changed since they were read."}
 	}
 	snapshotBefore(repoPath, "undo settled conflicts")
 	left, err := accepted.all[at].Undo(ctx)

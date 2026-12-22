@@ -22,11 +22,15 @@ type Proposal struct {
 var freelySpaced = regexp.MustCompile(`(?i)\.(go|js|jsx|mjs|cjs|ts|tsx|mts|cts|java|kt|kts|c|h|cc|cpp|cxx|hh|hpp|hxx|m|mm|cs|swift|dart|` +
 	`json|jsonc|json5|css|scss|less|html|htm|proto|graphql|gql|tf|hcl)$`)
 
-var longString = regexp.MustCompile(`<<[-~]?['"]?[A-Za-z_]|\bR"|@"|(?i:<pre|<textarea)`)
+var longString = regexp.MustCompile(`<<[-~]?['"]?[A-Za-z_]|\b(u8|[uUL])?R"|@\$?"|(?i:<pre|<textarea)`)
+
+var goFile = regexp.MustCompile(`(?i)\.go$`)
 
 // hasLongString is true for a file that has a string over several lines, or may have.
-func hasLongString(text string) bool {
-	if longString.MatchString(text) {
+func hasLongString(file, text string) bool {
+	// Template literals can hold others, so theirs can't be told by counting. Nor is what's
+	// in front matter free.
+	if longString.MatchString(text) || strings.HasPrefix(text, "---") || !goFile.MatchString(file) && strings.Contains(text, "`") {
 		return true
 	}
 	for line := range strings.Lines(text) {
@@ -40,7 +44,7 @@ func hasLongString(text string) bool {
 }
 
 // importLines is a line that imports by name, where the order of those doesn't matter.
-// Not one for its effects, such as a stylesheet's.
+// Not one only for its effects.
 var importLines = map[string]*regexp.Regexp{
 	`(?i)\.[mc]?[jt]sx?$`: regexp.MustCompile(`^import\s+(type\s+)?(\w+|(\w+\s*,\s*)?(\{[\w\s,]*\}|\*\s+as\s+\w+))\s+from\s+('[^';]+'|"[^";]+");?$`),
 	`(?i)\.(java|kts?)$`:  regexp.MustCompile(`^import\s+(static\s+)?[\w.]+(\.\*)?(\s+as\s+\w+)?;?$`),
@@ -52,13 +56,16 @@ var importLines = map[string]*regexp.Regexp{
 
 var pythonImport = regexp.MustCompile(`^(?:from\s+([\w.]+)\s+)?import\s+([\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+(?:\s+as\s+\w+)?)*)$`)
 
+// styleImport is a line that imports a stylesheet, where the order can decide which rule wins.
+var styleImport = regexp.MustCompile(`(?i)\.(css|scss|sass|less|styl)(\?[^'"]*)?['"];?$`)
+
 func areImports(file string, lines []string) bool {
 	for files, pattern := range importLines {
 		if !regexp.MustCompile(files).MatchString(file) {
 			continue
 		}
 		for _, line := range lines {
-			if !pattern.MatchString(strings.TrimSpace(line)) {
+			if line = strings.TrimSpace(line); !pattern.MatchString(line) || styleImport.MatchString(line) {
 				return false
 			}
 		}
@@ -108,7 +115,7 @@ func (r read) proposals(file string) map[int]*Proposal {
 	if kind == filekind.Lockfile || kind == filekind.Generated || lockfile.MatchString(file) || generatedMark.MatchString(first) {
 		return nil
 	}
-	spacesFree := freelySpaced.MatchString(file) && !hasLongString(string(r.data))
+	spacesFree := freelySpaced.MatchString(file) && !hasLongString(file, string(r.data))
 	found := map[int]*Proposal{}
 	for i, p := range r.parts {
 		if p.conflict {

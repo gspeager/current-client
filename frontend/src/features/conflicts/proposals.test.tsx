@@ -94,8 +94,15 @@ describe('conflicts that need no decision', () => {
     })
     dialog()
     await userEvent.click(await screen.findByRole('checkbox', { name: /^Conflict 2 of 3/ }))
+    vi.mocked(ConflictService.AcceptProposals).mockRejectedValue(new Error('b.ts is locked.'))
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({
+      ...PROPOSALS,
+      files: [{ ...PROPOSALS.files[0], version: 'v3', conflicts: 2, proposals: [twice[0]] }],
+    })
     await userEvent.click(screen.getByRole('button', { name: 'Accept 1' }))
     expect(vi.mocked(ConflictService.AcceptProposals).mock.calls[0][1][0].parts).toEqual([1])
+    // The first was settled, so the one left out is now the first.
+    expect(await screen.findByRole('checkbox', { name: /of 2/ })).not.toBeChecked()
   })
 
   it('shows the spaces where nothing else differs', async () => {
@@ -123,6 +130,11 @@ describe('conflicts that need no decision', () => {
     await undo()
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
     expect(ConflictService.UndoAccepted).not.toHaveBeenCalled()
+    expect(unsavedDraft(REPO, 'b.ts')).not.toBeNull()
+    vi.mocked(ConflictService.UndoAccepted).mockRejectedValueOnce(new Error('Nothing was undone.'))
+    await undo()
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo' }))
+    await screen.findByText(/Nothing was undone/)
     expect(unsavedDraft(REPO, 'b.ts')).not.toBeNull()
     await undo()
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo' }))

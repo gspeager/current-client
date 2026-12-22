@@ -47,8 +47,8 @@ func TestEachAcceptedProposalCanBeUndone(t *testing.T) {
 			t.Fatalf("left %q, %v", left, err)
 		}
 		// A second click, before what's left was read.
-		if _, err := s.UndoAccepted(repo, info.UndoID); err != nil {
-			t.Fatal(err)
+		if _, err := s.UndoAccepted(repo, info.UndoID); err == nil {
+			t.Error("undone twice")
 		}
 	}
 	if got := gittest.Output(t, repo, "diff", "--name-only", "--diff-filter=U"); got != "a.txt\nb.txt" {

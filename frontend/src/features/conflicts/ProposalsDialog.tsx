@@ -18,6 +18,17 @@ const spacesShown = (text: string) =>
   text.replace(/^[ \t]+|[ \t]+$/gm, (run) => run.replace(/ /g, '·').replace(/\t/g, '→\t'))
 const withoutSpaces = (text: string) => text.replace(/\s/g, '')
 
+// Of conflicts that are the same, the one left out may now be an earlier one, since those
+// before it can be settled.
+function leftWhereverTheyAre(left: ReadonlySet<string>): ReadonlySet<string> {
+  return new Set(
+    [...left].flatMap((key) => {
+      const at = key.lastIndexOf('\0') + 1
+      return Array.from({ length: Number(key.slice(at)) + 1 }, (_, i) => key.slice(0, at) + i)
+    }),
+  )
+}
+
 interface ProposalsDialogProps {
   repoPath: string
   paths: string[]
@@ -63,6 +74,7 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
       .then(onClose)
       .catch((err: unknown) => {
         setRunError(errorMessage(err))
+        setLeft(leftWhereverTheyAre)
         reload()
         setRunning(false)
       })
