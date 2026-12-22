@@ -10,6 +10,7 @@ import { useClockTick } from '../../lib/useClockTick'
 import type {
   CIMark as CIMarkInfo,
   CommitInfo,
+  CommitSizeInfo,
   EnvironmentInfo,
   GraphNode,
   IdentityInfo,
@@ -19,6 +20,7 @@ import type { Links } from '@current-client-bindings/core/hostlink'
 import type { BranchChanges } from '../../lib/useBranchChanges'
 import type { ReferenceCards } from '../../lib/useReferenceCards'
 import CommitGraph from './CommitGraph'
+import CommitSize from './CommitSize'
 import { withoutRemote, type RowLaneColors } from './laneOwners'
 import IdentityBadge from '../../components/git/IdentityBadge'
 import CommitSubject from '../../components/git/CommitSubject'
@@ -50,6 +52,8 @@ interface CommitRowProps {
   hostLinks?: Links | null
   changes?: BranchChanges
   repoPath?: string
+  // null while it's read and for a merge; undefined leaves the column out.
+  size?: CommitSizeInfo | null
   ci?: CIMarkInfo
   // The environments whose latest deployment is this commit.
   environments?: EnvironmentInfo[]
@@ -84,6 +88,7 @@ function CommitRow({
   hostLinks = null,
   changes,
   repoPath = '',
+  size,
   ci,
   environments,
   referenceCards,
@@ -101,7 +106,12 @@ function CommitRow({
   return (
     <div
       // -selected last: forced colors matches the class attribute's end.
-      className={clsx('commit-row', isNew && 'commit-row-new', selected && 'commit-row-selected')}
+      className={clsx(
+        'commit-row',
+        size !== undefined && 'commit-row-sized',
+        isNew && 'commit-row-new',
+        selected && 'commit-row-selected',
+      )}
       onClick={onSelect}
       onContextMenu={onContextMenu}
       style={{ ...style, opacity: dimmed ? 0.4 : 1 }}
@@ -173,6 +183,11 @@ function CommitRow({
         <span className="commit-row-author-name">{highlightMatch(commit.authorName, searchQuery, 'search-match')}</span>
       </div>
 
+      {size !== undefined && (
+        <span className="commit-row-size" role="gridcell">
+          {size && <CommitSize size={size} />}
+        </span>
+      )}
       <span className="commit-row-sha" role="gridcell">
         {highlightMatch(shortSha(commit.sha), searchQuery, 'search-match')}
       </span>
