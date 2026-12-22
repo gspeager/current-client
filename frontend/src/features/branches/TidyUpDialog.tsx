@@ -72,7 +72,7 @@ interface CommitRowProps {
 }
 
 function CommitRow({ row, index, count, canFold, outcome, onChange, onMove }: CommitRowProps) {
-  // The one place the design rules let a row move: aside, within 140 ms, with no settle on drop.
+  // The design rules let rows move aside within 140 ms, with no settle on drop.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: row.sha,
     animateLayoutChanges: () => false,
