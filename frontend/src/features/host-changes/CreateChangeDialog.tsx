@@ -18,6 +18,8 @@ interface CreateChangeDialogProps {
   branch: string
   // The host's word, for the title before the draft arrives.
   kind: string
+  // Takes off a mark that keeps the branch local, once the form is sent.
+  allowPush: () => Promise<void>
   onCreated: (number: number) => void
   onClose: () => void
 }
@@ -35,24 +37,27 @@ export function DraftErrorModal({ title, error, onClose }: { title: string; erro
 
 // Prefilled from the branch's commits and the repository's template; a token
 // without write scope gets the message naming the scope.
-function CreateChangeDialog({ repoPath, branch, kind, onCreated, onClose }: CreateChangeDialogProps) {
+function CreateChangeDialog({ repoPath, branch, kind, allowPush, onCreated, onClose }: CreateChangeDialogProps) {
   const { data: draft, error: draftError } = useAsyncData(
     () => HostService.ChangeDraft(repoPath, branch),
     [repoPath, branch],
   )
   if (draftError) return <DraftErrorModal title={`Create ${kind}`} error={draftError} onClose={onClose} />
   if (!draft) return null
-  return <CreateChangeForm repoPath={repoPath} draft={draft} onCreated={onCreated} onClose={onClose} />
+  return (
+    <CreateChangeForm repoPath={repoPath} draft={draft} allowPush={allowPush} onCreated={onCreated} onClose={onClose} />
+  )
 }
 
 interface CreateChangeFormProps {
   repoPath: string
   draft: ChangeDraft
+  allowPush: () => Promise<void>
   onCreated: (number: number) => void
   onClose: () => void
 }
 
-function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeFormProps) {
+function CreateChangeForm({ repoPath, draft, allowPush, onCreated, onClose }: CreateChangeFormProps) {
   const { signIn } = useDialogs()
   const [title, setTitle] = useState(draft.title)
   const [target, setTarget] = useState(draft.target)
@@ -76,6 +81,7 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
     if (!canSubmit) return
     void run(() =>
       withSignIn(async (auth) => {
+        await allowPush()
         if (needsPush) await RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth)
         return HostService.CreateChange(repoPath, draft.branch, {
           target: target.trim(),

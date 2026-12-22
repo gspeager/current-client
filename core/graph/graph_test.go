@@ -1,6 +1,9 @@
 package graph
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestLayoutLinearHistory(t *testing.T) {
 	commits := []Commit{
@@ -102,6 +105,48 @@ func TestLayoutHasChild(t *testing.T) {
 	for _, n := range Layout(commits) {
 		if n.HasChild != want[n.SHA] {
 			t.Errorf("%s: HasChild = %v, want %v", n.SHA, n.HasChild, want[n.SHA])
+		}
+	}
+}
+
+func TestLayoutUncommittedWorkMovesNoCommit(t *testing.T) {
+	//	* side
+	//	| * tip
+	//	| | * feat2
+	//	* | | old
+	//	  | * feat1    (lane 0 is free here, but the commit stays in lane 2)
+	//	  |/
+	//	  * base
+	commits := []Commit{
+		{SHA: "side", ParentSHAs: []string{"old"}},
+		{SHA: "tip", ParentSHAs: []string{"base"}},
+		{SHA: "feat2", ParentSHAs: []string{"feat1"}},
+		{SHA: "old"},
+		{SHA: "feat1", ParentSHAs: []string{"base"}},
+		{SHA: "base"},
+	}
+	bare := map[string]int{}
+	for _, n := range Layout(commits) {
+		bare[n.SHA] = n.Lane
+	}
+
+	var withWork []Commit
+	for _, c := range commits {
+		for _, name := range []string{"one on ", "two on "} {
+			withWork = append(withWork, Commit{SHA: name + c.SHA, ParentSHAs: []string{c.SHA}, Uncommitted: true})
+		}
+		withWork = append(withWork, c)
+	}
+	nodes := Layout(withWork)
+	for i, n := range nodes {
+		if want, ok := bare[n.SHA]; ok {
+			if n.Lane != want {
+				t.Errorf("%s is in lane %d, want %d", n.SHA, n.Lane, want)
+			}
+			if one, two := nodes[i-2], nodes[i-1]; !slices.Contains(n.ConvergingLanes, two.Lane) ||
+				one.Lane != n.Lane && !slices.Contains(n.ConvergingLanes, one.Lane) {
+				t.Errorf("lanes %d and %d don't lead to %s: %+v", one.Lane, two.Lane, n.SHA, n)
+			}
 		}
 	}
 }

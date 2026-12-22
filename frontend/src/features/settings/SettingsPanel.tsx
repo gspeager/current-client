@@ -111,6 +111,7 @@ function SettingsPanel({
     setLaneColorTheme,
     setDensity,
     setHistoryCommitSizes,
+    setHistoryHideWorktrees,
     setDisableConventionalCommits,
     setPruneOnFetch,
     setOffline,
@@ -200,6 +201,16 @@ function SettingsPanel({
                 hint="A bar on each commit in History for the lines it added and removed, where the list has room."
               >
                 <Switch checked={values.historyCommitSizes} onChange={setHistoryCommitSizes} ariaLabel="Commit sizes" />
+              </SettingsRow>
+              <SettingsRow
+                label="Changes in other worktrees"
+                hint="A row in History for each of the repository’s other worktrees with uncommitted changes."
+              >
+                <Switch
+                  checked={!values.historyHideWorktrees}
+                  onChange={(on) => setHistoryHideWorktrees(!on)}
+                  ariaLabel="Changes in other worktrees"
+                />
               </SettingsRow>
               <SettingsRow label="Lane colors" hint="Branch colors in the commit graph, branch pills and sidebar dots.">
                 <select

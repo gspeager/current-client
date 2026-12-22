@@ -144,6 +144,49 @@ func commitInfos(entries []git.HistoryEntry) []CommitInfo {
 	})
 }
 
+type FileVersionInfo struct {
+	SHA        string   `json:"sha"`
+	ParentSHAs []string `json:"parentShas"`
+	Subject    string   `json:"subject"`
+	AuthorName string   `json:"authorName"`
+	Date       string   `json:"date"`
+	// Path is the file's name as of the commit.
+	Path string `json:"path"`
+	// OldPath is what the commit renamed or copied it from, or "".
+	OldPath string `json:"oldPath"`
+	// Copied is whether OldPath was kept.
+	Copied bool `json:"copied"`
+	// Counted is false where the lines aren't known, as in a partial clone.
+	Counted bool `json:"counted"`
+	Added   int  `json:"added"`
+	Removed int  `json:"removed"`
+	Binary  bool `json:"binary"`
+}
+
+// GetFileVersions reads every version for a limit of 0.
+func (s *HistoryService) GetFileVersions(ctx context.Context, repoPath, path string, limit int, count bool) ([]FileVersionInfo, error) {
+	revisions, err := git.FileRevisions(ctx, repoPath, path, limit, count)
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(revisions, func(r git.FileRevision) FileVersionInfo {
+		return FileVersionInfo{
+			SHA:        r.SHA,
+			ParentSHAs: r.ParentSHAs,
+			Subject:    r.Subject,
+			AuthorName: r.AuthorName,
+			Date:       r.Date.Format(time.RFC3339),
+			Path:       r.Path,
+			OldPath:    r.OldPath,
+			Copied:     r.Copied,
+			Counted:    r.Counted,
+			Added:      r.Added,
+			Removed:    r.Removed,
+			Binary:     r.Binary,
+		}
+	}), nil
+}
+
 func (s *HistoryService) GetChangedFiles(repoPath, sha string) ([]ChangedFile, error) {
 	ctx := context.Background()
 	files, err := git.ChangedFiles(ctx, repoPath, sha)
@@ -194,6 +237,8 @@ func withLineCounts(files []git.ChangedFile, stats []git.NumstatEntry) []Changed
 type CommitRef struct {
 	SHA        string   `json:"sha"`
 	ParentSHAs []string `json:"parentShas"`
+	// Uncommitted is a worktree's changes, drawn on the commit they're on.
+	Uncommitted bool `json:"uncommitted,omitempty"`
 }
 
 type GraphNode struct {

@@ -188,6 +188,9 @@ function HandoffView({
               {(worktrees ?? []).some((w) => w.branch === b.name && !w.main) ? ' · worktree' : ''}
             </option>
           ))}
+          {head.ref && branches && !branches.some((b) => `refs/heads/${b.name}` === head.ref) && (
+            <option value={head.ref}>{head.name ?? head.ref.replace(/^refs\/(heads|remotes)\//, '')}</option>
+          )}
           {detached.map((w) => (
             <option key={w.path} value={`worktree:${w.path}`}>
               {baseName(w.path)} · detached

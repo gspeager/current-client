@@ -103,8 +103,7 @@ func GetIndexDiff(ctx context.Context, repoPath, path string, ignoreWhitespace b
 // GetRenamedIndexDiff is GetIndexDiff for a staged rename: given both paths,
 // git pairs them and shows only what changed, rather than the whole file as new.
 func GetRenamedIndexDiff(ctx context.Context, repoPath, origPath, path string, ignoreWhitespace bool) (FileDiff, error) {
-	args := diffArgs([]string{"--cached", "-M"}, ignoreWhitespace, origPath)
-	return runDiff(ctx, repoPath, append(args, path))
+	return runDiff(ctx, repoPath, diffArgs([]string{"--cached", "-M"}, ignoreWhitespace, origPath, path))
 }
 
 // An empty toRef compares fromRef against the working tree, not a second ref.
@@ -123,10 +122,11 @@ func GetRangeDiff(ctx context.Context, repoPath string, env []string, from, to, 
 	if to != "" {
 		revs = append(revs, to)
 	}
-	args := diffArgs(revs, ignoreWhitespace, path)
+	paths := []string{path}
 	if origPath != "" {
-		args = append(args, origPath)
+		paths = append(paths, origPath)
 	}
+	args := diffArgs(revs, ignoreWhitespace, paths...)
 	result, err := gitexec.RunChecked(ctx, gitexec.Command{Dir: repoPath, Env: env, Args: args})
 	if err != nil {
 		return FileDiff{}, err
@@ -134,13 +134,34 @@ func GetRangeDiff(ctx context.Context, repoPath string, env []string, from, to, 
 	return ParseUnifiedDiff(result.Stdout)
 }
 
-func diffArgs(revArgs []string, ignoreWhitespace bool, path string) []string {
-	args := []string{"diff", "--no-color", "--no-ext-diff", "-U20"}
+// GetRenameDiff compares a file across a commit that renamed or copied it.
+func GetRenameDiff(ctx context.Context, repoPath, from, origPath, to, path string, ignoreWhitespace bool) (FileDiff, error) {
+	fd, err := runDiff(ctx, repoPath, append(diffOptions(ignoreWhitespace), from+":"+origPath, to+":"+path))
+	if err != nil {
+		// A submodule's commit isn't here to compare.
+		return GetRangeDiff(ctx, repoPath, nil, from, to, origPath, path, ignoreWhitespace)
+	}
+	fd.OldPath, fd.NewPath = origPath, path
+	return fd, nil
+}
+
+// The prefixes are what HeaderPath takes off, whatever diff.noprefix or
+// diff.mnemonicPrefix say.
+func diffOptions(ignoreWhitespace bool) []string {
+	args := []string{"diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U20"}
 	if ignoreWhitespace {
 		args = append(args, "--ignore-all-space")
 	}
-	args = append(args, revArgs...)
-	return append(args, "--", path)
+	return args
+}
+
+func diffArgs(revArgs []string, ignoreWhitespace bool, paths ...string) []string {
+	args := append(append(diffOptions(ignoreWhitespace), revArgs...), "--")
+	for _, path := range paths {
+		// Without this, a name such as [id].tsx matches other files too.
+		args = append(args, ":(literal)"+path)
+	}
+	return args
 }
 
 func runDiff(ctx context.Context, repoPath string, args []string) (FileDiff, error) {

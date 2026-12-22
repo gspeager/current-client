@@ -8,6 +8,9 @@ import (
 type Commit struct {
 	SHA        string
 	ParentSHAs []string
+	// Uncommitted is work in progress rather than a commit. It takes a lane past
+	// the one that already leads to its parent, so no commit changes lanes for it.
+	Uncommitted bool
 }
 
 type Node struct {
@@ -34,7 +37,7 @@ func Layout(commits []Commit) []Node {
 	for i, c := range commits {
 		before := lanes.active()
 
-		lane, hasChild, converging := lanes.resolve(c.SHA)
+		lane, hasChild, converging := lanes.resolve(c)
 		parentLanes := lanes.assignParents(lane, c.ParentSHAs)
 
 		after := lanes.active()
@@ -77,9 +80,9 @@ func (t *laneTracker) laneWaitingFor(sha string) int {
 	return -1
 }
 
-func (t *laneTracker) freeLane() int {
+func (t *laneTracker) freeLane(after int) int {
 	for i, sha := range t.waitingFor {
-		if sha == "" {
+		if sha == "" && i > after {
 			return i
 		}
 	}
@@ -87,12 +90,12 @@ func (t *laneTracker) freeLane() int {
 	return len(t.waitingFor) - 1
 }
 
-// resolve keeps the first lane waiting for sha and frees the others, which
-// converge here.
-func (t *laneTracker) resolve(sha string) (lane int, hasChild bool, converging []int) {
+// resolve keeps the first lane waiting for the commit and frees the others,
+// which converge here.
+func (t *laneTracker) resolve(c Commit) (lane int, hasChild bool, converging []int) {
 	lane = -1
 	for i, waiting := range t.waitingFor {
-		if waiting != sha {
+		if waiting != c.SHA {
 			continue
 		}
 		if lane == -1 {
@@ -103,7 +106,11 @@ func (t *laneTracker) resolve(sha string) (lane int, hasChild bool, converging [
 		t.waitingFor[i] = ""
 	}
 	if lane == -1 {
-		return t.freeLane(), false, converging
+		after := -1
+		if c.Uncommitted && len(c.ParentSHAs) > 0 {
+			after = t.laneWaitingFor(c.ParentSHAs[0])
+		}
+		return t.freeLane(after), false, converging
 	}
 	return lane, true, converging
 }
@@ -124,7 +131,7 @@ func (t *laneTracker) assignParents(lane int, parentSHAs []string) []int {
 		parentSHA := parentSHAs[i]
 		parentLane := t.laneWaitingFor(parentSHA)
 		if parentLane == -1 {
-			parentLane = t.freeLane()
+			parentLane = t.freeLane(-1)
 			t.waitingFor[parentLane] = parentSHA
 		}
 		parentLanes[i] = parentLane

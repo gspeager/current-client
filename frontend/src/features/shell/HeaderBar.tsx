@@ -16,6 +16,8 @@ import {
   X,
 } from 'lucide-react'
 import { useEventCallback, useOnClickOutside } from 'usehooks-ts'
+import KeptLocalMark from '../../components/git/KeptLocalMark'
+import { KEPT_LOCAL } from '../../lib/keepLocal'
 import BranchPill from '../../components/git/BranchPill'
 import WorkingIcon from '../../components/controls/WorkingIcon'
 import ContextMenu, { type ContextMenuItem, type ContextMenuState } from '../../components/controls/ContextMenu'
@@ -353,7 +355,7 @@ function HeaderBar({
               onDragOver={(e: DragEvent) => e.preventDefault()}
               onDrop={() => onDropTab(path)}
             >
-              <summary className="header-bar-repo">
+              <summary className="header-bar-repo" title={branchStatus?.keptLocal ? KEPT_LOCAL : undefined}>
                 <span className="header-bar-repo-name" onClick={openPanel('repo')}>
                   {baseName(repoPath)}
                 </span>
@@ -369,6 +371,7 @@ function HeaderBar({
                         dirty={dirty}
                       />
                     </span>
+                    {branchStatus.keptLocal && <KeptLocalMark />}
                   </>
                 )}
                 {operation && <span className="header-bar-mode">{operationBadge(operation)}</span>}
