@@ -269,8 +269,10 @@ function HistoryView({
   )
   const inRange = useMemo(() => new Set(range?.commits.map((commit) => commit.sha)), [range])
   const isSelected = (sha: string) => sha === selectedSha || (ranged && (sha === rangeEnd || inRange.has(sha)))
+  const ends = range && [range.oldest, range.newest]
+  const read = rangeStart && rangeEnd && ends?.includes(rangeStart) && ends.includes(rangeEnd) ? range : null
   // What a file opened from the inspector belongs to.
-  const openedFor = ranged ? range && `${range.oldest}…${range.newest}` : selectedCommit?.sha
+  const openedFor = ranged ? read && `${read.oldest}…${read.newest}` : selectedCommit?.sha
   const opened = openedFor && openedFile?.sha === openedFor ? openedFile : null
   const openedPath = opened?.path ?? null
   const selectedIdentity = selectedCommit
@@ -442,8 +444,8 @@ function HistoryView({
   const commitContextMenu = (commit: CommitInfo) => (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (ranged && range && !range.apart && isSelected(commit.sha)) {
-      const hashes = range.commits.map((c) => c.sha).join('\n')
+    if (read && !read.apart && isSelected(commit.sha)) {
+      const hashes = read.commits.map((c) => c.sha).join('\n')
       setContextMenu({
         ...menuAnchor(e),
         items: [{ label: 'Copy hashes', onClick: () => void navigator.clipboard.writeText(hashes) }],

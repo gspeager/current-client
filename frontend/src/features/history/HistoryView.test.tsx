@@ -655,6 +655,16 @@ describe('HistoryView', () => {
       expect(screen.getByRole('menuitem', { name: 'Cherry-pick' })).toBeInTheDocument()
       expect(selected()).toEqual(['Elsewhere'])
     })
+
+    it('do not copy the hashes of the range before, while a longer one is read', async () => {
+      await setUp({ initialSelectedSha: sha(3), initialRangeEnd: sha(2) })
+      await panel().findByText('2 commits')
+      vi.mocked(HistoryService.GetCommitRange).mockReturnValue(new Promise(() => {}) as never)
+      fireEvent.click(row(/^First/), { shiftKey: true })
+      fireEvent.contextMenu(row(/^Second/))
+      expect(screen.getByRole('menuitem', { name: 'Cherry-pick' })).toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', { name: 'Copy hashes' })).not.toBeInTheDocument()
+    })
   })
 
   it("shows a file's diff in place of the graph, with a way back", async () => {
