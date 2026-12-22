@@ -47,11 +47,18 @@ func TestEachRuleProposes(t *testing.T) {
 		{"indented YAML", "ci/a.yaml", "a: 1\n", "a:\n  b: 1\n", "a:\nb: 1\n", nil},
 		{"an indented Makefile", "Makefile", "a:\n", "a:\n\tb\n", "a:\n        b\n", nil},
 		{"an indented Python script", "bin/run", "#!/usr/bin/env python3\na\n", "#!/usr/bin/env python3\nb\n", "#!/usr/bin/env python3\n  b\n", nil},
+		{"in a string over several lines", "a.ts", "const x = `\na\n`\n", "const x = `\nb\n`\n", "const x = `\n  b\n`\n", nil},
+		{"with a string on one line", "a.go", "x := `x`\na\n", "x := `x`\nb\n", "x := `x`\n\tb\n", &Proposal{Ours, whitespace, true}},
+		{"in a heredoc", "a.tf", "x = <<EOF\na\nEOF\n", "x = <<EOF\nb\nEOF\n", "x = <<EOF\n  b\nEOF\n", nil},
 		{"a file whose spacing isn't known to be free", "BUILD", "a\n", "b\n", "  b\n", nil},
 		{"a space after a backslash", "a.c", "a\n", "#define A \\\nb\n", "#define A \\ \nb\n", nil},
 		{"another order", "a.go", "a\n", "b\nc\nd\n", "d\nb\nc\n", &Proposal{Ours, order, false}},
 		{"imports in another order", "a.ts", "a\n", "import a from 'a'\nimport type { B } from \"b\";\n", "import type { B } from \"b\";\nimport a from 'a'\n", &Proposal{Ours, order, true}},
 		{"Python imports in another order", "a.py", "a\n", "import os\nfrom a.b import c, d\n", "from a.b import c, d\nimport os\n", &Proposal{Ours, order, true}},
+		{"imports of one name in another order", "a.py", "a\n", "from fast import load\nfrom slow import load\n", "from slow import load\nfrom fast import load\n", &Proposal{Ours, order, false}},
+		{"imports of everything in another order", "a.py", "a\n", "from fast import *\nfrom slow import *\n", "from slow import *\nfrom fast import *\n", &Proposal{Ours, order, false}},
+		{"statements that look like another language's imports", "a.sql", "a\n", "use live;\nuse test;\n", "use test;\nuse live;\n", &Proposal{Ours, order, false}},
+		{"more than an import on a line", "a.js", "a\n", "import a from 'a'; run(); import b from 'b'\nimport c from 'c'\n", "import c from 'c'\nimport a from 'a'; run(); import b from 'b'\n", &Proposal{Ours, order, false}},
 		{"imports for their effects in another order", "a.ts", "a\n", "import './a.css'\nimport './b.css'\n", "import './b.css'\nimport './a.css'\n", &Proposal{Ours, order, false}},
 		{"values that swapped places", "a.yaml", "a\n", "test:\n  count: 1\nlive:\n  count: 3\n", "test:\n  count: 3\nlive:\n  count: 1\n", nil},
 		{"another order, one line twice", "a.go", "a\n", "b\nc\nc\n", "c\nb\nb\n", nil},
@@ -161,6 +168,24 @@ func TestUndoBringsBackASettledFile(t *testing.T) {
 	}
 	if got := gittest.Output(t, dir, "ls-files", "-s"); got != stages {
 		t.Errorf("the index has %q, want %q", got, stages)
+	}
+}
+
+func TestUndoThatCantWriteCanBeTriedAgain(t *testing.T) {
+	dir := merged(t, "a\n", "b\nc\n", "c\nb\n")
+	accepted := accept(t, dir, 0)
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	_, err := accepted.Undo(t.Context())
+	if err := os.Chmod(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err == nil {
+		t.Skip("the folder can be written anyway, as on Windows")
+	}
+	if n, _, err := accepted.Undoable(t.Context()); n != 1 || err != nil {
+		t.Errorf("%d can be undone, %v", n, err)
 	}
 }
 

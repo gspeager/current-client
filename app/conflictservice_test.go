@@ -43,8 +43,12 @@ func TestEachAcceptedProposalCanBeUndone(t *testing.T) {
 		if err != nil || !reflect.DeepEqual(info.UndoablePaths, []string{path}) {
 			t.Fatalf("undoable = %q, %v; want %s", info.UndoablePaths, err, path)
 		}
-		if left, err := s.UndoAccepted(repo); err != nil || len(left) > 0 {
+		if left, err := s.UndoAccepted(repo, info.UndoID); err != nil || len(left) > 0 {
 			t.Fatalf("left %q, %v", left, err)
+		}
+		// A second click, before what's left was read.
+		if _, err := s.UndoAccepted(repo, info.UndoID); err != nil {
+			t.Fatal(err)
 		}
 	}
 	if got := gittest.Output(t, repo, "diff", "--name-only", "--diff-filter=U"); got != "a.txt\nb.txt" {

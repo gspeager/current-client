@@ -46,7 +46,7 @@ function ProposalsStrip({ repoPath, paths, refreshKey, onReview, onUndone }: Pro
     // The button goes away with what it undoes.
     strip.current?.focus()
     await run(async () => {
-      const left = await ConflictService.UndoAccepted(repoPath).finally(onUndone)
+      const left = await ConflictService.UndoAccepted(repoPath, proposals.undoId).finally(onUndone)
       drafted.filter((path) => !left?.includes(path)).forEach((path) => setConflictDraft(repoPath, path, null))
       if (left?.length) {
         await confirm({

@@ -140,6 +140,13 @@ func settle(ctx context.Context, repoPath string, a Acceptance) (acceptedFile, e
 	}, nil
 }
 
+// Over is true once the merge, or whatever left the conflicts, has ended. Nothing can be
+// undone then.
+func (a *Accepted) Over(ctx context.Context) (bool, error) {
+	state, err := operationState(ctx, a.repoPath)
+	return state != a.state, err
+}
+
 // Undoable is how many conflicts Undo would bring back, and in which files.
 func (a *Accepted) Undoable(ctx context.Context) (conflicts int, paths []string, err error) {
 	files, _, err := a.unchanged(ctx)

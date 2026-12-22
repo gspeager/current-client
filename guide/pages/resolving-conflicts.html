@@ -207,7 +207,7 @@
 </ul>
 <p>Nothing is changed until you accept. Clear the box beside any you want to decide yourself, then <strong>Accept</strong> keeps your branch&#39;s lines for the rest and marks a file resolved once it has no conflicts left. The app takes a <a href="undo-and-recovery.html">snapshot</a> first, and <strong>Undo</strong> in the strip brings the conflicts back, the latest accepted first, until their files change again, the operation ends or the app closes.</p>
 <p>In <strong>Resolve</strong>, the reason is shown on the conflict itself. There you also see where both sides only added lines, or have the same lines in a different order. The order may matter, so those aren&#39;t in the list.</p>
-<p>Lockfiles and generated files are never proposed, because a text merge of them is often wrong. Differences in whitespace are proposed only for languages where it has no meaning, so not in Python, YAML, Makefiles or Markdown.</p>
+<p>Lockfiles and generated files are never proposed, because a text merge of them is often wrong. Differences in whitespace are proposed only for languages where it has no meaning, so not in Python, YAML, Makefiles or Markdown, nor in a file with a string that runs over several lines.</p>
 <h3 id="viewing-the-file">Viewing the file</h3>
 <p><strong>Side by side</strong> shows your branch&#39;s version on the left and the incoming branch&#39;s on the right, with only the lines that differ marked and each column numbered by that side&#39;s version of the file. <strong>File</strong> shows the file as it is on disk, conflict markers and all. A footer under either walks the conflict blocks (&quot;Block 1 of 3&quot;, with previous and next; the same keys work here).</p>
 <h2 id="backing-out">Backing out</h2>

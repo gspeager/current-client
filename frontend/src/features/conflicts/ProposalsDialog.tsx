@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ConflictService, type ProposedConflictInfo } from '@current-client-bindings/app'
+import { ConflictService, type ProposedConflictInfo, type ProposedFileInfo } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
 import Modal from '../../components/chrome/Modal'
 import Checkbox from '../../components/forms/Checkbox'
@@ -38,13 +38,17 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
   // Accepting writes the file, which what was chosen in Resolve is no longer for.
   const drafted = (data?.files ?? []).filter((file) => unsavedDraft(repoPath, file.path))
   const files = (data?.files ?? []).filter((file) => !drafted.includes(file))
-  // By what's in it, since its place changes once another in the file is settled.
-  const keyOf = (path: string, { ours, theirs }: ProposedConflictInfo) => [path, ours, theirs].join('\0')
+  // By what's in it, since its place changes once another in the file is settled. Of
+  // those that are the same, by which one it is.
+  const keyOf = ({ path, proposals }: ProposedFileInfo, p: ProposedConflictInfo) => {
+    const same = proposals.filter((other) => other.ours === p.ours && other.theirs === p.theirs)
+    return [path, p.ours, p.theirs, same.indexOf(p)].join('\0')
+  }
   const picks = files
-    .map(({ path, version, proposals }) => ({
-      path,
-      version,
-      parts: proposals.filter((p) => !left.has(keyOf(path, p))).map((p) => p.part),
+    .map((file) => ({
+      path: file.path,
+      version: file.version,
+      parts: file.proposals.filter((p) => !left.has(keyOf(file, p))).map((p) => p.part),
     }))
     .filter((file) => file.parts.length > 0)
   const picked = picks.reduce((sum, file) => sum + file.parts.length, 0)
@@ -77,17 +81,17 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
           <p className="dialog-message">None of the conflicts left can be settled by a rule.</p>
         )}
         <div className="proposals-files">
-          {files.map(({ path, conflicts, proposals }) => (
-            <section key={path} aria-label={path}>
+          {files.map((file) => (
+            <section key={file.path} aria-label={file.path}>
               <h3 className="proposals-file">
-                <PathText path={path} />
+                <PathText path={file.path} />
               </h3>
-              {proposals.map((p) => (
+              {file.proposals.map((p) => (
                 <div key={p.part} className="proposals-item">
                   <Checkbox
-                    checked={!left.has(keyOf(path, p))}
-                    onChange={() => setLeft((was) => toggled(was, keyOf(path, p)))}
-                    label={`Conflict ${p.number} of ${conflicts}: ${p.reason}`}
+                    checked={!left.has(keyOf(file, p))}
+                    onChange={() => setLeft((was) => toggled(was, keyOf(file, p)))}
+                    label={`Conflict ${p.number} of ${file.conflicts}: ${p.reason}`}
                   />
                   <div className="proposals-sides">
                     <div role="group" aria-label={ours} tabIndex={0}>

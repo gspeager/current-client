@@ -18,6 +18,7 @@ const PROPOSALS: ConflictProposalsInfo = {
   conflicts: 6,
   undoable: 0,
   undoablePaths: [],
+  undoId: 0,
   files: [
     { path: 'a.ts', version: 'v1', conflicts: 3, proposals: [proposal(1, 1), proposal(5, 3)] },
     { path: 'b.ts', version: 'v2', conflicts: 1, proposals: [proposal(0, 1)] },
@@ -85,6 +86,18 @@ describe('conflicts that need no decision', () => {
     expect(screen.getByRole('button', { name: 'Accept 1' })).toBeInTheDocument()
   })
 
+  it('unticks one of two that are the same', async () => {
+    const twice = [proposal(1, 1), { ...proposal(1, 2), part: 3 }]
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({
+      ...PROPOSALS,
+      files: [{ ...PROPOSALS.files[0], proposals: twice }],
+    })
+    dialog()
+    await userEvent.click(await screen.findByRole('checkbox', { name: /^Conflict 2 of 3/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Accept 1' }))
+    expect(vi.mocked(ConflictService.AcceptProposals).mock.calls[0][1][0].parts).toEqual([1])
+  })
+
   it('shows the spaces where nothing else differs', async () => {
     const spaced = { ...proposal(0, 1), ours: 'a b\n', theirs: '  a b\t\n' }
     vi.mocked(ConflictService.GetProposals).mockResolvedValue({
@@ -97,7 +110,12 @@ describe('conflicts that need no decision', () => {
 
   it('asks before Undo discards choices that are not saved', async () => {
     setConflictDraft(REPO, 'b.ts', { file: { version: 'v2', parts: [], whole: false }, choices: {} })
-    vi.mocked(ConflictService.GetProposals).mockResolvedValue({ ...PROPOSALS, undoable: 1, undoablePaths: ['b.ts'] })
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({
+      ...PROPOSALS,
+      undoable: 1,
+      undoablePaths: ['b.ts'],
+      undoId: 7,
+    })
     vi.mocked(ConflictService.UndoAccepted).mockResolvedValue([])
     renderWithDialogs(<ProposalsStrip repoPath={REPO} paths={['a.ts']} refreshKey={0} onUndone={vi.fn()} />)
     const undo = () => userEvent.click(screen.getByRole('button', { name: 'Undo' }))
@@ -109,6 +127,7 @@ describe('conflicts that need no decision', () => {
     await undo()
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(unsavedDraft(REPO, 'b.ts')).toBeNull())
+    expect(ConflictService.UndoAccepted).toHaveBeenCalledWith(REPO, 7)
   })
 
   it('counts them, and takes back what was accepted', async () => {

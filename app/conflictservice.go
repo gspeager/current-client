@@ -17,7 +17,13 @@ type ConflictService struct {
 // acceptedProposals is what was accepted in a repository, the latest last, for UndoAccepted.
 type acceptedProposals struct {
 	sync.Mutex
-	all []*conflict.Accepted
+	all    []acceptedOnce
+	lastID int
+}
+
+type acceptedOnce struct {
+	*conflict.Accepted
+	id int
 }
 
 // Each holds the files as they were.
@@ -28,9 +34,17 @@ func (s *ConflictService) acceptedIn(repoPath string) *acceptedProposals {
 	return found.(*acceptedProposals)
 }
 
-// latest is the last one with anything to undo, or -1.
+// latest is the last one with anything to undo, or -1. It drops those that are over.
 func (a *acceptedProposals) latest(ctx context.Context) (at, conflicts int, paths []string, err error) {
 	for at := len(a.all) - 1; at >= 0; at-- {
+		over, err := a.all[at].Over(ctx)
+		if err != nil {
+			return -1, 0, nil, err
+		}
+		if over {
+			a.all = slices.Delete(a.all, at, at+1)
+			continue
+		}
 		conflicts, paths, err := a.all[at].Undoable(ctx)
 		if err != nil || conflicts > 0 {
 			return at, conflicts, paths, err
@@ -170,6 +184,8 @@ type ConflictProposalsInfo struct {
 	// UndoablePaths the files they're in.
 	Undoable      int      `json:"undoable"`
 	UndoablePaths []string `json:"undoablePaths"`
+	// UndoID is what UndoAccepted takes to bring back those and no others.
+	UndoID int `json:"undoId"`
 }
 
 type ProposedFileInfo struct {
@@ -212,11 +228,14 @@ func (s *ConflictService) GetProposals(ctx context.Context, repoPath string, pat
 	accepted := s.acceptedIn(repoPath)
 	accepted.Lock()
 	defer accepted.Unlock()
-	_, undoable, in, err := accepted.latest(ctx)
+	at, undoable, in, err := accepted.latest(ctx)
 	if err != nil {
 		return ConflictProposalsInfo{}, err
 	}
 	info.Undoable, info.UndoablePaths = undoable, append([]string{}, in...)
+	if at >= 0 {
+		info.UndoID = accepted.all[at].id
+	}
 	return info, ctx.Err()
 }
 
@@ -255,20 +274,21 @@ func (s *ConflictService) AcceptProposals(repoPath string, files []AcceptedFileI
 		return conflict.Acceptance(f)
 	}))
 	if accepted != nil {
-		before.all = append(before.all[max(0, len(before.all)+1-mostAccepted):], accepted)
+		before.lastID++
+		before.all = append(before.all[max(0, len(before.all)+1-mostAccepted):], acceptedOnce{accepted, before.lastID})
 	}
 	return err
 }
 
 // UndoAccepted brings back the conflicts that AcceptProposals settled last. It returns
 // the files it left alone because they changed since.
-func (s *ConflictService) UndoAccepted(repoPath string) ([]string, error) {
+func (s *ConflictService) UndoAccepted(repoPath string, id int) ([]string, error) {
 	ctx := context.Background()
 	accepted := s.acceptedIn(repoPath)
 	accepted.Lock()
 	defer accepted.Unlock()
 	at, _, _, err := accepted.latest(ctx)
-	if err != nil || at < 0 {
+	if err != nil || at < 0 || accepted.all[at].id != id {
 		return nil, err
 	}
 	snapshotBefore(repoPath, "undo settled conflicts")

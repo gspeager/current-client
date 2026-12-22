@@ -18,15 +18,77 @@ type Proposal struct {
 }
 
 // Files where whitespace at the ends of lines and blank lines mean nothing, outside
-// strings over several lines.
-var freelySpaced = regexp.MustCompile(`(?i)\.(go|js|jsx|mjs|cjs|ts|tsx|mts|cts|java|kt|kts|c|h|cc|cpp|cxx|hh|hpp|hxx|m|mm|cs|swift|rs|dart|php|rb|lua|zig|` +
-	`json|jsonc|json5|css|scss|less|html|htm|proto|graphql|gql|sql|tf|hcl|gradle)$`)
+// strings over several lines, which each has a mark for.
+var freelySpaced = regexp.MustCompile(`(?i)\.(go|js|jsx|mjs|cjs|ts|tsx|mts|cts|java|kt|kts|c|h|cc|cpp|cxx|hh|hpp|hxx|m|mm|cs|swift|dart|` +
+	`json|jsonc|json5|css|scss|less|html|htm|proto|graphql|gql|tf|hcl)$`)
 
-// Lines whose order doesn't matter: an import by name. Not one for its effects, such as
-// a stylesheet's, nor an #include, which can depend on the ones before it.
-var importLine = regexp.MustCompile(`^(import\s+(type\s+)?[\w{*].*\sfrom\s+['"][^'"]+['"];?` +
-	`|import\s+(static\s+)?[\w.]+(\.\*)?(\s+as\s+\w+)?;?|from\s+[\w.]+\s+import\s+[\w*, ]+` +
-	`|using\s+[\w.]+;|use\s+[\w:\\]+(::\{[\w:, *]+\})?;)$`)
+var longString = regexp.MustCompile(`<<[-~]?['"]?[A-Za-z_]|\bR"|@"|(?i:<pre|<textarea)`)
+
+// hasLongString is true for a file that has a string over several lines, or may have.
+func hasLongString(text string) bool {
+	if longString.MatchString(text) {
+		return true
+	}
+	for line := range strings.Lines(text) {
+		for _, quote := range []string{"`", `"""`, `'''`} {
+			if strings.Count(line, quote)%2 == 1 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// importLines is a line that imports by name, where the order of those doesn't matter.
+// Not one for its effects, such as a stylesheet's.
+var importLines = map[string]*regexp.Regexp{
+	`(?i)\.[mc]?[jt]sx?$`: regexp.MustCompile(`^import\s+(type\s+)?(\w+|(\w+\s*,\s*)?(\{[\w\s,]*\}|\*\s+as\s+\w+))\s+from\s+('[^';]+'|"[^";]+");?$`),
+	`(?i)\.(java|kts?)$`:  regexp.MustCompile(`^import\s+(static\s+)?[\w.]+(\.\*)?(\s+as\s+\w+)?;?$`),
+	`(?i)\.cs$`:           regexp.MustCompile(`^using\s+[\w.]+;$`),
+	`(?i)\.rs$`:           regexp.MustCompile(`^use\s+[\w:]+(::\{[\w:, ]+\})?;$`),
+	`(?i)\.php$`:          regexp.MustCompile(`^use\s+[\w\\]+(\s+as\s+\w+)?;$`),
+	`(?i)\.pyi?$`:         pythonImport,
+}
+
+var pythonImport = regexp.MustCompile(`^(?:from\s+([\w.]+)\s+)?import\s+([\w.]+(?:\s+as\s+\w+)?(?:\s*,\s*[\w.]+(?:\s+as\s+\w+)?)*)$`)
+
+func areImports(file string, lines []string) bool {
+	for files, pattern := range importLines {
+		if !regexp.MustCompile(files).MatchString(file) {
+			continue
+		}
+		for _, line := range lines {
+			if !pattern.MatchString(strings.TrimSpace(line)) {
+				return false
+			}
+		}
+		return pattern != pythonImport || !bindTwice(lines)
+	}
+	return false
+}
+
+// bindTwice is true for Python imports that give two things one name, which the last of
+// them keeps.
+func bindTwice(lines []string) bool {
+	bound := map[string]string{}
+	for _, line := range lines {
+		found := pythonImport.FindStringSubmatch(strings.TrimSpace(line))
+		for item := range strings.SplitSeq(found[2], ",") {
+			fields := strings.Fields(item)
+			name, _, _ := strings.Cut(fields[0], ".")
+			what := name
+			if len(fields) == 3 {
+				name, what = fields[2], fields[0]
+			}
+			what = found[1] + " " + what
+			if was, ok := bound[name]; ok && was != what {
+				return true
+			}
+			bound[name] = what
+		}
+	}
+	return false
+}
 
 var lockfile = regexp.MustCompile(`(?i)\.lock(\.(json|hcl|ya?ml))?$`)
 
@@ -46,16 +108,17 @@ func (r read) proposals(file string) map[int]*Proposal {
 	if kind == filekind.Lockfile || kind == filekind.Generated || lockfile.MatchString(file) || generatedMark.MatchString(first) {
 		return nil
 	}
+	spacesFree := freelySpaced.MatchString(file) && !hasLongString(string(r.data))
 	found := map[int]*Proposal{}
 	for i, p := range r.parts {
 		if p.conflict {
-			found[i] = p.propose(file)
+			found[i] = p.propose(file, spacesFree)
 		}
 	}
 	return found
 }
 
-func (p raw) propose(file string) *Proposal {
+func (p raw) propose(file string, spacesFree bool) *Proposal {
 	ours, theirs := written(p.ours), written(p.theirs)
 	switch {
 	case p.ours == p.theirs:
@@ -64,7 +127,7 @@ func (p raw) propose(file string) *Proposal {
 		return &Proposal{Take: Ours, Reason: "Both sides made the same change, with different line endings", Sure: true}
 	case slices.EqualFunc(ours, theirs, func(a, b string) bool { return strings.TrimSpace(a) == strings.TrimSpace(b) }):
 		// After a backslash, a space can end what the line break wouldn't.
-		if !freelySpaced.MatchString(file) || slices.ContainsFunc(ours, func(line string) bool { return strings.HasSuffix(strings.TrimSpace(line), `\`) }) {
+		if !spacesFree || slices.ContainsFunc(ours, func(line string) bool { return strings.HasSuffix(strings.TrimSpace(line), `\`) }) {
 			return nil
 		}
 		return &Proposal{Take: Ours, Reason: "The sides differ only in whitespace", Sure: true}
@@ -73,8 +136,7 @@ func (p raw) propose(file string) *Proposal {
 		if slices.ContainsFunc(ours, func(line string) bool { return indent(line) != indent(ours[0]) }) {
 			return nil
 		}
-		sure := !slices.ContainsFunc(ours, func(line string) bool { return !importLine.MatchString(strings.TrimSpace(line)) })
-		return &Proposal{Take: Ours, Reason: "The sides have the same lines in a different order", Sure: sure}
+		return &Proposal{Take: Ours, Reason: "The sides have the same lines in a different order", Sure: areImports(file, ours)}
 	case p.hasBase && p.base == "" && len(ours) > 0 && len(theirs) > 0:
 		return &Proposal{Take: OursFirst, Reason: "Both sides only added lines"}
 	}
