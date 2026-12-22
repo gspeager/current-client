@@ -85,6 +85,11 @@ function rowKey(section: WorkingTreeSection, path: string): string {
   return `${section}:${path}`
 }
 
+function rowId(row: ListRow): string {
+  if (row.kind === 'header') return `header:${row.section}`
+  return `${row.kind}:${rowKey(row.section, row.kind === 'folder' ? row.path : row.file.path)}`
+}
+
 function WorkingTreeFileList({
   repoPath,
   workingTree,
@@ -193,6 +198,9 @@ function WorkingTreeFileList({
       if (row.kind === 'folder') return FOLDER_ROW_HEIGHT
       return fileHeight
     },
+    // A new function when the rows change, which is what makes it measure them again:
+    // a file changing groups moves a header without changing how many rows there are.
+    getItemKey: useCallback((i: number) => rowId(listRows[i]), [listRows]),
     overscan: 10,
   })
   useEffect(() => rowVirtualizer.measure(), [rowVirtualizer, fileHeight])

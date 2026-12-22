@@ -195,6 +195,17 @@ describe('ChangesView staging', () => {
       expect(marked()).toEqual([])
     })
 
+    it('gives every row its own height once the groups change', async () => {
+      const status = setUp([staged('a.ts'), file('b.ts'), file('c.ts')])
+      status([staged('a.ts'), staged('b.ts'), file('c.ts')])
+      await toggle('Stage b.ts')
+      await screen.findByRole('checkbox', { name: 'Unstage b.ts' })
+      const top = (row: Element) => Number(/translateY\((\d+)px\)/.exec((row as HTMLElement).style.transform)![1])
+      const tops = [...document.querySelectorAll('.changes-section-header, .file-row')].map(top)
+      // Two headers of 20 px and three files of 28 px, in the new order.
+      expect(tops).toEqual([0, 20, 48, 76, 96])
+    })
+
     it('waits for a slow status to show the row', async () => {
       const status = setUp([file('a.ts')])
       status([staged('a.ts')], 700)
