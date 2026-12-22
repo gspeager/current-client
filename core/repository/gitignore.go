@@ -6,6 +6,14 @@ import (
 	"strings"
 )
 
+var patternCharacters = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`)
+
+// AddFileToGitignore ignores that file alone, not those its name matches as a pattern or
+// ones with the same name in other folders.
+func AddFileToGitignore(repoPath, path string) error {
+	return AddToGitignore(repoPath, "/"+patternCharacters.Replace(path))
+}
+
 // AddToGitignore does nothing when the pattern is already listed.
 func AddToGitignore(repoPath, pattern string) error {
 	path := filepath.Join(repoPath, ".gitignore")
