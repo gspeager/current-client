@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, summary, [tabindex]'
 
 interface RovingOptions {
-  // Selects the row as the arrow keys reach it, as in a commit or file list.
-  selectOnMove?: boolean
+  // Selects the row as the arrow keys reach it, as in a commit or file list. As a
+  // selector, only the rows it matches: not one that opens something else.
+  selectOnMove?: boolean | string
   // Left and right move between rows, as in a row of tabs.
   horizontal?: boolean
   // A virtualized list scrolls here, so Home and End reach rows not yet drawn.
@@ -80,7 +81,7 @@ export function useRovingRows(
       sync()
       focusTarget(row)?.focus()
       row.scrollIntoView?.({ block: 'nearest' })
-      if (!selectOnMove) return
+      if (!selectOnMove || (selectOnMove !== true && !row.matches(selectOnMove))) return
       const target = focusTarget(row)
       if (target && target !== row && target.classList.contains('file-row-path')) target.click()
       else row.click()

@@ -33,7 +33,7 @@ export function useHistoryScroll({
     if (last && last.index >= commits.length - 20) loadMore()
   }, [virtualItems, commits.length, done, loadMore])
 
-  // A working tree's row that comes or goes above what's on screen doesn't move it.
+  // A working tree's row that comes, goes or moves above what's on screen doesn't move it.
   const before = useRef({ rows, commits })
   useLayoutEffect(() => {
     const was = before.current
@@ -41,7 +41,7 @@ export function useHistoryScroll({
     const scroller = virtualizer.scrollElement
     const trees = (list: typeof rows) => list.filter((row) => !row.commit).length
     const sameCommits = was.commits === commits && was.rows.length - trees(was.rows) === rows.length - trees(rows)
-    if (!scroller?.scrollTop || !sameCommits || trees(was.rows) === trees(rows)) return
+    if (was.rows === rows || !scroller?.scrollTop || !sameCommits) return
     const rowHeight = virtualizer.options.estimateSize(0)
     const top = was.rows.slice(Math.floor(scroller.scrollTop / rowHeight)).find((row) => row.commit)?.commit
     const at = (list: typeof rows) => list.findIndex((row) => row.commit === top)

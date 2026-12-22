@@ -377,6 +377,24 @@ describe('HistoryView', () => {
       await vi.waitFor(() => expect(shownRows()).toEqual(['Initial commit']))
     })
 
+    it('are passed by the arrow keys, and opened by Enter', async () => {
+      const onOpenWorktree = vi.fn()
+      renderHistory({ worktrees, onOpenWorktree })
+      const top = await screen.findByRole('row', { name: /^Fix login redirect/ })
+      await screen.findByRole('row', { name: /^review/ })
+      await userEvent.click(top)
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+      expect(screen.getByRole('row', { name: /^review/ })).toHaveFocus()
+      await userEvent.keyboard('{ArrowDown}')
+      expect(screen.getByRole('row', { name: /^Initial commit/ })).toHaveFocus()
+      expect(screen.getByRole('row', { name: /^Initial commit/ })).toHaveAttribute('aria-selected', 'true')
+      expect(onOpenWorktree).not.toHaveBeenCalled()
+
+      await userEvent.keyboard('{ArrowUp}{Enter}')
+      expect(onOpenWorktree).toHaveBeenCalledExactlyOnceWith('/work/review')
+    })
+
     it('leave what is on screen where it is when one comes or goes above it', async () => {
       const props = { repoPath: REPO, onOpenWorktree: vi.fn() }
       const { rerender } = renderWithDialogs(<HistoryView {...props} />)
@@ -397,6 +415,13 @@ describe('HistoryView', () => {
       expect(scroller.scrollTop).toBe(80 + 2 * 38)
       await show([])
       expect(scroller.scrollTop).toBe(80 - 38)
+
+      // One that checks out an older commit goes from above what's on screen to below it.
+      await show([worktrees[0], worktrees[1]])
+      scroller.scrollTop = 38
+      await show([worktrees[1], { ...worktrees[0], head: base.sha }])
+      expect(shownRows()).toHaveLength(4)
+      expect(scroller.scrollTop).toBe(0)
     })
   })
 

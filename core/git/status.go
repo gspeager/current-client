@@ -46,7 +46,22 @@ func GetStatus(ctx context.Context, repoPath string) ([]Status, error) {
 // cancelled command is killed, which would leave that lock behind and make the
 // next stage or commit fail.
 func GetStatusWithoutLocking(ctx context.Context, repoPath string) ([]Status, error) {
-	result, err := gitexec.RunIn(ctx, repoPath, "--no-optional-locks", "status", "--porcelain=v2", "-z", "--untracked-files=all")
+	return statusWithoutLocking(ctx, repoPath)
+}
+
+// GetStatusWithoutFetching is GetStatusWithoutLocking for work no one asked for.
+// Matching a staged rename compares contents, which a partial clone would
+// download, so there the file is listed under both names.
+func GetStatusWithoutFetching(ctx context.Context, repoPath string) ([]Status, error) {
+	if PartialClone(ctx, repoPath) {
+		return statusWithoutLocking(ctx, repoPath, "--no-renames")
+	}
+	return statusWithoutLocking(ctx, repoPath)
+}
+
+func statusWithoutLocking(ctx context.Context, repoPath string, options ...string) ([]Status, error) {
+	args := append([]string{"--no-optional-locks", "status", "--porcelain=v2", "-z", "--untracked-files=all"}, options...)
+	result, err := gitexec.RunIn(ctx, repoPath, args...)
 	if err != nil {
 		return nil, err
 	}

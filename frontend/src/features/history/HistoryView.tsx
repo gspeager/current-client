@@ -263,7 +263,7 @@ function HistoryView({
   useEffect(() => virtualizer.measure(), [virtualizer, rowHeight])
   const virtualItems = virtualizer.getVirtualItems()
   const rovingRows = useRovingRows('.commit-row', {
-    selectOnMove: true,
+    selectOnMove: '.commit-row:not(.commit-row-working)',
     scrollToEdge: (edge) => virtualizer.scrollToIndex(edge === 'first' ? 0 : items.length - 1),
   })
   const deployedAt = useDeploymentsBySha(repoPath)

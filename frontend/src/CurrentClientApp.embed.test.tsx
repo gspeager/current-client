@@ -3,7 +3,9 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   BranchService,
+  CommitInfo,
   GitService,
+  GraphNode,
   HistoryService,
   HostService,
   RemoteService,
@@ -88,6 +90,37 @@ describe('CurrentClientApp embedding', () => {
     const views = [...document.querySelectorAll('.tab-bar button')].map((b) => b.textContent)
     expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Explore', 'Handoff', 'Releases'])
     expect(workingCopy).toHaveClass('tab-active')
+  })
+
+  it("opens another worktree on Changes from its row in History, and shows none when they're off", async () => {
+    stubStartup(['/repos/app'], '/repos/app')
+    const sha = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0'
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue([
+      new CommitInfo({ sha, parentShas: [], subject: 'First', authorName: 'Ada', date: '2026-11-01T10:00:00Z' }),
+    ])
+    vi.mocked(HistoryService.ComputeGraphLayout).mockImplementation(
+      (refs) => Promise.resolve(refs.map((r) => new GraphNode({ sha: r.sha, lane: 0, parentLanes: [] }))) as never,
+    )
+    vi.mocked(WorktreeService.OtherChanges).mockResolvedValue([
+      { path: '/repos/review', branch: 'review', head: sha, changed: 2 },
+    ])
+    const { unmount } = render(<CurrentClientApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'History' }))
+    await userEvent.click(await screen.findByRole('row', { name: /^review, 2 uncommitted files/ }))
+
+    await waitFor(() => expect(RepositoryService.OpenRepository).toHaveBeenLastCalledWith('/repos/review'))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Changes/ })).toHaveClass('tab-active'))
+    unmount()
+
+    stubStartup(['/repos/app'], '/repos/app')
+    vi.mocked(SettingsService.GetSettings).mockResolvedValue({ theme: 'dark', historyHideWorktrees: true } as Settings)
+    vi.mocked(WorktreeService.OtherChanges).mockClear()
+    render(<CurrentClientApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'History' }))
+    await screen.findByRole('row', { name: /^First/ })
+    // Longer than the wait before the first read.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(WorktreeService.OtherChanges).not.toHaveBeenCalled()
   })
 
   it('leaves Explore out when the host app hides it', async () => {

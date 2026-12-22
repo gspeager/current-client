@@ -1,11 +1,14 @@
 package board
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/gspeager/current-client/internal/gittest"
 )
@@ -49,4 +52,59 @@ func TestOtherWorktrees(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect(t, "with one that can't be read", others(t, main), []string{`detached "" 1`, `one "one" 3`})
+}
+
+func TestOtherWorktreesFromASubmoduleLeavesOutItsOwn(t *testing.T) {
+	library, super := gittest.InitRepo(t), gittest.InitRepo(t)
+	gittest.CommitFile(t, library, "lib.txt", "a\n", "library")
+	gittest.CommitFile(t, super, "app.txt", "a\n", "app")
+	gittest.Run(t, super, "-c", "protocol.file.allow=always", "submodule", "add", "-q", library, "lib")
+	module := filepath.Join(super, "lib")
+	gittest.Run(t, module, "worktree", "add", "-q", "-b", "side", filepath.Join(t.TempDir(), "side"))
+	gittest.WriteFile(t, module, "lib.txt", "b\n")
+
+	expect(t, "from the submodule", others(t, module), nil)
+}
+
+func TestOtherWorktreesInAPartialCloneFetchNothing(t *testing.T) {
+	origin := gittest.InitRepo(t)
+	content := strings.Repeat("line\n", 50)
+	gittest.CommitFile(t, origin, "old.txt", content, "base")
+	gittest.Run(t, origin, "rm", "-q", "old.txt")
+	gittest.Run(t, origin, "commit", "-qm", "remove")
+	gittest.Run(t, origin, "config", "uploadpack.allowFilter", "true")
+	root := t.TempDir()
+	gittest.Run(t, root, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(origin), "partial")
+	partial, other := filepath.Join(root, "partial"), filepath.Join(root, "other")
+	gittest.Run(t, partial, "worktree", "add", "-q", "-b", "other", other)
+	gittest.Run(t, other, "reset", "-q", "--soft", "HEAD~1")
+	gittest.WriteFile(t, other, "new.txt", content+"more\n")
+	gittest.Run(t, other, "add", "new.txt")
+	missing := func() string { return gittest.Run(t, partial, "rev-list", "--objects", "--all", "--missing=print") }
+	before := missing()
+
+	expect(t, "a staged rename", others(t, partial), []string{`other "other" 2`})
+	if after := missing(); after != before {
+		t.Errorf("files were fetched: missing was\n%s\nand is\n%s", before, after)
+	}
+}
+
+func TestOtherWorktreesLeavesTheIndexAlone(t *testing.T) {
+	main, one, _ := boardRepo(t)
+	gittest.WriteFile(t, one, "new.txt", "new\n")
+	// A file touched but not changed is what makes a plain status write the index.
+	touched := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(one, "shared.txt"), touched, touched); err != nil {
+		t.Fatal(err)
+	}
+	index := gittest.Run(t, one, "rev-parse", "--path-format=absolute", "--git-path", "index")
+	before, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	expect(t, "the change", others(t, main), []string{`one "one" 1`})
+	if after, err := os.ReadFile(index); err != nil || !bytes.Equal(after, before) {
+		t.Errorf("the index was written, or can't be read: %v", err)
+	}
 }
