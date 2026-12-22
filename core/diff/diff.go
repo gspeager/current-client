@@ -148,7 +148,8 @@ func GetRenameDiff(ctx context.Context, repoPath, from, origPath, to, path strin
 // The prefixes are what HeaderPath takes off, whatever diff.noprefix or
 // diff.mnemonicPrefix say.
 func diffOptions(ignoreWhitespace bool) []string {
-	args := []string{"diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U20"}
+	// With it, a blank context line comes without its leading space.
+	args := []string{"-c", "diff.suppressBlankEmpty=false", "diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U20"}
 	if ignoreWhitespace {
 		args = append(args, "--ignore-all-space")
 	}

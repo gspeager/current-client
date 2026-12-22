@@ -23,6 +23,7 @@ import { TidyService, type TidyPlanInfo } from '@current-client-bindings/app'
 import Modal from '../../components/chrome/Modal'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
+import { reducedMotion } from '../../lib/reducedMotion'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useStableValue } from '../../lib/useStableValue'
 import { shortSha } from '../../lib/text'
@@ -57,8 +58,6 @@ function rowsFrom(plan: TidyPlanInfo): Row[] {
     message: commit.message,
   }))
 }
-
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 interface CommitRowProps {
   row: Row

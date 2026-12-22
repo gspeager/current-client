@@ -4,10 +4,12 @@ package fixup
 
 import (
 	"context"
+	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,39 +47,41 @@ type Pick struct {
 
 var (
 	errChanged = &gitexec.AppError{Message: "The changes or the branch have moved on. Nothing more was fixed up."}
+	errHook    = &gitexec.AppError{Message: "A hook changed lines the next fixup is in."}
 	errTooNear = &gitexec.AppError{Message: "The staged changes in this file are too near this hunk to leave out. Commit or unstage them first."}
 )
 
 // Branch is the commits a fixup can go to: the current branch's own, not on any
 // remote, that Tidy up history would fold it into.
 type Branch struct {
-	repoPath string
-	base     string
+	repoPath   string
+	head, base string
 	// The commit a fixup of each goes to, which for a fixup is the one it names.
 	into map[string]git.TidyCommit
 }
 
 // Read is the current branch, with nowhere to fix up into while Git is in the
-// middle of something that a commit would finish.
+// middle of something that a commit would finish. Nor in a partial clone, where
+// finding who wrote a line can download old versions of the file.
 func Read(ctx context.Context, repoPath string) (Branch, error) {
 	branch := Branch{repoPath: repoPath}
 	if _, err := gitexec.RunIn(ctx, repoPath, "symbolic-ref", "-q", "HEAD"); err != nil {
 		return branch, nil
 	}
-	if state, err := git.DetectConflictState(ctx, repoPath); err != nil || state.Operation != git.ConflictNone {
+	if op, err := git.OperationInProgress(ctx, repoPath); err != nil || op != git.ConflictNone {
 		return branch, err
 	}
 	if squashed, err := git.SquashedSubjects(ctx, repoPath); err != nil || len(squashed) > 0 {
 		return branch, err
 	}
-	if _, err := git.ResolveCommit(ctx, repoPath, "HEAD"); err != nil {
+	if _, err := git.ResolveCommit(ctx, repoPath, "HEAD"); err != nil || git.PartialClone(ctx, repoPath) {
 		return branch, nil
 	}
-	plan, err := git.PlanTidy(ctx, repoPath)
+	plan, err := git.TidyCommits(ctx, repoPath)
 	if err != nil || plan.HasMerges {
 		return branch, err
 	}
-	branch.base = plan.Base
+	branch.head, branch.base = plan.Head, plan.Base
 	unpushed, err := gitexec.OutputIn(ctx, repoPath, nil, "rev-list", "HEAD", "--not", "--remotes")
 	if err != nil {
 		return branch, err
@@ -186,6 +190,9 @@ func (b Branch) file(ctx context.Context, path string, staged bool) (*file, erro
 	if slices.ContainsFunc(changes.Hunks, func(hunk diff.Hunk) bool { return hunk.NewStart == 0 }) {
 		return nil, nil
 	}
+	if ok, err := b.whole(ctx, path, f, changes.Hunks, staged); err != nil || !ok {
+		return nil, err
+	}
 	writers, err := b.writers(ctx, path, f.old, changes.Hunks)
 	if err != nil {
 		return nil, err
@@ -199,6 +206,27 @@ func (b Branch) file(ctx context.Context, path string, staged bool) (*file, erro
 		}
 	}
 	return f, nil
+}
+
+// whole says whether the hunks are the file's own text. A textconv filter shows
+// something else in its place, which mustn't be committed.
+func (b Branch) whole(ctx context.Context, path string, f *file, hunks []diff.Hunk, staged bool) (bool, error) {
+	content, err := apply(f.old, hunks)
+	if err != nil {
+		return false, nil
+	}
+	want := f.object
+	if !staged {
+		if want, err = gitexec.OutputIn(ctx, b.repoPath, nil, "hash-object", "--", path); err != nil {
+			return false, err
+		}
+	}
+	id := sha1.New()
+	if len(want) == sha256.Size*2 {
+		id = sha256.New()
+	}
+	fmt.Fprintf(id, "blob %d\x00%s", len(content), content)
+	return hex.EncodeToString(id.Sum(nil)) == want, nil
 }
 
 func (b Branch) blob(ctx context.Context, object string) (string, error) {
@@ -278,10 +306,15 @@ func (b Branch) writers(ctx context.Context, path, content string, hunks []diff.
 	return writers, nil
 }
 
+var committing sync.Mutex
+
 // Commit makes a fixup commit for each commit picked, of the hunks picked for it.
 // What else is staged stays staged, and the working tree isn't touched. The hunks
 // are refused if they or their commits have changed since they were read.
 func Commit(ctx context.Context, repoPath string, staged bool, picks []Pick) error {
+	// Two at once would share Git's file for the message, and the index.
+	committing.Lock()
+	defer committing.Unlock()
 	branch, err := Read(ctx, repoPath)
 	if err != nil {
 		return err
@@ -307,7 +340,7 @@ func Commit(ctx context.Context, repoPath string, staged bool, picks []Pick) err
 		return err
 	}
 	defer os.RemoveAll(dir)
-	c := committer{repoPath: repoPath, dir: dir, staged: staged}
+	c := committer{repoPath: repoPath, dir: dir, staged: staged, head: branch.head}
 	// The commit is made from an index of its own, so nothing else that's staged is in it.
 	if c.env, err = snapshot.CopyIndex(ctx, repoPath, dir); err != nil {
 		return err
@@ -340,11 +373,23 @@ func Commit(ctx context.Context, repoPath string, staged bool, picks []Pick) err
 		steps = append(steps, step)
 	}
 	for i, sha := range commits {
-		if err := c.commit(ctx, sha, steps[i]); err != nil {
-			return err
+		if err := c.commit(ctx, sha, steps[i], steps[i+1:]); err != nil {
+			return partly(err, i, len(commits))
 		}
 	}
 	return nil
+}
+
+func partly(err error, done, all int) error {
+	if done == 0 {
+		return err
+	}
+	failed := &gitexec.AppError{Message: err.Error()}
+	if app, ok := errors.AsType[*gitexec.AppError](err); ok {
+		*failed = *app
+	}
+	failed.Message = fmt.Sprintf("%d of %d fixups committed. The next one failed: %s", done, all, failed.Message)
+	return failed
 }
 
 func (p Pick) is(target Target) bool {
@@ -356,6 +401,8 @@ type committer struct {
 	// Uses the index the commits are made from.
 	env    []string
 	staged bool
+	// Where the branch is, which only these commits may move.
+	head string
 }
 
 // write is a file as it's to be in a fixup commit, and in the index beside
@@ -369,7 +416,10 @@ type write struct {
 
 type entry struct{ mode, object string }
 
-func (c committer) write(ctx context.Context, path string, f *file, hunks []diff.Hunk) (write, error) {
+// Git's way to write that a path isn't there.
+const noMode = "000000"
+
+func (c *committer) write(ctx context.Context, path string, f *file, hunks []diff.Hunk) (write, error) {
 	w := write{path: path, commit: entry{mode: f.headMode}, before: entry{f.indexMode, f.object}}
 	changed, err := apply(f.old, hunks)
 	if err != nil {
@@ -392,7 +442,7 @@ func (c committer) write(ctx context.Context, path string, f *file, hunks []diff
 	return w, err
 }
 
-func (c committer) object(ctx context.Context, content string) (string, error) {
+func (c *committer) object(ctx context.Context, content string) (string, error) {
 	result, err := gitexec.RunChecked(ctx, gitexec.Command{
 		Dir: c.repoPath, Args: []string{"hash-object", "-w", "--stdin"}, Stdin: strings.NewReader(content),
 	})
@@ -400,7 +450,7 @@ func (c committer) object(ctx context.Context, content string) (string, error) {
 }
 
 // merge is head with what changed from staged, which leaves out what's staged.
-func (c committer) merge(ctx context.Context, head, staged, changed string) (string, error) {
+func (c *committer) merge(ctx context.Context, head, staged, changed string) (string, error) {
 	args := []string{"merge-file", "-p", "-q"}
 	for i, content := range []string{head, staged, changed} {
 		name := filepath.Join(c.dir, strconv.Itoa(i))
@@ -419,29 +469,182 @@ func (c committer) merge(ctx context.Context, head, staged, changed string) (str
 	return result.Stdout, nil
 }
 
-func (c committer) commit(ctx context.Context, sha string, writes []write) error {
-	set := func(env []string, to func(write) entry) error {
-		args := []string{"update-index"}
-		for _, w := range writes {
-			args = append(args, "--cacheinfo", to(w).mode+","+to(w).object+","+w.path)
-		}
-		_, err := gitexec.OutputIn(ctx, c.repoPath, env, args...)
+func (c *committer) commit(ctx context.Context, sha string, writes []write, later [][]write) error {
+	commits, before, staged := map[string]entry{}, map[string]entry{}, map[string]entry{}
+	for _, w := range writes {
+		commits[w.path], before[w.path], staged[w.path] = w.commit, w.before, w.index
+	}
+	if err := c.set(ctx, c.env, commits); err != nil {
 		return err
 	}
-	if err := set(c.env, func(w write) entry { return w.commit }); err != nil {
+	planned, err := gitexec.OutputIn(ctx, c.repoPath, c.env, "write-tree")
+	if err != nil {
 		return err
 	}
-	if c.staged {
-		return git.FixupFrom(ctx, c.repoPath, c.env, sha)
+	if head, err := git.ResolveCommit(ctx, c.repoPath, "HEAD"); err != nil || head != c.head {
+		return errors.Join(err, errChanged)
 	}
 	// Staged first: a hook can refuse the commit, and then they're put back.
-	if err := set(nil, func(w write) entry { return w.index }); err != nil {
+	if !c.staged {
+		if err := c.set(ctx, nil, staged); err != nil {
+			return err
+		}
+	}
+	err = git.FixupFrom(ctx, c.repoPath, c.env, sha)
+	head, headErr := git.ResolveCommit(ctx, c.repoPath, "HEAD")
+	if err != nil {
+		if !c.staged && headErr == nil && head == c.head {
+			if now, readErr := c.entries(ctx, before); readErr == nil && maps.Equal(now, staged) {
+				_ = c.set(ctx, nil, before)
+			}
+		}
 		return err
 	}
-	err := git.FixupFrom(ctx, c.repoPath, c.env, sha)
+	c.head = head
+	return errors.Join(headErr, c.keepHookChanges(ctx, planned, later))
+}
+
+// keepHookChanges carries what a hook changed in the commit, such as formatting it,
+// over to the index and the commits to come. Without it they'd undo it.
+func (c *committer) keepHookChanges(ctx context.Context, planned string, later [][]write) error {
+	changes, err := gitexec.RunIn(ctx, c.repoPath, "diff-tree", "-r", "-z", "--no-renames", "--raw", planned, c.head)
 	if err != nil {
-		_ = set(nil, func(w write) entry { return w.before })
+		return err
 	}
+	was, is := map[string]entry{}, map[string]entry{}
+	fields := strings.Split(changes.Stdout, "\x00")
+	for i := 0; i+1 < len(fields); i += 2 {
+		// ":<mode> <mode> <object> <object> <status>"
+		about := strings.Fields(strings.TrimPrefix(fields[i], ":"))
+		if len(about) != 5 {
+			return fmt.Errorf("unexpected diff-tree output %q", fields[i])
+		}
+		was[fields[i+1]], is[fields[i+1]] = present(about[0], about[2]), present(about[1], about[3])
+	}
+	if len(is) == 0 {
+		return nil
+	}
+	now, err := c.entries(ctx, is)
+	if err != nil {
+		return err
+	}
+	next := map[string]entry{}
+	for path := range is {
+		carried, ok, err := c.carry(ctx, was[path], is[path], now[path])
+		if err != nil {
+			return err
+		}
+		if ok {
+			next[path] = carried
+		}
+	}
+	if err := c.set(ctx, nil, next); err != nil {
+		return err
+	}
+	for _, writes := range later {
+		for i := range writes {
+			w := &writes[i]
+			if is[w.path] == (entry{}) {
+				continue
+			}
+			for _, e := range []*entry{&w.commit, &w.index, &w.before} {
+				if *e == (entry{}) {
+					continue
+				}
+				carried, ok, err := c.carry(ctx, was[w.path], is[w.path], *e)
+				if err != nil {
+					return err
+				}
+				if !ok {
+					return errHook
+				}
+				*e = carried
+			}
+		}
+	}
+	return nil
+}
+
+func present(mode, object string) entry {
+	if mode == noMode {
+		return entry{mode: noMode}
+	}
+	return entry{mode, object}
+}
+
+// carry is now with the change from was to is, unless they overlap.
+func (c *committer) carry(ctx context.Context, was, is, now entry) (entry, bool, error) {
+	if now == was {
+		return is, true, nil
+	}
+	if now.object == was.object && is.mode != noMode {
+		return entry{now.mode, is.object}, true, nil
+	}
+	if is.object == was.object {
+		return now, true, nil
+	}
+	if was.mode == noMode || is.mode == noMode || now.mode == noMode {
+		return now, false, nil
+	}
+	var contents []string
+	for _, e := range []entry{now, was, is} {
+		result, err := gitexec.RunIn(ctx, c.repoPath, "cat-file", "blob", e.object)
+		if err != nil {
+			return now, false, err
+		}
+		contents = append(contents, result.Stdout)
+	}
+	merged, err := c.merge(ctx, contents[0], contents[1], contents[2])
+	if errors.Is(err, errTooNear) {
+		return now, false, nil
+	}
+	if err != nil {
+		return now, false, err
+	}
+	object, err := c.object(ctx, merged)
+	return entry{now.mode, object}, true, err
+}
+
+// entries is the paths as the index has them.
+func (c *committer) entries(ctx context.Context, paths map[string]entry) (map[string]entry, error) {
+	entries := map[string]entry{}
+	// By twenties, as Windows limits how long a command can be.
+	for some := range slices.Chunk(slices.Collect(maps.Keys(paths)), 20) {
+		args := []string{"ls-files", "-s", "-z", "--"}
+		for _, path := range some {
+			entries[path] = entry{mode: noMode}
+			args = append(args, ":(literal)"+path)
+		}
+		result, err := gitexec.RunIn(ctx, c.repoPath, args...)
+		if err != nil {
+			return nil, err
+		}
+		for line := range strings.SplitSeq(result.Stdout, "\x00") {
+			// "<mode> <object> <stage>\t<path>"
+			about, path, _ := strings.Cut(line, "\t")
+			if fields := strings.Fields(about); len(fields) == 3 {
+				entries[path] = entry{fields[0], fields[1]}
+			}
+		}
+	}
+	return entries, nil
+}
+
+func (c *committer) set(ctx context.Context, env []string, entries map[string]entry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	var input strings.Builder
+	for path, e := range entries {
+		object := e.object
+		if e.mode == noMode {
+			object = strings.Repeat("0", len(c.head))
+		}
+		fmt.Fprintf(&input, "%s %s\t%s\x00", e.mode, object, path)
+	}
+	_, err := gitexec.RunChecked(ctx, gitexec.Command{
+		Dir: c.repoPath, Args: []string{"update-index", "-z", "--index-info"}, Env: env, Stdin: strings.NewReader(input.String()),
+	})
 	return err
 }
 

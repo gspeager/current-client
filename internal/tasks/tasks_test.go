@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -151,50 +150,78 @@ func TestRunCapturesOutputExitAndDuration(t *testing.T) {
 	}
 }
 
-func TestStopEndsTheProcessAndItsChildren(t *testing.T) {
+func gone(pid string) bool {
+	output, err := exec.Command("ps", "-o", "stat=", "-p", pid).Output()
+	return err != nil || len(output) == 0 || strings.HasPrefix(strings.TrimSpace(string(output)), "Z")
+}
+
+func eventually(t *testing.T, what string, done func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); !done(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal(what)
+		}
+	}
+}
+
+func TestStopEndsTheRunAndWhatItStarted(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses sleep and ps")
 	}
-	dir := t.TempDir()
-	runner := NewRunner()
-	c := &collected{result: make(chan Result, 1)}
-	pids := filepath.Join(dir, "pids")
-	id := "r1"
-	err := runner.Start(id, dir, "sleep 300 & echo $! > "+pids+"; (sleep 301 & echo $! >> "+pids+"; wait) & echo started; wait", c.options())
-	if err != nil {
-		t.Fatal(err)
-	}
-	deadline := time.Now().Add(5 * time.Second)
-	var data []byte
-	for len(strings.Fields(string(data))) < 2 {
-		if time.Now().After(deadline) {
-			t.Fatalf("children never started: %q", c.text())
-		}
-		data, _ = os.ReadFile(pids)
-		time.Sleep(10 * time.Millisecond)
-	}
-	runner.Stop(id)
-	select {
-	case result := <-c.result:
-		if !result.Stopped {
-			t.Fatalf("result = %+v", result)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("stop didn't finish the run")
-	}
-	for _, field := range strings.Fields(string(data)) {
-		pid, _ := strconv.Atoi(field)
-		deadline := time.Now().Add(5 * time.Second)
-		for {
-			output, err := exec.Command("ps", "-o", "stat=", "-p", strconv.Itoa(pid)).Output()
-			if err != nil || len(output) == 0 || strings.HasPrefix(strings.TrimSpace(string(output)), "Z") {
-				break
+	for _, test := range []struct {
+		name, command string
+		// The shell itself is over before Stop, which then has no children to find.
+		left bool
+		// Out of reach, so only the run ends.
+		escapes bool
+	}{
+		{name: "while the shell waits", command: "sleep 300 & echo $! >> pids; (sleep 301 & echo $! >> pids; wait) & wait"},
+		{name: "left in the background", command: "sleep 300 & echo $! >> pids", left: true},
+		{name: "in a session of its own", command: "perl -MPOSIX -e 'POSIX::setsid(); sleep 20' & echo $! >> pids; sleep 1", left: true, escapes: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := t.TempDir()
+			runner := NewRunner()
+			c := &collected{result: make(chan Result, 1)}
+			if err := runner.Start("r1", dir, "echo $$ > pids; "+test.command, c.options()); err != nil {
+				t.Fatal(err)
 			}
-			if time.Now().After(deadline) {
-				t.Fatalf("process %d outlived Stop", pid)
+			want := 3
+			if test.left {
+				want = 2
 			}
-			time.Sleep(20 * time.Millisecond)
-		}
+			var pids []string
+			eventually(t, "children never started", func() bool {
+				data, _ := os.ReadFile(filepath.Join(dir, "pids"))
+				pids = strings.Fields(string(data))
+				return len(pids) >= want
+			})
+			if test.left {
+				eventually(t, "the shell never ended", func() bool { return gone(pids[0]) })
+				if !runner.Running() {
+					t.Fatal("over while something it started still runs")
+				}
+			}
+			runner.Stop("r1")
+			if runner.Running() {
+				t.Error("still marked running")
+			}
+			select {
+			case result := <-c.result:
+				if !result.Stopped {
+					t.Errorf("result = %+v", result)
+				}
+			case <-time.After(time.Second):
+				t.Error("stop didn't finish the run")
+			}
+			if test.escapes {
+				_ = exec.Command("kill", pids[1]).Run()
+				return
+			}
+			for _, pid := range pids {
+				eventually(t, "process "+pid+" outlived Stop", func() bool { return gone(pid) })
+			}
+		})
 	}
 }
 

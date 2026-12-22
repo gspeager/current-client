@@ -38,6 +38,9 @@ func (s *TagService) DeleteTag(repoPath, name string) error {
 }
 
 func (s *TagService) PushTag(ctx context.Context, repoPath, remote, name string, auth *gitexec.Credential) error {
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askTags, Remote: remote, Names: []string{name}}); err != nil {
+		return err
+	}
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return err

@@ -26,7 +26,7 @@ type ReflogEntry struct {
 const reflogFormat = "%H\x1f%gd\x1f%gs\x1f%s"
 
 func Reflog(ctx context.Context, repoPath string, limit int) ([]ReflogEntry, error) {
-	args := []string{"log", "-g", "-z", "--date=unix", "--pretty=format:" + reflogFormat}
+	args := []string{"log", "-g", "-z", "--no-show-signature", "--date=unix", "--pretty=format:" + reflogFormat}
 	if limit > 0 {
 		args = append(args, "-n", strconv.Itoa(limit))
 	}

@@ -1,10 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import { canvasPainter } from '../../lib/picture'
+import { reducedMotion } from '../../lib/reducedMotion'
 import { useCanvas, useElementSize } from '../../lib/useCanvas'
 import { drawMap, readMapColors } from './drawMap'
 import { folderOf } from './folderAreas'
-import { headerAt, layoutMap, neighbor, tileAt, type Direction, type MapItem, type MapLayout } from './mapLayout'
+import {
+  headerAt,
+  layoutMap,
+  neighbor,
+  tileAt,
+  type Direction,
+  type MapItem,
+  type MapLayout,
+  type Tile,
+} from './mapLayout'
 import './CodeMap.scss'
 
 const DIRECTIONS: Record<string, Direction> = {
@@ -27,6 +37,8 @@ interface CodeMapProps {
   // The tile pointed at or focused.
   onActive: (item: MapItem | null) => void
   onLayout: (layout: MapLayout) => void
+  // The file being written now, or null. Unset, the steps don't stand for time.
+  live?: string | null
 }
 
 // The folder one step into the map that holds the file, or null when it's directly
@@ -36,9 +48,35 @@ export function stepInto(layout: MapLayout, root: string, path: string): string 
   return holders.sort((a, b) => a.path.length - b.path.length)[0]?.path ?? null
 }
 
+const boxOf = (tile: Tile) => ({
+  left: tile.x0,
+  top: tile.y0,
+  width: tile.x1 - tile.x0,
+  height: tile.y1 - tile.y0,
+})
+
+// The file that has just gone down a step, in the color it had. When several do at
+// once, they change without a fade.
+function useCooling(layout: MapLayout, on: boolean) {
+  const [last, setLast] = useState(layout)
+  const [cooling, setCooling] = useState<{ path: string; color: string } | null>(null)
+  if (last !== layout) {
+    setLast(layout)
+    const was = new Map(last.tiles.map(({ item }) => [item.path, item.step]))
+    const cooled = on ? layout.tiles.filter(({ item }) => !item.status && item.step < was.get(item.path)!) : []
+    const [tile] = cooled
+    setCooling(
+      cooled.length === 1
+        ? { path: tile.item.path, color: `var(--folder-${tile.item.slot || 'other'}-${was.get(tile.item.path)})` }
+        : null,
+    )
+  }
+  return cooling
+}
+
 // Tens of thousands of tiles, so they're drawn on a canvas, with one element over
 // it for the tile that's pointed at or focused.
-function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActive, onLayout }: CodeMapProps) {
+function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActive, onLayout, live }: CodeMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const size = useElementSize(box)
   const [active, setActive] = useState<string | null>(null)
@@ -62,6 +100,9 @@ function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActiv
   }, [tile?.item, reportActive])
 
   const canvas = useCanvas(layout, (context, shape, el) => drawMap(canvasPainter(context), shape, readMapColors(el)))
+
+  const cooling = useCooling(layout, live === null)
+  const moving = reducedMotion() ? undefined : layout.tiles.find((t) => t.item.path === (live ?? cooling?.path))
 
   const at = (e: MouseEvent) => {
     const bounds = box.current!.getBoundingClientRect()
@@ -136,6 +177,13 @@ function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActiv
       onBlur={() => setFocused(false)}
     >
       <canvas ref={canvas} className="code-map-canvas" aria-hidden="true" />
+      {moving && (
+        <div
+          key={moving.item.path}
+          className={live ? 'code-map-live' : 'code-map-cooling'}
+          style={{ ...boxOf(moving), background: live ? undefined : cooling?.color }}
+        />
+      )}
       {tile && (
         <div
           id="code-map-tile"
@@ -145,7 +193,7 @@ function CodeMap({ items, root, label, describe, onOpen, onMenu, onRoot, onActiv
           aria-label={facts}
           aria-posinset={index + 1}
           aria-setsize={layout.tiles.length}
-          style={{ left: tile.x0, top: tile.y0, width: tile.x1 - tile.x0, height: tile.y1 - tile.y0 }}
+          style={boxOf(tile)}
         />
       )}
     </div>

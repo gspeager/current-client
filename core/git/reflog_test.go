@@ -3,7 +3,10 @@ package git
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,6 +26,30 @@ func TestParseReflogFixture(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestReflogLeavesSignaturesOut(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "a\n", "first")
+	signed := gittest.Output(t, dir, "cat-file", "commit", "HEAD")
+	head, message, _ := strings.Cut(signed, "\n\n")
+	gittest.WriteFile(t, dir, "signed", head+"\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n x\n -----END PGP SIGNATURE-----\n\n"+message+"\n")
+	sha := gittest.Output(t, dir, "hash-object", "-t", "commit", "-w", "signed")
+	gittest.Run(t, dir, "reset", "-q", "--hard", sha)
+	gittest.Run(t, dir, "config", "log.showSignature", "true")
+	// Any program that says something does for checking a signature.
+	gpg := filepath.Join(dir, "gpg")
+	if err := os.WriteFile(gpg, []byte("#!/bin/sh\necho checked >&2\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gittest.Run(t, dir, "config", "gpg.program", filepath.ToSlash(gpg))
+	entries, err := Reflog(context.Background(), dir, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if entries[0].SHA != sha {
+		t.Errorf("SHA = %q, want %q", entries[0].SHA, sha)
 	}
 }
 

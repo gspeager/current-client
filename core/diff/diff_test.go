@@ -319,6 +319,20 @@ func TestDiffIgnoresAnExternalDiffTool(t *testing.T) {
 	}
 }
 
+func TestBlankContextLinesAreNumbered(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "one\n\nthree\n", "first")
+	gittest.Run(t, dir, "config", "diff.suppressBlankEmpty", "true")
+	gittest.WriteFile(t, dir, "a.txt", "one\n\n3\n")
+	got, err := GetWorkingTreeDiff(context.Background(), dir, "a.txt", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := got.Hunks[0].Lines[len(got.Hunks[0].Lines)-1]; last.Content != "3" || last.NewLine != 3 {
+		t.Errorf("the changed line = %+v", last)
+	}
+}
+
 func TestDiscardHunkRevertsOnlyThatHunkInTheWorkingTree(t *testing.T) {
 	dir := gittest.InitRepo(t)
 

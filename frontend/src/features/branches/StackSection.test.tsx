@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RemoteService, StackService, type StackListInfo } from '@current-client-bindings/app'
+import { BranchService, RemoteService, StackService, type StackListInfo } from '@current-client-bindings/app'
 import { useState } from 'react'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import StackSection from './StackSection'
@@ -46,6 +46,7 @@ function Harness({
       <StackSection
         repoPath="/repo"
         list={info}
+        keptLocal={[]}
         current="top"
         inOperation={inOperation}
         restack={restack}
@@ -158,6 +159,7 @@ describe('StackSection', () => {
     await user.click(screen.getByRole('button', { name: 'Push all' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Push all' })
     expect(within(dialog).getByText(/Push top to origin with --force-with-lease/)).toBeInTheDocument()
+    expect(BranchService.KeptLocalIn).toHaveBeenCalledWith('/repo', 'stack', 'origin', ['bottom'])
     expect(StackService.PushAll).not.toHaveBeenCalled()
 
     await user.click(within(dialog).getByRole('button', { name: 'Push all' }))

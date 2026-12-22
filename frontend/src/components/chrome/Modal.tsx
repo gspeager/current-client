@@ -1,5 +1,13 @@
 import clsx from 'clsx'
-import { createContext, useContext, useRef, type ReactNode, type SyntheticEvent } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
@@ -14,6 +22,8 @@ interface ModalProps {
   placement?: 'center' | 'top' | 'sheet'
   headerContent?: ReactNode
   hideHeader?: boolean
+  // Appears at once, for a dialog opened to type into.
+  instant?: boolean
   children: ReactNode
 }
 
@@ -23,6 +33,21 @@ interface ModalProps {
 export const ModalInPlace = createContext(false)
 
 export const useModalInPlace = () => useContext(ModalInPlace)
+
+// When a dialog last closed. One that takes its place doesn't dim the window over
+// again.
+let closedAt = -Infinity
+
+function useReplacing() {
+  const [replacing, setReplacing] = useState(false)
+  useLayoutEffect(() => {
+    if (performance.now() - closedAt < 50) setReplacing(true)
+    return () => {
+      closedAt = performance.now()
+    }
+  }, [])
+  return replacing
+}
 
 // A dialog opened from inside a clickable row is portaled out of it in the
 // DOM, but React still bubbles its events up the component tree.
@@ -35,11 +60,13 @@ function Modal({
   placement = 'center',
   headerContent,
   hideHeader = false,
+  instant = false,
   children,
 }: ModalProps) {
   const { element } = useCurrentClientRoot()
   const opener = useRef(document.activeElement)
   const inPlace = useModalInPlace()
+  const replacing = useReplacing()
   if (inPlace)
     return (
       <ModalInPlace.Provider value={false}>
@@ -53,7 +80,11 @@ function Modal({
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal container={element}>
         <Dialog.Overlay
-          className={`modal-overlay modal-overlay-${placement}`}
+          className={clsx(
+            'modal-overlay',
+            `modal-overlay-${placement}`,
+            instant ? 'modal-overlay-instant' : replacing && 'modal-overlay-replacing',
+          )}
           onClick={stopPropagation}
           onContextMenu={stopPropagation}
         >
@@ -75,7 +106,8 @@ function Modal({
             }}
             onCloseAutoFocus={(e) => {
               e.preventDefault()
-              restoreFocus(opener.current)
+              // What closed it may have opened something that has the focus by now.
+              if (!document.activeElement || document.activeElement === document.body) restoreFocus(opener.current)
             }}
           >
             {hideHeader ? (

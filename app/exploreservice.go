@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gspeager/current-client/core/board"
 	"github.com/gspeager/current-client/core/filekind"
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
@@ -17,6 +18,7 @@ import (
 
 type ExploreService struct {
 	history timelineHistory
+	edits   board.EditReader
 }
 
 type MapFileInfo struct {
@@ -45,6 +47,58 @@ func (s *ExploreService) Files(ctx context.Context, repoPath, rev string) ([]Map
 func noCommits(ctx context.Context, repoPath string) bool {
 	_, err := git.ResolveCommit(ctx, repoPath, "HEAD")
 	return err != nil
+}
+
+// longestEdits is the longest time the map of edits goes back.
+const longestEdits = time.Hour
+
+type MapEditInfo struct {
+	Path string `json:"path"`
+	// Written is in milliseconds, or 0 for a deleted file.
+	Written   int64  `json:"written"`
+	Deleted   bool   `json:"deleted"`
+	Committed bool   `json:"committed"`
+	Lines     int    `json:"lines"`
+	Binary    bool   `json:"binary"`
+	Kind      string `json:"kind"`
+}
+
+type WorktreeEditsInfo struct {
+	Path   string        `json:"path"`
+	Branch string        `json:"branch"`
+	Files  []MapEditInfo `json:"files"`
+}
+
+// Edits is the files written in the last hour in the open worktree, and every
+// uncommitted one, newest first.
+func (s *ExploreService) Edits(ctx context.Context, repoPath string) ([]MapEditInfo, error) {
+	edits, err := s.edits.In(ctx, repoPath, time.Now().Add(-longestEdits))
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(edits, newMapEditInfo), nil
+}
+
+// OtherEdits is Edits in each of the other worktrees that has any.
+func (s *ExploreService) OtherEdits(ctx context.Context, repoPath string) ([]WorktreeEditsInfo, error) {
+	others, err := s.edits.InOthers(ctx, repoPath, time.Now().Add(-longestEdits))
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(others, func(e board.WorktreeEdits) WorktreeEditsInfo {
+		return WorktreeEditsInfo{Path: e.Path, Branch: e.Branch, Files: mapSlice(e.Files, newMapEditInfo)}
+	}), nil
+}
+
+func newMapEditInfo(e board.Edit) MapEditInfo {
+	info := MapEditInfo{
+		Path: e.Path, Deleted: e.Deleted, Committed: e.Committed, Lines: e.Lines, Binary: e.Binary,
+		Kind: string(filekind.Of(e.Path)),
+	}
+	if !e.Deleted {
+		info.Written = e.Written.UnixMilli()
+	}
+	return info
 }
 
 // The periods commits are counted over, in days; 0 counts every commit read.

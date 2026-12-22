@@ -109,6 +109,15 @@ func ContinueWithMessage(ctx context.Context, repoPath string, op ConflictOperat
 	return ContinueConflictOperation(ctx, repoPath, op)
 }
 
+// OperationInProgress is DetectConflictState's operation alone, without a status.
+func OperationInProgress(ctx context.Context, repoPath string) (ConflictOperation, error) {
+	dir, err := GitDir(ctx, repoPath)
+	if err != nil {
+		return ConflictNone, err
+	}
+	return conflictOperation(dir), nil
+}
+
 func conflictOperation(dir string) ConflictOperation {
 	switch {
 	case fileExists(filepath.Join(dir, "MERGE_HEAD")):

@@ -24,6 +24,7 @@ import { isStagedStatus, isUnstagedStatus } from './fileStatus'
 import { giveElementsLayout } from '../../test/bindings'
 import { CurrentClientRootContext } from '../../lib/currentClientRoot'
 import ChangesView from './ChangesView'
+import FixupDialog, { type FixupRequest } from './FixupDialog'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
 
@@ -1117,20 +1118,35 @@ describe('ChangesView fixups', () => {
   const HUNDRED = 'bbbbbbb2222'
   const onCommitted = vi.fn()
   const onTidyUp = vi.fn()
-  const show = (files = [file('a.ts'), file('b.ts')]) =>
-    renderWithDialogs(
-      <ChangesView
-        repoPath={REPO}
-        workingTree={workingTreeFor(files)}
-        initialSelectedPath="a.ts"
-        onCommitted={onCommitted}
-        onTidyUp={onTidyUp}
-      />,
+  // As the app has them: the dialog outlasts the view, which starts over when HEAD moves.
+  function Harness({ files }: { files: FileStatus[] }) {
+    const [request, setRequest] = useState<FixupRequest | null>(null)
+    return (
+      <>
+        <ChangesView
+          repoPath={REPO}
+          workingTree={workingTreeFor(files)}
+          initialSelectedPath="a.ts"
+          onCommitted={onCommitted}
+          onTidyUp={onTidyUp}
+          onFixUpHunks={setRequest}
+        />
+        {request && (
+          <FixupDialog {...request} repoPath={REPO} onFixedUp={onCommitted} onClose={() => setRequest(null)} />
+        )}
+      </>
     )
+  }
+  const untrackedFile = file('new.ts', { indexStatus: '?', worktreeStatus: '?' })
+  const show = (files = [file('a.ts'), file('b.ts'), untrackedFile]) => renderWithDialogs(<Harness files={files} />)
+  const plan = (commits: { suggested: string }[], hasMerges = false) =>
+    vi.mocked(TidyService.Plan).mockResolvedValue({ hasMerges, commits } as never)
 
   beforeEach(() => {
     vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(new FileDiff({ hunks: [hunk(10), hunk(100)] } as never))
     vi.mocked(CommitService.FixupHunks).mockResolvedValue()
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue([{ sha: 'c1', subject: 'last' }] as never)
+    plan([{ suggested: '' }])
   })
 
   it('names the commit once the diff is up, and commits just that hunk to it', async () => {
@@ -1146,6 +1162,23 @@ describe('ChangesView fixups', () => {
     await userEvent.click(screen.getByRole('button', { name: /^Fixup into/ }))
     expect(CommitService.FixupHunks).toHaveBeenCalledWith(REPO, false, [{ path: 'a.ts', id: 'a.ts-10', sha: TEN }])
     expect(onCommitted).toHaveBeenCalledWith('Fixup of aaaaaaa committed')
+  })
+
+  it('takes one hunk at a time, and can be tried again after an error', async () => {
+    vi.mocked(CommitService.GetFixupTargets).mockResolvedValue([
+      target('a.ts', 10, TEN, 'feat: ten'),
+      target('a.ts', 100, HUNDRED, 'feat: hundred'),
+    ])
+    let refuse: (err: Error) => void = () => {}
+    vi.mocked(CommitService.FixupHunks).mockReturnValue(new Promise((_, reject) => (refuse = reject)) as never)
+    show()
+    const [first, second] = await screen.findAllByRole('button', { name: /^Fixup into/ })
+    await userEvent.dblClick(first)
+    await userEvent.click(second)
+    expect(CommitService.FixupHunks).toHaveBeenCalledTimes(1)
+    await act(async () => refuse(new Error('refused by a hook')))
+    expect(screen.getByText('Could not update changes: refused by a hook')).toBeInTheDocument()
+    expect(second).toBeEnabled()
   })
 
   it('offers a whole hunk, and not lines picked from it', async () => {
@@ -1174,8 +1207,11 @@ describe('ChangesView fixups', () => {
     await userEvent.click(within(ten).getByRole('checkbox', { name: /b\.ts/ }))
 
     vi.mocked(CommitService.FixupHunks).mockRejectedValueOnce(new Error('refused by a hook'))
+    const reads = vi.mocked(CommitService.GetFixupTargets).mock.calls.length
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fix up 2 hunks' }))
     expect(await within(dialog).findByText('refused by a hook')).toBeInTheDocument()
+    // The hunks are read again, since some may have gone in.
+    expect(vi.mocked(CommitService.GetFixupTargets).mock.calls.slice(reads)).toEqual([[REPO, ['a.ts', 'b.ts'], false]])
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fix up 2 hunks' }))
     expect(CommitService.FixupHunks).toHaveBeenLastCalledWith(REPO, false, [
       { path: 'a.ts', id: 'a.ts-10', sha: TEN },
@@ -1190,24 +1226,38 @@ describe('ChangesView fixups', () => {
     { hasMerges: false, offered: 1 },
     { hasMerges: true, offered: 0 },
   ])(
-    'offers Tidy up history for the fixups waiting (a merge among them: $hasMerges)',
+    'offers both on a branch Tidy up history can rewrite (a merge on it: $hasMerges)',
     async ({ hasMerges, offered }) => {
-      vi.mocked(CommitService.GetFixupTargets).mockResolvedValue([target('a.ts', 10, TEN, 'feat: ten')])
-      vi.mocked(HistoryService.GetHistory).mockResolvedValue([{ sha: 'c1', subject: 'last' }] as never)
-      vi.mocked(TidyService.Plan).mockResolvedValue({
-        hasMerges,
-        commits: [{ suggested: '' }, { suggested: 'fixup' }, { suggested: 'fixup' }],
-      } as never)
+      vi.mocked(CommitService.GetFixupTargets).mockResolvedValue([])
+      plan([{ suggested: '' }, { suggested: 'fixup' }, { suggested: 'fixup' }], hasMerges)
       show()
-      await screen.findByRole('button', { name: 'Fix up hunks…' })
+      await screen.findAllByRole('button', { name: 'Stage hunk' })
       await act(async () => {})
       expect(TidyService.Plan).toHaveBeenCalled()
-      const buttons = screen.queryAllByRole('button', { name: 'Tidy up history…' })
-      expect(buttons).toHaveLength(offered)
+      expect(screen.queryAllByRole('button', { name: 'Fix up hunks…' })).toHaveLength(offered)
+      const tidy = screen.queryAllByRole('button', { name: 'Tidy up history…' })
+      expect(tidy).toHaveLength(offered)
       if (!offered) return
       expect(screen.getByText('2 fixups to fold in')).toBeInTheDocument()
-      await userEvent.click(buttons[0])
+      await userEvent.click(tidy[0])
       expect(onTidyUp).toHaveBeenCalled()
     },
   )
+
+  it.each([
+    { what: 'only new files', files: [untrackedFile], request: null },
+    { what: 'only staged ones', files: [file('b.ts', { indexStatus: 'M', worktreeStatus: '.' })], request: true },
+  ])('reads what there is to fix up: $what', async ({ files, request }) => {
+    vi.mocked(CommitService.GetFixupTargets).mockResolvedValue([])
+    show(files)
+    await vi.waitFor(() => expect(TidyService.Plan).toHaveBeenCalled())
+    await act(async () => {})
+    const button = screen.queryByRole('button', { name: 'Fix up hunks…' })
+    if (request === null) {
+      expect(button).not.toBeInTheDocument()
+      return
+    }
+    await userEvent.click(button!)
+    expect(CommitService.GetFixupTargets).toHaveBeenLastCalledWith(REPO, ['b.ts'], request)
+  })
 })

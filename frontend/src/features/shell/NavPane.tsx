@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import {
   Cloud,
@@ -22,7 +22,7 @@ import HeadCommitPanel from '../working-copy/HeadCommitPanel'
 import RemotesPanel from '../remotes/RemotesPanel'
 import StashPanel from '../branches/StashPanel'
 import TagsPanel from '../branches/TagsPanel'
-import WorktreesPanel from '../worktrees/WorktreesPanel'
+import WorktreesPanel, { type AddedWorktree } from '../worktrees/WorktreesPanel'
 import SubmodulesPanel from '../submodules/SubmodulesPanel'
 import ScrollCue from '../../components/chrome/ScrollCue'
 import SidebarSection from '../../components/chrome/SidebarSection'
@@ -75,6 +75,9 @@ interface NavPaneProps {
   // Opens a repository (such as a worktree or submodule) as a tab.
   onOpenRepository: (path: string) => Promise<string | void>
   onOpenWorktreeBoard: () => void
+  addedWorktree: AddedWorktree | null
+  tasks?: ComponentProps<typeof WorktreesPanel>['tasks']
+  onWorktreeAdded: (added: AddedWorktree | null) => void
   width: number
   collapsed: boolean
   onCollapsedChange: (collapsed: boolean) => void
@@ -159,6 +162,9 @@ function NavPane({
   onOpenHeadCommit,
   onOpenRepository,
   onOpenWorktreeBoard,
+  addedWorktree,
+  tasks,
+  onWorktreeAdded,
   width,
   collapsed,
   onCollapsedChange,
@@ -290,6 +296,9 @@ function NavPane({
           <section className="nav-pane-section" ref={sectionRef('worktrees')}>
             <WorktreesPanel
               repoPath={repoPath}
+              added={addedWorktree}
+              tasks={tasks}
+              onAdded={onWorktreeAdded}
               refreshKey={repoVersion}
               sections={sections}
               onOpenBoard={onOpenWorktreeBoard}

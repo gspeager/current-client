@@ -69,6 +69,13 @@ type TaskChecklist struct {
 	BeforePush   []string `json:"beforePush,omitempty"`
 }
 
+// WorktreeCopy is the ignored files last chosen for a new worktree. Skip is
+// those .worktreeinclude lists that were left out.
+type WorktreeCopy struct {
+	Copy []string `json:"copy,omitempty"`
+	Skip []string `json:"skip,omitempty"`
+}
+
 type IdentityRule struct {
 	identity.Rule
 	Written bool `json:"written,omitempty"`
@@ -111,8 +118,13 @@ type Config struct {
 	CustomTasks map[string][]CustomTask `json:"customTasks,omitempty"`
 	// The task ids shown on the worktree board, by the shared Git directory.
 	BoardTasks map[string][]string `json:"boardTasks,omitempty"`
-	// By repository path, then task id: the task's tasks.Fingerprint when it was
-	// approved.
+	// WorktreeCopies is kept by the shared Git folder, like BoardTasks.
+	WorktreeCopies map[string]WorktreeCopy `json:"worktreeCopies,omitempty"`
+	// SetupTasks is the task id to run in a new worktree, kept like BoardTasks.
+	SetupTasks map[string]string `json:"setupTasks,omitempty"`
+	// By worktree path and by the shared Git directory, then task id: the task's
+	// tasks.Fingerprint when it was approved. A worktree's own is kept too, so two
+	// whose files differ don't take turns asking.
 	TaskApprovals map[string]map[string]string `json:"taskApprovals,omitempty"`
 	// By repository path.
 	TaskChecklist map[string]TaskChecklist `json:"taskChecklist,omitempty"`

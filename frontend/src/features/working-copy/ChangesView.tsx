@@ -17,7 +17,8 @@ import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggl
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import { useMoves, type MoveEnd } from '../diff/moves'
 import SegmentedControl from '../../components/controls/SegmentedControl'
-import FixupDialog from './FixupDialog'
+import { fixUp } from './fixUp'
+import type { FixupRequest } from './FixupDialog'
 import FixupStrip from './FixupStrip'
 import RiskReport from './RiskReport'
 import WorkingTreeFileList from './WorkingTreeFileList'
@@ -50,6 +51,7 @@ interface ChangesViewProps {
   onBranchChanged?: () => void
   onCommitted?: (result?: string) => void
   onTidyUp?: () => void
+  onFixUpHunks?: (request: FixupRequest) => void
   // The diff takes the file list's space too while a file is open.
   diffExpanded?: boolean
   onDiffExpandedChange?: (expanded: boolean) => void
@@ -82,6 +84,7 @@ function ChangesView({
   onBranchChanged,
   onCommitted,
   onTidyUp,
+  onFixUpHunks,
   diffExpanded = false,
   onDiffExpandedChange,
   initialSelectedPath = null,
@@ -191,27 +194,34 @@ function ChangesView({
   // Read once the diff is up, so finding whose lines a hunk changes never holds it back.
   const { data: targets } = useAsyncData(
     () =>
-      diff && selectedPath && !untracked && !diff.conflicted
+      diff?.hunks.length && selectedPath && !untracked && !diff.conflicted
         ? CommitService.GetFixupTargets(repoPath, [selectedPath], showsStaged)
         : null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- diff is the refresh key
-    [repoPath, selectedPath, showsStaged, untracked],
-    { refreshKey: diff, keepData: true },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the diff is of these
+    [diff],
+    { keepData: true },
   )
   const fixups = useMemo(() => new Map((targets ?? []).map((target) => [target.raw, target])), [targets])
-  const belongs = diff?.hunks.some((hunk) => fixups.has(hunk.raw)) ?? false
-  const [fixingUp, setFixingUp] = useState(false)
-  const fixUp = async (picks: FixupTargetInfo[]) => {
-    await CommitService.FixupHunks(
-      repoPath,
-      showsStaged,
-      picks.map(({ path, id, sha }) => ({ path, id, sha })),
+  // The targets as they were when one was clicked, until they're read again.
+  const [fixedFrom, setFixedFrom] = useState<FixupTargetInfo[] | null>(null)
+  const fixUpHunk = (target: FixupTargetInfo) => {
+    setFixedFrom(targets)
+    actions.run(
+      fixUp(repoPath, showsStaged, [target]).then(
+        (result) => {
+          onBranchChanged?.()
+          onCommitted?.(result)
+        },
+        (err: unknown) => {
+          setFixedFrom(null)
+          throw err
+        },
+      ),
     )
-    onBranchChanged?.()
-    const commits = new Set(picks.map(({ sha }) => sha))
-    // Undo takes back one commit, so it isn't offered for several.
-    onCommitted?.(commits.size === 1 ? `Fixup of ${shortSha(picks[0].sha)} committed` : undefined)
   }
+  const tracked = unstaged.filter((f) => f.worktreeStatus !== '?')
+  const fixesStaged = (showsStaged && staged.length > 0) || tracked.length === 0
+  const fixable = conflicted.length > 0 ? [] : fixesStaged ? staged : tracked
   const openMove = ({ path, line, oldLine }: MoveEnd) => {
     openFile(path, openSection)
     setFocusLine({ line, oldLine })
@@ -311,7 +321,11 @@ function ChangesView({
         <FixupStrip
           repoPath={repoPath}
           head={headCommit?.sha}
-          onFixUp={belongs ? () => setFixingUp(true) : undefined}
+          onFixUp={
+            onFixUpHunks && fixable.length > 0
+              ? () => onFixUpHunks({ paths: fixable.map((f) => f.path), staged: fixesStaged })
+              : undefined
+          }
           onTidyUp={onTidyUp}
         />
         <RiskReport repoPath={repoPath} staged={staged} rulesOff={riskRulesOff} onOpen={openFinding} />
@@ -473,7 +487,8 @@ function ChangesView({
                 onUnstageHunk={showsStaged ? unstageHunk : undefined}
                 onDiscardHunk={untracked ? undefined : discardHunk}
                 fixups={fixups}
-                onFixupHunk={(target) => actions.run(fixUp([target]))}
+                onFixupHunk={fixUpHunk}
+                fixingUp={fixedFrom !== null && fixedFrom === targets}
                 canDiscardLines={!showsStaged && !untracked}
                 onForceLoad={() => setForcedPath(selectedPath)}
                 repoPath={repoPath}
@@ -501,15 +516,6 @@ function ChangesView({
           <p className="changes-empty">Select a file to see its diff.</p>
         )}
       </div>
-      {fixingUp && (
-        <FixupDialog
-          repoPath={repoPath}
-          paths={(showsStaged ? staged : unstaged).map((f) => f.path)}
-          staged={showsStaged}
-          onFixUp={fixUp}
-          onClose={() => setFixingUp(false)}
-        />
-      )}
     </div>
   )
 }
