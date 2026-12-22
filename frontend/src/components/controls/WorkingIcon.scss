@@ -1,0 +1,14 @@
+.working-icon {
+  flex-shrink: 0;
+  animation: current-client-turn 1s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes current-client-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

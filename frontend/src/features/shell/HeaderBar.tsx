@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useEventCallback, useOnClickOutside } from 'usehooks-ts'
 import BranchPill from '../../components/git/BranchPill'
+import WorkingIcon from '../../components/controls/WorkingIcon'
 import ContextMenu, { type ContextMenuItem, type ContextMenuState } from '../../components/controls/ContextMenu'
 import FileHistoryPanel from '../history/FileHistoryPanel'
 import IdentityBadge from '../../components/git/IdentityBadge'
@@ -236,6 +237,7 @@ function HeaderBar({
     items: ContextMenuItem[],
     disabled = false,
     due = false,
+    working = false,
   ) => {
     const name = capitalize(id)
     const blocked = operation ? `Finish the ${operationNoun(operation)} first` : null
@@ -249,7 +251,7 @@ function HeaderBar({
           disabled={!!blocked}
           title={blocked ?? title}
         >
-          <Icon size={14} strokeWidth={1.5} />
+          <WorkingIcon icon={Icon} working={working} strokeWidth={1.5} />
           <span className="header-bar-sync-label">{label}</span>
         </button>
         <button
@@ -464,6 +466,8 @@ function HeaderBar({
             { label: 'Fetch all remotes', onClick: fetchAllOp.fetchAll },
           ],
           syncing,
+          false,
+          fetchAllOp.running,
         )}
         {syncButton(
           'pull',

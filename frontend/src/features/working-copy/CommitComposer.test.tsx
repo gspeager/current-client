@@ -190,4 +190,28 @@ describe('CommitComposer button', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Commit type' }), 'feat')
     expect(screen.getByRole('textbox', { name: 'Scope' })).toBeInTheDocument()
   })
+
+  it('says a slow commit is running, takes no second one, and shows how it ended after a remount', async () => {
+    vi.mocked(IdentityService.GetCurrentUser).mockResolvedValue(user('Ada', 'ada@example.com'))
+    let failHook: (err: Error) => void = () => {}
+    const hook = new Promise<void>((_, reject) => (failHook = reject))
+    vi.mocked(CommitService.Commit).mockReturnValue(hook as ReturnType<typeof CommitService.Commit>)
+    const composer = (key: string) => (
+      <CommitComposer key={key} repoPath={REPO} stagedCount={1} onCommitted={vi.fn()} initialMessage="Add thing" />
+    )
+    const { rerender } = renderWithDialogs(composer('before'))
+
+    await userEvent.click(screen.getByRole('button', { name: /Commit 1 file/ }))
+    await userEvent.type(screen.getByPlaceholderText('Summary'), '{Control>}{Enter}{/Control}')
+
+    expect(await screen.findByRole('button', { name: 'Committing…' })).toBeDisabled()
+    expect(CommitService.Commit).toHaveBeenCalledTimes(1)
+
+    rerender(composer('after'))
+    expect(screen.getByRole('button', { name: 'Committing…' })).toBeDisabled()
+
+    failHook(new Error('Lint failed.'))
+    expect(await screen.findByText('Could not commit: Lint failed.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Commit 1 file/ })).toBeEnabled()
+  })
 })

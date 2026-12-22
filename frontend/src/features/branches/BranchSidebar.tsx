@@ -273,7 +273,11 @@ function BranchSidebar({
     setContextMenu({
       ...menuAnchor(e),
       items: [
-        { label: 'Check out', onClick: () => actions.checkout(localNameFor(name, remoteNames)), disabled: !!blocked },
+        {
+          label: 'Check out',
+          onClick: () => actions.checkout(localNameFor(name, remoteNames), name),
+          disabled: !!blocked,
+        },
         { label: 'Read through', onClick: () => readThrough({ ref: `refs/remotes/${name}` }) },
         {
           label: 'Delete on remote…',
@@ -306,6 +310,7 @@ function BranchSidebar({
       ciMark={ciMarks?.[b.tip]}
       reached={(tipReach?.[b.tip] ?? []).filter((r) => r.state === 'in').map((r) => r.environment)}
       overlap={overlapFor.get(b.name)}
+      checkingOut={actions.checkingOut === b.name}
       onCheckout={() => actions.checkout(b.name)}
       onOpenWorktree={() => void openWorktree(b.worktreePath)}
       onMenu={branchContextMenu(b)}
@@ -322,7 +327,8 @@ function BranchSidebar({
       incoming={!!conflict && name === conflict.theirs}
       local={localNames.has(localNameFor(name, remoteNames))}
       overlap={overlapFor.get(name)}
-      onCheckout={() => actions.checkout(localNameFor(name, remoteNames))}
+      checkingOut={actions.checkingOut === name}
+      onCheckout={() => actions.checkout(localNameFor(name, remoteNames), name)}
       onMenu={remoteMenu(name)}
     />
   )

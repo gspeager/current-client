@@ -19,10 +19,13 @@ import { useDialogs } from '../../lib/useDialogs'
 import { useDismissibleDetails } from '../../lib/useDismissibleDetails'
 import Kbd from '../../components/controls/Kbd'
 import { matchesShortcut, shortcutLabel } from '../../lib/shortcuts'
+import WorkingIcon from '../../components/controls/WorkingIcon'
 import SplitButton from '../../components/controls/SplitButton'
 import IdentityPrompt from './IdentityPrompt'
 import IdentityRuleWarning from './IdentityRuleWarning'
 import { capitalize } from '../../lib/text'
+import { useCommitting } from './useCommitting'
+import { useStillRunning } from '../../lib/useStillRunning'
 import './CommitComposer.scss'
 
 interface CommitComposerProps {
@@ -78,7 +81,8 @@ function CommitComposer({
   const [allowEmpty, setAllowEmpty] = useState(false)
   const { confirm } = useDialogs()
   const [menuOpen, setMenuOpen] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { committing, error, setError, run } = useCommitting(repoPath)
+  const working = useStillRunning(committing)
   const [coAuthors, setCoAuthors] = useState<AuthorInfo[]>([])
   const [coAuthorMenuOpen, setCoAuthorMenuOpen] = useState(false)
   const coAuthorMenuRef = useDismissibleDetails()
@@ -154,20 +158,22 @@ function CommitComposer({
   }
 
   const commit = (andPush: boolean) => {
-    setError(null)
     setMenuOpen(false)
-    CommitService.Commit(repoPath, joinMessage(subject, withCoAuthorTrailers(body, coAuthors)), amend, allowEmpty, sign)
-      .then(() => {
-        setMessage('', '')
-        setAmend(false)
-        setAllowEmpty(false)
-        setCoAuthors([])
-        onCommitted(`${amend ? 'Amended' : 'Committed'} ${subject}`)
-        if (andPush) {
-          onPushRequested?.()
-        }
-      })
-      .catch((err: unknown) => setError(`Could not commit: ${errorMessage(err)}`))
+    const message = joinMessage(subject, withCoAuthorTrailers(body, coAuthors))
+    run(() =>
+      CommitService.Commit(repoPath, message, amend, allowEmpty, sign)
+        .then(() => {
+          setMessage('', '')
+          setAmend(false)
+          setAllowEmpty(false)
+          setCoAuthors([])
+          onCommitted(`${amend ? 'Amended' : 'Committed'} ${subject}`)
+          if (andPush) {
+            onPushRequested?.()
+          }
+        })
+        .catch((err: unknown) => setError(`Could not commit: ${errorMessage(err)}`)),
+    )
   }
 
   const undoLastCommit = () => {
@@ -190,14 +196,16 @@ function CommitComposer({
 
   const continueOperation = () => {
     if (!conflict) return
-    setError(null)
-    ConflictService.ContinueWith(repoPath, joinMessage(subject, withCoAuthorTrailers(body, coAuthors)))
-      .then(() => {
-        setMessage('', '')
-        setCoAuthors([])
-        onCommitted()
-      })
-      .catch((err: unknown) => setError(`Could not continue: ${errorMessage(err)}`))
+    const message = joinMessage(subject, withCoAuthorTrailers(body, coAuthors))
+    run(() =>
+      ConflictService.ContinueWith(repoPath, message)
+        .then(() => {
+          setMessage('', '')
+          setCoAuthors([])
+          onCommitted()
+        })
+        .catch((err: unknown) => setError(`Could not continue: ${errorMessage(err)}`)),
+    )
   }
 
   const stillConflicted = conflict?.conflictedPaths.length ?? 0
@@ -210,6 +218,13 @@ function CommitComposer({
     if (subject.trim() === '') return 'Enter a commit message.'
     return null
   })()
+
+  const commitIcon = working ? <WorkingIcon /> : <GitCommitVertical size={14} strokeWidth={1.75} />
+  const commitLabel = amend
+    ? 'Amend'
+    : stagedCount === 0 && allowEmpty
+      ? 'Commit (empty)'
+      : `Commit ${plural(stagedCount, 'file')}`
 
   const onMessageKeyDown = (e: KeyboardEvent) => {
     if (matchesShortcut(e, 'mod+Enter') && blockReason === null) {
@@ -363,16 +378,20 @@ function CommitComposer({
           type="button"
           className="commit-composer-continue"
           onClick={continueOperation}
-          disabled={blockReason !== null}
+          disabled={blockReason !== null || working}
           title={blockReason ?? undefined}
         >
-          <GitCommitVertical size={14} strokeWidth={1.75} />
-          {blockReason ? blockReason.replace(/\.$/, '') : `Continue ${operationNoun(conflict.operation)}`}
+          {commitIcon}
+          {working
+            ? `Continuing ${operationNoun(conflict.operation)}…`
+            : blockReason
+              ? blockReason.replace(/\.$/, '')
+              : `Continue ${operationNoun(conflict.operation)}`}
         </button>
       ) : (
         <SplitButton
           onClick={() => commit(false)}
-          disabled={blockReason !== null}
+          disabled={blockReason !== null || working}
           menuLabel="More commit actions"
           placement="above"
           open={menuOpen}
@@ -392,27 +411,26 @@ function CommitComposer({
               <button
                 type="button"
                 onClick={() => commit(true)}
-                disabled={blockReason !== null}
+                disabled={blockReason !== null || committing}
                 title={blockReason ?? undefined}
               >
                 Commit and push
               </button>
               <div className="split-button-menu-divider" />
-              <button type="button" className="split-button-menu-destructive" onClick={undoLastCommit}>
+              <button
+                type="button"
+                className="split-button-menu-destructive"
+                onClick={undoLastCommit}
+                disabled={committing}
+              >
                 Undo last commit
               </button>
             </>
           }
         >
-          <GitCommitVertical size={14} strokeWidth={1.75} />
-          {blockReason
-            ? blockReason.replace(/\.$/, '')
-            : amend
-              ? 'Amend'
-              : stagedCount === 0 && allowEmpty
-                ? 'Commit (empty)'
-                : `Commit ${plural(stagedCount, 'file')}`}
-          {!blockReason && <Kbd>{shortcutLabel('mod+Enter')}</Kbd>}
+          {commitIcon}
+          {working ? (amend ? 'Amending…' : 'Committing…') : (blockReason?.replace(/\.$/, '') ?? commitLabel)}
+          {!blockReason && !working && <Kbd>{shortcutLabel('mod+Enter')}</Kbd>}
         </SplitButton>
       )}
       {error && <p className="commit-composer-error">{error}</p>}

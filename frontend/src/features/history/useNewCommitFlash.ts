@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import type { CommitInfo } from '@current-client-bindings/app'
 
-const NEW_COMMIT_FLASH_MS = 400
+// Outlasts .commit-row-new's hold and fade.
+const NEW_COMMIT_FLASH_MS = 600
 
 // The commits above the last top History showed, flashed once and then
 // cleared. Only the first load counts; no overlap with previousTopSha (a

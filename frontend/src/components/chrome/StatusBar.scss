@@ -28,6 +28,16 @@
   }
 }
 
+.status-bar-result {
+  animation: current-client-result var(--dur-base) var(--ease);
+}
+
+@keyframes current-client-result {
+  from {
+    opacity: 0;
+  }
+}
+
 .status-bar-branch {
   flex-shrink: 1;
   min-width: 0;

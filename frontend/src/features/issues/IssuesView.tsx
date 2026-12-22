@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { Plus, RefreshCw } from 'lucide-react'
+import WorkingIcon from '../../components/controls/WorkingIcon'
 import { HostService, type ListedIssue } from '@current-client-bindings/app'
 import IssueDetail from '../host-changes/IssueDetail'
 import { hostLogo, issueProvider } from '../../components/git/hostLogos'
@@ -124,7 +125,7 @@ function IssuesView({
           disabled={refreshing}
           aria-label="Refresh"
         >
-          <RefreshCw size={14} strokeWidth={1.75} />
+          <WorkingIcon icon={RefreshCw} working={refreshing} />
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
         {newIssue && (

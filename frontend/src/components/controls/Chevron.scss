@@ -1,0 +1,8 @@
+.chevron {
+  flex-shrink: 0;
+  transition: transform var(--dur-base) var(--ease);
+}
+
+.chevron-open {
+  transform: rotate(90deg);
+}

@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import { CommitService, type FileStatus } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
@@ -37,7 +38,7 @@ function RiskReport({ repoPath, staged, rulesOff, onOpen }: RiskReportProps) {
       <button type="button" className="risk-report-header" aria-expanded={open} onClick={() => setChoice(!open)}>
         <TriangleAlert size={12} strokeWidth={1.75} />
         <span>{plural(findings.length + leftOut, 'thing')} to check before committing</span>
-        {open ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
+        <Chevron open={open} />
       </button>
       <ul className="risk-report-list" hidden={!open}>
         {[...findings]

@@ -106,10 +106,15 @@
   @include patterns.selected-row;
 }
 
-// Appears instantly, then fades out over --dur-base.
+// Appears at once and holds, then fades to the row's own background.
 .commit-row-new {
-  background: color-mix(in srgb, var(--tertiary) 22%, transparent);
-  transition: background var(--dur-base) var(--ease);
+  animation: current-client-new-commit var(--dur-base) var(--ease) 400ms backwards;
+}
+
+@keyframes current-client-new-commit {
+  from {
+    background: color-mix(in srgb, var(--tertiary) 22%, transparent);
+  }
 }
 
 .commit-row-graph {
