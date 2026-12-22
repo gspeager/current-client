@@ -111,7 +111,7 @@
   color: var(--on-surface);
   background: var(--surface-highest);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--outline-variant);
   }
 }
