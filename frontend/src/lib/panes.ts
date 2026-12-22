@@ -6,7 +6,13 @@ export function cyclePanes(backwards: boolean, root: Document | HTMLElement = do
   const shown = [...root.querySelectorAll<HTMLElement>('[data-pane]')].filter(visible)
   const panes = shown.filter((p) => !shown.some((other) => other !== p && p.contains(other)))
   if (panes.length === 0) return
-  const at = panes.findIndex((p) => p.contains(document.activeElement))
+  const active = document.activeElement
+  let at = panes.findIndex((p) => p.contains(active))
+  if (at === -1 && active && active !== document.body) {
+    // On a panel around panes, such as one just opened: the first of them is next.
+    const first = panes.findIndex((p) => active.contains(p))
+    if (first !== -1) at = backwards ? first : first - 1
+  }
   const next = panes[(at + (backwards ? -1 : 1) + panes.length) % panes.length]
   const target =
     [...next.querySelectorAll<HTMLElement>('[tabindex="0"]')].find(visible) ??

@@ -1,4 +1,8 @@
+@use '../../styles/patterns';
+
 .title-tooltip {
+  @include patterns.appear(var(--dur-fast));
+
   position: fixed;
   z-index: var(--z-tooltip);
   // Near the window's edge, shrink-to-fit would collapse it to the space left.

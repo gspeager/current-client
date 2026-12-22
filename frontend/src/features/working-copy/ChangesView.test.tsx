@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { useMemo, useState } from 'react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   ConflictService,
@@ -18,6 +19,7 @@ import { Links } from '@current-client-bindings/core/hostlink'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { isStagedStatus, isUnstagedStatus } from './fileStatus'
 import { giveElementsLayout } from '../../test/bindings'
+import { CurrentClientRootContext } from '../../lib/currentClientRoot'
 import ChangesView from './ChangesView'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -125,6 +127,167 @@ describe('ChangesView staging', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Unstage src/app.ts' }))
 
     expect(StatusService.UnstageFile).toHaveBeenCalledWith(REPO, 'src/app.ts')
+  })
+
+  describe('marking the row where it lands', () => {
+    const staged = (path: string) => file(path, { indexStatus: 'M', worktreeStatus: '.' })
+    const both = (path: string) => file(path, { indexStatus: 'M', worktreeStatus: 'M' })
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+    // The next status is read when asked for, as the app's is.
+    const setUp = (files: FileStatus[]) => {
+      let next = files
+      let ready = () => sleep(5)
+      const Harness = () => {
+        const [current, setCurrent] = useState(files)
+        const workingTree = useMemo(
+          () => ({ ...workingTreeFor(current), loadStatus: () => void ready().then(() => setCurrent([...next])) }),
+          [current],
+        )
+        return <ChangesView repoPath={REPO} workingTree={workingTree} />
+      }
+      const Shown = () => {
+        const [active, setActive] = useState(true)
+        const root = useMemo(() => ({ element: null, active }), [active])
+        return (
+          <CurrentClientRootContext.Provider value={root}>
+            <button onClick={() => setActive(!active)}>Other view</button>
+            <Harness />
+          </CurrentClientRootContext.Provider>
+        )
+      }
+      renderWithDialogs(<Shown />)
+      vi.mocked(StatusService.StageFile).mockResolvedValue()
+      vi.mocked(StatusService.UnstageFile).mockResolvedValue()
+      vi.mocked(StatusService.StageFiles).mockResolvedValue()
+      return (files: FileStatus[], when = () => sleep(5)) => {
+        next = files
+        ready = when
+      }
+    }
+    const marked = () =>
+      [...document.querySelectorAll('.file-row-landed')].map((row) =>
+        within(row as HTMLElement)
+          .getByRole('checkbox')
+          .getAttribute('aria-label'),
+      )
+    const toggle = (name: string) => userEvent.click(screen.getByRole('checkbox', { name }))
+
+    it('marks one file staged or unstaged, only the latest, and clears it', async () => {
+      const status = setUp([file('a.ts'), file('b.ts')])
+      status([staged('a.ts'), file('b.ts')])
+      await toggle('Stage a.ts')
+      await waitFor(() => expect(marked()).toEqual(['Unstage a.ts']))
+
+      // Edited again meanwhile, so it's in both groups.
+      status([staged('a.ts'), both('b.ts')])
+      await toggle('Stage b.ts')
+      await waitFor(() => expect(marked()).toEqual(['Unstage b.ts']))
+
+      status([file('a.ts'), staged('b.ts')])
+      await toggle('Unstage a.ts')
+      await waitFor(() => expect(marked()).toEqual(['Stage a.ts']))
+      await waitFor(() => expect(marked()).toEqual([]))
+      // A later status doesn't bring it back.
+      status([{ ...file('a.ts'), workAdded: 7 }, staged('b.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      expect(await screen.findByText('+7')).toBeInTheDocument()
+      expect(marked()).toEqual([])
+    })
+
+    it('marks nothing for several files, or for one staged elsewhere', async () => {
+      const status = setUp([file('a.ts'), file('b.ts'), file('c.ts')])
+      status([staged('a.ts'), file('b.ts'), file('c.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      expect(await screen.findByRole('checkbox', { name: 'Unstage a.ts' })).toBeInTheDocument()
+      expect(marked()).toEqual([])
+
+      status([staged('a.ts'), staged('b.ts'), staged('c.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Stage all' }))
+      expect(await screen.findByRole('checkbox', { name: 'Unstage c.ts' })).toBeInTheDocument()
+      expect(marked()).toEqual([])
+    })
+
+    it('gives every row its own height once the groups change', async () => {
+      const status = setUp([staged('a.ts'), file('b.ts'), file('c.ts')])
+      status([staged('a.ts'), staged('b.ts'), file('c.ts')])
+      await toggle('Stage b.ts')
+      await screen.findByRole('checkbox', { name: 'Unstage b.ts' })
+      const top = (row: Element) => Number(/translateY\((\d+)px\)/.exec((row as HTMLElement).style.transform)![1])
+      const tops = [...document.querySelectorAll('.changes-section-header, .file-row')].map(top)
+      // Two headers of 20 px and three files of 28 px, in the new order.
+      expect(tops).toEqual([0, 20, 48, 76, 96])
+    })
+
+    it('waits for a slow status to show the row', async () => {
+      const status = setUp([file('a.ts')])
+      status([staged('a.ts')], () => sleep(700))
+      await toggle('Stage a.ts')
+      await waitFor(() => expect(marked()).toEqual(['Unstage a.ts']), { timeout: 2000 })
+    })
+
+    it('marks nothing on coming back to Changes', async () => {
+      const status = setUp([file('a.ts'), file('b.ts')])
+      let answer = () => {}
+      status([staged('a.ts'), file('b.ts')], () => new Promise((resolve) => (answer = resolve)))
+      await toggle('Stage a.ts')
+      await userEvent.click(screen.getByRole('button', { name: 'Other view' }))
+      answer()
+      await screen.findByRole('checkbox', { name: 'Unstage a.ts' })
+      await userEvent.click(screen.getByRole('button', { name: 'Other view' }))
+      status([staged('a.ts'), file('b.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+      expect(marked()).toEqual([])
+    })
+
+    it('marks the row of a rename when its second half is staged', async () => {
+      const status = setUp([
+        file('new.ts', { indexStatus: 'A', worktreeStatus: '.' }),
+        file('old.ts', { worktreeStatus: 'D' }),
+      ])
+      status([file('new.ts', { indexStatus: 'R', worktreeStatus: '.', origPath: 'old.ts' })])
+      await toggle('Stage old.ts')
+      await waitFor(() => expect(marked()).toEqual(['Unstage old.ts → new.ts']))
+    })
+
+    it('marks nothing for a file that failed to stage, however it is staged later', async () => {
+      const status = setUp([file('a.ts')])
+      vi.mocked(StatusService.StageFile).mockRejectedValue(new Error('index.lock exists'))
+      await toggle('Stage a.ts')
+      await screen.findByText(/index\.lock exists/)
+      status([staged('a.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await screen.findByRole('checkbox', { name: 'Unstage a.ts' })
+      expect(marked()).toEqual([])
+    })
+
+    it('marks nothing when the rest are staged right after one', async () => {
+      const status = setUp([file('a.ts'), file('b.ts')])
+      status([staged('a.ts'), staged('b.ts')])
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Stage a.ts' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Stage all' }))
+      expect(await screen.findByRole('checkbox', { name: 'Unstage b.ts' })).toBeInTheDocument()
+      expect(marked()).toEqual([])
+    })
+
+    it('marks nothing when a hunk is staged of a file in both groups', async () => {
+      const line = { kind: 'added', oldLine: 0, newLine: 1, content: 'x', moved: false, inOurs: false, inTheirs: false }
+      vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(
+        new FileDiff({ hunks: [{ header: '@@ -1 +1 @@', raw: 'raw', lines: [line] }] }),
+      )
+      vi.mocked(DiffService.StageHunk).mockResolvedValue()
+      const status = setUp([both('a.ts')])
+      status([{ ...both('a.ts'), indexAdded: 7 }])
+      await userEvent.click(
+        screen
+          .getByRole('checkbox', { name: 'Stage a.ts' })
+          .closest('.file-row')!
+          .querySelector('button.file-row-path')!,
+      )
+      await userEvent.click(await screen.findByRole('button', { name: /^Stage hunk/ }))
+      expect(await screen.findByText('+7')).toBeInTheDocument()
+      expect(marked()).toEqual([])
+    })
   })
 
   describe('Space', () => {

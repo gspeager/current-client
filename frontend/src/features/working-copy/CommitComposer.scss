@@ -164,6 +164,8 @@
 }
 
 .commit-composer-coauthors-menu {
+  @include patterns.menu-above;
+
   position: absolute;
   right: 0;
   bottom: calc(100% + var(--space-xs));

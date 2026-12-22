@@ -62,17 +62,19 @@ function ContextMenu({ state, onClose }: ContextMenuProps) {
   const { x, y, items, align = 'start' } = state
   const ref = useRef<HTMLDivElement>(null)
   const opener = useRef(document.activeElement)
-  const [position, setPosition] = useState({ left: x, top: y, visible: false })
+  const [position, setPosition] = useState({ left: x, top: y, visible: false, above: false })
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const { width, height } = el.getBoundingClientRect()
     const left = align === 'end' ? x - width : x
+    const top = Math.min(y, window.innerHeight - height - 4)
     setPosition({
       left: Math.max(4, Math.min(left, window.innerWidth - width - 4)),
-      top: Math.min(y, window.innerHeight - height - 4),
+      top,
       visible: true,
+      above: top + height / 2 < y,
     })
   }, [x, y, align])
 
@@ -116,7 +118,7 @@ function ContextMenu({ state, onClose }: ContextMenuProps) {
   return (
     <div
       ref={ref}
-      className="context-menu"
+      className={clsx('context-menu', position.visible && `context-menu-${position.above ? 'above' : 'below'}`)}
       role="menu"
       onKeyDown={moveFocus}
       style={{

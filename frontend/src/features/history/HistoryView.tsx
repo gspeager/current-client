@@ -491,7 +491,7 @@ function HistoryView({
               onCopyAsciiGraph={copyAsciiGraph}
               onSaveImage={rows.length > 0 ? saveImage : undefined}
               readThrough={
-                shownBranch
+                shownBranch && branches?.includes(shownBranch) !== false
                   ? { branch: shownBranch, open: () => openReadThrough({ ref: `refs/heads/${shownBranch}` }) }
                   : undefined
               }

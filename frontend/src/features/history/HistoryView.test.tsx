@@ -792,6 +792,17 @@ describe('HistoryView branch filter', () => {
     expect(screen.getByRole('button', { name: 'Read through main' })).toBeEnabled()
   })
 
+  it.each(['a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0', 'origin/main'])(
+    'has nothing to read through from %s, which is no local branch',
+    async (initialRef) => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      localBranches('main')
+      renderHistory({ initialRef, currentBranch: 'main' })
+      await screen.findByRole('option', { name: 'main' })
+      expect(screen.getByRole('button', { name: 'Read through' })).toBeDisabled()
+    },
+  )
+
   it('has nothing to read through on a detached HEAD', async () => {
     vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
     localBranches('main')

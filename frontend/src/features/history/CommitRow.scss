@@ -122,15 +122,8 @@
   @include patterns.selected-row;
 }
 
-// Appears at once and holds, then fades to the row's own background.
 .commit-row-new {
-  animation: current-client-new-commit var(--dur-base) var(--ease) 400ms backwards;
-}
-
-@keyframes current-client-new-commit {
-  from {
-    background: color-mix(in srgb, var(--tertiary) 22%, transparent);
-  }
+  @include patterns.arrived;
 }
 
 .commit-row-graph {

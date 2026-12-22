@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   BranchChange,
@@ -9,6 +9,7 @@ import {
   PlatformService,
   RemoteService,
 } from '@current-client-bindings/app'
+import { renderWithDialogs } from '../../test/render'
 import CurrentChangeSection from './CurrentChangeSection'
 
 const change = new BranchChange({
@@ -52,7 +53,7 @@ describe('CurrentChangeSection', () => {
       }),
     )
     const onOpenChange = vi.fn()
-    render(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} onOpenChange={onOpenChange} />)
+    renderWithDialogs(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} onOpenChange={onOpenChange} />)
 
     const section = await screen.findByRole('region', { name: 'Pull request for main' })
     const conflict = within(section).getByRole('button', { name: /Conflicts with !138 by Ada in app\/x.go, README.md/ })
@@ -76,7 +77,7 @@ describe('CurrentChangeSection', () => {
     )
     vi.mocked(PlatformService.OpenWebPage).mockResolvedValue()
     const onOpenChange = vi.fn()
-    render(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} onOpenChange={onOpenChange} />)
+    renderWithDialogs(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} onOpenChange={onOpenChange} />)
 
     const section = await screen.findByRole('region', { name: 'Merge request for feature' })
     expect(within(section).getByText('Add the thing')).toBeInTheDocument()
@@ -102,7 +103,7 @@ describe('CurrentChangeSection', () => {
     )
     vi.mocked(RemoteService.CreateChangeLink).mockResolvedValue('https://gitlab.com/g/r/-/merge_requests/new?x')
     vi.mocked(PlatformService.OpenWebPage).mockResolvedValue()
-    render(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} />)
+    renderWithDialogs(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} />)
 
     const row = await screen.findByRole('button', { name: 'None open · Create…' })
     expect(row).toHaveClass('current-change-row')
@@ -118,7 +119,7 @@ describe('CurrentChangeSection', () => {
       new CurrentChange({ branch: 'topic', enabled: true, proposable: true, kind: 'pull request', change: null }),
     )
     const onPushToCreate = vi.fn()
-    render(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} onPushToCreate={onPushToCreate} />)
+    renderWithDialogs(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} onPushToCreate={onPushToCreate} />)
 
     const row = await screen.findByRole('button', { name: 'Push to create' })
     expect(row).toHaveClass('current-change-row')
@@ -130,7 +131,7 @@ describe('CurrentChangeSection', () => {
     vi.mocked(HostService.CurrentChange).mockResolvedValue(
       new CurrentChange({ branch: 'main', upstream: 'origin/main', enabled: true, proposable: false, change: null }),
     )
-    const { container } = render(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} />)
+    const { container } = renderWithDialogs(<CurrentChangeSection repoPath="/repos/app" refreshKey={0} />)
 
     await waitFor(() => expect(HostService.Forecast).toHaveBeenCalled())
     expect(container).toBeEmptyDOMElement()
@@ -140,7 +141,7 @@ describe('CurrentChangeSection', () => {
     vi.mocked(HostService.CurrentChange).mockResolvedValue(
       new CurrentChange({ branch: 'feature', enabled: false, change }),
     )
-    render(<CurrentChangeSection repoPath="/repos/other" refreshKey={0} />)
+    renderWithDialogs(<CurrentChangeSection repoPath="/repos/other" refreshKey={0} />)
     await waitFor(() => expect(HostService.CurrentChange).toHaveBeenCalledWith('/repos/other'))
     expect(screen.queryByRole('region')).not.toBeInTheDocument()
   })
