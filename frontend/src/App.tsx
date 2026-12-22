@@ -149,7 +149,7 @@ function App({
   const host = useHostState(repo.repoPath, viewPath)
   const { integration, changesLabel, issuesOn } = host
   const hostLinks = useHostLinks(viewPath ?? '')
-  const { repoVersion, bumpRepoVersion, justBumped } = useRepoVersion()
+  const { repoVersion, bumpRepoVersion, refreshRepoVersion, justBumped } = useRepoVersion()
   // The branch's known change, to offer a create link only while it has none.
   const changes = useBranchChanges(viewPath ?? '', repoVersion)
   const { lastFetchedAt, reloadLastFetchTime } = useLastFetchTime(viewPath)
@@ -260,7 +260,7 @@ function App({
     if (!refChanged) {
       reloadConflictState()
     } else if (!justBumped()) {
-      bumpRepoVersion()
+      refreshRepoVersion()
       reloadLastFetchTime()
     }
   }

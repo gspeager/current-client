@@ -1,5 +1,6 @@
 import { BranchService } from '@current-client-bindings/app'
-import type { Cancellable } from './cancellableOperation'
+import { cancellation, type Cancellable } from './cancellableOperation'
+import { messageOf } from './errors'
 import type { Dialogs } from './useDialogs'
 
 export const KEPT_LOCAL = "Kept local: Current Client doesn't push it. git push in a terminal still does."
@@ -36,24 +37,40 @@ export async function allowKeptLocal(
     confirmLabel: 'Allow pushing',
   })
   if (!confirmed) return null
-  const mark = async (on: boolean) => {
-    for (const name of held) await BranchService.SetKeepLocal(repoPath, name, on)
+  const takeOff = async () => {
+    for (const name of held) await BranchService.SetKeepLocal(repoPath, name, false)
+  }
+  const putBack = async () => {
+    const left: string[] = []
+    for (const name of held) await BranchService.SetKeepLocal(repoPath, name, true).catch(() => left.push(name))
+    return left
   }
   return (push) => {
+    let cancelled = false
     // Held in an object, since a promise of a promise is only its result.
-    const started = mark(false).then(() => ({ sending: push() }))
+    const started = takeOff().then(() => {
+      if (cancelled) throw cancellation()
+      return { sending: push() }
+    })
     const sent = started
       .then(({ sending }) => sending)
       .catch(async (err: unknown) => {
-        await mark(true).catch(() => {})
+        const left = await putBack()
+        if (left.length) {
+          const message = `Could not keep ${left.join(', ')} local again. ${messageOf(err)}`
+          // With what Git printed.
+          throw Object.assign(new Error(message), { cause: (err as { cause?: unknown }).cause })
+        }
         throw err
       })
     return Object.assign(sent, {
-      cancel: () =>
-        started.then(
+      cancel: () => {
+        cancelled = true
+        return started.then(
           ({ sending }) => sending.cancel(),
           () => {},
-        ),
+        )
+      },
     })
   }
 }

@@ -14,6 +14,8 @@ interface OperationState {
 
 const IDLE: OperationState = { running: false, error: null }
 
+export const cancellation = () => Object.assign(new Error('Cancelled.'), { name: 'CancelError' })
+
 function isCancellation(err: unknown): boolean {
   return err instanceof Error && err.name === 'CancelError'
 }

@@ -656,14 +656,14 @@ describe('HistoryView', () => {
       expect(selected()).toEqual(['Elsewhere'])
     })
 
-    it('do not copy the hashes of the range before, while a longer one is read', async () => {
+    it('have no menu while a longer range is read, and stay selected', async () => {
       await setUp({ initialSelectedSha: sha(3), initialRangeEnd: sha(2) })
       await panel().findByText('2 commits')
       vi.mocked(HistoryService.GetCommitRange).mockReturnValue(new Promise(() => {}) as never)
       fireEvent.click(row(/^First/), { shiftKey: true })
       fireEvent.contextMenu(row(/^Second/))
-      expect(screen.getByRole('menuitem', { name: 'Cherry-pick' })).toBeInTheDocument()
-      expect(screen.queryByRole('menuitem', { name: 'Copy hashes' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
+      expect(selected()).toEqual(['Third', 'Second', 'First'])
     })
   })
 

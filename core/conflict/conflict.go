@@ -342,7 +342,7 @@ func split(content string, size int, side [4]string, again func() []raw) (parts 
 	start, conflicts := 0, 0
 	// One of theirs can open what looks like a conflict, once the merge put a line of each
 	// side in it.
-	ownMarkers := slices.ContainsFunc(append(lines(left.text), lines(right.text)...), func(line string) bool { return marks(line, '<', size) })
+	sidesHaveMarkers := slices.ContainsFunc(append(lines(left.text), lines(right.text)...), func(line string) bool { return marks(line, '<', size) })
 	text := func(end int) {
 		if start < end {
 			parts = append(parts, raw{text: strings.Join(all[start:end], ""), markers: markersIn(all[start:end], size, left, right)})
@@ -353,7 +353,7 @@ func split(content string, size int, side [4]string, again func() []raw) (parts 
 			continue
 		}
 		found, certain := regions(all, i, size, left, right, base)
-		if !certain || ownMarkers && len(found) > 0 {
+		if !certain || sidesHaveMarkers && len(found) > 0 {
 			found = nil
 			for _, m := range again() {
 				if one, ok := m.at(all, i, size); ok && !slices.Contains(found, one) {

@@ -155,6 +155,28 @@ describe('CurrentClientApp embedding', () => {
     expect(workingCopy).toHaveAttribute('aria-current', 'page')
   })
 
+  it('shows both of two quick changes from outside the app', async () => {
+    stubStartup(['/repos/app'], '/repos/app')
+    const status = { current: 'secret', upstream: '', ahead: 0, behind: 0 }
+    const branch = (keptLocal: boolean) =>
+      vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ ...status, keptLocal } as never)
+    branch(true)
+    render(<CurrentClientApp />)
+    const mark = () => document.querySelector('.header-bar-repo')?.getAttribute('title')
+    await waitFor(() => expect(mark()).toMatch(/^Kept local/))
+    const runtime = (window as unknown as { _wails: { dispatchWailsEvent: (event: object) => void } })._wails
+    const changed = () =>
+      act(async () =>
+        runtime.dispatchWailsEvent({ name: 'repo:files-changed', data: { repoPath: '/repos/app', refChanged: true } }),
+      )
+    branch(false)
+    await changed()
+    await waitFor(() => expect(mark()).toBeNull())
+    branch(true)
+    await changed()
+    await waitFor(() => expect(mark()).toMatch(/^Kept local/))
+  })
+
   it("opens another worktree on Changes from its row in History, and shows none when they're off", async () => {
     stubStartup(['/repos/app'], '/repos/app')
     const sha = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0'
