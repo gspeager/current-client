@@ -2,6 +2,7 @@ import { createRef } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  BlameService,
   BranchService,
   GitService,
   HistoryService,
@@ -85,7 +86,7 @@ describe('CurrentClientApp embedding', () => {
     stubStartup(['/repos/a'], '/repos/a')
     vi.mocked(HistoryService.ResolveCommit).mockResolvedValue('a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0')
     vi.mocked(HistoryService.GetHistory).mockResolvedValue([])
-    vi.mocked(HistoryService.GetBlame).mockResolvedValue([])
+    vi.mocked(BlameService.GetBlame).mockResolvedValue([])
     const request = (view: string, target: string) =>
       new OpenRequestInfo({ path: '/repos/b', confirm: false, problem: '', view, target })
     vi.mocked(RepositoryService.TakeOpenRequests).mockResolvedValueOnce([request('history', 'refs/heads/topic')])
