@@ -100,6 +100,16 @@ func GetIndexDiff(ctx context.Context, repoPath, path string, ignoreWhitespace b
 	return runDiff(ctx, repoPath, diffArgs([]string{"--cached"}, ignoreWhitespace, path))
 }
 
+// GetUnconvertedDiff is the index's diff, or else the working tree's, in the file's own
+// text where a textconv filter would show something else in its place.
+func GetUnconvertedDiff(ctx context.Context, repoPath, path string, staged bool) (FileDiff, error) {
+	args := []string{"--no-textconv"}
+	if staged {
+		args = append(args, "--cached")
+	}
+	return runDiff(ctx, repoPath, diffArgs(args, false, path))
+}
+
 // GetRenamedIndexDiff is GetIndexDiff for a staged rename: given both paths,
 // git pairs them and shows only what changed, rather than the whole file as new.
 func GetRenamedIndexDiff(ctx context.Context, repoPath, origPath, path string, ignoreWhitespace bool) (FileDiff, error) {
