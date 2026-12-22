@@ -11,10 +11,11 @@ interface Seen {
   open: MapEditInfo[] | null
   others: WorktreeEditsInfo[] | null
   error: string | null
+  othersError: string | null
 }
 
 const NONE: MapEditInfo[] = []
-const NOTHING: Seen = { open: null, others: null, error: null }
+const NOTHING: Seen = { open: null, others: null, error: null, othersError: null }
 
 interface EditsOptions {
   // What was seen is forgotten when it turns off, and kept while it's paused.
@@ -51,18 +52,23 @@ export function useEdits(
   )
   useRepeatedRead(
     async (wanted) => {
-      const found = await ExploreService.OtherEdits(repoPath).catch(() => null)
-      if (!found || !wanted()) return
-      setSeen((was) => ({
-        ...was,
-        others: found.map((worktree) => {
-          const before = was.others?.find(({ path }) => path === worktree.path)?.files
-          return {
-            ...worktree,
-            files: withDeletions(worktree.files, was.others ? (before ?? []) : undefined, Date.now()),
-          }
-        }),
-      }))
+      try {
+        const found = await ExploreService.OtherEdits(repoPath)
+        if (!wanted()) return
+        setSeen((was) => ({
+          ...was,
+          others: found.map((worktree) => {
+            const before = was.others?.find(({ path }) => path === worktree.path)?.files
+            return {
+              ...worktree,
+              files: withDeletions(worktree.files, was.others ? (before ?? []) : undefined, Date.now()),
+            }
+          }),
+          othersError: null,
+        }))
+      } catch (error) {
+        if (wanted()) setSeen((was) => ({ ...was, othersError: errorMessage(error) }))
+      }
     },
     { key: repoPath, on: reading && all },
   )
@@ -75,7 +81,8 @@ export function useEdits(
   const open = useStableValue(seen.open ?? NONE)
   const now = useTime(files, window, reading)
   const shown = useMemo(() => within(files, now, window), [files, now, window])
-  return useMemo(() => ({ files: shown, open, now, error: seen.error }), [shown, open, now, seen.error])
+  const error = seen.error ?? (all ? seen.othersError : null)
+  return useMemo(() => ({ files: shown, open, now, error }), [shown, open, now, error])
 }
 
 // The time, which moves on only when that changes what's shown.

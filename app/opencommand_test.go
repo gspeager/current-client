@@ -149,6 +149,9 @@ func TestACommandOnAFileOpensALinkedRepositoryAsTheOthersDo(t *testing.T) {
 	gittest.CommitFile(t, repo, "a.txt", "a", "first")
 	linked := filepath.Join(t.TempDir(), "linked")
 	if err := os.Symlink(repo, linked); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skip("links need a privilege there")
+		}
 		t.Fatal(err)
 	}
 	var s RepositoryService

@@ -4,8 +4,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 
 interface RovingOptions {
   // Selects the row as the arrow keys reach it, as in a commit or file list, with
-  // a Shift-click while Shift is held. As a
-  // selector, only the rows it matches: not one that opens something else.
+  // a Shift-click while Shift is held. As a selector, only the rows it matches: not
+  // one that opens something else.
   selectOnMove?: boolean | string
   // Left and right move between rows, as in a row of tabs.
   horizontal?: boolean

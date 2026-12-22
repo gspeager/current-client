@@ -55,8 +55,18 @@ export function keepConflictDrafts(repoPath: string, conflicted: string[]) {
   }
 }
 
-// The draft stays, not to be changed, until the caller drops it.
-export async function saveConflictDraft(repoPath: string, path: string) {
+const saves = new Map<string, Promise<void>>()
+
+// The draft stays, not to be changed, until the caller drops it. A second save waits for
+// the first.
+export function saveConflictDraft(repoPath: string, path: string): Promise<void> {
+  const key = keyOf(repoPath, path)
+  const save = saves.get(key) ?? writeDraft(repoPath, path).finally(() => saves.delete(key))
+  saves.set(key, save)
+  return save
+}
+
+async function writeDraft(repoPath: string, path: string) {
   const draft = conflictDraft(repoPath, path)
   if (!draft) return
   const choices = Object.entries(draft.choices).map(([part, { take, text }]) => ({

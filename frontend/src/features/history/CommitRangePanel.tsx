@@ -26,7 +26,6 @@ interface CommitRangePanelProps {
   onClose: () => void
 }
 
-// The inspector for several commits: what they changed together.
 function CommitRangePanel({
   repoPath,
   range,

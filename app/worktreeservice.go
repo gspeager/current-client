@@ -204,7 +204,6 @@ type WorktreeChanges struct {
 	Changed int    `json:"changed"`
 }
 
-// OtherChanges is the other worktrees that have uncommitted changes.
 func (s *WorktreeService) OtherChanges(repoPath string) ([]WorktreeChanges, error) {
 	others, err := board.OtherWorktrees(context.Background(), repoPath)
 	if err != nil {

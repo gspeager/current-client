@@ -18,7 +18,6 @@ interface StackSectionProps {
   repoPath: string
   list: StackListInfo
   current: string | null
-  // The branches kept local.
   keptLocal: string[]
   inOperation: boolean
   // The root whose Restack dialog is open; also set from elsewhere, such as Go to anything.
@@ -100,9 +99,8 @@ function StackSection({
         confirmLabel: 'Push all',
       })
       if (!confirmed) return
-      await allow()
       void push.run(
-        (auth) => StackService.PushAll(repoPath, stack.root, remote, auth),
+        (auth) => allow(() => StackService.PushAll(repoPath, stack.root, remote, auth)),
         () => {
           setNotice(`Pushed ${plural(branches.length, 'branch', 'branches')}.`)
           onChanged()

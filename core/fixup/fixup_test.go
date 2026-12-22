@@ -415,14 +415,11 @@ func TestTheFilesOwnTextIsCommitted(t *testing.T) {
 
 func TestNothingIsFetchedToFindATarget(t *testing.T) {
 	from := branch(t)
-	gittest.Run(t, from, "config", "uploadpack.allowFilter", "true")
-	dir := filepath.Join(t.TempDir(), "partial")
-	gittest.Run(t, from, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(from), dir)
+	dir, missing := gittest.PartialClone(t, from)
 	gittest.Run(t, dir, "config", "user.email", "test@example.com")
 	gittest.Run(t, dir, "config", "user.name", "Test")
 	gittest.CommitFile(t, dir, "a.txt", edited(map[int]string{150: "mine\n"}), "mine")
 	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n", 150: "MINE\n"}))
-	missing := func() string { return gittest.Output(t, dir, "rev-list", "--objects", "--all", "--missing=print") }
 	before := missing()
 	if !strings.Contains(before, "\n?") {
 		t.Fatal("nothing is missing to begin with")

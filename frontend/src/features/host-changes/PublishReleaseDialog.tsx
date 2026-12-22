@@ -56,10 +56,9 @@ function PublishReleaseForm({
     void run(async () => {
       const allow = await allowKeptLocal(confirm, repoPath, 'tags', [draft.tag], draft.remote)
       if (!allow) return
-      await allow()
       setPublished(
         await withSignIn(async (auth) => {
-          await TagService.PushTag(repoPath, draft.remote, draft.tag, auth)
+          await allow(() => TagService.PushTag(repoPath, draft.remote, draft.tag, auth))
           return HostService.PublishRelease(repoPath, { tag: draft.tag, name, notes })
         }, signIn),
       )

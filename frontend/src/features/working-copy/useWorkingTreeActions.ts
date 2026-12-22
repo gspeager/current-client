@@ -24,7 +24,11 @@ export function useWorkingTreeActions(repoPath: string, loadStatus: () => void, 
         setMoved(move)
         loadStatus()
       })
-      .catch(fail)
+      .catch((err: unknown) => {
+        fail(err)
+        // Part of it can be done.
+        loadStatus()
+      })
   }
 
   const discardFile = async (f: FileStatus) => {

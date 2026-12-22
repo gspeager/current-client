@@ -56,7 +56,6 @@ type File struct {
 	Whole bool
 }
 
-// Take is what a conflict becomes.
 type Take string
 
 const (
@@ -341,6 +340,9 @@ func split(content string, size int, side [4]string, again func() []raw) (parts 
 	all := lines(content)
 	left, right, base := &version{text: unix(side[2])}, &version{text: unix(side[3])}, &version{text: unix(side[1])}
 	start, conflicts := 0, 0
+	// One of theirs can open what looks like a conflict, once the merge put a line of each
+	// side in it.
+	sidesHaveMarkers := slices.ContainsFunc(append(lines(left.text), lines(right.text)...), func(line string) bool { return marks(line, '<', size) })
 	text := func(end int) {
 		if start < end {
 			parts = append(parts, raw{text: strings.Join(all[start:end], ""), markers: markersIn(all[start:end], size, left, right)})
@@ -351,7 +353,7 @@ func split(content string, size int, side [4]string, again func() []raw) (parts 
 			continue
 		}
 		found, certain := regions(all, i, size, left, right, base)
-		if !certain {
+		if !certain || sidesHaveMarkers && len(found) > 0 {
 			found = nil
 			for _, m := range again() {
 				if one, ok := m.at(all, i, size); ok && !slices.Contains(found, one) {
@@ -416,7 +418,7 @@ const mostLikeMarkers = 16
 // regions is the conflicts that the one opened at from can be. certain is false when
 // there can be others or there's more than one.
 func regions(all []string, from, size int, left, right, base *version) (found []region, certain bool) {
-	seen, opensLater := 0, false
+	seen := 0
 	// A longer block isn't in a side either once a shorter one isn't.
 	ours := func(end int) bool {
 		_, ok := left.find(strings.Join(all[from+1:end], ""))
@@ -440,10 +442,6 @@ func regions(all []string, from, size int, left, right, base *version) (found []
 			if seen++; seen > mostLikeMarkers {
 				return nil, false
 			}
-			// The conflict can open at a later one of these.
-			if slices.ContainsFunc(all[from+1:bar], func(line string) bool { return marks(line, '<', size) }) {
-				opensLater = true
-			}
 			for at := middle + 1; at < len(all); at++ {
 				if !marks(all[at], '>', size) {
 					continue
@@ -463,7 +461,7 @@ func regions(all []string, from, size int, left, right, base *version) (found []
 			}
 		}
 	}
-	return found, len(found) == 0 || len(found) == 1 && !opensLater
+	return found, len(found) < 2
 }
 
 // at is where the lines from a marker on are this conflict's, with its sides and base.

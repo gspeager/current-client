@@ -117,7 +117,7 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
             ? StatusService.StageFile(repoPath, paths[0])
             : StatusService.StageFiles(repoPath, paths))
         } catch (err) {
-          // The status isn't read again after an error.
+          // Still to resolve, from what's now in the file.
           written.forEach((path) => setConflictDraft(repoPath, path, null))
           throw err
         }

@@ -26,9 +26,8 @@ function Named({ label, items, count }: NamedProps) {
   if (count === 1) {
     const [{ path, detail }] = items
     return (
-      <p className="worktrees-panel-note">
-        {label}: {path}
-        {detail && ` (${detail})`}
+      <p className="worktrees-panel-note copy-note">
+        <span>{label}:</span> <PathText path={path} /> {detail && <span>({detail})</span>}
       </p>
     )
   }

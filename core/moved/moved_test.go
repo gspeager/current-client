@@ -3,7 +3,6 @@ package moved
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -290,15 +289,12 @@ func TestUncommittedMovesByWhatIsStaged(t *testing.T) {
 
 func TestPartialCloneFetchesAndKeepsNothing(t *testing.T) {
 	origin := gittest.InitRepo(t)
-	gittest.Run(t, origin, "config", "uploadpack.allowFilter", "true")
 	gittest.CommitFile(t, origin, "a.go", total, "one")
 	gittest.CommitFile(t, origin, "a.go", "package a\n", "two")
 	gittest.CommitFile(t, origin, "a.go", "package b\n", "three")
-	clone := filepath.Join(t.TempDir(), "clone")
-	gittest.Run(t, origin, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(origin), clone)
+	clone, missing := gittest.PartialClone(t, origin)
 	objects := func() string {
-		return gittest.Run(t, clone, "count-objects", "-v") +
-			gittest.Run(t, clone, "rev-list", "--objects", "--all", "--missing=print")
+		return gittest.Run(t, clone, "count-objects", "-v") + missing()
 	}
 	before := objects()
 

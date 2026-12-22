@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/gspeager/current-client/core/diff"
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
@@ -27,7 +29,6 @@ const mostRanges = 500
 
 const filesAtOnce = 4
 
-// Target is a hunk and the commit it belongs to.
 type Target struct {
 	Path string
 	// ID is the hunk's text, hashed, so a hunk that has changed since isn't taken for it.
@@ -37,7 +38,6 @@ type Target struct {
 	Subject string
 }
 
-// Pick is a target chosen to be fixed up.
 type Pick struct {
 	Path string
 	ID   string
@@ -123,16 +123,15 @@ func (b Branch) Targets(ctx context.Context, paths []string, staged bool) ([]Tar
 		return nil, nil
 	}
 	files, errs := make([]*file, len(paths)), make([]error, len(paths))
-	slots := make(chan struct{}, filesAtOnce)
-	var wg sync.WaitGroup
+	var g errgroup.Group
+	g.SetLimit(filesAtOnce)
 	for i, path := range paths {
-		slots <- struct{}{}
-		wg.Go(func() {
-			defer func() { <-slots }()
+		g.Go(func() error {
 			files[i], errs[i] = b.file(ctx, path, staged)
+			return nil
 		})
 	}
-	wg.Wait()
+	_ = g.Wait()
 	var targets []Target
 	for _, f := range files {
 		if f != nil {
@@ -585,7 +584,6 @@ func (c *committer) carry(ctx context.Context, was, is, now entry) (entry, error
 	return entry{now.mode, object}, err
 }
 
-// entries is the paths as the index has them.
 func (c *committer) entries(ctx context.Context, paths map[string]entry) (map[string]entry, error) {
 	entries := map[string]entry{}
 	// By twenties, as Windows limits how long a command can be.

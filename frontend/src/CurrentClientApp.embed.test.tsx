@@ -152,7 +152,29 @@ describe('CurrentClientApp embedding', () => {
 
     const views = [...document.querySelectorAll('.tab-bar button')].map((b) => b.textContent)
     expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Explore', 'Handoff', 'Releases'])
-    expect(workingCopy).toHaveClass('tab-active')
+    expect(workingCopy).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('shows both of two quick changes from outside the app', async () => {
+    stubStartup(['/repos/app'], '/repos/app')
+    const status = { current: 'secret', upstream: '', ahead: 0, behind: 0 }
+    const branch = (keptLocal: boolean) =>
+      vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({ ...status, keptLocal } as never)
+    branch(true)
+    render(<CurrentClientApp />)
+    const mark = () => document.querySelector('.header-bar-repo')?.getAttribute('title')
+    await waitFor(() => expect(mark()).toMatch(/^Kept local/))
+    const runtime = (window as unknown as { _wails: { dispatchWailsEvent: (event: object) => void } })._wails
+    const changed = () =>
+      act(async () =>
+        runtime.dispatchWailsEvent({ name: 'repo:files-changed', data: { repoPath: '/repos/app', refChanged: true } }),
+      )
+    branch(false)
+    await changed()
+    await waitFor(() => expect(mark()).toBeNull())
+    branch(true)
+    await changed()
+    await waitFor(() => expect(mark()).toMatch(/^Kept local/))
   })
 
   it("opens another worktree on Changes from its row in History, and shows none when they're off", async () => {
@@ -172,7 +194,9 @@ describe('CurrentClientApp embedding', () => {
     await userEvent.click(await screen.findByRole('row', { name: /^review, 2 uncommitted files/ }))
 
     await waitFor(() => expect(RepositoryService.OpenRepository).toHaveBeenLastCalledWith('/repos/review'))
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Changes/ })).toHaveClass('tab-active'))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Changes/ })).toHaveAttribute('aria-current', 'page'),
+    )
     unmount()
 
     stubStartup(['/repos/app'], '/repos/app')

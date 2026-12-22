@@ -76,6 +76,12 @@
   overflow-wrap: anywhere;
 }
 
+.copy-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-xs);
+}
+
 .copy-notes {
   @include patterns.disclosure;
 

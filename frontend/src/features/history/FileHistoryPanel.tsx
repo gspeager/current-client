@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  DiffService,
-  HistoryService,
-  TagService,
-  type FileVersionInfo,
-  type TagInfo,
-} from '@current-client-bindings/app'
+import { HistoryService, TagService, type FileVersionInfo, type TagInfo } from '@current-client-bindings/app'
 import { diffBaseFor } from '../diff/diffMapping'
 import { useClockTick } from '../../lib/useClockTick'
 import { useAsyncData } from '../../lib/useAsyncData'
@@ -18,6 +12,7 @@ import PathText from '../../components/git/PathText'
 import { FILE_TIMELINE_HEIGHT } from './fileTimelineLayout'
 import FileTimeline from './FileTimeline'
 import FileVersionList from './FileVersionList'
+import { revisionDiff } from './revisionDiff'
 import './FileHistoryPanel.scss'
 
 interface FileHistoryPanelProps {
@@ -65,10 +60,7 @@ function useSlow(loading: boolean) {
 
 function loadDiff(repoPath: string, version: FileVersionInfo, force: boolean, ignoreWhitespace: boolean) {
   const { sha, parentShas, path, oldPath } = version
-  const base = diffBaseFor(parentShas)
-  return oldPath
-    ? DiffService.GetRenameDiff(repoPath, oldPath, path, base, sha, force, ignoreWhitespace)
-    : DiffService.GetRefDiff(repoPath, path, base, sha, force, ignoreWhitespace)
+  return revisionDiff(repoPath, { path, origPath: oldPath }, diffBaseFor(parentShas), sha, force, ignoreWhitespace)
 }
 
 function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {

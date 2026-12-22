@@ -9,7 +9,6 @@ import (
 	"github.com/gspeager/current-client/core/git"
 )
 
-// Uncommitted is a worktree with changes that aren't committed.
 type Uncommitted struct {
 	git.Worktree
 	// Changed counts files as GetStatus lists them, untracked ones included. In a

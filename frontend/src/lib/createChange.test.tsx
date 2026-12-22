@@ -1,6 +1,6 @@
-import { act, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BranchService, RemoteService } from '@current-client-bindings/app'
+import { PlatformService, RemoteService } from '@current-client-bindings/app'
 import { describe, expect, it, vi } from 'vitest'
 import { DialogProvider } from '../components/chrome/DialogProvider'
 import { createChangeFor } from './createChange'
@@ -12,19 +12,15 @@ function Create() {
 }
 
 describe('createChangeFor', () => {
-  it('says why when a branch kept local cannot be allowed', async () => {
-    vi.mocked(BranchService.KeptLocalIn).mockResolvedValue(['secret'])
-    vi.mocked(BranchService.SetKeepLocal).mockRejectedValue(new Error('could not lock config file'))
+  it('says why there is no page for a branch kept local', async () => {
+    vi.mocked(RemoteService.CreateChangeLink).mockRejectedValue(new Error('secret is kept local.'))
     render(
       <DialogProvider>
         <Create />
       </DialogProvider>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
-    expect(await screen.findByText('could not lock config file')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
-    await act(async () => {})
-    expect(RemoteService.CreateChangeLink).not.toHaveBeenCalled()
+    expect(await screen.findByText('secret is kept local.')).toBeInTheDocument()
+    expect(PlatformService.OpenWebPage).not.toHaveBeenCalled()
   })
 })

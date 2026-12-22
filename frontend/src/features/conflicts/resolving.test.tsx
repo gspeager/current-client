@@ -273,11 +273,31 @@ describe('resolving a conflicted file', () => {
 
   it('can be edited again when it could not be marked resolved', async () => {
     vi.mocked(StatusService.StageFile).mockRejectedValue(new Error('The index is locked.'))
-    show()
+    const workingTree = workingTreeFor([conflicted])
+    renderWithDialogs(<ChangesView repoPath={REPO} workingTree={workingTree} />)
     await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
     await userEvent.click(within(await region(2)).getByRole('button', { name: /^Use feature/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
     expect(await screen.findByText(/The index is locked/)).toBeInTheDocument()
+    expect(result(1)).not.toHaveAttribute('readonly')
+    // The file was written, so what's shown is read again.
+    expect(workingTree.loadStatus).toHaveBeenCalled()
+  })
+
+  it('can be edited after being saved twice at once', async () => {
+    let done: () => void = () => {}
+    vi.mocked(ConflictService.SaveConflictFile).mockReturnValue(
+      new Promise<void>((resolve) => (done = resolve)) as never,
+    )
+    show()
+    await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
+    const save = screen.getByRole('button', { name: 'Save' })
+    act(() => {
+      save.click()
+      save.click()
+    })
+    await act(async () => done())
+    expect(saved()).toHaveLength(1)
     expect(result(1)).not.toHaveAttribute('readonly')
   })
 
@@ -319,6 +339,9 @@ describe('resolving a conflicted file', () => {
     expect(result(2)).toHaveValue('one\ntwo')
     await userEvent.type(result(1), '{Enter}')
     expect(result(1)).toHaveAttribute('placeholder', 'One blank line')
+    await userEvent.type(result(1), '{Enter}')
+    expect(result(1)).toHaveValue('\n')
+    await userEvent.type(result(1), '{Backspace}{Backspace}{Enter}')
     expect(within(first).getByRole('group', { name: 'feature' })).toHaveTextContent('One blank line')
     await userEvent.type(result(1), 'x')
     expect(result(1)).toHaveValue('\nx')

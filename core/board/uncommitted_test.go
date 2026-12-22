@@ -72,15 +72,12 @@ func TestOtherWorktreesInAPartialCloneFetchNothing(t *testing.T) {
 	gittest.CommitFile(t, origin, "old.txt", content, "base")
 	gittest.Run(t, origin, "rm", "-q", "old.txt")
 	gittest.Run(t, origin, "commit", "-qm", "remove")
-	gittest.Run(t, origin, "config", "uploadpack.allowFilter", "true")
-	root := t.TempDir()
-	gittest.Run(t, root, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(origin), "partial")
-	partial, other := filepath.Join(root, "partial"), filepath.Join(root, "other")
+	partial, missing := gittest.PartialClone(t, origin)
+	other := filepath.Join(filepath.Dir(partial), "other")
 	gittest.Run(t, partial, "worktree", "add", "-q", "-b", "other", other)
 	gittest.Run(t, other, "reset", "-q", "--soft", "HEAD~1")
 	gittest.WriteFile(t, other, "new.txt", content+"more\n")
 	gittest.Run(t, other, "add", "new.txt")
-	missing := func() string { return gittest.Run(t, partial, "rev-list", "--objects", "--all", "--missing=print") }
 	before := missing()
 
 	expect(t, "a staged rename", others(t, partial), []string{`other "other" 2`})

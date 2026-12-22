@@ -72,7 +72,6 @@ func (r *Results) Any(worktree string) bool {
 	return false
 }
 
-// Running says whether a task is running in the worktree.
 func (r *Results) Running(worktree string) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()

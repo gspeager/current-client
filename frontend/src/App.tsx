@@ -11,7 +11,7 @@ import {
   type OpenRequestInfo,
 } from '@current-client-bindings/app'
 import { useDialogs } from './lib/useDialogs'
-import { allowKeptLocal } from './lib/keepLocal'
+import { allowKeptLocal, type AllowPush } from './lib/keepLocal'
 import ConflictBanner from './features/branches/ConflictBanner'
 import HeaderBar from './features/shell/HeaderBar'
 import KeepAlive from './components/chrome/KeepAlive'
@@ -136,7 +136,7 @@ function App({
   const worktreeAdded = (path: string) => (added: AddedWorktree | null) =>
     setAddedWorktrees((all) => ({ ...all, [path]: added }))
   const { confirm } = useDialogs()
-  const [createChange, setCreateChange] = useState<{ branch: string; allow: () => Promise<void> } | null>(null)
+  const [createChange, setCreateChange] = useState<{ branch: string; allow: AllowPush } | null>(null)
 
   // Hidden behind a host app's view and never shown, nothing reads the repository
   // for the screen: viewPath stays null. Restoring tabs, the fetch timer and the
@@ -149,7 +149,7 @@ function App({
   const host = useHostState(repo.repoPath, viewPath)
   const { integration, changesLabel, issuesOn } = host
   const hostLinks = useHostLinks(viewPath ?? '')
-  const { repoVersion, bumpRepoVersion, justBumped } = useRepoVersion()
+  const { repoVersion, bumpRepoVersion, refreshRepoVersion, justBumped } = useRepoVersion()
   // The branch's known change, to offer a create link only while it has none.
   const changes = useBranchChanges(viewPath ?? '', repoVersion)
   const { lastFetchedAt, reloadLastFetchTime } = useLastFetchTime(viewPath)
@@ -260,7 +260,7 @@ function App({
     if (!refChanged) {
       reloadConflictState()
     } else if (!justBumped()) {
-      bumpRepoVersion()
+      refreshRepoVersion()
       reloadLastFetchTime()
     }
   }

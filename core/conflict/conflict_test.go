@@ -239,6 +239,12 @@ func TestAFileWithoutPartsIsWhole(t *testing.T) {
 			example := func(line string) string { return "Example:\n<<<<<<< HEAD\n" + line + "\n=======\nx\n>>>>>>> y\n" }
 			return merged(t, example("a"), example("A"), example("AA"))
 		}},
+		{"an example of a conflict that each side changed half of", func(t *testing.T) string {
+			page := func(first, second, last string) string {
+				return "<<<<<<< HEAD\n" + first + "\n=======\n" + second + "\n>>>>>>> feature\n" + far + last + "\n"
+			}
+			return merged(t, page("a", "b", "c"), page("A", "b", "C"), page("a", "B", "CC"))
+		}},
 		{"more conflicts than are settled by hand", func(t *testing.T) string {
 			var sides [3]strings.Builder
 			for i := range mostConflicts + 1 {

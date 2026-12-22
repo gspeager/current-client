@@ -19,7 +19,6 @@ import (
 // new worktree needs.
 const WorktreeIncludeFile = ".worktreeinclude"
 
-// IgnoredPath is a file or a whole folder that Git ignores.
 type IgnoredPath struct {
 	// Path is relative to the worktree with forward slashes, and ends in one for a folder.
 	Path string
@@ -348,7 +347,6 @@ func (c *copier) path(ctx context.Context, p string) error {
 	return nil
 }
 
-// undo removes what was made after the first keep entries.
 func (c *copier) undo(keep int) error {
 	var failed error
 	for _, made := range slices.Backward(c.made[keep:]) {

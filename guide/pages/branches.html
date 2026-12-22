@@ -194,7 +194,7 @@
 <p><strong>Set upstream…</strong> picks the remote branch a branch tracks, and <strong>Unset upstream</strong> removes it, both without pushing. A branch&#39;s upstream is what pull, push, and the ahead/behind counts use.</p>
 <h2 id="keeping-a-branch-local">Keeping a branch local</h2>
 <p>Right-click a branch and choose <strong>Keep local</strong> to stop it being pushed by accident: an experiment, or work that isn&#39;t ready to be seen. A small disk marks it in the sidebar and the header.</p>
-<p>While it&#39;s on, Current Client holds back anything that would send the branch: <strong>Push</strong>, <strong>Push and set upstream</strong>, <strong>Force-push</strong>, <strong>Push all</strong> for a stack it&#39;s in, creating a pull request or merge request from it, and pushing a tag whose commits only it has. Each says why and offers <strong>Allow pushing</strong>, which is on the branch&#39;s menu too.</p>
+<p>While it&#39;s on, Current Client holds back anything that would send the branch: <strong>Push</strong>, <strong>Push and set upstream</strong>, <strong>Force-push</strong>, <strong>Push all</strong> for a stack it&#39;s in, creating a pull request or merge request from it, and pushing a tag whose commits only it has. Each says why and offers <strong>Allow pushing</strong>, which is on the branch&#39;s menu too. If the push then fails or is cancelled, the branch is kept local again. Opening the host&#39;s own page for a new request pushes nothing, so there it only says why.</p>
 <ul>
 <li>It holds back this app only. <code>git push</code> in a terminal still works.</li>
 <li>What was already pushed stays on the remote.</li>

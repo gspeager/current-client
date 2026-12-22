@@ -8,11 +8,13 @@ export function useRepoVersion() {
   const [repoVersion, setRepoVersion] = useState(0)
   const lastBump = useRef(-Infinity)
 
+  // For a change the app didn't make itself, so one right after it counts too.
+  const refreshRepoVersion = () => setRepoVersion((v) => v + 1)
   const bumpRepoVersion = () => {
     lastBump.current = Date.now()
-    setRepoVersion((v) => v + 1)
+    refreshRepoVersion()
   }
   const justBumped = () => Date.now() - lastBump.current < SETTLE_MS
 
-  return { repoVersion, bumpRepoVersion, justBumped }
+  return { repoVersion, bumpRepoVersion, refreshRepoVersion, justBumped }
 }

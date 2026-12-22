@@ -5,7 +5,6 @@ import { useStableValue } from '../../lib/useStableValue'
 
 const NONE: WorktreeChanges[] = []
 
-// The other worktrees with uncommitted changes, read while on.
 export function useOtherChanges(repoPath: string | null, on: boolean, refreshKey: unknown) {
   const [others, setOthers] = usePerRepository(repoPath, NONE)
   useRepeatedRead(

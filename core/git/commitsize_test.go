@@ -3,7 +3,6 @@ package git
 import (
 	"context"
 	"maps"
-	"path/filepath"
 	"testing"
 
 	"github.com/gspeager/current-client/internal/gittest"
@@ -57,11 +56,7 @@ func TestCommitSizesFetchNothingInAPartialClone(t *testing.T) {
 	origin := gittest.InitRepo(t)
 	gittest.CommitFile(t, origin, "a.txt", "a\n", "base")
 	gittest.CommitFile(t, origin, "a.txt", "b\n", "edit")
-	gittest.Run(t, origin, "config", "uploadpack.allowFilter", "true")
-	root := t.TempDir()
-	gittest.Run(t, root, "clone", "-q", "--no-checkout", "--filter=blob:none", "file://"+filepath.ToSlash(origin), "partial")
-	partial := filepath.Join(root, "partial")
-	missing := func() string { return gittest.Run(t, partial, "rev-list", "--objects", "--all", "--missing=print") }
+	partial, missing := gittest.PartialClone(t, origin, "--no-checkout")
 	before := missing()
 
 	sizes, err := CommitSizes(context.Background(), partial, []string{gittest.Run(t, partial, "rev-parse", "HEAD")})
