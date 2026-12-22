@@ -31,8 +31,6 @@
     box-shadow var(--dur-fast) var(--ease);
 }
 
-// One step darker over whatever fill a control has. Important: hover states set the
-// `background` shorthand. Buttons and summaries have it already.
 // Fades in, from an offset when one is given. Going is always instant.
 @mixin appear($duration, $from: none) {
   --appear-from: #{$from};
@@ -52,6 +50,8 @@
   @include appear(var(--dur-move), 24px 0);
 }
 
+// One step darker over whatever fill a control has. Important: hover states set the
+// `background` shorthand. Buttons and summaries have it already.
 @mixin pressed {
   background-image: linear-gradient(var(--press), var(--press)) !important;
 }

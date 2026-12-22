@@ -163,8 +163,9 @@ function InboxView({ paths, activePath = null, refreshKey, onGo, onRefreshed, on
   useEffect(() => {
     if (focusedOnOpen.current || !repos || !aside) return
     focusedOnOpen.current = true
-    if (document.activeElement !== aside && aside.contains(document.activeElement)) return
-    requestAnimationFrame(() => aside.querySelector<HTMLElement>('.inbox-row')?.focus())
+    requestAnimationFrame(() => {
+      if (document.activeElement === aside) aside.querySelector<HTMLElement>('.inbox-row')?.focus()
+    })
   }, [repos, aside])
 
   return (

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HostService, InboxService } from '@current-client-bindings/app'
 import InboxView from './InboxView'
@@ -92,6 +92,41 @@ describe('InboxView', () => {
     expect(within(app).getByText('assigned, !4 failing CI')).toBeInTheDocument()
     await userEvent.click(within(app).getByRole('button', { name: 'Clean up…' }))
     expect(onGo).toHaveBeenLastCalledWith({ path: '/repos/app', kind: 'clean-up' })
+  })
+
+  it('goes to its first row once there are rows, unless the focus has gone elsewhere', async () => {
+    const read = () => {
+      let answer = () => {}
+      const repo = { path: '/repos/app', name: 'app', error: '', hostEnabled: false, fetchedAt: null }
+      vi.mocked(InboxService.Rows).mockReturnValue(
+        new Promise(
+          (resolve) => (answer = () => resolve([{ ...repo, rows: [row({ kind: 'dirty', count: 3 })] }])),
+        ) as never,
+      )
+      return async () => {
+        await act(async () => answer())
+        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+      }
+    }
+    const open = () =>
+      render(
+        <>
+          <input aria-label="Elsewhere" />
+          <InboxView paths={['/repos/app']} activePath="/repos/app" refreshKey={0} onGo={vi.fn()} />
+        </>,
+      )
+    let load = read()
+    const view = open()
+    await load()
+    expect(screen.getByRole('button', { name: /3 changed files/ })).toHaveFocus()
+
+    view.unmount()
+    load = read()
+    open()
+    screen.getByLabelText('Elsewhere').focus()
+    await load()
+    expect(screen.getByRole('button', { name: /3 changed files/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Elsewhere')).toHaveFocus()
   })
 
   it('lists the host’s to-dos, marks one done on the host, and says when the host won’t list them', async () => {

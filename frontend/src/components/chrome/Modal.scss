@@ -19,8 +19,13 @@
 }
 
 // Opened to type into.
-.modal-overlay-instant {
+.modal-overlay-instant,
+.modal-overlay-replacing {
   animation: none;
+}
+
+.modal-overlay-replacing .modal-panel {
+  @include patterns.appear(var(--dur-base));
 }
 
 .modal-overlay-top {

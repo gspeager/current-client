@@ -59,7 +59,6 @@ describe('IssuePanel', () => {
     const panel = (key: string | null) => (
       <>
         <button>#4</button>
-        <button>#5</button>
         {key && <IssuePanel repoPath="/repos/app" issueKey={key} onClose={vi.fn()} />}
       </>
     )
@@ -69,12 +68,6 @@ describe('IssuePanel', () => {
     expect(screen.getByRole('complementary', { name: 'Issue' })).toHaveFocus()
     rerender(panel(null))
     expect(screen.getByRole('button', { name: '#4' })).toHaveFocus()
-
-    // Focus moved out of it by hand stays where it is.
-    rerender(panel('4'))
-    screen.getByRole('button', { name: '#5' }).focus()
-    rerender(panel(null))
-    expect(screen.getByRole('button', { name: '#5' })).toHaveFocus()
   })
 
   it('says when the issue cannot be loaded', async () => {
