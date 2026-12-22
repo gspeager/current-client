@@ -19,6 +19,7 @@ import (
 // gridRepo has a conflict between one and two, and between each and main.
 func gridRepo(t *testing.T) string {
 	t.Helper()
+	forgetResults()
 	dir := gittest.InitRepo(t)
 	commitAt(t, dir, "shared.txt", "base\n", 100)
 	for i, name := range []string{"one", "two"} {
@@ -31,6 +32,16 @@ func gridRepo(t *testing.T) string {
 	gittest.Run(t, dir, "switch", "-q", "main")
 	commitAt(t, dir, "shared.txt", "ours\n", 5)
 	return dir
+}
+
+// Repositories built in the same second have the same commits, so one test's
+// results would answer another's.
+func forgetResults() {
+	cache.Lock()
+	defer cache.Unlock()
+	clear(cache.results)
+	mergedInto.Clear()
+	unrelated.Clear()
 }
 
 func commitAt(t *testing.T, dir, name, content string, daysAgo int) {
@@ -246,9 +257,7 @@ func TestCompareStopsAtALimit(t *testing.T) {
 		return nil, git.ErrMergeTreeStdinUnsupported
 	}
 	t.Cleanup(func() { mergeBatch = git.MergeConflictsBatch })
-	cache.Lock()
-	clear(cache.results)
-	cache.Unlock()
+	forgetResults()
 	grid = compareAll(t, dir)
 	if len(grid.Branches) != mostBranchesOneByOne || grid.Older != 45-mostBranchesOneByOne {
 		t.Errorf("one at a time: %d branches, %d older", len(grid.Branches), grid.Older)
