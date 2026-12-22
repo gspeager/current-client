@@ -54,7 +54,7 @@ function Field({
   const change = (value: string) => {
     // The first Enter in an empty field makes the one line it already shows.
     if (value === '' || (ends && text === '' && value === '\n')) onChange(value)
-    else onChange((ends && text === '\n' ? '\n' : '') + value + (ends ? '\n' : ''))
+    else onChange((ends && text === '\n' && value !== '\n' ? '\n' : '') + value + (ends ? '\n' : ''))
   }
   return (
     <div className="conflict-field">
