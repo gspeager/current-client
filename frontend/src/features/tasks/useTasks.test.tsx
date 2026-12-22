@@ -31,7 +31,7 @@ const task = (overrides: Partial<TaskInfo> = {}): TaskInfo => ({
 })
 
 function list(overrides: Partial<TaskListInfo> = {}): TaskListInfo {
-  return { tasks: [task()], beforeCommit: [], beforePush: [], onBoard: [], dir: '/repo', ...overrides }
+  return { tasks: [task()], beforeCommit: [], beforePush: [], onBoard: [], setup: '', dir: '/repo', ...overrides }
 }
 
 function Harness() {

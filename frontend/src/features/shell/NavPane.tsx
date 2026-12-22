@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import {
   Cloud,
@@ -76,6 +76,7 @@ interface NavPaneProps {
   onOpenRepository: (path: string) => Promise<string | void>
   onOpenWorktreeBoard: () => void
   addedWorktree: AddedWorktree | null
+  tasks?: ComponentProps<typeof WorktreesPanel>['tasks']
   onWorktreeAdded: (added: AddedWorktree | null) => void
   width: number
   collapsed: boolean
@@ -162,6 +163,7 @@ function NavPane({
   onOpenRepository,
   onOpenWorktreeBoard,
   addedWorktree,
+  tasks,
   onWorktreeAdded,
   width,
   collapsed,
@@ -295,6 +297,7 @@ function NavPane({
             <WorktreesPanel
               repoPath={repoPath}
               added={addedWorktree}
+              tasks={tasks}
               onAdded={onWorktreeAdded}
               refreshKey={repoVersion}
               sections={sections}

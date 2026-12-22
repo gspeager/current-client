@@ -175,9 +175,19 @@ func rememberCopies(repoPath string, choices []CopyChoice) error {
 	})
 }
 
+// removingWorktrees is by git.PathKey. Remove marks it and then looks for a task, and a
+// task the other way around, so one of them always sees the other.
+var removingWorktrees sync.Map
+
 func (s *WorktreeService) Remove(repoPath, path string, force bool) error {
 	if _, copying := s.copying.Load(git.PathKey(path)); copying {
 		return errors.New("Files are still being copied into this worktree. Remove it when that is done.")
+	}
+	key := git.PathKey(path)
+	removingWorktrees.Store(key, true)
+	defer removingWorktrees.Delete(key)
+	if taskResults.Running(key) {
+		return errors.New("A task is still running in this worktree. Stop it before removing the worktree.")
 	}
 	ctx := context.Background()
 	if err := git.RemoveWorktree(ctx, repoPath, path, force); err != nil {
@@ -272,10 +282,10 @@ func (s *WorktreeService) Board(repoPath string) (BoardInfo, error) {
 		}
 	}
 	cfg := configOrDefault()
-	onBoard := cfg.BoardTasks[tasksKey(repoPath)]
+	key := tasksKey(repoPath)
 	for i, c := range read.Columns {
 		column := boardColumn(c, colliding[i])
-		column.Tasks = boardTasks(cfg, onBoard, c)
+		column.Tasks = boardTasks(cfg, key, c)
 		info.Columns = append(info.Columns, column)
 	}
 	switch {
@@ -320,8 +330,9 @@ func boardColumn(c board.Column, colliding map[string]bool) BoardColumn {
 	return column
 }
 
-func boardTasks(cfg config.Config, onBoard []string, c board.Column) []BoardTask {
+func boardTasks(cfg config.Config, key string, c board.Column) []BoardTask {
 	shown := []BoardTask{}
+	onBoard := cfg.BoardTasks[key]
 	if len(onBoard) == 0 || c.Missing {
 		return shown
 	}
@@ -331,7 +342,7 @@ func boardTasks(cfg config.Config, onBoard []string, c board.Column) []BoardTask
 			continue
 		}
 		outcome, has, running := taskResults.Of(worktree, task.ID)
-		one := BoardTask{Task: taskInfo(cfg, c.Path, task), Running: running}
+		one := BoardTask{Task: taskInfo(cfg, c.Path, key, task), Running: running}
 		if has {
 			result := resultInfo(outcome, c.Tree, task.Command)
 			one.Result = &result
