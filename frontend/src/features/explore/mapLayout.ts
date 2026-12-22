@@ -10,6 +10,8 @@ export interface MapItem {
   // In changes: A, M, D, R or T.
   status?: string
   conflict?: boolean
+  // How many worktrees it was edited in, when more than one.
+  worktrees?: number
 }
 
 interface Box {
