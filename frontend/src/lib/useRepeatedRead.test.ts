@@ -35,4 +35,31 @@ describe('useRepeatedRead', () => {
     await act(() => vi.advanceTimersByTimeAsync(30_000))
     expect(reads.map((read) => read.key)).toEqual(['a', 'b', 'b'])
   })
+
+  it('lets a read finish when its version changes, then reads once more at once', async () => {
+    const reads: { wanted: () => boolean; finish: () => void }[] = []
+    const { rerender } = renderHook(
+      ({ version }) =>
+        useRepeatedRead((wanted) => new Promise((finish) => reads.push({ wanted, finish })), {
+          key: 'a',
+          soonest: 5_000,
+          version,
+        }),
+      { initialProps: { version: 0 } },
+    )
+    for (const version of [1, 2, 3]) rerender({ version })
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(reads).toHaveLength(1)
+    expect(reads[0].wanted()).toBe(true)
+    reads[0].finish()
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(reads).toHaveLength(2)
+
+    reads[1].finish()
+    await act(() => vi.advanceTimersByTimeAsync(1_000))
+    expect(reads).toHaveLength(2)
+    rerender({ version: 4 })
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(reads).toHaveLength(3)
+  })
 })

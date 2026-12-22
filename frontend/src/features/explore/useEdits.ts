@@ -13,10 +13,11 @@ interface Seen {
   error: string | null
 }
 
+const NONE: MapEditInfo[] = []
 const NOTHING: Seen = { open: null, others: null, error: null }
 
 interface EditsOptions {
-  // What was seen is forgotten when it turns off.
+  // What was seen is forgotten when it turns off, and kept while it's paused.
   on: boolean
   paused: boolean
   // The other worktrees as well.
@@ -33,8 +34,6 @@ export function useEdits(
   { on, paused, all, window, openName, version }: EditsOptions,
 ): { files: EditedFile[]; open: MapEditInfo[]; now: number; error: string | null } {
   const [seen, setSeen] = usePerRepository(on ? repoPath : null, NOTHING)
-  const [versions, setVersions] = useState({ version, count: 0 })
-  if (versions.version !== version) setVersions({ version, count: versions.count + 1 })
   const reading = on && !paused
 
   // The open worktree is watched, and read this seldom in case that failed.
@@ -48,7 +47,7 @@ export function useEdits(
         if (wanted()) setSeen((was) => ({ ...was, error: errorMessage(error) }))
       }
     },
-    { key: `${repoPath} ${versions.count}`, on: reading, soonest: 30_000 },
+    { key: repoPath, on: reading, soonest: 30_000, version },
   )
   useRepeatedRead(
     async (wanted) => {
@@ -73,17 +72,21 @@ export function useEdits(
     ...(all ? (seen.others ?? []) : []).map(({ path, branch, files }) => ({ name: branch || baseName(path), files })),
   ])
   const files = useMemo(() => byFile(worktrees), [worktrees])
+  const open = useStableValue(seen.open ?? NONE)
   const now = useTime(files, window, reading)
   const shown = useMemo(() => within(files, now, window), [files, now, window])
-  return useMemo(
-    () => ({ files: shown, open: seen.open ?? [], now, error: seen.error }),
-    [shown, seen.open, now, seen.error],
-  )
+  return useMemo(() => ({ files: shown, open, now, error: seen.error }), [shown, open, now, seen.error])
 }
 
 // The time, which moves on only when that changes what's shown.
 function useTime(files: EditedFile[], window: number, on: boolean): number {
   const [now, setNow] = useState(() => Date.now())
+  // Not in an effect: a file would first show at the step it had by the time before.
+  const [judged, setJudged] = useState(window)
+  if (judged !== window) {
+    setJudged(window)
+    if (on) setNow(Date.now())
+  }
   useEffect(() => {
     if (on) setNow(Date.now())
   }, [files, on])

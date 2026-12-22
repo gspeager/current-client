@@ -60,7 +60,8 @@ const CHANGE_KEYS = [
   { letter: '!', label: 'Predicted to conflict' },
 ]
 
-const SHARED_KEYS = [{ letter: '2', label: 'Worktrees that edited it' }]
+const DELETED_KEY = { letter: 'D', label: STATUS.D }
+const SHARED_KEY = { letter: '2', label: 'Worktrees that edited it' }
 
 interface ExploreViewProps {
   repoPath: string
@@ -138,8 +139,8 @@ function ExploreView({
   const severalWorktrees = (worktrees?.length ?? 0) > 1
   const everywhere = allWorktrees && severalWorktrees
   const edits = useEdits(repoPath, {
-    on: editing && (onScreen || paused),
-    paused,
+    on: coloring === 'edited' && (onScreen || paused),
+    paused: paused || !editing,
     all: everywhere,
     window: editWindow,
     openName: currentBranch ?? baseName(repoPath),
@@ -178,14 +179,15 @@ function ExploreView({
   const files = useMemo(() => ((atRelease ? then?.files : now) ?? []).filter(listed), [atRelease, then, now, listed])
   const commitsOf = useCallback((path: string) => activity?.files[path]?.commits?.[period] ?? 0, [activity, period])
   const steps = useMemo(() => commitSteps(files.map((f) => commitsOf(f.path))), [files, commitsOf])
-  const editOf = useMemo(() => new Map(edits.files.map((file) => [file.path, file])), [edits.files])
+  const editedFiles = useMemo(() => edits.files.filter(({ touches }) => listed(touches[0].file)), [edits.files, listed])
+  const editOf = useMemo(() => new Map(editedFiles.map((file) => [file.path, file])), [editedFiles])
   const known = useMemo(() => new Set((now ?? []).map((f) => f.path)), [now])
   const editItems = useMemo(() => {
     if (!editing) return []
     // A file that isn't in HEAD yet, here or in another worktree.
-    const added = edits.files.flatMap(({ path, touches }) => {
+    const added = editedFiles.flatMap(({ path, touches }) => {
       const written = touches.find(({ file }) => !file.deleted)?.file
-      return written && !known.has(path) && listed(written) ? [written] : []
+      return written && !known.has(path) ? [written] : []
     })
     return [...files, ...added].map((f): MapItem => {
       const touches = editOf.get(f.path)?.touches ?? []
@@ -198,7 +200,7 @@ function ExploreView({
         worktrees: touches.length > 1 ? touches.length : undefined,
       }
     })
-  }, [editing, files, known, listed, edits, editOf, slotOf, editWindow])
+  }, [editing, files, known, editedFiles, edits.now, editOf, slotOf, editWindow])
   const codeItems = useMemo(() => {
     const time = Date.now()
     const stepOf = (path: string): Step => {
@@ -309,11 +311,12 @@ function ExploreView({
         : coloring === 'commits'
           ? steps.legend
           : ageLegend
-  const letters = view === 'changes' ? CHANGE_KEYS : editing && everywhere ? SHARED_KEYS : []
+  const letters =
+    view === 'changes' ? CHANGE_KEYS : editing ? (everywhere ? [DELETED_KEY, SHARED_KEY] : [DELETED_KEY]) : []
   const failure = view === 'code' ? (error ?? (atRelease ? thenError : null)) : changesError
   const loading = view === 'code' ? (atRelease ? !then : !now) : !changes
   const mapShown = view === 'code' || view === 'changes'
-  const newest = edits.files[0]?.touches[0].file
+  const newest = editedFiles[0]?.touches[0].file
   const live = !paused && newest && edits.now - newest.written < LIVE ? newest.path : null
   const total = within.reduce((sum, item) => sum + item.size, 0)
   // The legend names the folders that are drawn, and no others.
@@ -390,6 +393,8 @@ function ExploreView({
                   <select
                     className="explore-select"
                     aria-label="Worktrees"
+                    // The others are read only when they're asked for, which a pause would keep from the map.
+                    disabled={paused}
                     value={allWorktrees ? 'all' : 'open'}
                     onChange={(e) => setAllWorktrees(e.target.value === 'all')}
                   >
@@ -569,7 +574,7 @@ function ExploreView({
               <span className="explore-hint">
                 {(editing ? edits.error : activityError) ??
                   (editing
-                    ? editSummary(edits.files, editMinutes, everywhere)
+                    ? editSummary(editedFiles, editMinutes, everywhere)
                     : view === 'code' && atRelease
                       ? 'Brightness is off at a release.'
                       : view === 'code' && activity?.limit

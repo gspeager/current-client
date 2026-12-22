@@ -651,6 +651,33 @@ describe('just edited', () => {
     expect(marks()).toHaveLength(0)
   })
 
+  it('keeps what it held in another mode, and reads again once back', async () => {
+    await show([edit('src/a.ts', 20)])
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Changes' }))
+    await pass(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Code' }))
+    await pass(1)
+    expect(facts()).toHaveTextContent('1 file in the last 5 minutes.')
+  })
+
+  it('leaves out of the summary what the map leaves out', async () => {
+    await show([edit('package-lock.json', 1, { kind: 'lockfile' }), edit('src/a.ts', 2)])
+    expect(facts()).toHaveTextContent('1 file in the last 5 minutes. Latest: src/a.ts')
+    expect(marks()).toHaveLength(1)
+  })
+
+  it('judges a longer window by the time now', async () => {
+    await show([edit('src/a.ts', 8 * 60)])
+    await pass(35 * 60)
+    fireEvent.change(screen.getByRole('combobox', { name: 'Edited in' }), { target: { value: '2' } })
+    await pass(0)
+    // Forty-three minutes ago is the third of the hour's steps, and nothing cools from a brighter one.
+    expect(facts()).toHaveTextContent('1 file in the last 60 minutes.')
+    await pass(3)
+    expect(document.querySelector('.code-map-cooling')).toBeNull()
+  })
+
   it('opens an uncommitted file in Changes, and says why it could not read', async () => {
     const change = await show([edit('src/a.ts', 20)])
     await at('src/a.ts')

@@ -64,6 +64,7 @@ func TestEditsAreWhatWasWrittenAndNotWhatGitWrote(t *testing.T) {
 	gittest.WriteFile(t, dir, "edited.txt", "one\ntwo")
 	wroteAt(t, dir, "edited.txt", 2*time.Minute)
 	gittest.WriteFile(t, dir, "earlier.txt", "x\n")
+	// Uncommitted, so listed however long ago it was written.
 	wroteAt(t, dir, "earlier.txt", 11*time.Minute)
 	gittest.WriteFile(t, dir, "tomorrow.txt", "x\n")
 	wroteAt(t, dir, "tomorrow.txt", -24*time.Hour)
@@ -77,7 +78,7 @@ func TestEditsAreWhatWasWrittenAndNotWhatGitWrote(t *testing.T) {
 	}
 	want := []string{
 		"edited.txt 2m 2", "new [1].bin 3m binary 0", "committed.txt 4m committed 1", "moved here.txt 5m 3",
-		"gone.txt deleted 0", "moved.txt deleted 0",
+		"earlier.txt 11m 1", "gone.txt deleted 0", "moved.txt deleted 0",
 	}
 	expect(t, "edits", edits(t, &r, dir), want)
 
@@ -85,6 +86,68 @@ func TestEditsAreWhatWasWrittenAndNotWhatGitWrote(t *testing.T) {
 	wroteAt(t, dir, "edited.txt", time.Minute)
 	want[0] = "edited.txt 1m 3"
 	expect(t, "written again", edits(t, &r, dir), want)
+}
+
+func TestCommittedEditsAndCommitsGitReplayed(t *testing.T) {
+	agoOf := func(minutes int) string { return time.Now().Add(-time.Duration(minutes) * time.Minute).Format(time.RFC3339) }
+	hook := func(t *testing.T, dir, script string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(dir, ".git", "hooks"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, ".git", "hooks", "pre-commit"), []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, test := range []struct {
+		name string
+		do   func(t *testing.T, dir string)
+		want []string
+	}{
+		{"rebased", func(t *testing.T, dir string) { gittest.Run(t, dir, "rebase", "-q", "main") }, nil},
+		{"cherry-picked", func(t *testing.T, dir string) {
+			gittest.Run(t, dir, "switch", "-q", "main")
+			gittest.Run(t, dir, "cherry-pick", "feature")
+		}, nil},
+		{"committed, then switched away from and back", func(t *testing.T, dir string) {
+			gittest.WriteFile(t, dir, "feature.txt", "x\n")
+			gittest.Run(t, dir, "commit", "-qam", "edit")
+			gittest.Run(t, dir, "switch", "-q", "main")
+			gittest.Run(t, dir, "switch", "-q", "feature")
+		}, nil},
+		{"written by a hook that takes a while", func(t *testing.T, dir string) {
+			hook(t, dir, "sleep 1.1\necho formatted >> feature.txt\ngit add feature.txt\n")
+			gittest.WriteFile(t, dir, "feature.txt", "x\n")
+			gittest.Run(t, dir, "commit", "-qam", "edit")
+		}, []string{"feature.txt 0m committed 2"}},
+		{"resolved by hand in a merge", func(t *testing.T, dir string) {
+			gittest.CommitAt(t, dir, "main.txt", "ours\n", "ours", agoOf(260))
+			gittest.RunFails(t, dir, "merge", "-q", "main")
+			gittest.WriteFile(t, dir, "main.txt", "both\n")
+			gittest.Run(t, dir, "commit", "-qam", "merge")
+		}, []string{"main.txt 0m committed 1"}},
+		{"a file where a folder was", func(t *testing.T, dir string) {
+			if err := os.RemoveAll(filepath.Join(dir, "in")); err != nil {
+				t.Fatal(err)
+			}
+			gittest.WriteFile(t, dir, "in", "file\n")
+		}, []string{"in 0m 1", "in/folder.txt deleted 0"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			dir := gittest.InitRepo(t)
+			if err := os.Mkdir(filepath.Join(dir, "in"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			gittest.CommitAt(t, dir, "in/folder.txt", "in\n", "base", agoOf(300))
+			gittest.Run(t, dir, "branch", "feature")
+			gittest.CommitAt(t, dir, "main.txt", "main\n", "main", agoOf(290))
+			gittest.CommitAt(t, dir, "other.txt", "other\n", "other", agoOf(280))
+			gittest.Run(t, dir, "switch", "-q", "feature")
+			gittest.CommitAt(t, dir, "feature.txt", "feature\n", "feature", agoOf(270))
+			test.do(t, dir)
+			expect(t, "edits", edits(t, &EditReader{}, dir), test.want)
+		})
+	}
 }
 
 func TestARecentCommitCheckedOutIsNotAnEdit(t *testing.T) {

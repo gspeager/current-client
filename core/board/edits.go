@@ -3,25 +3,30 @@ package board
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/gitexec"
 )
 
 const (
 	// The newest are kept.
 	mostEdits = 5000
-	// Commits read for files that were written, then committed.
-	recentCommits = 200
-	largestRead   = 1 << 20
+	// How far back HEAD's moves are read for files that were written, then committed.
+	recentMoves = 200
+	largestRead = 1 << 20
 )
 
-// Edit is a file written in a worktree. What Git itself writes, such as the files
-// of a branch switched to, isn't an edit, and neither is an ignored file.
+// Edit is a file written in a worktree. One that Git wrote as it moved HEAD, to
+// switch branches, pull, merge or rebase, isn't an edit, and neither is an ignored
+// file. One that Git wrote and left uncommitted, such as from a stash, is.
 type Edit struct {
 	Path string
 	// Written is when, or zero for a deleted file, which has no time of its own.
@@ -47,9 +52,9 @@ type EditReader struct {
 	counts map[string]map[string]Edit
 }
 
-// In is the files written since a time in the worktree at path, newest first, then
-// every uncommitted deletion. It costs a status and a short log, takes no lock and
-// fetches nothing.
+// In is the uncommitted files in the worktree at path and those written since a time
+// and committed, newest first, then the deleted ones. It costs a status and a short
+// log, takes no lock and fetches nothing.
 func (r *EditReader) In(ctx context.Context, path string, since time.Time) ([]Edit, error) {
 	statuses, err := git.GetStatusWithoutFetching(ctx, path)
 	if err != nil {
@@ -57,7 +62,7 @@ func (r *EditReader) In(ctx context.Context, path string, since time.Time) ([]Ed
 	}
 	var edits []Edit
 	seen := map[string]bool{}
-	add := func(file string, committed bool, latest time.Time) {
+	add := func(file string, committed bool, before time.Time) {
 		if seen[file] {
 			return
 		}
@@ -65,12 +70,13 @@ func (r *EditReader) In(ctx context.Context, path string, since time.Time) ([]Ed
 		full := filepath.Join(path, file)
 		info, err := os.Lstat(full)
 		if err != nil {
-			if !committed && os.IsNotExist(err) {
+			if !committed && (os.IsNotExist(err) || errors.Is(err, syscall.ENOTDIR)) {
 				edits = append(edits, Edit{Path: file, Deleted: true})
 			}
 			return
 		}
-		if written := info.ModTime(); !info.IsDir() && written.After(since) && written.Before(latest) {
+		written := info.ModTime()
+		if !info.IsDir() && written.Before(before) && (!committed || written.After(since)) {
 			edits = append(edits, Edit{Path: file, Written: written, Committed: committed})
 		}
 	}
@@ -83,19 +89,65 @@ func (r *EditReader) In(ctx context.Context, path string, since time.Time) ([]Ed
 		}
 	}
 	if !git.PartialClone(ctx, path) {
-		// Git writes a file after its commit was made, and a person or a program before.
-		// Before the first commit this fails, and there's nothing to add.
-		committed, _, _ := git.FileCommits(ctx, path, "HEAD", nil, recentCommits)
+		committed, err := committedHere(ctx, path, since, soon)
+		if err != nil {
+			return nil, err
+		}
 		for _, file := range committed {
-			if file.Last.After(since) {
-				add(file.Path, true, file.Last.Add(time.Second))
-			}
+			add(file.path, true, file.before)
 		}
 	}
 	slices.SortStableFunc(edits, func(a, b Edit) int { return b.Written.Compare(a.Written) })
 	edits = edits[:min(len(edits), mostEdits)]
 	r.count(path, edits)
 	return edits, nil
+}
+
+type committedFile struct {
+	path string
+	// When Git may next have written it.
+	before time.Time
+}
+
+// committedHere is the files committed since a time by hand in this worktree, newest
+// first. Git writes files as it moves HEAD any other way.
+func committedHere(ctx context.Context, path string, since, before time.Time) ([]committedFile, error) {
+	moves, err := git.Reflog(ctx, path, recentMoves)
+	if err != nil {
+		return nil, err
+	}
+	var commits []string
+	until := map[string]time.Time{}
+	for _, move := range moves {
+		if move.Date.Before(since) {
+			break
+		}
+		if !strings.HasPrefix(move.Action, "commit") {
+			before = move.Date
+		} else if _, again := until[move.SHA]; !again {
+			commits = append(commits, move.SHA)
+			until[move.SHA] = before
+		}
+	}
+	if len(commits) == 0 {
+		return nil, nil
+	}
+	// Of a merge, -c lists only the files that differ from both sides.
+	args := []string{"log", "--no-walk=unsorted", "-c", "--root", "--no-renames", "--name-only", "-z", "--format=%x01%H"}
+	result, err := gitexec.RunIn(ctx, path, append(append(args, commits...), "--")...)
+	if err != nil {
+		return nil, err
+	}
+	var files []committedFile
+	for _, record := range strings.Split(result.Stdout, "\x01")[1:] {
+		sha, names, _ := strings.Cut(record, "\x00")
+		for _, name := range strings.Split(strings.TrimPrefix(names, "\n"), "\x00") {
+			if name != "" {
+				files = append(files, committedFile{name, until[sha]})
+			}
+		}
+	}
+	return files, nil
 }
 
 // InOthers is In for every worktree but the one repoPath is in, without those that

@@ -69,7 +69,8 @@ type WorktreeEditsInfo struct {
 	Files  []MapEditInfo `json:"files"`
 }
 
-// Edits is the files written in the last hour in the open worktree, newest first.
+// Edits is the files written in the last hour in the open worktree, and every
+// uncommitted one, newest first.
 func (s *ExploreService) Edits(ctx context.Context, repoPath string) ([]MapEditInfo, error) {
 	edits, err := s.edits.In(ctx, repoPath, time.Now().Add(-longestEdits))
 	if err != nil {
