@@ -113,8 +113,31 @@ describe('useRemoteSync', () => {
       await userEvent.click(await screen.findByRole('button', { name: confirm }))
       await vi.waitFor(() => expect(RemoteService[method]).toHaveBeenCalledOnce())
       expect(BranchService.SetKeepLocal).toHaveBeenCalledExactlyOnceWith(REPO, 'secret', false)
+
+      vi.mocked(RemoteService[method]).mockRejectedValueOnce(new Error('The remote rejected it.'))
+      act(() => void result.current[action]())
+      await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
+      await userEvent.click(await screen.findByRole('button', { name: confirm }))
+      await vi.waitFor(() => expect(result.current.pushOp.error).toBe('The remote rejected it.'))
+      expect(BranchService.SetKeepLocal).toHaveBeenLastCalledWith(REPO, 'secret', true)
     },
   )
+
+  it('cancels the push of a branch kept local, and keeps it local again', async () => {
+    vi.mocked(BranchService.KeptLocalIn).mockResolvedValue(['secret'])
+    vi.mocked(BranchService.SetKeepLocal).mockResolvedValue()
+    const { promise, cancel } = pendingPush()
+    vi.mocked(RemoteService.Push).mockReturnValue(promise as never)
+    const { result } = renderHook(() => useRemoteSync(REPO, vi.fn()), { wrapper })
+    act(() => void result.current.push())
+    await userEvent.click(await screen.findByRole('button', { name: 'Allow pushing' }))
+    await vi.waitFor(() => expect(RemoteService.Push).toHaveBeenCalled())
+    act(() => result.current.pushOp.cancel())
+    await vi.waitFor(() => expect(result.current.pushOp.running).toBe(false))
+    expect(cancel).toHaveBeenCalled()
+    expect(result.current.pushOp.error).toBeNull()
+    expect(BranchService.SetKeepLocal).toHaveBeenLastCalledWith(REPO, 'secret', true)
+  })
 
   it('shows what a push sends before pushing it, and pushes nothing on cancel', async () => {
     vi.mocked(RemoteService.PreviewPush).mockResolvedValue(

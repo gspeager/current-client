@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { CodeownersService, HostService, RemoteService, type ChangeDraft } from '@current-client-bindings/app'
 import Modal from '../../components/chrome/Modal'
 import Switch from '../../components/forms/Switch'
+import type { AllowPush } from '../../lib/keepLocal'
 import { withSignIn } from '../../lib/signIn'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
@@ -19,7 +20,7 @@ interface CreateChangeDialogProps {
   // The host's word, for the title before the draft arrives.
   kind: string
   // Takes off a mark that keeps the branch local, once the form is sent.
-  allowPush: () => Promise<void>
+  allowPush: AllowPush
   onCreated: (number: number) => void
   onClose: () => void
 }
@@ -52,7 +53,7 @@ function CreateChangeDialog({ repoPath, branch, kind, allowPush, onCreated, onCl
 interface CreateChangeFormProps {
   repoPath: string
   draft: ChangeDraft
-  allowPush: () => Promise<void>
+  allowPush: AllowPush
   onCreated: (number: number) => void
   onClose: () => void
 }
@@ -81,14 +82,16 @@ function CreateChangeForm({ repoPath, draft, allowPush, onCreated, onClose }: Cr
     if (!canSubmit) return
     void run(() =>
       withSignIn(async (auth) => {
-        await allowPush()
-        if (needsPush) await RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth)
-        return HostService.CreateChange(repoPath, draft.branch, {
-          target: target.trim(),
-          title: title.trim(),
-          description,
-          draft: isDraft,
-        })
+        const create = () =>
+          HostService.CreateChange(repoPath, draft.branch, {
+            target: target.trim(),
+            title: title.trim(),
+            description,
+            draft: isDraft,
+          })
+        if (!needsPush) return allowPush(create)
+        await allowPush(() => RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth))
+        return create()
       }, signIn).then((change) => onCreated(change.number)),
     )
   }

@@ -3,7 +3,7 @@ import { errorMessage } from './errors'
 import { withSignIn, type SignIn } from './signIn'
 import { useDialogs } from './useDialogs'
 
-interface Cancellable<T> extends Promise<T> {
+export interface Cancellable<T> extends Promise<T> {
   cancel(): Promise<void>
 }
 

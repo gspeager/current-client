@@ -100,9 +100,8 @@ function StackSection({
         confirmLabel: 'Push all',
       })
       if (!confirmed) return
-      await allow()
       void push.run(
-        (auth) => StackService.PushAll(repoPath, stack.root, remote, auth),
+        (auth) => allow(() => StackService.PushAll(repoPath, stack.root, remote, auth)),
         () => {
           setNotice(`Pushed ${plural(branches.length, 'branch', 'branches')}.`)
           onChanged()

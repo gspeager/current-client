@@ -3,7 +3,7 @@ import { BranchService, RemoteService, type PushResult } from '@current-client-b
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import type { ActionResult } from '../../lib/actionResult'
 import { errorMessage } from '../../lib/errors'
-import { allowKeptLocal } from '../../lib/keepLocal'
+import { allowKeptLocal, type AllowPush } from '../../lib/keepLocal'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
@@ -55,11 +55,7 @@ export function useRemoteSync(
     pullOp.run((auth) => pullRepo(repoPath, auth), pulled)
   }
 
-  const pushSettingUpstream = async (
-    path: string,
-    then?: (result: PushResult) => void,
-    allowed?: () => Promise<void>,
-  ) => {
+  const pushSettingUpstream = async (path: string, then?: (result: PushResult) => void, allowed?: AllowPush) => {
     try {
       const [status, remoteName] = await Promise.all([BranchService.CurrentBranchStatus(path), primaryRemoteName(path)])
       const allow = allowed ?? (await allowKeptLocal(confirm, path, 'branches', [status.current]))
@@ -72,9 +68,8 @@ export function useRemoteSync(
         ...links,
       })
       if (!confirmed) return
-      await allow()
       await pushOp.run(
-        (auth) => RemoteService.PushSetUpstream(path, remoteName, status.current, auth),
+        (auth) => allow(() => RemoteService.PushSetUpstream(path, remoteName, status.current, auth)),
         (result) => pushed(result, then),
       )
     } catch (err: unknown) {
@@ -86,10 +81,9 @@ export function useRemoteSync(
   const push = async () => {
     if (!repoPath) return
     pushOp.setError(null)
-    let allow: (() => Promise<void>) | null = null
+    const allow = await allowKeptLocal(confirm, repoPath, 'push')
+    if (!allow) return
     try {
-      allow = await allowKeptLocal(confirm, repoPath, 'push')
-      if (!allow) return
       const protection = await protectionFor(repoPath, '', 'push')
       const confirmed = await preview(repoPath, 'push', '', '', {
         title: protection ? 'Push to a protected branch' : 'Push',
@@ -98,18 +92,17 @@ export function useRemoteSync(
         ...links,
       })
       if (!confirmed) return
-      await allow()
     } catch (err: unknown) {
-      if (errorMessage(err) === NO_UPSTREAM) void pushSettingUpstream(repoPath, undefined, allow ?? undefined)
+      if (errorMessage(err) === NO_UPSTREAM) void pushSettingUpstream(repoPath, undefined, allow)
       else pushOp.setError(errorMessage(err))
       return
     }
     void pushOp.run(
-      (auth) => RemoteService.Push(repoPath, auth),
+      (auth) => allow(() => RemoteService.Push(repoPath, auth)),
       pushed,
       (message) => {
         if (message !== NO_UPSTREAM) return false
-        void pushSettingUpstream(repoPath)
+        void pushSettingUpstream(repoPath, undefined, allow)
         return true
       },
     )
@@ -140,9 +133,8 @@ export function useRemoteSync(
           .join(' '),
       })
       if (!previewed) return
-      await allow()
       void pushOp.run(
-        (auth) => RemoteService.ForcePush(repoPath, previewed.remoteTip, auth),
+        (auth) => allow(() => RemoteService.ForcePush(repoPath, previewed.remoteTip, auth)),
         () => {
           onSynced()
           afterPush?.()
@@ -168,9 +160,8 @@ export function useRemoteSync(
         onTidyUp: undefined,
       })
       if (!confirmed) return
-      await allow()
       await pushOp.run(
-        (auth) => RemoteService.PushTags(repoPath, remote, auth),
+        (auth) => allow(() => RemoteService.PushTags(repoPath, remote, auth)),
         () => {
           onSynced()
           onResult?.({ text: `Pushed tags to ${remote}` })

@@ -1,6 +1,5 @@
 import { PlatformService, RemoteService } from '@current-client-bindings/app'
-import { errorMessage, ignoreDecorativeFailure } from './errors'
-import { allowKeptLocal } from './keepLocal'
+import { errorMessage } from './errors'
 import type { Dialogs } from './useDialogs'
 
 // Starts a merge request / pull request for branch: the in-app form when the
@@ -15,15 +14,11 @@ export async function createChangeFor(
     onCreateChange(branch)
     return
   }
-  const allow = await allowKeptLocal(confirm, repoPath, 'branches', [branch])
-  if (!allow) return
   try {
-    await allow()
+    const link = await RemoteService.CreateChangeLink(repoPath, branch)
+    if (link) await PlatformService.OpenWebPage(link)
   } catch (err: unknown) {
-    await confirm({ title: 'Kept local', message: errorMessage(err), confirmLabel: 'Close', noCancel: true })
-    return
+    // Such as for a branch kept local.
+    await confirm({ title: 'Not created', message: errorMessage(err), confirmLabel: 'Close', noCancel: true })
   }
-  return RemoteService.CreateChangeLink(repoPath, branch)
-    .then((link) => (link ? PlatformService.OpenWebPage(link) : undefined))
-    .catch(ignoreDecorativeFailure)
 }

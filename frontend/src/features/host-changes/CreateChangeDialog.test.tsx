@@ -12,6 +12,7 @@ import {
   RemoteService,
 } from '@current-client-bindings/app'
 import { Change } from '@current-client-bindings/core/hostapi'
+import type { AllowPush } from '../../lib/keepLocal'
 import { NotesContext } from '../notes/notes'
 import CreateChangeDialog from './CreateChangeDialog'
 import { renderWithDialogs } from '../../test/render'
@@ -26,7 +27,7 @@ const draft = new ChangeDraft({
   kind: 'merge request',
 })
 
-const allowPush = vi.fn().mockResolvedValue(undefined)
+const allowPush = vi.fn((push: () => unknown) => push())
 
 function renderDialog(onCreated = vi.fn()) {
   renderWithDialogs(
@@ -34,7 +35,7 @@ function renderDialog(onCreated = vi.fn()) {
       repoPath="/repos/app"
       branch="feature"
       kind="merge request"
-      allowPush={allowPush}
+      allowPush={allowPush as AllowPush}
       onCreated={onCreated}
       onClose={vi.fn()}
     />,
@@ -86,7 +87,7 @@ describe('CreateChangeDialog', () => {
           repoPath="/repos/app"
           branch="feature"
           kind="merge request"
-          allowPush={allowPush}
+          allowPush={allowPush as AllowPush}
           onCreated={vi.fn()}
           onClose={vi.fn()}
         />
@@ -153,7 +154,7 @@ describe('CreateChangeDialog', () => {
     const send = await screen.findByRole('button', { name: 'Push and create merge request' })
     // Closing the form instead leaves a branch kept local as it was.
     expect(allowPush).not.toHaveBeenCalled()
-    allowPush.mockRejectedValueOnce(new Error('could not lock config file'))
+    allowPush.mockImplementationOnce(() => Promise.reject(new Error('could not lock config file')))
     await userEvent.click(send)
     expect(await screen.findByRole('alert')).toHaveTextContent('could not lock config file')
     expect(RemoteService.PushSetUpstream).not.toHaveBeenCalled()
