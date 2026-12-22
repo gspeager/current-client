@@ -59,7 +59,28 @@ func TestFileRevisionsNameTheFileAsEachCommitDid(t *testing.T) {
 	}
 }
 
-func TestFileRevisionsFetchNothingInAPartialClone(t *testing.T) {
+func TestFileRevisionsTellACopyFromARenameAndAGlobFromAName(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	content := strings.Repeat("line\n", 20)
+	gittest.CommitFile(t, dir, "old.txt", content, "create")
+	gittest.WriteFile(t, dir, "[ab].txt", content)
+	gittest.WriteFile(t, dir, "a.txt", "matches the name as a pattern\n")
+	gittest.WriteFile(t, dir, "old.txt", content+"more\n")
+	gittest.Run(t, dir, "add", ".")
+	gittest.Run(t, dir, "commit", "-q", "-m", "copy")
+
+	for _, count := range []bool{true, false} {
+		revisions, err := FileRevisions(context.Background(), dir, "[ab].txt", 0, count)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(revisions) != 2 || revisions[0].Path != "[ab].txt" || revisions[0].OldPath != "old.txt" || !revisions[0].Copied {
+			t.Errorf("count %v: got %+v, want [ab].txt copied from old.txt", count, revisions)
+		}
+	}
+}
+
+func TestFileRevisionsAreNotCountedInAPartialClone(t *testing.T) {
 	origin := gittest.InitRepo(t)
 	gittest.CommitFile(t, origin, "a.txt", "a\n", "base")
 	gittest.CommitFile(t, origin, "a.txt", "b\n", "edit")
@@ -75,6 +96,6 @@ func TestFileRevisionsFetchNothingInAPartialClone(t *testing.T) {
 		t.Errorf("got %+v, %v, want two commits, not counted", revisions, err)
 	}
 	if after := missing(); after != before {
-		t.Errorf("files were fetched: missing was\n%s\nand is\n%s", before, after)
+		t.Errorf("old versions were fetched: missing was\n%s\nand is\n%s", before, after)
 	}
 }

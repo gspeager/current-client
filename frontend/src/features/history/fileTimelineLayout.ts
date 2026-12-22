@@ -52,6 +52,9 @@ export interface FileTimelineLayout extends TimeAxis {
   tags: PlacedTag[]
   // Where the name changed, and the old name where there's room for it.
   renames: { x: number; name: PlacedTag | null }[]
+  // The versions' places in the list by date, the earliest first. A rebase can
+  // leave the list in another order.
+  order: number[]
 }
 
 // None for a binary version or one not counted.
@@ -88,7 +91,14 @@ export function layoutFileTimeline(
   }))
 
   const renamed = versions.flatMap((version, index) =>
-    version.oldPath ? [{ x: bubbles[index].x, name: `was ${cut(version.oldPath, NAME_ROOM, DATA, 'left')}` }] : [],
+    version.oldPath
+      ? [
+          {
+            x: bubbles[index].x,
+            name: `${version.copied ? 'from' : 'was'} ${cut(version.oldPath, NAME_ROOM, DATA, 'left')}`,
+          },
+        ]
+      : [],
   )
   const right = width - EDGE
   const names = placeTags(renamed, EDGE, right, 1)
@@ -109,6 +119,7 @@ export function layoutFileTimeline(
       name:
         names.placed.find((placed) => placed.name === name && x >= placed.x && x <= placed.x + placed.width) ?? null,
     })),
+    order: versions.map((_, index) => index).sort((a, b) => times[a] - times[b] || b - a),
     ticks,
     gap,
   }
@@ -172,6 +183,10 @@ export function drawFileTimeline(painter: Painter, layout: FileTimelineLayout, c
     if (added) painter.rect(x - width / 2, BARS_Y - added, width, added, colors.added)
     if (removed) painter.rect(x - width / 2, BARS_Y, width, removed, colors.removed)
   }
+}
+
+export function renameWords({ oldPath, copied }: FileVersionInfo): string {
+  return oldPath && `${copied ? 'copied' : 'renamed'} from ${oldPath}`
 }
 
 // What the commit did to the file's lines, in words.

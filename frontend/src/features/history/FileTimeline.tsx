@@ -7,7 +7,14 @@ import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { canvasPainter } from '../../lib/picture'
 import { shortSha } from '../../lib/text'
 import { useCanvas, useElementSize } from '../../lib/useCanvas'
-import { bubbleAt, drawFileTimeline, layoutFileTimeline, lineWords, readFileTimelineColors } from './fileTimelineLayout'
+import {
+  bubbleAt,
+  drawFileTimeline,
+  layoutFileTimeline,
+  lineWords,
+  readFileTimelineColors,
+  renameWords,
+} from './fileTimelineLayout'
 import './FileTimeline.scss'
 
 const day = (date: string) =>
@@ -20,7 +27,7 @@ const describe = (version: FileVersionInfo) =>
     `by ${version.authorName}`,
     day(version.date),
     lineWords(version),
-    version.oldPath && `renamed from ${version.oldPath}`,
+    renameWords(version),
   ]
     .filter(Boolean)
     .join(', ')
@@ -46,6 +53,8 @@ function FileTimeline({ versions, tags, selected, onSelect }: FileTimelineProps)
   )
   const bubbleOf = (index: number | null) => layout.bubbles.find((bubble) => bubble.index === index)
 
+  const place = layout.order.indexOf(selected)
+
   const at = (e: MouseEvent) => {
     const bounds = e.currentTarget.getBoundingClientRect()
     return bubbleAt(layout, e.clientX - bounds.left, e.clientY - bounds.top)
@@ -53,10 +62,10 @@ function FileTimeline({ versions, tags, selected, onSelect }: FileTimelineProps)
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return
     const last = versions.length - 1
-    const next = { ArrowLeft: selected + 1, ArrowRight: selected - 1, Home: last, End: 0 }[e.key]
+    const next = { ArrowLeft: place - 1, ArrowRight: place + 1, Home: 0, End: last }[e.key]
     if (next === undefined) return
     e.preventDefault()
-    onSelect(Math.max(0, Math.min(last, next)))
+    onSelect(layout.order[Math.max(0, Math.min(last, next))])
   }
 
   const ring = bubbleOf(selected)
@@ -93,7 +102,7 @@ function FileTimeline({ versions, tags, selected, onSelect }: FileTimelineProps)
           role="option"
           aria-selected="true"
           aria-label={describe(versions[selected])}
-          aria-posinset={versions.length - selected}
+          aria-posinset={place + 1}
           aria-setsize={versions.length}
           style={{
             left: ring.x - ring.radius - 2,
@@ -120,7 +129,7 @@ function FileTimeline({ versions, tags, selected, onSelect }: FileTimelineProps)
           <p className="hover-card-line">{lineWords(version)}</p>
           {version.oldPath && (
             <p className="hover-card-line">
-              Was <span className="hover-card-data">{version.oldPath}</span>
+              {version.copied ? 'Copied from' : 'Was'} <span className="hover-card-data">{version.oldPath}</span>
             </p>
           )}
         </HoverCardPanel>
