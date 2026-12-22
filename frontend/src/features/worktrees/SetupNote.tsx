@@ -4,11 +4,12 @@ import type { useTasks } from '../tasks/useTasks'
 interface SetupNoteProps {
   task: TaskInfo
   path: string
-  tasks: Pick<ReturnType<typeof useTasks>, 'run' | 'stop' | 'runOf' | 'error'>
+  tasks: Pick<ReturnType<typeof useTasks>, 'run' | 'stop' | 'runOf' | 'errorOf'>
 }
 
 function SetupNote({ task, path, tasks }: SetupNoteProps) {
   const run = tasks.runOf(task.id, path)
+  const error = tasks.errorOf(task.id, path)
   const state = {
     running: 'is running',
     passed: 'passed',
@@ -34,7 +35,7 @@ function SetupNote({ task, path, tasks }: SetupNoteProps) {
           )
         )}
       </p>
-      {!run && tasks.error && <p className="worktrees-panel-error">{tasks.error}</p>}
+      {error && <p className="worktrees-panel-error">{error}</p>}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { RowActionButtons, useRowMenu, type RowAction } from '../../components/c
 import {
   BranchService,
   RepositoryService,
+  TaskService,
   WorktreeService,
   type CopyChoice,
   type TaskInfo,
@@ -50,7 +51,7 @@ interface WorktreesPanelProps {
   onWorktreesChanged?: () => void
   onOpenBoard: () => void
   // Left out where local commands are off.
-  tasks?: Pick<ReturnType<typeof useTasks>, 'list' | 'run' | 'stop' | 'runOf' | 'error' | 'setSetup'>
+  tasks?: Pick<ReturnType<typeof useTasks>, 'list' | 'reload' | 'run' | 'stop' | 'runOf' | 'errorOf' | 'forget'>
 }
 
 function parentFolder(path: string): string {
@@ -87,7 +88,9 @@ function WorktreesPanel({
   )
   const [picked, setPicked] = useState<{ from: CopyChoice[]; choices: CopyChoice[] } | null>(null)
   const choices = picked && picked.from === ignored ? picked.choices : ignored
-  const setup = tasks?.list?.tasks.find((task) => task.id === tasks.list?.setup)
+  // Kept here, so what was picked is what runs even if it couldn't be remembered.
+  const [pickedSetup, setPickedSetup] = useState<string | null>(null)
+  const setup = tasks?.list?.tasks.find((task) => task.id === (pickedSetup ?? tasks.list?.setup))
   const rowMenu = useRowMenu()
   const readThrough = useOpenReadThrough()
   const error = loadError ?? actionError
@@ -112,13 +115,23 @@ function WorktreesPanel({
       .catch(fail)
   }
 
+  const setUp = async (incomplete: boolean) => {
+    if (!tasks) return
+    tasks.forget(folder)
+    // First, as this is also what makes an older command one the new worktree has.
+    if (setup || pickedSetup !== null) {
+      await TaskService.SetSetup(repoPath, setup?.id ?? '').then(tasks.reload, fail)
+    }
+    // Without its files, the task could fail for want of them.
+    if (setup && !incomplete) await tasks.run(setup, folder)
+  }
+
   const add = () => {
     void run(() => WorktreeService.Add(repoPath, folder, branch, existingBranch === NEW_BRANCH, choices ?? [])).then(
       (copy) => {
         if (!copy) return
         onAdded({ folder, copy, setup })
-        // Without its files, the task could fail for want of them.
-        if (setup && !copy.problem) void tasks?.run(setup, folder)
+        void setUp(copy.problem !== '')
         setShowNew(false)
         setExistingBranch(NEW_BRANCH)
         setNewBranchName('')
@@ -269,7 +282,7 @@ function WorktreesPanel({
                   aria-label="Setup task"
                   title="Runs in the new worktree once it's added"
                   value={setup?.id ?? ''}
-                  onChange={(e) => void tasks.setSetup(e.target.value)}
+                  onChange={(e) => setPickedSetup(e.target.value)}
                 >
                   <option value="">No setup task</option>
                   {tasks.list.tasks.map((task) => (

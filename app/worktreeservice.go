@@ -175,11 +175,18 @@ func rememberCopies(repoPath string, choices []CopyChoice) error {
 	})
 }
 
+// removingWorktrees is by git.PathKey. Remove marks it and then looks for a task, and a
+// task the other way around, so one of them always sees the other.
+var removingWorktrees sync.Map
+
 func (s *WorktreeService) Remove(repoPath, path string, force bool) error {
 	if _, copying := s.copying.Load(git.PathKey(path)); copying {
 		return errors.New("Files are still being copied into this worktree. Remove it when that is done.")
 	}
-	if taskResults.Running(git.PathKey(path)) {
+	key := git.PathKey(path)
+	removingWorktrees.Store(key, true)
+	defer removingWorktrees.Delete(key)
+	if taskResults.Running(key) {
 		return errors.New("A task is still running in this worktree. Stop it before removing the worktree.")
 	}
 	ctx := context.Background()

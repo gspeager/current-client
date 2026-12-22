@@ -35,7 +35,8 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     reload,
   } = useAsyncData(() => (repoPath ? TaskService.List(repoPath) : null), [repoPath], { refreshKey })
   const [runs, setRuns] = useState<Record<string, TaskRun>>({})
-  const [error, setError] = useState<string | null>(null)
+  // taskKey is set when it's about starting one task.
+  const [error, setError] = useState<{ message: string; taskKey?: string } | null>(null)
   const [ended, setEnded] = useState(0)
   const [warning, setWarning] = useState<{ repo: string; text: string } | null>(null)
   const taskOfRun = useRef(new Map<string, string>())
@@ -117,7 +118,7 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     try {
       await TaskService.Run(path, task.id, runId)
     } catch (err: unknown) {
-      setError(errorMessage(err))
+      setError({ message: errorMessage(err), taskKey })
       taskOfRun.current.delete(runId)
       checklistRuns.current.delete(runId)
       running.current.delete(taskKey)
@@ -134,10 +135,12 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
   // path is another worktree's, where the command can differ.
   const run = async (listed: TaskInfo, path = repoPath) => {
     if (!path) return
+    const taskKey = key(listed.id, path)
+    setError(null)
     const fresh = await TaskService.List(path).catch(() => null)
     const task = fresh ? fresh.tasks.find((item) => item.id === listed.id) : listed
     if (!task) {
-      setError(`${listed.command} isn't one of this worktree's tasks.`)
+      setError({ message: `${listed.command} isn't one of this worktree's tasks.`, taskKey })
       return
     }
     if (!task.approved) {
@@ -157,7 +160,7 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
       try {
         await TaskService.Approve(path, task.id, task.fingerprint)
       } catch (err: unknown) {
-        setError(errorMessage(err))
+        setError({ message: errorMessage(err), taskKey })
         return
       }
       reload()
@@ -193,28 +196,33 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     if (!repoPath || !list) return
     const current = kind === 'commit' ? list.beforeCommit : list.beforePush
     const next = on ? [...current, id] : current.filter((item) => item !== id)
-    await TaskService.SetChecklist(repoPath, kind, next).catch((err: unknown) => setError(errorMessage(err)))
+    await TaskService.SetChecklist(repoPath, kind, next).catch((err: unknown) =>
+      setError({ message: errorMessage(err) }),
+    )
     reload()
   }
 
   const setOnBoard = async (id: string, on: boolean) => {
     if (!repoPath || !list) return
     const next = on ? [...list.onBoard, id] : list.onBoard.filter((item) => item !== id)
-    await TaskService.SetOnBoard(repoPath, next).catch((err: unknown) => setError(errorMessage(err)))
+    await TaskService.SetOnBoard(repoPath, next).catch((err: unknown) => setError({ message: errorMessage(err) }))
     reload()
   }
 
-  const setSetup = async (id: string) => {
-    if (!repoPath) return
-    await TaskService.SetSetup(repoPath, id).catch((err: unknown) => setError(errorMessage(err)))
-    reload()
+  // A worktree added where another was removed starts without its runs.
+  const forget = (path: string) => {
+    const there = (taskKey?: string) => taskKey?.startsWith(`${path}\0`)
+    setRuns((prev) => Object.fromEntries(Object.entries(prev).filter(([taskKey]) => !there(taskKey))))
+    setError((prev) => (there(prev?.taskKey) ? null : prev))
   }
+
+  const errorOf = (taskId: string, path = repoPath) => (error?.taskKey === key(taskId, path) ? error.message : null)
 
   const runOf = (taskId: string, path = repoPath): TaskRun | undefined => runs[key(taskId, path)]
 
   return {
     list,
-    error: error ?? listError,
+    error: error?.message ?? listError,
     warning: warning?.repo === repoPath ? warning.text : null,
     dismissWarning: () => setWarning(null),
     run,
@@ -225,7 +233,8 @@ export function useTasks(repoPath: string | null, refreshKey: unknown) {
     runChecklist,
     setChecklist,
     setOnBoard,
-    setSetup,
+    forget,
+    errorOf,
     reload,
   }
 }

@@ -3,7 +3,7 @@ package tasks
 import (
 	"bytes"
 	"errors"
-	"io"
+	"os"
 	"os/exec"
 	"runtime"
 	"sync"
@@ -30,7 +30,9 @@ type Result struct {
 type run struct {
 	cmd     *exec.Cmd
 	stopped atomic.Bool
-	done    chan struct{}
+	// Closed to end the run without waiting for the rest of its output.
+	stop chan struct{}
+	done chan struct{}
 }
 
 type Runner struct {
@@ -59,14 +61,23 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 	cmd := shellCommand(command)
 	cmd.Dir = dir
 	cmd.Env = options.Env
-	reader, writer := io.Pipe()
+	inOwnGroup(cmd)
+	// A real pipe, so Wait doesn't wait for something left running in the background
+	// that still has it open.
+	reader, writer, err := os.Pipe()
+	if err != nil {
+		return err
+	}
 	cmd.Stdout = writer
 	cmd.Stderr = writer
 	started := time.Now()
-	if err := cmd.Start(); err != nil {
+	err = cmd.Start()
+	writer.Close()
+	if err != nil {
+		reader.Close()
 		return err
 	}
-	current := &run{cmd: cmd, done: make(chan struct{})}
+	current := &run{cmd: cmd, done: make(chan struct{}), stop: make(chan struct{})}
 	r.mu.Lock()
 	r.runs[id] = current
 	r.mu.Unlock()
@@ -74,10 +85,11 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 	read := make(chan struct{})
 	go func() {
 		defer close(read)
+		defer reader.Close()
 		chunk := make([]byte, 32<<10)
 		for {
 			n, err := reader.Read(chunk)
-			if n > 0 && options.OnOutput != nil {
+			if n > 0 && options.OnOutput != nil && !current.stopped.Load() {
 				options.OnOutput(bytes.Clone(chunk[:n]))
 			}
 			if err != nil {
@@ -87,8 +99,10 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 	}()
 	go func() {
 		err := cmd.Wait()
-		writer.Close()
-		<-read
+		select {
+		case <-read:
+		case <-current.stop:
+		}
 		r.mu.Lock()
 		delete(r.runs, id)
 		r.mu.Unlock()
@@ -119,8 +133,12 @@ func (r *Runner) Stop(id string) {
 	if !ok {
 		return
 	}
-	current.stopped.Store(true)
+	first := current.stopped.CompareAndSwap(false, true)
 	terminal.KillTree(current.cmd.Process.Pid)
+	killGroup(current.cmd.Process.Pid)
+	if first {
+		close(current.stop)
+	}
 	select {
 	case <-current.done:
 	case <-time.After(3 * time.Second):

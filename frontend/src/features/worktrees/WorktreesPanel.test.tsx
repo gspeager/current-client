@@ -288,11 +288,62 @@ describe('a setup task', () => {
     await start([task('install', 'npm ci', true)], '')
     const choice = await screen.findByRole('combobox', { name: 'Setup task' })
     await userEvent.selectOptions(choice, 'Then run make')
-    expect(TaskService.SetSetup).toHaveBeenCalledWith(REPO, 'build')
+    await userEvent.selectOptions(choice, 'No setup task')
     await add()
     expect(await screen.findByText('Added app-fix')).toBeInTheDocument()
     await act(async () => {})
+    expect(TaskService.SetSetup).toHaveBeenLastCalledWith(REPO, '')
     expect(TaskService.Run).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { pick: 'No setup task', runs: [] },
+    { pick: 'Then run make', runs: ['build'] },
+  ])("goes by what was picked when it can't be remembered: $pick", async ({ pick, runs }) => {
+    await start([task('install', 'npm ci', true), task('build', 'make', true)])
+    vi.mocked(TaskService.SetSetup).mockRejectedValue(new Error('The settings could not be saved.'))
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Setup task' }), pick)
+    await add()
+    expect(await screen.findByText('The settings could not be saved.')).toBeInTheDocument()
+    await act(async () => {})
+    expect(vi.mocked(TaskService.Run).mock.calls.map(([, id]) => id)).toEqual(runs)
+  })
+
+  it('starts over for a worktree added again', async () => {
+    await start([task('install', 'npm ci', true)])
+    await screen.findByRole('combobox', { name: 'Setup task' })
+    await add()
+    await screen.findByText('install is running')
+    const runId = vi.mocked(TaskService.Run).mock.calls[0][2]
+    act(() => handlers['task:done']({ data: { runId, exitCode: 0, durationMs: 5, stopped: false } }))
+    expect(screen.getByText('install passed')).toBeInTheDocument()
+
+    vi.mocked(WorktreeService.Add).mockResolvedValue(copied({ problem: 'The disk is full.' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add worktree' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'New branch name' }), 'fix')
+    await add()
+    expect(await screen.findByText('The disk is full.')).toBeInTheDocument()
+    expect(await screen.findByText('install not run')).toBeInTheDocument()
+  })
+
+  it('says why Run did nothing, after a run that failed', async () => {
+    const there = [task('install', 'npm ci', true)]
+    await start(there)
+    await screen.findByRole('combobox', { name: 'Setup task' })
+    await add()
+    await screen.findByText('install is running')
+    const runId = vi.mocked(TaskService.Run).mock.calls[0][2]
+    act(() => handlers['task:done']({ data: { runId, exitCode: 3, durationMs: 5, stopped: false } }))
+    there.length = 0
+    await userEvent.click(screen.getByRole('button', { name: 'Run' }))
+    const says = "npm ci isn't one of this worktree's tasks."
+    expect(await screen.findByText(says)).toBeInTheDocument()
+
+    // Run again with it back, where the reason no longer holds.
+    there.push(task('install', 'npm ci', false))
+    await userEvent.click(screen.getByRole('button', { name: 'Run' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByText(says)).not.toBeInTheDocument()
   })
 
   it('shows a command that differs on the new branch before it runs', async () => {

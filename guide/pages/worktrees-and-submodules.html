@@ -189,8 +189,8 @@
 <h2 id="running-a-setup-task">Running a setup task</h2>
 <p><strong>No setup task</strong>, in the same form, can be changed to one of the repository&#39;s <a href="worktree-board-and-tasks.html#tasks">tasks</a>, to run in the new worktree once its files are copied. For a command that isn&#39;t listed, such as <code>npm ci</code>, use <strong>Add a command</strong> in Tasks first. The choice is remembered for the repository on this computer, and nothing in a repository can make it.</p>
 <ul>
-<li>The command is shown for you to approve unless it already was, in any worktree, as it is on the new branch.</li>
-<li>Its result is shown under <strong>Worktrees</strong>, with <strong>Stop</strong> while it runs. Its output is in Tasks, in the new worktree.</li>
+<li>The command is shown for you to approve first, unless it and its file read just as they did when it was last approved in the repository.</li>
+<li>Its result is shown under <strong>Worktrees</strong>, with <strong>Stop</strong> while it runs. Anything it leaves running in the background counts, and Stop ends that too. Its output is in Tasks, in the new worktree.</li>
 <li>If the copy ran into a problem, the task isn&#39;t started. <strong>Run</strong> starts it.</li>
 <li>A worktree can&#39;t be removed while one of its tasks is running.</li>
 </ul>

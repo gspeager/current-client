@@ -212,8 +212,12 @@ func (s *TaskService) Run(repoPath, id, runID string) error {
 		return errTaskNotApproved
 	}
 	worktree := git.PathKey(repoPath)
-	code := readCode(repoPath)
 	taskResults.Started(worktree, id)
+	if _, removing := removingWorktrees.Load(worktree); removing {
+		taskResults.Ended(worktree, id, nil)
+		return &gitexec.AppError{Message: "This worktree is being removed."}
+	}
+	code := readCode(repoPath)
 	err := taskRunner.Start(runID, repoPath, task.Command, tasks.Options{
 		Env: os.Environ(),
 		OnOutput: func(data []byte) {
@@ -312,7 +316,13 @@ func (s *TaskService) SetSetup(repoPath, id string) error {
 		if cfg.SetupTasks == nil {
 			cfg.SetupTasks = map[string]string{}
 		}
-		cfg.SetupTasks[tasksKey(repoPath)] = id
+		key := tasksKey(repoPath)
+		cfg.SetupTasks[key] = id
+		// One of older settings' commands is this worktree's alone until it's kept for all.
+		if older := cfg.CustomTasks[repoPath]; key != repoPath && len(older) > 0 {
+			cfg.CustomTasks[key] = mapSlice(customTasks(*cfg, repoPath), func(c tasks.Custom) config.CustomTask { return config.CustomTask(c) })
+			delete(cfg.CustomTasks, repoPath)
+		}
 	})
 }
 

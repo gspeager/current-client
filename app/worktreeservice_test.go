@@ -55,6 +55,15 @@ func TestAWorktreeBeingCopiedIntoIsNotRemoved(t *testing.T) {
 		t.Errorf("removing it during its setup = %v", err)
 	}
 	taskResults.Ended(git.PathKey(path), "npm:setup", nil)
+	if err := new(TaskService).AddCustom(path, "pass", "exit 0"); err != nil {
+		t.Fatal(err)
+	}
+	approveTask(t, path, "custom:pass")
+	removingWorktrees.Store(git.PathKey(path), true)
+	if err := new(TaskService).Run(path, "custom:pass", "r"); err == nil || !strings.Contains(err.Error(), "being removed") {
+		t.Errorf("running a task as it's removed = %v", err)
+	}
+	removingWorktrees.Clear()
 	if err := service.Remove(repo, path, true); err != nil {
 		t.Errorf("removing it after = %v", err)
 	}

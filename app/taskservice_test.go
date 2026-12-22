@@ -392,3 +392,45 @@ func TestTheBoardShowsTheChosenTasksResults(t *testing.T) {
 		}
 	}
 }
+
+func TestAnOlderCommandChosenForSetupIsInEveryWorktree(t *testing.T) {
+	useTempSettings(t)
+	repo := gittest.InitRepo(t)
+	gittest.CommitFile(t, repo, "a.txt", "a", "first")
+	if err := updateConfig(func(cfg *config.Config) {
+		cfg.CustomTasks = map[string][]config.CustomTask{repo: {{Name: "install", Command: "npm ci"}}}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	var s TaskService
+	if err := s.SetSetup(repo, "custom:install"); err != nil {
+		t.Fatal(err)
+	}
+	worktree := filepath.Join(t.TempDir(), "other")
+	gittest.Run(t, repo, "worktree", "add", "-q", "-b", "other", worktree)
+	for _, path := range []string{repo, worktree} {
+		list, err := s.List(path)
+		if err != nil || len(list.Tasks) != 1 || list.Tasks[0].Command != "npm ci" || list.Setup != "custom:install" {
+			t.Errorf("%s lists %+v, %v", path, list, err)
+		}
+	}
+}
+
+func TestAnApprovalStaysWithItsRepository(t *testing.T) {
+	repo := taskRepo(t)
+	approveTask(t, repo, "custom:pass")
+	path := filepath.Join(t.TempDir(), "other")
+	gittest.Run(t, repo, "worktree", "add", "-q", "-b", "other", path)
+	var s TaskService
+	if list, err := s.List(path); err != nil || len(list.Tasks) == 0 {
+		t.Fatalf("list = %+v, %v", list, err)
+	}
+	// Deleted without Git, whose record of the worktree stays.
+	if err := os.RemoveAll(path); err != nil {
+		t.Fatal(err)
+	}
+	gittest.Run(t, repo, "init", "-q", path)
+	if list, err := s.List(path); err != nil || len(list.Tasks) != 0 {
+		t.Errorf("another repository there lists %+v, %v", list.Tasks, err)
+	}
+}
