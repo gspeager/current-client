@@ -395,7 +395,7 @@ function ChangesView({
               </span>
               {showsResolve ? (
                 resolving.file && (
-                  <span className="changes-diff-stats">
+                  <span className="changes-diff-stats changes-conflicts-left">
                     {resolving.left === 0
                       ? 'No conflicts left'
                       : `${resolving.left} of ${plural(resolving.total, 'conflict')} left`}

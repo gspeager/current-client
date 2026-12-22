@@ -122,6 +122,23 @@
   font: var(--data-sm);
 }
 
+// The line under the conflicts has the count too.
+@container (max-width: 640px) {
+  .changes-conflicts-left {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .changes-diff-header .segmented-control-option {
+    padding: 0 var(--space-xs);
+
+    > svg {
+      display: none;
+    }
+  }
+}
+
 .changes-diff-stat-added {
   color: var(--tertiary);
 }
