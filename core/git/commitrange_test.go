@@ -2,6 +2,7 @@ package git
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -90,5 +91,18 @@ func TestReadCommitRange(t *testing.T) {
 				t.Errorf("files %v, want %v", files, tc.files)
 			}
 		})
+	}
+}
+
+func TestReadCommitRangeWhereAShallowCloneStops(t *testing.T) {
+	source := gittest.InitRepo(t)
+	for _, content := range []string{"1", "2", "3"} {
+		gittest.CommitFile(t, source, "a.txt", content, "Change to "+content)
+	}
+	clone := t.TempDir()
+	gittest.Run(t, clone, "clone", "-q", "--depth", "2", "file://"+filepath.ToSlash(source), ".")
+	r, err := ReadCommitRange(context.Background(), clone, "HEAD", "HEAD^")
+	if err != nil || r.Apart != ApartShallow {
+		t.Errorf("range = %+v, %v; want it to stop where the clone does", r, err)
 	}
 }

@@ -75,7 +75,9 @@ function CommitRangePanel({
           <p className="commit-detail-hint">
             {range.apart === 'merge'
               ? `${shortSha(range.oldest)} came in through a merge, so it isn’t on one line with ${shortSha(range.newest)}. A range runs along one branch, and can include the merge itself.`
-              : 'These two commits are on separate branches, and neither leads to the other. A range runs along one branch.'}
+              : range.apart === 'shallow'
+                ? `This clone is shallow and its history stops at ${shortSha(range.oldest)}, so there is nothing to compare it with.`
+                : 'These two commits are on separate branches, and neither leads to the other. A range runs along one branch.'}
           </p>
         ) : (
           <p className="commit-detail-hint">Loading commits…</p>

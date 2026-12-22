@@ -569,6 +569,31 @@ describe('HistoryView', () => {
       expect(screen.queryAllByRole('row', { selected: true })).toEqual([])
     })
 
+    it('start at the row left when none is selected, and go to the last row at once', async () => {
+      const onSelectedShaChange = vi.fn()
+      await setUp({ onSelectedShaChange })
+      act(() => row(/^Third/).focus())
+      await userEvent.keyboard('{Shift>}{End}{/Shift}')
+      expect(await screen.findByText('3 commits')).toBeInTheDocument()
+      expect(selected()).toEqual(['Third', 'Second', 'First'])
+
+      await userEvent.keyboard('{Shift>}{Home}{/Shift}')
+      expect(await screen.findByText('Commit detail')).toBeInTheDocument()
+      expect(selected()).toEqual(['Third'])
+      await userEvent.click(screen.getByRole('button', { name: 'Close commit detail' }))
+      expect(onSelectedShaChange).toHaveBeenLastCalledWith(null, null)
+    })
+
+    it('are let go when either end leaves the list', async () => {
+      await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
+      await panel().findByText('3 commits')
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue([other, two, one])
+      fireEvent.change(screen.getByRole('textbox', { name: 'Author filter' }), { target: { value: 'ada' } })
+      await vi.waitFor(() => expect(screen.queryByRole('row', { name: /^Third/ })).not.toBeInTheDocument())
+      expect(await screen.findByText('Commit detail')).toBeInTheDocument()
+      expect(selected()).toEqual(['First'])
+    })
+
     it('open with one diff for each file, renamed ones by both names', async () => {
       await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
       vi.mocked(DiffService.GetRenameDiff).mockResolvedValue(new FileDiff({ hunks: [] }))

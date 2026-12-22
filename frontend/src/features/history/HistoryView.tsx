@@ -81,7 +81,7 @@ interface HistoryViewProps {
   // App keeps the last-seen top SHA across remounts so new commits can flash.
   previousTopSha?: string | null
   onTopShaChange?: (sha: string) => void
-  onSelectedShaChange?: (sha: string, rangeEnd: string | null) => void
+  onSelectedShaChange?: (sha: string | null, rangeEnd: string | null) => void
   currentBranch?: string
 }
 
@@ -201,6 +201,7 @@ function HistoryView({
   const closeDetail = () => {
     setSelectedSha(null)
     setRangeEnd(null)
+    onSelectedShaChange?.(null, null)
     parentRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
   }
   useWindowKeydown((e) => {
@@ -218,12 +219,16 @@ function HistoryView({
     setRangeEnd(null)
     onSelectedShaChange?.(sha, null)
   }
+  // With nothing selected, a range starts at the row that had the focus.
+  const leftRow = useRef<string | null>(null)
   const onSelectRow = (sha: string, extend: boolean) => {
-    if (extend && selectedCommit) {
-      const end = sha === selectedSha ? null : sha
+    const start = selectedCommit?.sha ?? commits.find((c) => c.sha === leftRow.current)?.sha
+    if (extend && start) {
+      const end = sha === start ? null : sha
+      setSelectedSha(start)
       setRangeEnd(end)
-      onSelectedShaChange?.(selectedCommit.sha, end)
-    } else if (sha === selectedSha && !rangeEnd) {
+      onSelectedShaChange?.(start, end)
+    } else if (sha === selectedSha && !ranged) {
       closeDetail()
     } else {
       selectSha(sha)
@@ -248,7 +253,7 @@ function HistoryView({
 
   const selectedCommit = selectedSha ? (commits.find((c) => c.sha === selectedSha) ?? null) : null
   const reviewThreads = useReviewThreads(repoPath, undefined, selectedSha ?? undefined)
-  const rangeStart = rangeEnd && selectedCommit ? selectedCommit.sha : null
+  const rangeStart = selectedCommit && commits.some((c) => c.sha === rangeEnd) ? selectedCommit.sha : null
   const ranged = rangeStart !== null
   const { data: range, error: rangeError } = useAsyncData(
     () => (rangeStart && rangeEnd ? HistoryService.GetCommitRange(repoPath, rangeStart, rangeEnd) : null),
@@ -509,6 +514,10 @@ function HistoryView({
                 role="grid"
                 aria-label="Commit history"
                 aria-multiselectable="true"
+                onFocus={(e) => {
+                  const from = e.relatedTarget instanceof Element ? e.relatedTarget : null
+                  leftRow.current = from?.closest<HTMLElement>('.commit-row')?.dataset.sha ?? null
+                }}
                 style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
               >
                 <div role="row" className="visually-hidden">

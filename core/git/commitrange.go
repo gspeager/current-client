@@ -16,6 +16,9 @@ const (
 	// The older one came in through a merge, so its parent to the newer one also
 	// holds what the merge brought it to.
 	ApartMerge RangeApart = "merge"
+	// A shallow clone's history stops at the older one, so there is nothing to
+	// compare with.
+	ApartShallow RangeApart = "shallow"
 )
 
 // CommitRange is a run of commits read as one change, which is the difference from
@@ -61,6 +64,11 @@ func ReadCommitRange(ctx context.Context, repoPath, a, b string) (CommitRange, e
 		return CommitRange{}, err
 	} else if parents > 0 {
 		from = oldest + "^1"
+	} else if cut, err := isShallowEnd(ctx, repoPath, oldest); err != nil {
+		return CommitRange{}, err
+	} else if cut {
+		r.Apart = ApartShallow
+		return r, nil
 	}
 	if from == "" {
 		r.Base, err = emptyTree(ctx, repoPath)
@@ -87,6 +95,16 @@ func onFirstParentLine(ctx context.Context, repoPath, oldest, newest string) (bo
 	lines := strings.Split(strings.TrimSpace(result.Stdout), "\n")
 	first, _, _ := strings.Cut(lines[len(lines)-1], " ")
 	return first == oldest, nil
+}
+
+// The commit itself still names the parents a shallow clone reads it without.
+func isShallowEnd(ctx context.Context, repoPath, sha string) (bool, error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "cat-file", "commit", sha)
+	if err != nil {
+		return false, err
+	}
+	header, _, _ := strings.Cut(result.Stdout, "\n\n")
+	return strings.Contains(header, "\nparent "), nil
 }
 
 func emptyTree(ctx context.Context, repoPath string) (string, error) {
