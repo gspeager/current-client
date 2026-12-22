@@ -113,6 +113,8 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--gutter-width) var(--marker-width) minmax(0, 1fr);
+  // Where a move's link goes, so it never covers the code.
+  grid-auto-columns: fit-content(40%);
   min-height: var(--row-height);
   line-height: var(--row-height);
   white-space: pre-wrap;
@@ -271,11 +273,11 @@
   right: 0;
   display: inline-flex;
   grid-row: 1;
-  grid-column: -2 / -1;
+  grid-column: -1;
   align-items: center;
   justify-self: end;
   gap: var(--space-xs);
-  max-width: min(60%, 360px);
+  max-width: 100%;
   height: var(--h-micro);
   padding: 0 var(--space-xs);
   background: var(--surface-highest);
