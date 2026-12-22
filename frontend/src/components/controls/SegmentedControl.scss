@@ -24,6 +24,7 @@
   border-radius: var(--radius-xs);
   color: var(--on-surface-variant);
   font: var(--ui-sm);
+  white-space: nowrap;
   cursor: pointer;
 
   &:hover:not(.segmented-control-option-active) {

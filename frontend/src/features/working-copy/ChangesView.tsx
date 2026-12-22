@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Columns2, ExternalLink, PanelLeftClose, PanelLeftOpen, Rows2, Users } from 'lucide-react'
+import { Check, Columns2, ExternalLink, Merge, PanelLeftClose, PanelLeftOpen, Rows2, Users } from 'lucide-react'
 import { useEventCallback } from 'usehooks-ts'
 import {
   CommitService,
@@ -39,6 +39,9 @@ import { useFileOwners } from '../../lib/useFileOwners'
 import { filePage, openWebPage } from '../../lib/hostPages'
 import { useWorkingTreeActions } from './useWorkingTreeActions'
 import { useConflictResolution } from './useConflictResolution'
+import ConflictResolver from '../conflicts/ConflictResolver'
+import { keepConflictDrafts } from '../conflicts/drafts'
+import { useConflictFile } from '../conflicts/useConflictFile'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import { shortSha } from '../../lib/text'
 import PathText from '../../components/git/PathText'
@@ -112,7 +115,7 @@ function ChangesView({
   const [viewMode, setViewMode] = useState<DiffViewMode>(() =>
     window.innerWidth >= WIDE_ENOUGH_FOR_SPLIT ? 'split' : 'unified',
   )
-  const [conflictView, setConflictView] = useState<ConflictView>('side-by-side')
+  const [conflictView, setConflictView] = useState<ConflictView | 'resolve'>('resolve')
   const [externalToolError, setExternalToolError] = useState<string | null>(null)
   const [externalToolBusy, setExternalToolBusy] = useState(false)
   const headCommit = useHeadCommit(repoPath)
@@ -290,6 +293,28 @@ function ChangesView({
   }
 
   const openConflict = openSection === 'conflicted' ? conflicted.find((f) => f.path === selectedPath) : undefined
+  const resolving = useConflictFile(repoPath, openConflict?.path ?? null, files)
+  // Binary files and the like have only one side or the other to choose.
+  const resolvable = !resolving.file?.whole
+  const shownConflictView = conflictView === 'resolve' && !resolvable ? 'side-by-side' : conflictView
+  const showsResolve = !!openConflict && shownConflictView === 'resolve'
+  useEffect(() => {
+    if (files) {
+      keepConflictDrafts(
+        repoPath,
+        files.filter((f) => f.conflicted).map((f) => f.path),
+      )
+    }
+  }, [files, repoPath])
+  const readAgain = async () => {
+    const confirmed = await confirm({
+      title: 'Read the file again',
+      message: 'What was chosen and typed here is discarded, and the file is shown as it is on disk now.',
+      confirmLabel: 'Read again',
+      destructive: true,
+    })
+    if (confirmed) resolving.startOver()
+  }
   const fullyStaged =
     selectedPath !== null &&
     staged.some((f) => f.path === selectedPath) &&
@@ -368,17 +393,27 @@ function ChangesView({
                 {dir && <PathText path={dir} className="changes-diff-path-dir" />}
                 <span className="changes-diff-path-file">{file}</span>
               </span>
-              {diff?.conflicted ? (
-                <span className="changes-diff-stats">{plural(conflictCount(diff.hunks), 'conflict')}</span>
-              ) : (
-                stats && (
-                  <span className="changes-diff-stats">
-                    <span className="changes-diff-stat-added">+{stats.added}</span>
-                    <span className="changes-diff-stat-removed">-{stats.removed}</span>
-                    <span className="changes-diff-stat-hunks">{plural(stats.hunks, 'hunk')}</span>
-                  </span>
-                )
-              )}
+              {showsResolve
+                ? resolving.file && (
+                    <span className="changes-diff-stats changes-conflicts-left">
+                      {resolving.left === 0
+                        ? resolving.markersLeft
+                          ? 'Conflict markers left'
+                          : 'No conflicts left'
+                        : `${resolving.left} of ${plural(resolving.total, 'conflict')} left`}
+                    </span>
+                  )
+                : diff?.conflicted
+                  ? resolvable && (
+                      <span className="changes-diff-stats">{plural(conflictCount(diff.hunks), 'conflict')}</span>
+                    )
+                  : stats && (
+                      <span className="changes-diff-stats">
+                        <span className="changes-diff-stat-added">+{stats.added}</span>
+                        <span className="changes-diff-stat-removed">-{stats.removed}</span>
+                        <span className="changes-diff-stat-hunks">{plural(stats.hunks, 'hunk')}</span>
+                      </span>
+                    )}
               {selectedOwners && selectedOwners.length > 0 && (
                 <span className="changes-diff-owners" title={`Code owners: ${selectedOwners.join(' ')}`}>
                   <Users size={12} strokeWidth={1.75} aria-hidden="true" />
@@ -391,11 +426,12 @@ function ChangesView({
 
               {openConflict ? (
                 <SegmentedControl
-                  value={conflictView}
+                  value={shownConflictView}
                   onChange={setConflictView}
                   options={[
+                    ...(resolvable ? [{ value: 'resolve' as const, label: 'Resolve', icon: Merge }] : []),
                     { value: 'side-by-side', label: 'Side by side', icon: Columns2 },
-                    { value: 'result', label: 'Result', icon: Rows2 },
+                    { value: 'result', label: 'File', icon: Rows2 },
                   ]}
                 />
               ) : (
@@ -437,9 +473,28 @@ function ChangesView({
                 <button type="button" onClick={() => conflicts.openInEditor(openConflict)}>
                   Open in editor
                 </button>
+                {resolving.dirty && (
+                  <button
+                    type="button"
+                    disabled={resolving.busy || resolving.outdated}
+                    title="Writes the choices into the file, which stays conflicted"
+                    onClick={() => void resolving.save()}
+                  >
+                    Save
+                  </button>
+                )}
                 <button
                   type="button"
-                  className={diff && conflictCount(diff.hunks) === 0 ? 'changes-conflict-primary' : undefined}
+                  className={
+                    (
+                      showsResolve
+                        ? resolving.file && resolving.left === 0 && !resolving.markersLeft
+                        : resolvable && diff && conflictCount(diff.hunks) === 0
+                    )
+                      ? 'changes-conflict-primary'
+                      : undefined
+                  }
+                  disabled={resolving.busy || resolving.outdated}
                   onClick={() => void conflicts.markResolved(openConflict)}
                 >
                   Mark resolved
@@ -447,7 +502,32 @@ function ChangesView({
               </div>
             )}
             {externalToolError && <p className="changes-error">Could not open external tool: {externalToolError}</p>}
-            {diffError ? (
+            {openConflict && resolving.outdated && (
+              <p className="changes-conflict-outdated">
+                The file has changed on disk since these choices were made, so they can’t be saved.
+                <button type="button" onClick={() => void readAgain()}>
+                  Read it again…
+                </button>
+              </p>
+            )}
+            {openConflict && resolving.error && (
+              <p className="changes-error">Could not resolve here: {resolving.error}</p>
+            )}
+            {showsResolve ? (
+              resolving.file ? (
+                <ConflictResolver
+                  key={selectedPath}
+                  file={resolving.file}
+                  choices={resolving.choices}
+                  ours={{ name: conflicts.name('ours'), color: branchColor(conflicts.name('ours'), true) }}
+                  theirs={{ name: conflicts.name('theirs'), color: branchColor(conflicts.name('theirs'), false) }}
+                  disabled={resolving.busy}
+                  onChoose={resolving.choose}
+                />
+              ) : (
+                !resolving.error && <p className="changes-empty">Reading the conflicts…</p>
+              )
+            ) : diffError ? (
               <p className="changes-empty">Could not load diff: {diffError}</p>
             ) : diff ? (
               <DiffViewer
@@ -482,7 +562,7 @@ function ChangesView({
                       ? { label: 'Staged' }
                       : { label: 'Working tree' }
                 }
-                conflictView={conflictView}
+                conflictView={shownConflictView === 'result' ? 'result' : 'side-by-side'}
                 onStageHunk={showsStaged || untracked ? undefined : stageHunk}
                 onUnstageHunk={showsStaged ? unstageHunk : undefined}
                 onDiscardHunk={untracked ? undefined : discardHunk}

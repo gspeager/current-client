@@ -271,7 +271,8 @@ function WorkingTreeFileList({
     } else if (section) {
       items.push({
         label: section === 'conflicted' ? `Mark ${paths.length} files resolved` : `Stage ${paths.length} files`,
-        onClick: () => actions.stagePaths(paths),
+        onClick: () =>
+          section === 'conflicted' ? void conflicts.markResolved(...files) : void actions.stagePaths(paths),
       })
     }
     items.push(

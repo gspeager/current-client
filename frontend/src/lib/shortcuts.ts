@@ -41,6 +41,9 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'S', label: 'Stage the hunk, from the diff' },
       { keys: 'U', label: 'Unstage the hunk, from the diff' },
       { keys: 'D', label: 'Discard the hunk, from the diff' },
+      { keys: '1', label: 'Take the left side of the conflict' },
+      { keys: '2', label: 'Take the right side of the conflict' },
+      { keys: '3', label: 'Take both sides of the conflict' },
     ],
   },
   {

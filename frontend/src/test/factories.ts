@@ -1,4 +1,5 @@
-import { BranchInfo, TrackerLinks } from '@current-client-bindings/app'
+import { BranchInfo, TrackerLinks, type FileStatus } from '@current-client-bindings/app'
+import { isStagedStatus, isUnstagedStatus } from '../features/working-copy/fileStatus'
 
 // The repository most tests open.
 export const REPO = '/repos/app'
@@ -16,3 +17,33 @@ export const openProject = new TrackerLinks({
   hostName: 'op.example.com',
   reading: true,
 })
+
+export function fileStatus(path: string, overrides: Partial<FileStatus> = {}): FileStatus {
+  return {
+    path,
+    origPath: '',
+    indexStatus: '.',
+    worktreeStatus: 'M',
+    conflicted: false,
+    indexAdded: 0,
+    indexRemoved: 0,
+    indexBinary: false,
+    workAdded: 1,
+    workRemoved: 1,
+    workBinary: false,
+    submodule: null,
+    lfs: false,
+    ...overrides,
+  }
+}
+
+export function workingTreeFor(files: FileStatus[]) {
+  return {
+    files,
+    conflicted: files.filter((f) => f.conflicted),
+    staged: files.filter((f) => !f.conflicted && isStagedStatus(f.indexStatus)),
+    unstaged: files.filter((f) => !f.conflicted && isUnstagedStatus(f.worktreeStatus)),
+    error: null,
+    loadStatus: vi.fn(),
+  }
+}
