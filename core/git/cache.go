@@ -36,13 +36,20 @@ func cachedByRefs[T any](ctx context.Context, repoPath, name string, read func()
 		return read()
 	}
 	key := name + "\x00" + repoPath
-	cache.Lock()
-	entry, found := cache.entries[key]
-	cache.Unlock()
-	if found && entry.stamp == stamp {
-		return entry.value.(T), nil
+	kept := func() (any, bool) {
+		cache.Lock()
+		defer cache.Unlock()
+		entry, found := cache.entries[key]
+		return entry.value, found && entry.stamp == stamp
+	}
+	if value, ok := kept(); ok {
+		return value.(T), nil
 	}
 	value, err, _ := flights.Do(fmt.Sprintf("%s\x00%d", key, stamp), func() (any, error) {
+		// Another flight may have landed since the look above.
+		if value, ok := kept(); ok {
+			return value, nil
+		}
 		value, err := read()
 		if err == nil {
 			cache.Lock()
