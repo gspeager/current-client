@@ -85,7 +85,7 @@ func isUntracked(ctx context.Context, repoPath, path string) bool {
 func untrackedDiff(ctx context.Context, repoPath, path string) (FileDiff, error) {
 	result, err := gitexec.Run(ctx, gitexec.Command{
 		Dir:  repoPath,
-		Args: []string{"diff", "--no-color", "--no-index", "--", "/dev/null", path},
+		Args: []string{"diff", "--no-color", "--no-ext-diff", "--no-index", "--", "/dev/null", path},
 	})
 	if err != nil {
 		return FileDiff{}, gitexec.WrapRunError(err)
@@ -135,7 +135,7 @@ func GetRangeDiff(ctx context.Context, repoPath string, env []string, from, to, 
 }
 
 func diffArgs(revArgs []string, ignoreWhitespace bool, path string) []string {
-	args := []string{"diff", "--no-color", "-U20"}
+	args := []string{"diff", "--no-color", "--no-ext-diff", "-U20"}
 	if ignoreWhitespace {
 		args = append(args, "--ignore-all-space")
 	}
@@ -317,12 +317,22 @@ func (p *diffParser) finishHunk() {
 	}
 }
 
+// While a hunk still has lines to come, "--- x" is a removed "-- x" and
+// "+++ x" an added "++ x", not a file header.
+func (p *diffParser) oldLinesLeft() bool {
+	return p.hunk != nil && p.oldLineNo < p.hunk.OldStart+p.hunk.OldLines
+}
+
+func (p *diffParser) newLinesLeft() bool {
+	return p.hunk != nil && p.newLineNo < p.hunk.NewStart+p.hunk.NewLines
+}
+
 func (p *diffParser) parseHeaderLine(line string) (handled bool, err error) {
 	switch {
-	case strings.HasPrefix(line, "--- "):
+	case strings.HasPrefix(line, "--- ") && !p.oldLinesLeft():
 		p.fd.OldPath = HeaderPath(strings.TrimPrefix(line, "--- "))
 		return true, nil
-	case strings.HasPrefix(line, "+++ "):
+	case strings.HasPrefix(line, "+++ ") && !p.newLinesLeft():
 		p.fd.NewPath = HeaderPath(strings.TrimPrefix(line, "+++ "))
 		return true, nil
 	case strings.HasPrefix(line, "@@ "):

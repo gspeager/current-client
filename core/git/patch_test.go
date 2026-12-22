@@ -21,6 +21,8 @@ func TestDiffPatchCapturesStagedAndUnstagedAndApplies(t *testing.T) {
 	gittest.WriteFile(t, dir, "staged.txt", "v2\n")
 	gittest.Run(t, dir, "add", "staged.txt")
 	gittest.WriteFile(t, dir, "unstaged.txt", "v2\n") // left unstaged deliberately
+	// Git would put the tool's output in the patch.
+	gittest.Run(t, dir, "config", "diff.external", "echo")
 
 	patch, err := DiffPatch(context.Background(), dir)
 	if err != nil {
