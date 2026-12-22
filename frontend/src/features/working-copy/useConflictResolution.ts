@@ -110,12 +110,16 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
           for (const path of drafted) {
             await saveConflictDraft(repoPath, path)
             written.push(path)
+            const draft = conflictDraft(repoPath, path)
+            if (draft) setConflictDraft(repoPath, path, { ...draft, saving: 'written' })
           }
           await (paths.length === 1
             ? StatusService.StageFile(repoPath, paths[0])
             : StatusService.StageFiles(repoPath, paths))
-        } finally {
+        } catch (err) {
+          // The status isn't read again after an error.
           written.forEach((path) => setConflictDraft(repoPath, path, null))
+          throw err
         }
       })(),
     )

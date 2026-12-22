@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ConflictService } from '@current-client-bindings/app'
 import { useAction } from '../../lib/useAction'
 import { useAsyncData } from '../../lib/useAsyncData'
@@ -21,17 +21,18 @@ export function useConflictFile(repoPath: string, path: string | null, refreshKe
     refreshKey,
   })
   const draft = useConflictDraft(repoPath, path)
-  const { run, running, error: saveError, setError } = useAction()
+  const { run, error: lastError } = useAction()
+  const [saved, setSaved] = useState(path)
+  const saveError = saved === path ? lastError : null
   const file = draft?.file ?? read
   const choices = draft?.choices ?? {}
 
-  const busy = running || !!draft?.saving || draft?.savedFrom !== undefined
+  const busy = !!draft?.saving || draft?.savedFrom !== undefined
 
   const settled = draft?.savedFrom !== undefined && draft.savedFrom !== read
   useEffect(() => {
     if (settled && path) setConflictDraft(repoPath, path, null)
   }, [settled, repoPath, path])
-  useEffect(() => setError(null), [path, setError])
 
   const choose = (part: number, choice: Choice | null) => {
     if (!file || !path || busy) return
@@ -41,12 +42,14 @@ export function useConflictFile(repoPath: string, path: string | null, refreshKe
     setConflictDraft(repoPath, path, Object.keys(next).length ? { file, choices: next } : null)
   }
 
-  const save = () =>
-    run(async () => {
+  const save = () => {
+    setSaved(path)
+    return run(async () => {
       if (!path || !draft) return
       await saveConflictDraft(repoPath, path).finally(reload)
       setConflictDraft(repoPath, path, { ...draft, savedFrom: read })
     })
+  }
 
   return {
     file,

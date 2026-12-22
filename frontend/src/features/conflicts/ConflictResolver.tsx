@@ -3,6 +3,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { Check, UnfoldVertical } from 'lucide-react'
 import type { ConflictFileInfo, ConflictPartInfo } from '@current-client-bindings/app'
 import Kbd from '../../components/controls/Kbd'
+import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { plural } from '../../lib/plural'
 import { toggled } from '../../lib/sets'
 import { isTypingTarget, matchesShortcut } from '../../lib/shortcuts'
@@ -52,7 +53,7 @@ function Field({
   const change = (value: string) => {
     // The first Enter in an empty field makes the one line it already shows.
     if (value === '' || (ends && text === '' && value === '\n')) onChange(value)
-    else onChange(value + (ends ? '\n' : ''))
+    else onChange((ends && text === '\n' ? '\n' : '') + value + (ends ? '\n' : ''))
   }
   return (
     <div className="conflict-field">
@@ -78,6 +79,7 @@ function Lines({ text }: { text: string }) {
 }
 
 function ConflictResolver({ file, choices, ours, theirs, disabled = false, onChoose }: ConflictResolverProps) {
+  const { element } = useCurrentClientRoot()
   const root = useRef<HTMLDivElement>(null)
   const { wrap } = useDiffWrap()
   const [current, setCurrent] = useState(0)
@@ -98,7 +100,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
   }
 
   useWindowKeydown((e) => {
-    if (conflicts.length === 0 || document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+    if (conflicts.length === 0 || (element ?? document).querySelector('[role="dialog"], [role="alertdialog"]')) return
     const typing = isTypingTarget(e.target)
     const inside = !!root.current?.contains(document.activeElement)
     if (typing && !inside) return
