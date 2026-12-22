@@ -8,8 +8,7 @@ import (
 
 type CompareService struct{}
 
-func (s *CompareService) GetChangedFiles(repoPath, fromRef, toRef string) ([]ChangedFile, error) {
-	ctx := context.Background()
+func (s *CompareService) GetChangedFiles(ctx context.Context, repoPath, fromRef, toRef string) ([]ChangedFile, error) {
 	files, err := git.RefRangeChangedFiles(ctx, repoPath, fromRef, toRef)
 	if err != nil {
 		return nil, err

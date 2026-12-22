@@ -59,7 +59,8 @@ interface CommitRowProps {
   environments?: EnvironmentInfo[]
   referenceCards?: ReferenceCards
   style: CSSProperties
-  onSelect: () => void
+  // With Shift held, up to this commit from the one selected.
+  onSelect: (extend: boolean) => void
   onContextMenu: (e: MouseEvent | KeyboardEvent) => void
   onHighlightAuthor?: () => void
   authorHighlighted?: boolean
@@ -112,14 +113,15 @@ function CommitRow({
         isNew && 'commit-row-new',
         selected && 'commit-row-selected',
       )}
-      onClick={onSelect}
+      onClick={(e) => onSelect(e.shiftKey)}
       onContextMenu={onContextMenu}
       style={{ ...style, opacity: dimmed ? 0.4 : 1 }}
       role="row"
+      data-sha={commit.sha}
       aria-selected={selected}
       aria-label={`${commit.subject}, ${shortSha(commit.sha)}, ${commit.authorName}`}
       tabIndex={0}
-      onKeyDown={rowKeyDown(onSelect, onContextMenu)}
+      onKeyDown={rowKeyDown(() => onSelect(false), onContextMenu)}
     >
       <div className="commit-row-graph" role="gridcell">
         {graphNode && (

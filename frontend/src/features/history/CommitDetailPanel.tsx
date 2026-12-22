@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Check, ChevronDown, Copy, GitCommitVertical, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import { ChevronDown, GitCommitVertical, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import CopyIcon from '../../components/controls/CopyIcon'
 import Chevron from '../../components/controls/Chevron'
 import {
   type ChangedFile,
@@ -127,7 +128,7 @@ function CommitDetailPanel({
             aria-label="Copy full commit hash"
             title="Copy full commit hash"
           >
-            {shaCopied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.75} />}
+            <CopyIcon copied={shaCopied} strokeWidth={1.75} />
           </button>
           {onClose && (
             <button

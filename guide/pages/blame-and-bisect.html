@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blame and bisect · Current Client docs</title>
-<meta name="description" content="Blame shows who last changed each line. Bisect finds the commit that broke something.">
+<meta name="description" content="Blame shows who last changed each line. File history steps through one file&#39;s versions. Bisect finds the commit that broke something.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="app-icon.png">
 <script src="in-app.js"></script>
@@ -163,8 +163,8 @@
   <main class="doc" id="main" tabindex="-1">
     <span class="eyebrow">History</span>
     <h1>Blame and bisect</h1>
-    <p class="lead">Blame shows who last changed each line. Bisect finds the commit that broke something.</p>
-    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#blame">Blame</a></li><li><a href="#bisect">Bisect</a></li></ul></details></nav>
+    <p class="lead">Blame shows who last changed each line. File history steps through one file&#39;s versions. Bisect finds the commit that broke something.</p>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#blame">Blame</a></li><li><a href="#file-history">File history</a></li><li><a href="#bisect">Bisect</a></li></ul></details></nav>
 <h2 id="blame">Blame</h2>
 <p>Right-click a tracked file in Changes, Explore or a commit&#39;s changed files and choose <strong>Blame</strong> to see, line by line, who last changed it and when. In Go to anything, a file result offers <strong>Blame</strong> too: its button, or <strong>⌘↵</strong> (<strong>Ctrl+Enter</strong>) on the selected file. Typing <code>blame</code> and a file name also works.</p>
 <figure class="shot full" style="--fx:0;--fy:0"><a class="zoom" href="images/blame.webp" title="Open full size" aria-label="Open full size: Blame of docs/getting-started.md: each line's age in the gutter, and line 11 open with its commit, author and date, Open in History, Copy hash and Blame before this commit."><img src="images/blame.webp" width="2800" height="1668" loading="lazy" alt="Blame of docs/getting-started.md: each line's age in the gutter, and line 11 open with its commit, author and date, Open in History, Copy hash and Blame before this commit."></a><figcaption>Line 11 open on its commit, with Blame before this commit.</figcaption></figure><ul>
@@ -172,6 +172,15 @@
 <li>Click any line, or move to it with the arrow keys and press Enter or Space, to reveal its details (Escape closes them): the commit&#39;s short hash, relative time, author (shown as &quot;you&quot; when it matches your own identity), and the commit&#39;s summary.</li>
 <li><strong>Open in History</strong> closes Blame and selects that commit, with its full message and the rest of its change. <strong>Copy hash</strong> copies the full hash.</li>
 <li><strong>Blame before this commit</strong> shows the file as it was just before that line&#39;s commit, under the name it had then, for when the newest change to a line was only a reformat or a move. Keep stepping back line by line; <strong>Back</strong> returns one step and <strong>Latest</strong> to today&#39;s. The commit that added the file has nothing before it, and says so.</li>
+</ul>
+<h2 id="file-history">File history</h2>
+<p>Right-click a tracked file in Changes, Explore or a commit&#39;s changed files and choose <strong>File history</strong> to step through its versions. A tile in Explore&#39;s Code map opens it on a click, and a file in Structure has a <strong>History</strong> button.</p>
+<ul>
+<li>The <strong>timeline</strong> along the top has a bubble for each commit that changed the file, placed by date and sized by the lines it changed. The bars under the bubbles are the lines added and removed. Tags are along the top.</li>
+<li>The <strong>list</strong> below has the same commits, the newest first. Choosing one in either place selects it in both and shows its diff.</li>
+<li>The up and down arrow keys step through the list, and left and right through the timeline, with the diff following. <strong>Home</strong> and <strong>End</strong> go to the ends.</li>
+<li>A file is followed back through its renames. A line on the timeline marks where the name changed, with the old name beside it.</li>
+<li>In a partial clone the lines aren&#39;t counted, since that would download every old version of the file, so every bubble is the same size.</li>
 </ul>
 <h2 id="bisect">Bisect</h2>
 <p>Bisect finds the commit that introduced a bug by testing a few commits instead of every one.</p>
@@ -188,7 +197,7 @@
       <a class="next" href="stashes-and-tags.html"><span>Next</span><strong>Stashes and tags</strong></a>
     </nav>
   </main>
-  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#blame">Blame</a></li><li><a href="#bisect">Bisect</a></li></ul></nav>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#blame">Blame</a></li><li><a href="#file-history">File history</a></li><li><a href="#bisect">Bisect</a></li></ul></nav>
 </div>
 
 <footer class="foot">

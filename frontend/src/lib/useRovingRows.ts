@@ -3,8 +3,10 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent }
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, summary, [tabindex]'
 
 interface RovingOptions {
-  // Selects the row as the arrow keys reach it, as in a commit or file list.
-  selectOnMove?: boolean
+  // Selects the row as the arrow keys reach it, as in a commit or file list, with
+  // a Shift-click while Shift is held. As a
+  // selector, only the rows it matches: not one that opens something else.
+  selectOnMove?: boolean | string
   // Left and right move between rows, as in a row of tabs.
   horizontal?: boolean
   // A virtualized list scrolls here, so Home and End reach rows not yet drawn.
@@ -75,15 +77,15 @@ export function useRovingRows(
       }
     }
 
-    const moveTo = (row: HTMLElement) => {
+    const moveTo = (row: HTMLElement, extend = false) => {
       current = row
       sync()
       focusTarget(row)?.focus()
       row.scrollIntoView?.({ block: 'nearest' })
-      if (!selectOnMove) return
+      if (!selectOnMove || (selectOnMove !== true && !row.matches(selectOnMove))) return
       const target = focusTarget(row)
       if (target && target !== row && target.classList.contains('file-row-path')) target.click()
-      else row.click()
+      else row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: extend }))
     }
 
     const onceDrawn = (move: () => void) => requestAnimationFrame(() => requestAnimationFrame(move))
@@ -104,7 +106,7 @@ export function useRovingRows(
         onceDrawn(() => {
           const drawn = rowsOf()
           const row = last ? drawn[drawn.length - 1] : drawn[0]
-          if (row) moveTo(row)
+          if (row) moveTo(row, e.shiftKey)
         })
         return
       }
@@ -123,10 +125,10 @@ export function useRovingRows(
             const drawn = rowsOf()
             const at = drawn.indexOf(row)
             const beyond = drawn[at + (e.key === forward ? 1 : -1)]
-            if (at >= 0 && beyond) moveTo(beyond)
+            if (at >= 0 && beyond) moveTo(beyond, e.shiftKey)
           })
         } else if (next) {
-          moveTo(next)
+          moveTo(next, e.shiftKey)
         }
         return
       }

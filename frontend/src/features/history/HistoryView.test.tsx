@@ -5,6 +5,7 @@ import {
   BranchService,
   ChangedFile,
   type CommitInfo,
+  CompareService,
   CurrentUserInfo,
   DiffService,
   FileDiff,
@@ -26,6 +27,7 @@ import { DensityContext } from '../../lib/density'
 import { ReadThroughContext } from '../../lib/readThrough'
 import HistoryView from './HistoryView'
 import { renderWithDialogs } from '../../test/render'
+import { Report } from '@current-client-bindings/core/moved'
 import { REPO } from '../../test/factories'
 
 vi.mock('../../lib/pictureFonts', () => ({ PICTURE_FONTS: [] }))
@@ -192,7 +194,7 @@ describe('HistoryView', () => {
 
     await userEvent.click(await screen.findByRole('row', { name: /Initial commit/ }))
 
-    expect(onSelectedShaChange).toHaveBeenCalledWith(history[1].sha)
+    expect(onSelectedShaChange).toHaveBeenCalledWith(history[1].sha, null)
     expect(HistoryService.GetChangedFiles).toHaveBeenCalledWith(REPO, history[1].sha)
     expect(screen.getByRole('button', { name: 'Copy full commit hash' }).parentElement).toHaveTextContent('a1b2c3d')
   })
@@ -322,6 +324,7 @@ describe('HistoryView', () => {
     expect(vi.mocked(HistoryService.ComputeGraphLayout).mock.lastCall?.[0][0]).toEqual({
       sha: 'working-tree',
       parentShas: [history[0].sha],
+      uncommitted: true,
     })
     await user.click(row)
     expect(onOpenChanges).toHaveBeenCalled()
@@ -335,6 +338,105 @@ describe('HistoryView', () => {
     renderHistory({ changedFiles: 0, onOpenChanges })
     await screen.findByRole('row', { name: /Fix login redirect/ })
     expect(screen.queryByText(/uncommitted files/)).not.toBeInTheDocument()
+  })
+
+  describe('other worktrees', () => {
+    const [tip, base] = history
+    const worktrees = [
+      { path: '/work/app', branch: 'main', head: tip.sha, changed: 2 },
+      { path: '/work/fix', branch: 'fix/login', head: base.sha, changed: 1 },
+      { path: '/work/review', branch: '', head: base.sha, changed: 4 },
+      { path: '/work/old', branch: 'old', head: 'not-in-the-list', changed: 9 },
+    ]
+    const shownRows = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.getAttribute('aria-label')!.replace(/, \w{7}, Ada Lovelace$/, ''))
+    beforeEach(() => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      vi.mocked(HistoryService.ComputeGraphLayout).mockImplementation(
+        (refs) => Promise.resolve(refs.map((r) => new GraphNode({ sha: r.sha, lane: 0, parentLanes: [0] }))) as never,
+      )
+    })
+
+    it('have a row each above the commit they are on, under the open one, that opens them', async () => {
+      const onOpenWorktree = vi.fn()
+      renderHistory({ changedFiles: 3, onOpenChanges: vi.fn(), worktrees, onOpenWorktree })
+      await screen.findByRole('row', { name: /^3 uncommitted/ })
+      expect(shownRows()).toEqual([
+        '3 uncommitted files',
+        'main, 2 uncommitted files',
+        'Fix login redirect',
+        'fix/login, 1 uncommitted file',
+        'review, 4 uncommitted files',
+        'Initial commit',
+      ])
+      await userEvent.click(screen.getByRole('row', { name: /^review/ }))
+      expect(onOpenWorktree).toHaveBeenCalledExactlyOnceWith('/work/review')
+
+      await userEvent.type(screen.getByRole('searchbox'), 'commit')
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Initial commit']))
+    })
+
+    it('are passed by the arrow keys, and opened by Enter', async () => {
+      const onOpenWorktree = vi.fn()
+      renderHistory({ worktrees, onOpenWorktree })
+      const top = await screen.findByRole('row', { name: /^Fix login redirect/ })
+      await screen.findByRole('row', { name: /^review/ })
+      await userEvent.click(top)
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+      expect(screen.getByRole('row', { name: /^review/ })).toHaveFocus()
+      await userEvent.keyboard('{ArrowDown}')
+      expect(screen.getByRole('row', { name: /^Initial commit/ })).toHaveFocus()
+      expect(screen.getByRole('row', { name: /^Initial commit/ })).toHaveAttribute('aria-selected', 'true')
+      expect(onOpenWorktree).not.toHaveBeenCalled()
+
+      await userEvent.keyboard('{ArrowUp}{Enter}')
+      expect(onOpenWorktree).toHaveBeenCalledExactlyOnceWith('/work/review')
+    })
+
+    it('leave what is on screen where it is when one comes or goes above it', async () => {
+      const props = { repoPath: REPO, onOpenWorktree: vi.fn() }
+      const { rerender } = renderWithDialogs(<HistoryView {...props} />)
+      await screen.findByRole('row', { name: /Initial commit/ })
+      const scroller = document.querySelector('.history-scroll')!
+      const show = async (shown: typeof worktrees) => {
+        rerender(<HistoryView {...props} worktrees={shown} />)
+        await act(async () => {})
+      }
+
+      await show(worktrees.slice(0, 1))
+      expect(shownRows()).toHaveLength(3)
+      expect(scroller.scrollTop).toBe(0)
+
+      scroller.scrollTop = 80
+      await show(worktrees.slice(0, 3))
+      expect(shownRows()).toHaveLength(5)
+      expect(scroller.scrollTop).toBe(80 + 2 * 38)
+      await show([])
+      expect(scroller.scrollTop).toBe(80 - 38)
+
+      // One that checks out an older commit goes from above what's on screen to below it.
+      await show([worktrees[0], worktrees[1]])
+      scroller.scrollTop = 38
+      await show([worktrees[1], { ...worktrees[0], head: base.sha }])
+      expect(shownRows()).toHaveLength(4)
+      expect(scroller.scrollTop).toBe(0)
+    })
+
+    it('leave the list alone when another search finds as many commits', async () => {
+      renderHistory({ worktrees, onOpenWorktree: vi.fn() })
+      await screen.findByRole('row', { name: /^review/ })
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'login' } })
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Fix login redirect']))
+      const scroller = document.querySelector('.history-scroll')!
+      scroller.scrollTop = 20
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'commit' } })
+      await vi.waitFor(() => expect(shownRows()).toEqual(['Initial commit']))
+      expect(scroller.scrollTop).toBe(20)
+    })
   })
 
   it('follows only first parents when the toggle is on, saving the choice and drawing one lane', async () => {
@@ -399,6 +501,160 @@ describe('HistoryView', () => {
     expect(rows.ada).toHaveStyle({ opacity: '0.4' })
     await user.keyboard('{Escape}')
     expect(rows.ada).toHaveStyle({ opacity: '1' })
+  })
+
+  describe('several commits', () => {
+    const sha = (n: number) => `${n}`.repeat(40)
+    // Three on one line, and one from another branch between them.
+    const [three, other, two, one] = [
+      commit(sha(3), 'Third', [sha(2)]),
+      commit(sha(9), 'Elsewhere', [sha(1)]),
+      commit(sha(2), 'Second', [sha(1)]),
+      commit(sha(1), 'First', []),
+    ]
+    const row = (name: RegExp) => screen.getByRole('row', { name })
+    const selected = () =>
+      screen.getAllByRole('row', { selected: true }).map((el) => el.getAttribute('aria-label')!.split(',')[0])
+    const setUp = async (props: Parameters<typeof renderHistory>[0] = {}) => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue([three, other, two, one])
+      vi.mocked(HistoryService.GetChangedFiles).mockResolvedValue([])
+      vi.mocked(HistoryService.GetCommitRange).mockImplementation(((_repo: string, a: string, b: string) => {
+        const [oldest, newest] = [a, b].sort()
+        const apart = newest === other.sha ? 'branches' : ''
+        const commits = apart ? [] : [three, two, one].filter((c) => c.sha >= oldest && c.sha <= newest)
+        return Promise.resolve({ oldest, newest, base: apart ? '' : sha(0), commits, apart })
+      }) as unknown as typeof HistoryService.GetCommitRange)
+      vi.mocked(CompareService.GetChangedFiles).mockResolvedValue([
+        new ChangedFile({ status: 'R090', path: 'new.ts', origPath: 'old.ts', added: 4, removed: 2 }),
+        new ChangedFile({ status: 'M', path: 'same.ts', added: 1 }),
+      ])
+      renderHistory(props)
+      await screen.findByRole('row', { name: /^Third/ })
+    }
+    const panel = () => within(screen.getByRole('region', { name: 'Selected commits' }))
+
+    it('are read as one change with Shift-click, and singly again with a click', async () => {
+      const onSelectedShaChange = vi.fn()
+      await setUp({ onSelectedShaChange })
+      await userEvent.click(row(/^Third/))
+      fireEvent.click(row(/^First/), { shiftKey: true })
+
+      expect(await panel().findByText('3 commits')).toBeInTheDocument()
+      expect(await panel().findByText('2 files')).toBeInTheDocument()
+      expect(CompareService.GetChangedFiles).toHaveBeenCalledWith(REPO, sha(0), sha(3))
+      expect(selected()).toEqual(['Third', 'Second', 'First'])
+      expect(onSelectedShaChange).toHaveBeenLastCalledWith(sha(3), sha(1))
+
+      await userEvent.click(row(/^Third/))
+      expect(await screen.findByText('Commit detail')).toBeInTheDocument()
+      expect(selected()).toEqual(['Third'])
+      expect(onSelectedShaChange).toHaveBeenLastCalledWith(sha(3), null)
+    })
+
+    it('are selected from the keyboard, and let go when closed', async () => {
+      await setUp()
+      await userEvent.click(row(/^Third/))
+      act(() => row(/^Third/).focus())
+      await userEvent.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}')
+      expect(await panel().findByText('2 commits')).toBeInTheDocument()
+      expect(row(/^Second/)).toHaveFocus()
+      expect(selected()).toEqual(['Third', 'Second'])
+
+      await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}')
+      expect(await panel().findByText(/on separate branches/)).toBeInTheDocument()
+      expect(selected()).toEqual(['Third', 'Elsewhere'])
+      expect(panel().queryByText('Changed files')).not.toBeInTheDocument()
+
+      await userEvent.click(panel().getByRole('button', { name: 'Close commit detail' }))
+      expect(screen.queryByRole('region', { name: 'Selected commits' })).not.toBeInTheDocument()
+      expect(screen.queryAllByRole('row', { selected: true })).toEqual([])
+    })
+
+    it('start at the row left when none is selected, and go to the last row at once', async () => {
+      const onSelectedShaChange = vi.fn()
+      await setUp({ onSelectedShaChange })
+      act(() => row(/^Third/).focus())
+      await userEvent.keyboard('{Shift>}{End}{/Shift}')
+      expect(await screen.findByText('3 commits')).toBeInTheDocument()
+      expect(selected()).toEqual(['Third', 'Second', 'First'])
+
+      await userEvent.keyboard('{Shift>}{Home}{/Shift}')
+      expect(await screen.findByText('Commit detail')).toBeInTheDocument()
+      expect(selected()).toEqual(['Third'])
+      await userEvent.click(screen.getByRole('button', { name: 'Close commit detail' }))
+      expect(onSelectedShaChange).toHaveBeenLastCalledWith(null, null)
+    })
+
+    it('are let go when either end leaves the list', async () => {
+      await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
+      await panel().findByText('3 commits')
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue([other, two, one])
+      fireEvent.change(screen.getByRole('textbox', { name: 'Author filter' }), { target: { value: 'ada' } })
+      await vi.waitFor(() => expect(screen.queryByRole('row', { name: /^Third/ })).not.toBeInTheDocument())
+      expect(await screen.findByText('Commit detail')).toBeInTheDocument()
+      expect(selected()).toEqual(['First'])
+    })
+
+    it('open with one diff for each file, renamed ones by both names', async () => {
+      await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
+      vi.mocked(DiffService.GetRenameDiff).mockResolvedValue(new FileDiff({ hunks: [] }))
+      vi.mocked(DiffService.GetRefDiff).mockResolvedValue(new FileDiff({ hunks: [] }))
+      await userEvent.click(await panel().findByRole('button', { name: /new\.ts/ }))
+      expect(await screen.findByText('1111111…3333333', { selector: '.commit-file-diff-sha' })).toBeInTheDocument()
+      expect(DiffService.GetRenameDiff).toHaveBeenCalledWith(REPO, 'old.ts', 'new.ts', sha(0), sha(3), false, false)
+      await userEvent.click(panel().getByRole('button', { name: /same\.ts/ }))
+      expect(DiffService.GetRefDiff).toHaveBeenCalledWith(REPO, 'same.ts', sha(0), sha(3), false, false)
+    })
+
+    it('open the other end of a move in the same range', async () => {
+      Element.prototype.scrollIntoView = vi.fn()
+      await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
+      const moved = (path: string, origPath: string) => ({ path, origPath, line: 1 })
+      vi.mocked(DiffService.GetMoves).mockResolvedValue(
+        new Report({
+          moved: 1,
+          blocks: [
+            {
+              from: moved('new.ts', 'old.ts'),
+              to: moved('same.ts', ''),
+              runs: [{ from: 1, to: 1, lines: 1 }],
+              moved: 1,
+              changed: 0,
+            },
+          ],
+        }),
+      )
+      const line = { content: 'x', moved: false, inOurs: false, inTheirs: false }
+      vi.mocked(DiffService.GetRefDiff).mockResolvedValue(
+        new FileDiff({
+          hunks: [{ header: '@@', raw: '', lines: [{ ...line, kind: 'added', oldLine: 0, newLine: 1 }] }],
+        }),
+      )
+      vi.mocked(DiffService.GetRenameDiff).mockResolvedValue(
+        new FileDiff({
+          hunks: [{ header: '@@', raw: '', lines: [{ ...line, kind: 'removed', oldLine: 1, newLine: 0 }] }],
+        }),
+      )
+      await userEvent.click(await panel().findByRole('button', { name: /same\.ts/ }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Moved from new.ts, old line 1' }))
+      expect(DiffService.GetMoves).toHaveBeenCalledWith(REPO, sha(0), sha(3))
+      expect(DiffService.GetRenameDiff).toHaveBeenCalledWith(REPO, 'old.ts', 'new.ts', sha(0), sha(3), false, false)
+      expect(await screen.findByRole('button', { name: 'Moved to same.ts, line 1' })).toBeInTheDocument()
+    })
+
+    it('offer only what suits several in the menu of a row among them', async () => {
+      await setUp({ initialSelectedSha: sha(3), initialRangeEnd: sha(1) })
+      await panel().findByText('3 commits')
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      fireEvent.contextMenu(row(/^Second/))
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Copy hashes'])
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Copy hashes' }))
+      expect(writeText).toHaveBeenCalledWith([sha(3), sha(2), sha(1)].join('\n'))
+
+      fireEvent.contextMenu(row(/^Elsewhere/))
+      expect(screen.getByRole('menuitem', { name: 'Cherry-pick' })).toBeInTheDocument()
+      expect(selected()).toEqual(['Elsewhere'])
+    })
   })
 
   it("shows a file's diff in place of the graph, with a way back", async () => {
@@ -572,6 +828,17 @@ describe('HistoryView branch filter', () => {
     await userEvent.selectOptions(select, '')
     expect(screen.getByRole('button', { name: 'Read through main' })).toBeEnabled()
   })
+
+  it.each(['a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0', 'origin/main'])(
+    'has nothing to read through from %s, which is no local branch',
+    async (initialRef) => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
+      localBranches('main')
+      renderHistory({ initialRef, currentBranch: 'main' })
+      await screen.findByRole('option', { name: 'main' })
+      expect(screen.getByRole('button', { name: 'Read through' })).toBeDisabled()
+    },
+  )
 
   it('has nothing to read through on a detached HEAD', async () => {
     vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)

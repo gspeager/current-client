@@ -319,6 +319,20 @@ func TestDiffIgnoresAnExternalDiffTool(t *testing.T) {
 	}
 }
 
+func TestBlankContextLinesAreNumbered(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "one\n\nthree\n", "first")
+	gittest.Run(t, dir, "config", "diff.suppressBlankEmpty", "true")
+	gittest.WriteFile(t, dir, "a.txt", "one\n\n3\n")
+	got, err := GetWorkingTreeDiff(context.Background(), dir, "a.txt", false, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last := got.Hunks[0].Lines[len(got.Hunks[0].Lines)-1]; last.Content != "3" || last.NewLine != 3 {
+		t.Errorf("the changed line = %+v", last)
+	}
+}
+
 func TestDiscardHunkRevertsOnlyThatHunkInTheWorkingTree(t *testing.T) {
 	dir := gittest.InitRepo(t)
 
@@ -594,6 +608,82 @@ func TestRenamedIndexDiffShowsOnlyTheEdit(t *testing.T) {
 	}
 	if added != 1 {
 		t.Fatalf("added %d lines, want just the edited one", added)
+	}
+}
+
+func TestGetRenameDiffComparesTheOldNameWithTheNew(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	content := strings.Repeat("line\n", 20)
+	gittest.CommitFile(t, dir, "old.txt", content, "initial")
+	gittest.WriteFile(t, dir, "copy.txt", content+"added\n")
+	gittest.Run(t, dir, "add", "copy.txt")
+	gittest.Run(t, dir, "commit", "-m", "copy, keeping the original")
+
+	fd, err := GetRenameDiff(context.Background(), dir, "HEAD~1", "old.txt", "HEAD", "copy.txt", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fd.OldPath != "old.txt" || fd.NewPath != "copy.txt" {
+		t.Errorf("paths = %q → %q, want both names", fd.OldPath, fd.NewPath)
+	}
+	var changed []Line
+	for _, h := range fd.Hunks {
+		for _, l := range h.Lines {
+			if l.Kind != LineContext {
+				changed = append(changed, l)
+			}
+		}
+	}
+	if len(changed) != 1 || changed[0].Kind != LineAdded || changed[0].Content != "added" {
+		t.Errorf("changed %+v, want just the added line", changed)
+	}
+
+	// Without a change there are no headers to read the names from.
+	same, err := GetRenameDiff(context.Background(), dir, "HEAD~1", "old.txt", "HEAD", "old.txt", false)
+	if err != nil || same.OldPath != "old.txt" || len(same.Hunks) != 0 {
+		t.Errorf("got %+v, %v, want the name and no lines", same, err)
+	}
+}
+
+func TestGetRenameDiffOfASubmodule(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "a\n", "initial")
+	gittest.Run(t, dir, "update-index", "--add", "--cacheinfo", "160000,1234567890123456789012345678901234567890,old-sub")
+	gittest.Run(t, dir, "commit", "-q", "-m", "add")
+	gittest.Run(t, dir, "update-index", "--force-remove", "old-sub")
+	gittest.Run(t, dir, "update-index", "--add", "--cacheinfo", "160000,1234567890123456789012345678901234567890,sub")
+	gittest.Run(t, dir, "commit", "-q", "-m", "move")
+	if fd, err := GetRenameDiff(context.Background(), dir, "HEAD~1", "old-sub", "HEAD", "sub", false); err != nil || len(fd.Hunks) != 0 {
+		t.Errorf("got %+v, %v, want no changes", fd, err)
+	}
+}
+
+func TestDiffTakesANameThatIsAPatternAsItIs(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.WriteFile(t, dir, "a.txt", "a\n")
+	gittest.CommitFile(t, dir, "[ab].txt", "b\n", "initial")
+	gittest.WriteFile(t, dir, "a.txt", "a\nmore\n")
+	gittest.WriteFile(t, dir, "[ab].txt", "b\nmore\n")
+	fd, err := GetWorkingTreeDiff(context.Background(), dir, "[ab].txt", false, false)
+	if err != nil || fd.NewPath != "[ab].txt" || len(fd.Hunks) != 1 {
+		t.Errorf("got %+v, %v, want the one file's hunk", fd, err)
+	}
+}
+
+func TestDiffPathsIgnoreThePrefixSettings(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	if err := os.Mkdir(filepath.Join(dir, "a"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gittest.CommitFile(t, dir, "a/f.txt", "one\n", "initial")
+	gittest.WriteFile(t, dir, "a/f.txt", "two\n")
+	for _, setting := range []string{"diff.mnemonicPrefix", "diff.noprefix"} {
+		gittest.Run(t, dir, "config", setting, "true")
+		fd, err := GetWorkingTreeDiff(context.Background(), dir, "a/f.txt", false, false)
+		if err != nil || fd.OldPath != "a/f.txt" || fd.NewPath != "a/f.txt" {
+			t.Errorf("%s: got %q → %q, %v", setting, fd.OldPath, fd.NewPath, err)
+		}
+		gittest.Run(t, dir, "config", "--unset", setting)
 	}
 }
 

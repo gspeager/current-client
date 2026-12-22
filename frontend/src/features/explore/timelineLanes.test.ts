@@ -2,7 +2,8 @@ import type { TimelineInfo } from '@current-client-bindings/app'
 import { textWidth } from '../../lib/picture'
 import { folderAreas, slotFinder } from './folderAreas'
 import { areaFinder, linesIn, MOST_LANES, spanStart, timelineLanes } from './timelineLanes'
-import { CUE, GAP_LABEL, LANE, layoutTimeline, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from './timelineLayout'
+import { GAP_LABEL, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from '../../lib/timeAxis'
+import { CUE, LANE, layoutTimeline } from './timelineLayout'
 
 const CODE = [
   { path: 'core/git/log.go', lines: 400 },

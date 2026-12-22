@@ -97,6 +97,7 @@ describe('drawMap', () => {
     onFolder: 'on',
     onQuiet: 'quiet',
     conflict: 'conflict',
+    shared: 'shared',
     steps: Array.from({ length: 9 }, (_, slot) => [1, 2, 3, 4].map((step) => `f${slot}-${step}`)),
   }
   const drawn = (list: MapItem[]) => {
@@ -113,6 +114,13 @@ describe('drawMap', () => {
     drawMap(painter, layoutMap(list, '', 400, 300), colors)
     return calls
   }
+
+  it('counts the worktrees that edited a file, and colors a deleted one by its step', () => {
+    const calls = drawn([item('a.ts', 10, { slot: 3, step: 4, worktrees: 2 })])
+    expect(calls).toContain('frame shared 2')
+    expect(calls).toContain('text 2 name')
+    expect(drawn([item('a.ts', 10, { slot: 3, step: 4, status: 'D' })])).toContain('frame f3-4 1')
+  })
 
   it('fills a tile with its folder and step, and names it', () => {
     expect(drawn([item('src/a.ts', 10, { slot: 3, step: 4 })])).toEqual([

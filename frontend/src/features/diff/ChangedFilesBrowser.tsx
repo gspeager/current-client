@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react'
 import type { ChangedFile, FileDiff } from '@current-client-bindings/app'
 import ChangedFileRow from '../../components/git/ChangedFileRow'
 import { useReviewThreads } from '../../lib/useReviewThreads'
+import type { Report } from '@current-client-bindings/core/moved'
+import { useAsyncData } from '../../lib/useAsyncData'
+import type { DiffFocus } from './DiffViewer'
 import type { ImageSources } from './ImageDiff'
 import ChangedFileDiff from './ChangedFileDiff'
 import './ChangedFilesBrowser.scss'
@@ -17,6 +20,8 @@ interface ChangedFilesBrowserProps {
   images?: (file: ChangedFile) => ImageSources
   // The file to show first, when the list is already loaded.
   initialPath?: string
+  // Reads the code the change moves, once a diff is up.
+  loadMoves?: () => Promise<Report>
   // Lets a submodule's change list the commits between its versions.
   repoPath?: string
 }
@@ -29,6 +34,7 @@ function ChangedFilesBrowser({
   loadDiff,
   images,
   initialPath,
+  loadMoves,
   repoPath,
 }: ChangedFilesBrowserProps) {
   const reviewThreads = useReviewThreads(repoPath ?? '', files)
@@ -39,6 +45,19 @@ function ChangedFilesBrowser({
       setSelected(files.find((f) => f.path === initialPath) ?? files[0])
     }
   }, [files, initialPath, selected])
+
+  const reading = selected !== null
+  const { data: moves } = useAsyncData(
+    () => (reading && loadMoves ? loadMoves() : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadMoves is new each render, and the browser remounts for another change
+    [reading],
+    { cancelSuperseded: true },
+  )
+  const [focusLine, setFocusLine] = useState<DiffFocus | null>(null)
+  const open = (file: ChangedFile, focus: DiffFocus | null = null) => {
+    setSelected(file)
+    setFocusLine(focus)
+  }
 
   return (
     <div className="changed-files-browser">
@@ -60,7 +79,7 @@ function ChangedFilesBrowser({
                 key={file.path}
                 file={file}
                 selected={selected?.path === file.path}
-                onSelect={() => setSelected(file)}
+                onSelect={() => open(file)}
                 threads={reviewThreads.counts[file.path]}
               />
             ))}
@@ -79,6 +98,12 @@ function ChangedFilesBrowser({
             images={images?.(selected)}
             repoPath={repoPath}
             reviewThreads={reviewThreads}
+            focusLine={focusLine}
+            moves={moves?.blocks}
+            onOpenMove={({ path, line, oldLine }) => {
+              const file = files?.find((f) => f.path === path)
+              if (file) open(file, { line, oldLine })
+            }}
           />
         )}
       </div>

@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 
+	"github.com/gspeager/current-client/core/diff"
+	"github.com/gspeager/current-client/core/fixup"
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/risk"
 )
@@ -73,6 +75,60 @@ func (s *CommitService) Revert(repoPath, sha string) error {
 
 func (s *CommitService) FixupInto(repoPath, sha string) error {
 	return git.FixupInto(context.Background(), repoPath, sha)
+}
+
+type FixupTargetInfo struct {
+	Path string `json:"path"`
+	ID   string `json:"id"`
+	// Raw is the hunk as its diff has it.
+	Raw     string `json:"raw"`
+	Line    int    `json:"line"`
+	Added   int    `json:"added"`
+	Removed int    `json:"removed"`
+	SHA     string `json:"sha"`
+	Subject string `json:"subject"`
+}
+
+type FixupPickInfo struct {
+	Path string `json:"path"`
+	ID   string `json:"id"`
+	SHA  string `json:"sha"`
+}
+
+// GetFixupTargets is the hunks in the files that change lines of just one of the
+// branch's own unpushed commits, with that commit.
+func (s *CommitService) GetFixupTargets(ctx context.Context, repoPath string, paths []string, staged bool) ([]FixupTargetInfo, error) {
+	branch, err := fixup.Read(ctx, repoPath)
+	if err != nil {
+		return nil, err
+	}
+	targets, err := branch.Targets(ctx, paths, staged)
+	return mapSlice(targets, func(target fixup.Target) FixupTargetInfo {
+		info := FixupTargetInfo{
+			Path: target.Path, ID: target.ID, Raw: target.Hunk.Raw, SHA: target.SHA, Subject: target.Subject,
+		}
+		for _, line := range target.Hunk.Lines {
+			switch line.Kind {
+			case diff.LineAdded:
+				info.Added++
+			case diff.LineRemoved:
+				info.Removed++
+			default:
+				continue
+			}
+			if info.Line == 0 {
+				info.Line = max(line.NewLine, line.OldLine)
+			}
+		}
+		return info
+	}), err
+}
+
+// FixupHunks commits the hunks as fixups of their commits and leaves everything
+// else, staged or not, as it is.
+func (s *CommitService) FixupHunks(repoPath string, staged bool, picks []FixupPickInfo) error {
+	return fixup.Commit(context.Background(), repoPath, staged,
+		mapSlice(picks, func(pick FixupPickInfo) fixup.Pick { return fixup.Pick(pick) }))
 }
 
 // Reset's mode is "soft", "mixed", or "hard".

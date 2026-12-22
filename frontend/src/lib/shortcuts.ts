@@ -58,6 +58,7 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
     shortcuts: [
       { keys: '↑ ↓', label: 'Move between rows' },
       { keys: 'Home End', label: 'First or last row' },
+      { keys: 'shift+↑ ↓', label: 'Select several commits, in History' },
       { keys: '← →', label: 'Controls in a row' },
       { keys: 'shift+F10', label: 'Open a row’s menu' },
     ],

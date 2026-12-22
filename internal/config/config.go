@@ -151,6 +151,8 @@ type Config struct {
 	HistoryBranchFilter string `json:"historyBranchFilter,omitempty"`
 	HistoryFirstParent  bool   `json:"historyFirstParent,omitempty"`
 	HistoryCommitSizes  bool   `json:"historyCommitSizes,omitempty"`
+	// Leaves other worktrees' uncommitted changes out of History.
+	HistoryHideWorktrees bool `json:"historyHideWorktrees,omitempty"`
 
 	PruneOnFetch bool `json:"pruneOnFetch,omitempty"`
 	// Shows the push preview only for a force, a new branch, tags or a callout.

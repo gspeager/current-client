@@ -1,7 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Columns2, ExternalLink, PanelLeftClose, PanelLeftOpen, Rows2, Users } from 'lucide-react'
 import { useEventCallback } from 'usehooks-ts'
-import { type ConflictStateInfo, DiffService, type LineSelection } from '@current-client-bindings/app'
+import {
+  CommitService,
+  type ConflictStateInfo,
+  DiffService,
+  type FixupTargetInfo,
+  type LineSelection,
+} from '@current-client-bindings/app'
 import ResizeHandle from '../../components/chrome/ResizeHandle'
 import WaveMark from '../../components/chrome/WaveMark'
 import CommitComposer from './CommitComposer'
@@ -9,7 +15,11 @@ import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
+import { useMoves, type MoveEnd } from '../diff/moves'
 import SegmentedControl from '../../components/controls/SegmentedControl'
+import { fixUp } from './fixUp'
+import type { FixupRequest } from './FixupDialog'
+import FixupStrip from './FixupStrip'
 import RiskReport from './RiskReport'
 import WorkingTreeFileList from './WorkingTreeFileList'
 import { diffStats } from '../diff/diffRows'
@@ -40,6 +50,8 @@ interface ChangesViewProps {
   onPushRequested?: () => void
   onBranchChanged?: () => void
   onCommitted?: (result?: string) => void
+  onTidyUp?: () => void
+  onFixUpHunks?: (request: FixupRequest) => void
   // The diff takes the file list's space too while a file is open.
   diffExpanded?: boolean
   onDiffExpandedChange?: (expanded: boolean) => void
@@ -71,6 +83,8 @@ function ChangesView({
   onPushRequested,
   onBranchChanged,
   onCommitted,
+  onTidyUp,
+  onFixUpHunks,
   diffExpanded = false,
   onDiffExpandedChange,
   initialSelectedPath = null,
@@ -157,16 +171,61 @@ function ChangesView({
   const force = forcedPath !== null && forcedPath === selectedPath
   // A staged rename is diffed from its old path, so only the edit shows.
   const origPath = (showsStaged && staged.find((f) => f.path === selectedPath)?.origPath) || ''
-  const { data: diff, error: diffError } = useAsyncData(
+  const { data: read, error: diffError } = useAsyncData(
     () => {
       if (!selectedPath) return null
-      return showsStaged
+      const diff = showsStaged
         ? DiffService.GetIndexDiff(repoPath, selectedPath, origPath, force, ignoreWhitespace)
         : DiffService.GetWorkingTreeDiff(repoPath, selectedPath, force, ignoreWhitespace)
+      return diff.then((diff) => ({ diff, files }))
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- files is the refresh key
     [repoPath, selectedPath, showsStaged, origPath, ignoreWhitespace, force],
     { refreshKey: files },
   )
+  const diff = read?.diff ?? null
+
+  const moves = useMoves(
+    diff,
+    selectedPath && `${repoPath}:${showsStaged}`,
+    () => DiffService.GetUncommittedMoves(repoPath, showsStaged),
+    { version: files, diffVersion: read?.files },
+  )
+  // Read once the diff is up, so finding whose lines a hunk changes never holds it back.
+  const { data: targets } = useAsyncData(
+    () =>
+      diff?.hunks.length && selectedPath && !untracked && !diff.conflicted
+        ? CommitService.GetFixupTargets(repoPath, [selectedPath], showsStaged)
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the diff is of these
+    [diff],
+    { keepData: true },
+  )
+  const fixups = useMemo(() => new Map((targets ?? []).map((target) => [target.raw, target])), [targets])
+  // The targets as they were when one was clicked, until they're read again.
+  const [fixedFrom, setFixedFrom] = useState<FixupTargetInfo[] | null>(null)
+  const fixUpHunk = (target: FixupTargetInfo) => {
+    setFixedFrom(targets)
+    actions.run(
+      fixUp(repoPath, showsStaged, [target]).then(
+        (result) => {
+          onBranchChanged?.()
+          onCommitted?.(result)
+        },
+        (err: unknown) => {
+          setFixedFrom(null)
+          throw err
+        },
+      ),
+    )
+  }
+  const tracked = unstaged.filter((f) => f.worktreeStatus !== '?')
+  const fixesStaged = (showsStaged && staged.length > 0) || tracked.length === 0
+  const fixable = conflicted.length > 0 ? [] : fixesStaged ? staged : tracked
+  const openMove = ({ path, line, oldLine }: MoveEnd) => {
+    openFile(path, openSection)
+    setFocusLine({ line, oldLine })
+  }
 
   // With lines, only those lines of the hunk; otherwise the whole hunk.
   const hunkAction =
@@ -258,6 +317,16 @@ function ChangesView({
             hostLinks?.blob && headCommit ? (path) => openWebPage(filePage(hostLinks, headCommit.sha, path)) : undefined
           }
           mergeMode={conflict !== null}
+        />
+        <FixupStrip
+          repoPath={repoPath}
+          head={headCommit?.sha}
+          onFixUp={
+            onFixUpHunks && fixable.length > 0
+              ? () => onFixUpHunks({ paths: fixable.map((f) => f.path), staged: fixesStaged })
+              : undefined
+          }
+          onTidyUp={onTidyUp}
         />
         <RiskReport repoPath={repoPath} staged={staged} rulesOff={riskRulesOff} onOpen={openFinding} />
         <CommitComposer
@@ -388,6 +457,8 @@ function ChangesView({
                 viewMode={viewMode}
                 initialScrollTop={diffScrollTop.current}
                 focusLine={focusLine}
+                moves={moves}
+                onOpenMove={openMove}
                 onScrollTopChange={setDiffScrollTop}
                 threads={reviewThreads.byPath[selectedPath]}
                 outdatedThreads={reviewThreads.outdatedByPath[selectedPath]}
@@ -415,6 +486,9 @@ function ChangesView({
                 onStageHunk={showsStaged || untracked ? undefined : stageHunk}
                 onUnstageHunk={showsStaged ? unstageHunk : undefined}
                 onDiscardHunk={untracked ? undefined : discardHunk}
+                fixups={fixups}
+                onFixupHunk={fixUpHunk}
+                fixingUp={fixedFrom !== null && fixedFrom === targets}
                 canDiscardLines={!showsStaged && !untracked}
                 onForceLoad={() => setForcedPath(selectedPath)}
                 repoPath={repoPath}

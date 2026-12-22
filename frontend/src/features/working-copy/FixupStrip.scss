@@ -1,0 +1,21 @@
+@use '../../styles/patterns';
+
+.fixup-strip {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-xs);
+  border-top: var(--border-structure);
+}
+
+.fixup-strip-waiting {
+  margin-right: auto;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.fixup-strip-button {
+  @include patterns.micro-button(var(--h-chip));
+}

@@ -7,6 +7,7 @@ import (
 	"github.com/gspeager/current-client/core/deps"
 	"github.com/gspeager/current-client/core/diff"
 	"github.com/gspeager/current-client/core/gitexec"
+	"github.com/gspeager/current-client/core/moved"
 )
 
 type DiffService struct{}
@@ -46,6 +47,18 @@ func (s *DiffService) GetWorkingTreeDiff(repoPath, path string, force, ignoreWhi
 	return toFileDiff(fd), nil
 }
 
+// GetMoves is the code moved from one commit to another, in any of its files.
+func (s *DiffService) GetMoves(ctx context.Context, repoPath, from, to string) (moved.Report, error) {
+	return moved.Find(ctx, repoPath, nil, from, to)
+}
+
+func (s *DiffService) GetUncommittedMoves(ctx context.Context, repoPath string, staged bool) (moved.Report, error) {
+	if staged {
+		return moved.Staged(ctx, repoPath)
+	}
+	return moved.Unstaged(ctx, repoPath)
+}
+
 // GetIndexDiff takes origPath for a staged rename, so the diff shows the edit
 // rather than the whole file as new. Like the working-tree diff, a large file
 // is only diffed when force is set.
@@ -77,6 +90,22 @@ func (s *DiffService) GetRefDiff(repoPath, path, fromRef, toRef string, force, i
 		return FileDiff{TooLarge: true, SizeBytes: size}, nil
 	}
 	fd, err := diff.GetRefDiff(ctx, repoPath, path, fromRef, toRef, ignoreWhitespace)
+	if err != nil {
+		return FileDiff{}, err
+	}
+	return toFileDiff(fd), nil
+}
+
+// GetRenameDiff is GetRefDiff for a commit that renamed or copied the file from
+// origPath.
+func (s *DiffService) GetRenameDiff(repoPath, origPath, path, fromRef, toRef string, force, ignoreWhitespace bool) (FileDiff, error) {
+	ctx := context.Background()
+	oldLarge, oldSize := largestVersion(ctx, repoPath, origPath, force, fromRef)
+	newLarge, newSize := largestVersion(ctx, repoPath, path, force, toRef)
+	if oldLarge || newLarge {
+		return FileDiff{OldPath: origPath, NewPath: path, TooLarge: true, SizeBytes: max(oldSize, newSize)}, nil
+	}
+	fd, err := diff.GetRenameDiff(ctx, repoPath, fromRef, origPath, toRef, path, ignoreWhitespace)
 	if err != nil {
 		return FileDiff{}, err
 	}
