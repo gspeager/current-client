@@ -20,14 +20,24 @@ func StageFiles(ctx context.Context, repoPath string, paths []string) error {
 	if len(paths) == 0 {
 		return nil
 	}
-	_, err := gitexec.RunIn(ctx, repoPath, append([]string{"add", "--"}, paths...)...)
+	_, err := gitexec.RunIn(ctx, repoPath, append([]string{"add", "--"}, literal(paths)...)...)
 	return err
+}
+
+// literal is for commands that take patterns, where a name such as [id].tsx matches
+// other files too.
+func literal(paths []string) []string {
+	pathspecs := make([]string, len(paths))
+	for i, path := range paths {
+		pathspecs[i] = ":(literal)" + path
+	}
+	return pathspecs
 }
 
 func UnstageFiles(ctx context.Context, repoPath string, paths []string) error {
 	if len(paths) == 0 {
 		return nil
 	}
-	_, err := gitexec.RunIn(ctx, repoPath, append([]string{"reset", "--"}, paths...)...)
+	_, err := gitexec.RunIn(ctx, repoPath, append([]string{"reset", "--"}, literal(paths)...)...)
 	return err
 }

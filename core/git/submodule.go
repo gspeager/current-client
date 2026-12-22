@@ -64,7 +64,7 @@ func parseSubmoduleStatus(output string) []Submodule {
 // UpdateSubmodules initialises and checks out submodules at the commits the
 // repository records, fetching them as needed. No paths means all of them.
 func UpdateSubmodules(ctx context.Context, repoPath string, paths []string) error {
-	args := append([]string{"submodule", "update", "--init", "--recursive", "--"}, paths...)
+	args := append([]string{"submodule", "update", "--init", "--recursive", "--"}, literal(paths)...)
 	_, err := gitexec.RunIn(ctx, repoPath, args...)
 	return err
 }

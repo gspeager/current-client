@@ -668,6 +668,13 @@ func TestDiffTakesANameThatIsAPatternAsItIs(t *testing.T) {
 	if err != nil || fd.NewPath != "[ab].txt" || len(fd.Hunks) != 1 {
 		t.Errorf("got %+v, %v, want the one file's hunk", fd, err)
 	}
+
+	gittest.WriteFile(t, dir, "[ab].txt", "b\n")
+	gittest.WriteFile(t, dir, "b.txt", "untracked\n")
+	fd, err = GetWorkingTreeDiff(context.Background(), dir, "[ab].txt", false, false)
+	if err != nil || len(fd.Hunks) != 0 {
+		t.Errorf("got %+v, %v for an unchanged file beside an untracked one", fd, err)
+	}
 }
 
 func TestDiffPathsIgnoreThePrefixSettings(t *testing.T) {

@@ -240,7 +240,8 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 	default:
 		return fmt.Errorf("unknown side %q", side)
 	}
-	stages, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-u", "-z", "--", path)
+	pathspec := ":(literal)" + path
+	stages, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-u", "-z", "--", pathspec)
 	if err != nil {
 		return err
 	}
@@ -252,13 +253,13 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 		}
 	}
 	if !kept {
-		_, err := gitexec.RunIn(ctx, repoPath, "rm", "--quiet", "--", path)
+		_, err := gitexec.RunIn(ctx, repoPath, "rm", "--quiet", "--", pathspec)
 		return err
 	}
-	if _, err := gitexec.RunIn(ctx, repoPath, "checkout", "--"+string(side), "--", path); err != nil {
+	if _, err := gitexec.RunIn(ctx, repoPath, "checkout", "--"+string(side), "--", pathspec); err != nil {
 		return err
 	}
-	_, err = gitexec.RunIn(ctx, repoPath, "add", "--", path)
+	_, err = gitexec.RunIn(ctx, repoPath, "add", "--", pathspec)
 	return err
 }
 
