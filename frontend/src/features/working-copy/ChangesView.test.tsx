@@ -1191,12 +1191,17 @@ describe('ChangesView fixups', () => {
   })
 
   it('fixes up several at once, without the ones left out, and keeps the dialog on an error', async () => {
+    let moved = 0
+    const at = (path: string, line: number, sha: string, subject: string) => ({
+      ...target(path, line + moved, sha, subject),
+      raw: `@@ -${line + moved} @@\n-line ${line}`,
+    })
     vi.mocked(CommitService.GetFixupTargets).mockImplementation(((_repo: string, paths: string[]) =>
       Promise.resolve(
         [
-          target('a.ts', 10, TEN, 'feat: ten'),
-          target('a.ts', 100, HUNDRED, 'feat: hundred'),
-          target('b.ts', 7, TEN, 'feat: ten'),
+          at('a.ts', 10, TEN, 'feat: ten'),
+          at('a.ts', 100, HUNDRED, 'feat: hundred'),
+          at('b.ts', 7, TEN, 'feat: ten'),
         ].filter(({ path }) => paths.includes(path)),
       )) as never)
     show()
@@ -1208,14 +1213,15 @@ describe('ChangesView fixups', () => {
 
     vi.mocked(CommitService.FixupHunks).mockRejectedValueOnce(new Error('refused by a hook'))
     const reads = vi.mocked(CommitService.GetFixupTargets).mock.calls.length
+    moved = 1
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fix up 2 hunks' }))
     expect(await within(dialog).findByText('refused by a hook')).toBeInTheDocument()
-    // The hunks are read again, since some may have gone in.
+    // The hunks are read again, since some may have gone in and moved the others.
     expect(vi.mocked(CommitService.GetFixupTargets).mock.calls.slice(reads)).toEqual([[REPO, ['a.ts', 'b.ts'], false]])
     await userEvent.click(within(dialog).getByRole('button', { name: 'Fix up 2 hunks' }))
     expect(CommitService.FixupHunks).toHaveBeenLastCalledWith(REPO, false, [
-      { path: 'a.ts', id: 'a.ts-10', sha: TEN },
-      { path: 'a.ts', id: 'a.ts-100', sha: HUNDRED },
+      { path: 'a.ts', id: 'a.ts-11', sha: TEN },
+      { path: 'a.ts', id: 'a.ts-101', sha: HUNDRED },
     ])
     // Undo takes back one commit, so there's no result to undo for two.
     await waitFor(() => expect(onCommitted).toHaveBeenCalledWith(undefined))
