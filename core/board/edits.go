@@ -147,6 +147,8 @@ func committedHere(ctx context.Context, path string, since, before time.Time) ([
 		sha, names, _ := strings.Cut(record, "\x00")
 		files = append(files, listed(strings.TrimPrefix(names, "\n"), until[sha])...)
 	}
+	// The latest first, since a file's newest commit is the one that counts.
+	slices.SortStableFunc(files, func(a, b committedFile) int { return b.before.Compare(a.before) })
 	return files, nil
 }
 

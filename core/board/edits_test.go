@@ -112,6 +112,17 @@ func TestCommittedEditsAndCommitsGitReplayed(t *testing.T) {
 			gittest.WriteFile(t, dir, "other.txt", "amended\n")
 			gittest.Run(t, dir, "commit", "-qa", "--amend", "-m", "again")
 		}, []string{"other.txt 0m committed 1"}},
+		{"committed again after an amend and a switch", func(t *testing.T, dir string) {
+			edit := func(content string, commit ...string) {
+				gittest.WriteFile(t, dir, "feature.txt", content)
+				gittest.Run(t, dir, append([]string{"commit", "-qa"}, commit...)...)
+			}
+			edit("one\n", "-m", "one")
+			edit("two\n", "--amend", "-m", "two")
+			gittest.Run(t, dir, "switch", "-q", "main")
+			gittest.Run(t, dir, "switch", "-q", "feature")
+			edit("three\n", "-m", "three")
+		}, []string{"feature.txt 0m committed 1"}},
 		{"cherry-picked", func(t *testing.T, dir string) {
 			gittest.Run(t, dir, "switch", "-q", "main")
 			gittest.Run(t, dir, "cherry-pick", "feature")
