@@ -1,3 +1,5 @@
+@use '../../styles/patterns';
+
 // Sits between diff rows like a thread, in the warning color: not sent yet.
 .pending-comment {
   grid-column: 1 / -1;
@@ -21,6 +23,8 @@
 }
 
 .pending-comment-remove {
+  @include patterns.eased;
+
   display: inline-flex;
   margin-left: auto;
   padding: var(--space-2xs);

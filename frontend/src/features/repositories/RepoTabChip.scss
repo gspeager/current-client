@@ -1,6 +1,8 @@
 @use '../../styles/patterns';
 
 .header-bar-tab {
+  @include patterns.eased;
+
   display: flex;
   align-items: center;
   flex: 0 0 auto;

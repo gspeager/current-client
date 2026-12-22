@@ -76,6 +76,8 @@
 
 .diff-stage-hunk,
 .diff-discard-hunk {
+  @include patterns.eased;
+
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;

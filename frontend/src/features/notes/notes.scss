@@ -1,6 +1,8 @@
 @use '../../styles/patterns';
 
 .note-mark {
+  @include patterns.eased;
+
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

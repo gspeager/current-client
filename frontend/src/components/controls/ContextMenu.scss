@@ -21,6 +21,8 @@
   gap: var(--space-sm);
 
   svg {
+    @include patterns.eased;
+
     flex-shrink: 0;
     color: var(--outline);
   }

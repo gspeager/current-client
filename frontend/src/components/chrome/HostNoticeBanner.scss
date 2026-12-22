@@ -29,6 +29,8 @@
 }
 
 .host-notice-dismiss {
+  @include patterns.eased;
+
   display: inline-flex;
   margin-left: auto;
   padding: var(--space-2xs);

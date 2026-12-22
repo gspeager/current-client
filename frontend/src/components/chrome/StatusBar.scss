@@ -56,6 +56,8 @@
 
 .status-bar-repo-path,
 .status-bar-button {
+  @include patterns.eased;
+
   position: relative;
 
   &::after {
@@ -85,6 +87,8 @@
 // Visible whenever a host's API may be contacted, so the promise can be
 // watched: which host, and when it was last asked.
 .status-bar-host {
+  @include patterns.eased;
+
   @include patterns.hit-target(2px);
 
   display: flex;

@@ -30,6 +30,8 @@
 }
 
 .repo-card-remove {
+  @include patterns.eased;
+
   position: absolute;
   top: var(--space-xs);
   right: var(--space-xs);

@@ -1,4 +1,8 @@
+@use '../../styles/patterns';
+
 .scroll-cue {
+  @include patterns.eased;
+
   position: sticky;
   bottom: calc(var(--space-md) * -1);
   flex-shrink: 0;

@@ -24,6 +24,8 @@
 }
 
 .repo-switcher-primary {
+  @include patterns.eased;
+
   height: var(--h-action);
   padding: 0 var(--space-sm);
   background: var(--primary-container);
@@ -108,6 +110,7 @@
 
 // Open · Clone · New, with the tab strip in the dialog's own row.
 .repo-switcher-tabs {
+  isolation: isolate;
   display: flex;
   gap: var(--space-xs);
   border-bottom: var(--border-structure);

@@ -123,6 +123,8 @@
   }
 
   button {
+    @include patterns.eased;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -176,6 +178,8 @@
 }
 
 .diff-review-bar-button {
+  @include patterns.eased;
+
   height: var(--h-chip);
   padding: 0 var(--space-sm);
   background: none;

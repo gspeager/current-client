@@ -4,16 +4,18 @@ import TabBar from './TabBar'
 
 describe('TabBar', () => {
   it('counts changed files on Changes, and conflicted files instead during a merge', () => {
-    const { rerender } = render(<TabBar active="working-copy" onChange={vi.fn()} changedCount={5} />)
+    const { rerender } = render(<TabBar repoPath="/repo" active="working-copy" onChange={vi.fn()} changedCount={5} />)
     expect(screen.getByRole('button', { name: 'Changes, 5 changed files' })).toHaveTextContent('Changes5')
 
-    rerender(<TabBar active="working-copy" onChange={vi.fn()} changedCount={5} conflictCount={1} />)
+    rerender(<TabBar repoPath="/repo" active="working-copy" onChange={vi.fn()} changedCount={5} conflictCount={1} />)
     const tab = screen.getByRole('button', { name: 'Changes, 1 conflicted file' })
     expect(tab.querySelector('.tab-count-conflict')).toHaveTextContent('1')
   })
 
   it('orders the views Issues before the host changes, and Releases last', () => {
-    render(<TabBar active="working-copy" onChange={vi.fn()} changesLabel="Pull requests" issueCount={0} />)
+    render(
+      <TabBar repoPath="/repo" active="working-copy" onChange={vi.fn()} changesLabel="Pull requests" issueCount={0} />,
+    )
     const tabs = screen.getAllByRole('button').map((tab) => tab.textContent?.replace(/\d+$/, ''))
     expect(tabs).toEqual([
       'Changes',
@@ -32,6 +34,7 @@ describe('TabBar', () => {
     const onOffHost = vi.fn()
     render(
       <TabBar
+        repoPath="/repo"
         active="working-copy"
         onChange={vi.fn()}
         offHost={{ hostname: 'github.com', changesLabel: 'Pull requests' }}
@@ -49,14 +52,14 @@ describe('TabBar', () => {
 
 describe('TabBar divider', () => {
   it('separates the core tabs from the reports, with or without the host tab', () => {
-    const { container, rerender } = render(<TabBar active="working-copy" onChange={vi.fn()} />)
+    const { container, rerender } = render(<TabBar repoPath="/repo" active="working-copy" onChange={vi.fn()} />)
 
     const divider = container.querySelector('.tab-bar-divider')!
     expect(divider).toHaveAttribute('aria-hidden', 'true')
     expect(divider.previousElementSibling).toHaveTextContent('History')
     expect(divider.nextElementSibling).toHaveTextContent('Activity')
 
-    rerender(<TabBar active="working-copy" onChange={vi.fn()} changesLabel="Pull requests" />)
+    rerender(<TabBar repoPath="/repo" active="working-copy" onChange={vi.fn()} changesLabel="Pull requests" />)
     expect(container.querySelector('.tab-bar-divider')!.previousElementSibling).toHaveTextContent('Pull requests')
   })
 })

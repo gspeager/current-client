@@ -619,6 +619,7 @@ function App({
         />
         {shortcutsOpen && <ShortcutSheet onClose={() => setShortcutsOpen(false)} />}
         <TabBar
+          repoPath={repo.repoPath}
           active={activeTab}
           onChange={changeTab}
           changesLabel={changesLabel}
