@@ -18,6 +18,7 @@ import { NoteMark } from '../notes/notes'
 import { operationBadge } from '../../lib/conflictWords'
 import { relativeTime } from '../../lib/relativeTime'
 import type { ReferenceCards } from '../../lib/useReferenceCards'
+import CheckingOut from './CheckingOut'
 import ConflictsBadge from './ConflictsBadge'
 import './BranchRow.scss'
 
@@ -36,6 +37,7 @@ interface BranchRowProps {
   // The environments the tip is deployed to.
   reached: string[]
   overlap?: OverlapInfo
+  checkingOut: boolean
   onCheckout: () => void
   onOpenWorktree: () => void
   onMenu: (e: MouseEvent | KeyboardEvent) => void
@@ -56,6 +58,7 @@ function BranchRow({
   ciMark,
   reached,
   overlap,
+  checkingOut,
   onCheckout,
   onOpenWorktree,
   onMenu,
@@ -120,9 +123,15 @@ function BranchRow({
         </span>
       )}
       <span className="branch-row-meta">
-        {b.ahead > 0 && <span className="branch-row-ahead">↑{b.ahead}</span>}
-        {b.behind > 0 && <span className="branch-row-behind">↓{b.behind}</span>}
-        {b.lastCommitDate && <span className="branch-row-time">{relativeTime(new Date(b.lastCommitDate))}</span>}
+        {checkingOut ? (
+          <CheckingOut />
+        ) : (
+          <>
+            {b.ahead > 0 && <span className="branch-row-ahead">↑{b.ahead}</span>}
+            {b.behind > 0 && <span className="branch-row-behind">↓{b.behind}</span>}
+            {b.lastCommitDate && <span className="branch-row-time">{relativeTime(new Date(b.lastCommitDate))}</span>}
+          </>
+        )}
       </span>
       <span className="branch-row-actions">
         <button type="button" onClick={onMenu} aria-label={`More actions for ${b.name}`} title="More actions">

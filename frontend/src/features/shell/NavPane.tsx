@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import {
-  ChevronDown,
-  ChevronRight,
   Cloud,
   FolderGit2,
   GitBranch,
@@ -14,6 +12,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import type { ConflictStateInfo } from '@current-client-bindings/app'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import BranchSidebar from '../branches/BranchSidebar'
@@ -356,11 +355,7 @@ function NavPane({
               >
                 <Wrench size={14} strokeWidth={1.75} />
                 Maintenance
-                {maintenanceOpen ? (
-                  <ChevronDown size={12} strokeWidth={1.5} />
-                ) : (
-                  <ChevronRight size={12} strokeWidth={1.5} />
-                )}
+                <Chevron open={maintenanceOpen} size={12} />
               </button>
             </ToolGroup>
             {maintenanceOpen && <ToolGroup label="Maintenance" actions={group('maintenance')} />}

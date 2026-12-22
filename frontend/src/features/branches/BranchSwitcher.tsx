@@ -1,7 +1,10 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Cloud, GitBranchPlus, RefreshCw, Search, X } from 'lucide-react'
+import { Cloud, GitBranchPlus, RefreshCw, Search } from 'lucide-react'
 import { BranchService, RemoteService, StatusService } from '@current-client-bindings/app'
 import { localNameFor } from './branches'
+import CheckingOut from './CheckingOut'
+import { useCheckingOut } from './useCheckingOut'
+import WorkingIcon from '../../components/controls/WorkingIcon'
 import { toBranchName } from '../../lib/branchName'
 import { useLaneColors } from '../../lib/laneColor'
 import { plural } from '../../lib/plural'
@@ -58,9 +61,10 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
     onBranchChanged?.()
   }
 
-  const checkoutBranch = (name: string) => {
+  const { checkingOut, track } = useCheckingOut()
+  const checkoutBranch = (name: string, row = name) => {
     setActionError(null)
-    BranchService.CheckoutBranch(repoPath, name).then(branchChanged).catch(fail)
+    track(row, () => BranchService.CheckoutBranch(repoPath, name).then(branchChanged).catch(fail))
   }
 
   const newBranchFromHead = async () => {
@@ -95,7 +99,7 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
     setContextMenu({
       ...menuAnchor(e),
       items: [
-        { label: 'Check out', onClick: () => checkoutBranch(localName(name)) },
+        { label: 'Check out', onClick: () => checkoutBranch(localName(name), name) },
         {
           label: 'Delete on remote…',
           onClick: () => void deleteRemote.deleteRemoteBranch(name),
@@ -162,10 +166,16 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
           <button type="button" key={b.name} className="branch-switcher-row" onClick={() => checkoutBranch(b.name)}>
             <BranchPill name={b.name} color={branchColor(b.name, false)} bare />
             <span className="branch-switcher-meta">
-              {b.ahead > 0 && <span className="branch-switcher-ahead">↑{b.ahead}</span>}
-              {b.behind > 0 && <span className="branch-switcher-behind">↓{b.behind}</span>}
-              {b.lastCommitDate && (
-                <span className="branch-switcher-time">{relativeTime(new Date(b.lastCommitDate))}</span>
+              {checkingOut === b.name ? (
+                <CheckingOut />
+              ) : (
+                <>
+                  {b.ahead > 0 && <span className="branch-switcher-ahead">↑{b.ahead}</span>}
+                  {b.behind > 0 && <span className="branch-switcher-behind">↓{b.behind}</span>}
+                  {b.lastCommitDate && (
+                    <span className="branch-switcher-time">{relativeTime(new Date(b.lastCommitDate))}</span>
+                  )}
+                </>
               )}
             </span>
           </button>
@@ -184,13 +194,19 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
               type="button"
               key={name}
               className="branch-switcher-row branch-switcher-row-remote"
-              onClick={() => checkoutBranch(localName(name))}
+              onClick={() => checkoutBranch(localName(name), name)}
               onKeyDown={(e) => isMenuKey(e) && remoteMenu(name)(e)}
               onContextMenu={remoteMenu(name)}
             >
               <Cloud size={14} strokeWidth={1.5} className="branch-switcher-remote-icon" />
               <span className="branch-switcher-remote-name">{name}</span>
-              {notLocal && <span className="branch-switcher-meta">not local</span>}
+              {checkingOut === name ? (
+                <span className="branch-switcher-meta">
+                  <CheckingOut />
+                </span>
+              ) : (
+                notLocal && <span className="branch-switcher-meta">not local</span>
+              )}
             </button>
           )
         })}
@@ -202,7 +218,7 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
           New branch from HEAD
         </button>
         <button type="button" onClick={fetchAllOp.running ? fetchAllOp.cancel : fetchAllOp.fetchAll}>
-          {fetchAllOp.running ? <X size={14} strokeWidth={1.75} /> : <RefreshCw size={14} strokeWidth={1.75} />}
+          <WorkingIcon icon={RefreshCw} working={fetchAllOp.running} />
           {fetchAllOp.running ? 'Fetching… (cancel)' : 'Fetch all'}
         </button>
       </div>

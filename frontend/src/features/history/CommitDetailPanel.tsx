@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { Check, ChevronDown, ChevronRight, Copy, GitCommitVertical, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import { Check, ChevronDown, Copy, GitCommitVertical, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import {
   type ChangedFile,
   type CommitInfo,
@@ -300,7 +301,7 @@ function ChecksSection({
         aria-expanded={open}
         onClick={() => setOpen((on) => !on)}
       >
-        {open ? <ChevronDown size={14} strokeWidth={1.75} /> : <ChevronRight size={14} strokeWidth={1.75} />}
+        <Chevron open={open} strokeWidth={1.75} />
         <span className="commit-detail-label">Checks</span>
         <CIIcon status={mark.status} />
         <span className="commit-detail-section-count">{ciLabel(mark.status)}</span>

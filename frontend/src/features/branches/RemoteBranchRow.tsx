@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from 'react'
 import { Cloud } from 'lucide-react'
 import type { OverlapInfo } from '@current-client-bindings/app'
 import { rowKeyDown } from '../../components/controls/ContextMenu'
+import CheckingOut from './CheckingOut'
 import ConflictsBadge from './ConflictsBadge'
 import './BranchRow.scss'
 import './RemoteBranchRow.scss'
@@ -13,11 +14,21 @@ interface RemoteBranchRowProps {
   incoming: boolean
   local: boolean
   overlap?: OverlapInfo
+  checkingOut: boolean
   onCheckout: () => void
   onMenu: (e: MouseEvent | KeyboardEvent) => void
 }
 
-function RemoteBranchRow({ name, blocked, incoming, local, overlap, onCheckout, onMenu }: RemoteBranchRowProps) {
+function RemoteBranchRow({
+  name,
+  blocked,
+  incoming,
+  local,
+  overlap,
+  checkingOut,
+  onCheckout,
+  onMenu,
+}: RemoteBranchRowProps) {
   const checkout = () => !blocked && onCheckout()
   return (
     <li
@@ -34,7 +45,9 @@ function RemoteBranchRow({ name, blocked, incoming, local, overlap, onCheckout, 
       <span className="branch-row-remote-name">{name}</span>
       {incoming && <span className="branch-row-mode branch-row-mode-incoming">incoming</span>}
       <ConflictsBadge overlap={overlap} />
-      {!local && <span className="branch-row-meta">not local</span>}
+      {(checkingOut || !local) && (
+        <span className="branch-row-meta">{checkingOut ? <CheckingOut /> : 'not local'}</span>
+      )}
     </li>
   )
 }

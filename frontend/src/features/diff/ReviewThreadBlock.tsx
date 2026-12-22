@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useState } from 'react'
-import { ChevronRight, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import type { ReviewThread } from '@current-client-bindings/app'
 import HostMarkdown from '../../components/git/HostMarkdown'
 import ReviewComposer from '../review/ReviewComposer'
@@ -35,11 +36,7 @@ function ReviewThreadBlock({ thread, where, actions }: ReviewThreadBlockProps) {
   return (
     <div className={clsx('review-thread', thread.resolved && 'review-thread-resolved')} role="group" aria-label={title}>
       <button type="button" className="review-thread-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <ChevronRight
-          size={12}
-          strokeWidth={1.75}
-          className={clsx('review-thread-chevron', open && 'review-thread-chevron-open')}
-        />
+        <Chevron open={open} size={12} strokeWidth={1.75} />
         <MessageSquare size={12} strokeWidth={1.75} />
         <span className="review-thread-summary">
           {thread.resolved ? 'Resolved' : plural(thread.notes?.length ?? 0, 'note')}

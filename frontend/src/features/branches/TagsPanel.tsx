@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, CloudOff, Copy, PackagePlus, Plus, StickyNote, Tag, Upload, X } from 'lucide-react'
+import { CloudOff, Copy, PackagePlus, Plus, StickyNote, Tag, Upload, X } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import { NoteMark, noteMenuLabel, useNotes } from '../notes/notes'
 import { HostService, type TagInfo, type TagMessageInfo, TagService } from '@current-client-bindings/app'
 import { primaryRemoteName } from '../../lib/remotes'
@@ -255,11 +256,7 @@ function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
                   title={t.name}
                 >
                   {t.annotated ? (
-                    expandedName === t.name ? (
-                      <ChevronDown size={14} strokeWidth={1.5} className="tag-row-chevron" />
-                    ) : (
-                      <ChevronRight size={14} strokeWidth={1.5} className="tag-row-chevron" />
-                    )
+                    <Chevron open={expandedName === t.name} className="tag-row-chevron" />
                   ) : (
                     <Tag size={14} strokeWidth={1.5} className="tag-row-icon" />
                   )}

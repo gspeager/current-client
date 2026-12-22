@@ -3,6 +3,7 @@ import { useEventCallback } from 'usehooks-ts'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { hostUserName, useNameIdentities } from '../../lib/useNameIdentities'
 import { Plus, RefreshCw } from 'lucide-react'
+import WorkingIcon from '../../components/controls/WorkingIcon'
 import { HostService, type ChangeList, type MergeResult } from '@current-client-bindings/app'
 import { reviewRequestedOf } from '../../components/git/ReviewSummary'
 import SegmentedControl from '../../components/controls/SegmentedControl'
@@ -138,7 +139,7 @@ function HostChangesView({
           disabled={refreshing}
           aria-label="Refresh"
         >
-          <RefreshCw size={14} strokeWidth={1.75} />
+          <WorkingIcon icon={RefreshCw} working={refreshing} />
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
         <button

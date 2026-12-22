@@ -1,7 +1,9 @@
 import type { PushResult } from '@current-client-bindings/app'
 import GitOutput from '../../components/chrome/GitOutput'
 import type { useCancellableOperation } from '../../lib/cancellableOperation'
+import { useStillRunning } from '../../lib/useStillRunning'
 import { DIVERGED } from './useRemoteSync'
+import './SyncNotices.scss'
 
 type Operation = ReturnType<typeof useCancellableOperation>
 
@@ -25,15 +27,17 @@ function SyncNotices({
   onCreateChange,
   onDismissPushed,
 }: SyncNoticesProps) {
+  const pulling = useStillRunning(pullOp.running)
+  const pushing = useStillRunning(pushOp.running)
   return (
     <>
-      {pullOp.running && (
-        <p className="app-inline-notice">
+      {pulling && (
+        <p className="app-inline-notice sync-notice-working">
           Pulling… <button onClick={pullOp.cancel}>Cancel</button>
         </p>
       )}
-      {pushOp.running && (
-        <p className="app-inline-notice">
+      {pushing && (
+        <p className="app-inline-notice sync-notice-working">
           Pushing… <button onClick={pushOp.cancel}>Cancel</button>
         </p>
       )}

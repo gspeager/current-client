@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BranchService, GitFlowService, StackService, type BranchInfo } from '@current-client-bindings/app'
 import type { DeletedBranch } from './CleanUpBranchesDialog'
 import type { NewBranchKind } from './NewBranchForm'
+import { useCheckingOut } from './useCheckingOut'
 import { toBranchName } from '../../lib/branchName'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
@@ -34,8 +35,11 @@ export function useBranchActions({
   const [squashed, setSquashed] = useState<string | null>(null)
   const [deleted, setDeleted] = useState<DeletedBranch[] | null>(null)
 
-  const checkout = (name: string) =>
-    void run(() => BranchService.CheckoutBranch(repoPath, name).then(onBranchesChanged), `Could not check out ${name}`)
+  const { checkingOut, track } = useCheckingOut()
+  const checkout = (name: string, row = name) =>
+    track(row, () =>
+      run(() => BranchService.CheckoutBranch(repoPath, name).then(onBranchesChanged), `Could not check out ${name}`),
+    )
 
   const create = (kind: NewBranchKind, name: string, then: () => void) =>
     void run(() =>
@@ -152,6 +156,7 @@ export function useBranchActions({
     deleted,
     setDeleted,
     checkout,
+    checkingOut,
     create,
     stacksChanged,
     newStacked,

@@ -253,6 +253,7 @@
     > svg:first-child {
       flex-shrink: 0;
       color: var(--outline);
+      transition: transform var(--dur-base) var(--ease);
     }
   }
 

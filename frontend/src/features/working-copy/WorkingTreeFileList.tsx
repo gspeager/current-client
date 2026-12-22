@@ -13,7 +13,8 @@ import { arrowIntoList, useRovingRows } from '../../lib/useRovingRows'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEventCallback } from 'usehooks-ts'
 import { fileRowHeight, useDensity } from '../../lib/density'
-import { ChevronDown, ChevronRight, FileDown, Folder, FolderTree, List, RefreshCw, Search } from 'lucide-react'
+import { FileDown, Folder, FolderTree, List, RefreshCw, Search } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import { PatchService, type FileStatus } from '@current-client-bindings/app'
 import type { ContextMenuItem } from '../../components/controls/ContextMenu'
 import SegmentedControl from '../../components/controls/SegmentedControl'
@@ -343,7 +344,7 @@ function WorkingTreeFileList({
             aria-expanded={open}
             aria-label={`${sectionLabel(row.section)}, ${filtered[row.section].length}`}
           >
-            {open ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
+            <Chevron open={open} />
             <span className={`changes-section-label changes-section-label-${row.section}`}>
               {sectionLabel(row.section)} <span className="changes-section-count">{filtered[row.section].length}</span>
             </span>
@@ -372,7 +373,7 @@ function WorkingTreeFileList({
           style={{ ...style, paddingLeft: `calc(var(--space-sm) + ${row.depth * TREE_INDENT_PX}px)` }}
           onClick={() => toggleFolder(row.section, row.path)}
         >
-          {collapsed ? <ChevronRight size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}
+          <Chevron open={!collapsed} />
           <Folder size={14} strokeWidth={1.5} className="changes-folder-row-icon" />
           <span className="changes-folder-row-name">{row.name}</span>
         </button>

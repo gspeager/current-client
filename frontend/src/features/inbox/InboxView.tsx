@@ -4,8 +4,6 @@ import { useRovingRows } from '../../lib/useRovingRows'
 import {
   Bell,
   Check,
-  ChevronDown,
-  ChevronRight,
   CircleDot,
   CircleX,
   Clock,
@@ -20,6 +18,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import { HostService, InboxService, type InboxRepo, type InboxRow } from '@current-client-bindings/app'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
@@ -231,7 +230,7 @@ function InboxRepoSection({ repo, open, onToggle, onGo, onRefreshed }: InboxRepo
     <section className="inbox-repo" aria-label={repo.name}>
       <h3 className="inbox-repo-name">
         <button type="button" className="inbox-repo-toggle" aria-expanded={open} onClick={onToggle}>
-          {open ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
+          <Chevron open={open} />
           {repo.name}
           <span className="inbox-repo-count">{plural(repo.rows.length, 'item')}</span>
           {fresh > 0 && <span className="inbox-repo-new">· {fresh} new</span>}
