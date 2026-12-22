@@ -268,6 +268,57 @@ func TestStageHunkStagesOnlyThatHunk(t *testing.T) {
 	}
 }
 
+// In a diff these lines read "--- total" and "+++ total", as a file header does.
+func TestLinesThatLookLikeFileHeadersShowAndStage(t *testing.T) {
+	ctx := context.Background()
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "q.sql", "select 1;\n-- total\nselect 2;\n", "initial")
+	gittest.WriteFile(t, dir, "q.sql", "select 1;\n++ total\nselect 2;\n")
+
+	fd, err := GetWorkingTreeDiff(ctx, dir, "q.sql", false, false)
+	if err != nil {
+		t.Fatalf("GetWorkingTreeDiff: %v", err)
+	}
+	want := []Line{
+		{Kind: LineContext, OldLine: 1, NewLine: 1, Content: "select 1;"},
+		{Kind: LineRemoved, OldLine: 2, Content: "-- total"},
+		{Kind: LineAdded, NewLine: 2, Content: "++ total"},
+		{Kind: LineContext, OldLine: 3, NewLine: 3, Content: "select 2;"},
+	}
+	if len(fd.Hunks) != 1 || !reflect.DeepEqual(fd.Hunks[0].Lines, want) {
+		t.Fatalf("got %+v, want lines %+v", fd, want)
+	}
+	if fd.OldPath != "q.sql" || fd.NewPath != "q.sql" {
+		t.Fatalf("paths are %q and %q, want q.sql", fd.OldPath, fd.NewPath)
+	}
+
+	if err := StageHunk(ctx, dir, "q.sql", fd.Hunks[0].Raw); err != nil {
+		t.Fatalf("StageHunk: %v", err)
+	}
+	if left := gittest.Run(t, dir, "diff"); left != "" {
+		t.Fatalf("still unstaged after staging the only hunk:\n%s", left)
+	}
+}
+
+func TestDiffIgnoresAnExternalDiffTool(t *testing.T) {
+	ctx := context.Background()
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "tracked.txt", "one\n", "initial")
+	gittest.WriteFile(t, dir, "tracked.txt", "two\n")
+	gittest.WriteFile(t, dir, "untracked.txt", "new\n")
+	gittest.Run(t, dir, "config", "diff.external", "echo")
+
+	for _, path := range []string{"tracked.txt", "untracked.txt"} {
+		fd, err := GetWorkingTreeDiff(ctx, dir, path, false, false)
+		if err != nil {
+			t.Fatalf("GetWorkingTreeDiff(%s): %v", path, err)
+		}
+		if len(fd.Hunks) != 1 {
+			t.Errorf("%s: got %d hunks, want 1", path, len(fd.Hunks))
+		}
+	}
+}
+
 func TestDiscardHunkRevertsOnlyThatHunkInTheWorkingTree(t *testing.T) {
 	dir := gittest.InitRepo(t)
 
