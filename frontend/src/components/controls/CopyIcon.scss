@@ -1,0 +1,9 @@
+.copy-icon-copied {
+  animation: current-client-copied var(--dur-base) var(--ease);
+}
+
+@keyframes current-client-copied {
+  from {
+    opacity: 0;
+  }
+}

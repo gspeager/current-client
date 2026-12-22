@@ -1,7 +1,8 @@
 import clsx from 'clsx'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Check, ChevronDown, Code, Copy, Eye } from 'lucide-react'
+import { ChevronDown, Code, Eye } from 'lucide-react'
+import CopyIcon from '../../components/controls/CopyIcon'
 import {
   ChangelogService,
   type ChangelogEntry,
@@ -368,7 +369,7 @@ function ReleaseEditor({
             aria-label="Copy Markdown"
             title="Copy Markdown"
           >
-            {copied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.5} />}
+            <CopyIcon copied={copied} />
           </button>
           <SplitButton
             secondary

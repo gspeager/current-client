@@ -18,3 +18,10 @@
   color: var(--error);
   font: var(--ui-xs);
 }
+
+// What patterns.arrived plays.
+@keyframes current-client-arrived {
+  from {
+    background: color-mix(in srgb, var(--tertiary) 22%, transparent);
+  }
+}
