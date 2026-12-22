@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   ConflictService,
@@ -19,6 +19,7 @@ import { Links } from '@current-client-bindings/core/hostlink'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { isStagedStatus, isUnstagedStatus } from './fileStatus'
 import { giveElementsLayout } from '../../test/bindings'
+import { CurrentClientRootContext } from '../../lib/currentClientRoot'
 import ChangesView from './ChangesView'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -143,7 +144,17 @@ describe('ChangesView staging', () => {
         )
         return <ChangesView repoPath={REPO} workingTree={workingTree} />
       }
-      renderWithDialogs(<Harness />)
+      const Shown = () => {
+        const [active, setActive] = useState(true)
+        const root = useMemo(() => ({ element: null, active }), [active])
+        return (
+          <CurrentClientRootContext.Provider value={root}>
+            <button onClick={() => setActive(!active)}>Other view</button>
+            <Harness />
+          </CurrentClientRootContext.Provider>
+        )
+      }
+      renderWithDialogs(<Shown />)
       vi.mocked(StatusService.StageFile).mockResolvedValue()
       vi.mocked(StatusService.UnstageFile).mockResolvedValue()
       vi.mocked(StatusService.StageFiles).mockResolvedValue()
@@ -211,6 +222,40 @@ describe('ChangesView staging', () => {
       status([staged('a.ts')], 700)
       await toggle('Stage a.ts')
       await waitFor(() => expect(marked()).toEqual(['Unstage a.ts']), { timeout: 2000 })
+    })
+
+    it('marks nothing on coming back to Changes', async () => {
+      const status = setUp([file('a.ts'), file('b.ts')])
+      status([staged('a.ts'), file('b.ts')], 50)
+      await toggle('Stage a.ts')
+      await userEvent.click(screen.getByRole('button', { name: 'Other view' }))
+      await screen.findByRole('checkbox', { name: 'Unstage a.ts' })
+      await userEvent.click(screen.getByRole('button', { name: 'Other view' }))
+      status([staged('a.ts'), file('b.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+      expect(marked()).toEqual([])
+    })
+
+    it('marks the row of a rename when its second half is staged', async () => {
+      const status = setUp([
+        file('new.ts', { indexStatus: 'A', worktreeStatus: '.' }),
+        file('old.ts', { worktreeStatus: 'D' }),
+      ])
+      status([file('new.ts', { indexStatus: 'R', worktreeStatus: '.', origPath: 'old.ts' })])
+      await toggle('Stage old.ts')
+      await waitFor(() => expect(marked()).toEqual(['Unstage old.ts → new.ts']))
+    })
+
+    it('marks nothing for a file that failed to stage, however it is staged later', async () => {
+      const status = setUp([file('a.ts')])
+      vi.mocked(StatusService.StageFile).mockRejectedValue(new Error('index.lock exists'))
+      await toggle('Stage a.ts')
+      await screen.findByText(/index\.lock exists/)
+      status([staged('a.ts')])
+      await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      await screen.findByRole('checkbox', { name: 'Unstage a.ts' })
+      expect(marked()).toEqual([])
     })
 
     it('marks nothing when the rest are staged right after one', async () => {
