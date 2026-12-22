@@ -16,6 +16,7 @@ import {
   WorktreeService,
   type BranchInfo,
 } from '@current-client-bindings/app'
+import { Report } from '@current-client-bindings/core/moved'
 import HandoffView, { type HandoffRequest } from './HandoffView'
 
 const info = (over: Partial<ReadThroughInfo> = {}) =>
@@ -73,6 +74,7 @@ beforeEach(() => {
     commits: [{ sha: 'abc1234def', subject: 'Add b', written: 100, rewritten: 4 }],
     files: [],
   } as never)
+  vi.mocked(ReadThroughService.Moves).mockResolvedValue(new Report({ moved: 412, changed: 3, blocks: [] }))
   vi.mocked(ExploreService.Files).mockResolvedValue([])
   vi.mocked(ReadThroughService.Structure).mockResolvedValue(
     new ChangeStructureInfo({
@@ -92,6 +94,7 @@ it('sums up where the current branch stands, where it changed, how it was built 
   expect(await screen.findByText('↑3 ↓1', { selector: '.handoff-standing' })).toBeInTheDocument()
   expect(await screen.findByText('2 files changed')).toBeInTheDocument()
   expect(await screen.findByText(/3 commits ahead, 1 behind origin\/develop/)).toBeInTheDocument()
+  expect(await screen.findByText(/ · 412 lines moved, 3 changed$/)).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: '1 of 2 read' })).toBeInTheDocument()
   const where = await panel('Where it changed')
   expect(await where.findByText('0/0 read')).toBeInTheDocument()

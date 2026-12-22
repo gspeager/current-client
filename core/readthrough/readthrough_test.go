@@ -307,3 +307,20 @@ func TestForgettingAndRenamingMarks(t *testing.T) {
 		t.Errorf("read = %v", read)
 	}
 }
+
+func TestMovesWithAndWithoutUncommittedChanges(t *testing.T) {
+	dir := repoWithBranch(t)
+	const block = "The first long line of a paragraph that moves.\nThe second long line of the same paragraph.\n"
+	gittest.CommitFile(t, dir, "a.txt", block+"stays\n", "add a paragraph")
+	base := gittest.Run(t, dir, "rev-parse", "HEAD")
+	gittest.CommitFile(t, dir, "a.txt", "stays\n", "take it out")
+	gittest.WriteFile(t, dir, "new.txt", "Another file.\n"+block)
+	r := Range{Base: base, Head: gittest.Run(t, dir, "rev-parse", "HEAD")}
+	if report, err := Moves(ctx, dir, r); err != nil || report.Moved != 0 {
+		t.Errorf("committed: %+v, %v", report, err)
+	}
+	r.Uncommitted = true
+	if report, err := Moves(ctx, dir, r); err != nil || report.Moved != 2 || report.Blocks[0].To.Path != "new.txt" {
+		t.Errorf("with the untracked file: %+v, %v", report, err)
+	}
+}

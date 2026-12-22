@@ -9,6 +9,7 @@ import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
+import { useMoves, type MoveEnd } from '../diff/moves'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import RiskReport from './RiskReport'
 import WorkingTreeFileList from './WorkingTreeFileList'
@@ -167,6 +168,17 @@ function ChangesView({
     [repoPath, selectedPath, showsStaged, origPath, ignoreWhitespace, force],
     { refreshKey: files },
   )
+
+  const moves = useMoves(
+    diff,
+    `${repoPath}:${showsStaged}`,
+    () => DiffService.GetUncommittedMoves(repoPath, showsStaged),
+    { live: true },
+  )
+  const openMove = ({ path, line, oldLine }: MoveEnd) => {
+    openFile(path, openSection)
+    setFocusLine({ line, oldLine })
+  }
 
   // With lines, only those lines of the hunk; otherwise the whole hunk.
   const hunkAction =
@@ -388,6 +400,8 @@ function ChangesView({
                 viewMode={viewMode}
                 initialScrollTop={diffScrollTop.current}
                 focusLine={focusLine}
+                moves={moves}
+                onOpenMove={openMove}
                 onScrollTopChange={setDiffScrollTop}
                 threads={reviewThreads.byPath[selectedPath]}
                 outdatedThreads={reviewThreads.outdatedByPath[selectedPath]}

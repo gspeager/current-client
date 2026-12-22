@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, ClipboardCheck, FileCode, Image, List } from 'lucide-react'
 import { DiffService, type FileDiff, type ReadThroughNote, type ReviewThread } from '@current-client-bindings/app'
+import type { Block } from '@current-client-bindings/core/moved'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { useAsyncData } from '../../lib/useAsyncData'
@@ -18,6 +19,7 @@ import { conflictRows, type ConflictView } from './conflictRows'
 import { formatSize } from '../../lib/fileSize'
 import DiffPane, { type DiffPaneHandle, type HunkActions } from './DiffPane'
 import { useHunkNavigation } from './useHunkNavigation'
+import { movedLines, type OpenMove } from './moves'
 import { useLineSelection } from './useLineSelection'
 import ReviewThreadBlock from './ReviewThreadBlock'
 import DiffMinimap from './DiffMinimap'
@@ -97,6 +99,9 @@ interface DiffViewerProps extends HunkActions {
   onScrollTopChange?: (top: number) => void
   // A line to bring into view; a new object asks again.
   focusLine?: DiffFocus | null
+  // The blocks the whole change moves, and what opens a block's other end.
+  moves?: Block[] | null
+  onOpenMove?: OpenMove
   fill?: boolean
 }
 
@@ -117,6 +122,8 @@ function DiffViewer({
   conflictView = 'result',
   review,
   notes,
+  moves,
+  onOpenMove,
   fill = false,
   ...hunkActions
 }: DiffViewerProps) {
@@ -147,6 +154,7 @@ function DiffViewer({
     const refs = diff.hunks.flatMap((h) => h.lines.map((l) => lineRef(l.kind === 'removed' ? 0 : l.newLine, l.oldLine)))
     return new Set(refs)
   }, [diff])
+  const moved = useMemo(() => (moves ? movedLines(moves, path, diff) : undefined), [moves, path, diff])
   const long = useMemo(() => isLongDiff(displayRows), [displayRows])
   const setLineStops = useRovingRows('.diff-line-select', {
     compareRows: (a, b) => paneRowOf(a) - paneRowOf(b),
@@ -413,6 +421,8 @@ function DiffViewer({
           scrollRef={paneRef}
           handle={handle}
           onScrollTopChange={onScrollTopChange}
+          movedLines={moved}
+          onOpenMove={onOpenMove}
           lineSelect={
             canSelectLines
               ? { selected: lineSelection.selected, onToggle: lineSelection.toggle, byHunk: lineSelection.byHunk }

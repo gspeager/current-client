@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { ChangedFile, FileDiff } from '@current-client-bindings/app'
+import type { Block } from '@current-client-bindings/core/moved'
+import type { OpenMove } from './moves'
 import DiffViewer, { type DiffFocus } from './DiffViewer'
 import DiffViewMenu from './DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from './DiffViewModeToggle'
@@ -23,6 +25,9 @@ interface ChangedFileDiffProps {
   notes?: LineNotes
   // A line to open at; a new object asks again.
   focusLine?: DiffFocus | null
+  // The blocks the whole change moves, once they're read.
+  moves?: Block[] | null
+  onOpenMove?: OpenMove
   // The start of the toolbar's row, before the view's own controls.
   toolbar?: ReactNode
   children?: ReactNode
@@ -40,6 +45,8 @@ function ChangedFileDiff({
   reviewThreads,
   notes,
   focusLine,
+  moves,
+  onOpenMove,
   toolbar,
   children,
   fill,
@@ -83,6 +90,8 @@ function ChangedFileDiff({
           repoPath={repoPath}
           notes={notes}
           focusLine={focusLine}
+          moves={moves}
+          onOpenMove={onOpenMove}
           onForceLoad={() => setForcedPath(file.path)}
         />
       ) : (
