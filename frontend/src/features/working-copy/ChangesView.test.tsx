@@ -16,6 +16,7 @@ import {
   type FileStatus,
 } from '@current-client-bindings/app'
 import { Links } from '@current-client-bindings/core/hostlink'
+import { Report } from '@current-client-bindings/core/moved'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { isStagedStatus, isUnstagedStatus } from './fileStatus'
 import { giveElementsLayout } from '../../test/bindings'
@@ -988,5 +989,105 @@ describe('ChangesView first file', () => {
     renderChanges([])
     expect(document.querySelector('.changes-clean')).toBeInTheDocument()
     expect(DiffService.GetWorkingTreeDiff).not.toHaveBeenCalled()
+  })
+})
+
+describe('ChangesView moved code', () => {
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = vi.fn()
+  })
+
+  const diffOf = (kind: 'added' | 'removed', at: number) =>
+    new FileDiff({
+      hunks: [
+        {
+          header: `@@ ${kind} ${at} @@`,
+          raw: `raw-${at}`,
+          lines: [0, 1].map((i) => ({
+            kind,
+            oldLine: kind === 'removed' ? at + i : 0,
+            newLine: kind === 'added' ? at + i : 0,
+            content: `line ${i}`,
+            moved: false,
+            inOurs: false,
+            inTheirs: false,
+          })),
+        },
+      ],
+    })
+  const report = (from: number) =>
+    new Report({
+      moved: 2,
+      blocks: [
+        {
+          from: { path: 'a.ts', origPath: '', line: from },
+          to: { path: 'b.ts', origPath: '', line: 7 },
+          runs: [{ from, to: 7, lines: 2 }],
+          moved: 2,
+          changed: 0,
+        },
+      ],
+    })
+  const link = (name: string) => screen.findByRole('button', { name })
+
+  it('shows the diff first, then marks the moves, opens the other end and stages the same hunk', async () => {
+    vi.mocked(DiffService.GetWorkingTreeDiff).mockImplementation(((_repo: string, path: string) =>
+      Promise.resolve(path === 'a.ts' ? diffOf('removed', 3) : diffOf('added', 7))) as never)
+    let found: (moves: Report) => void = () => {}
+    vi.mocked(DiffService.GetUncommittedMoves).mockImplementation(
+      (() => new Promise((resolve) => (found = resolve))) as never,
+    )
+    renderChanges([file('a.ts'), file('b.ts')])
+    await userEvent.click(screen.getByRole('button', { name: 'a.ts' }))
+    expect((await screen.findAllByText('line 0')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /^Moved/ })).not.toBeInTheDocument()
+
+    await act(async () => found(report(3)))
+    await userEvent.click(await link('Moved to b.ts, line 7'))
+    expect(await link('Moved from a.ts, old line 3')).toBeInTheDocument()
+    // The link followed is gone, and focus with it unless the diff takes it.
+    expect(document.body).not.toHaveFocus()
+    // Reading them costs a snapshot of the working tree, so another file isn't a reason to.
+    expect(DiffService.GetUncommittedMoves).toHaveBeenCalledTimes(1)
+
+    vi.mocked(DiffService.StageHunk).mockResolvedValue()
+    await userEvent.click(screen.getByRole('button', { name: 'Stage hunk' }))
+    expect(DiffService.StageHunk).toHaveBeenCalledWith(REPO, 'b.ts', 'raw-7')
+  })
+
+  it('takes the marks off a diff whose lines have shifted until the moves are read again', async () => {
+    vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(diffOf('removed', 3))
+    vi.mocked(DiffService.GetUncommittedMoves).mockResolvedValue(report(3))
+    const { rerender } = render(changesView(workingTreeFor([file('a.ts')])))
+    await link('Moved to b.ts, line 7')
+
+    let found: (moves: Report) => void = () => {}
+    vi.mocked(DiffService.GetUncommittedMoves).mockImplementation(
+      (() => new Promise((resolve) => (found = resolve))) as never,
+    )
+    vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(diffOf('removed', 3))
+    rerender(changesView(workingTreeFor([file('a.ts')])))
+    await act(async () => {})
+    expect(await link('Moved to b.ts, line 7')).toBeInTheDocument()
+
+    // The same hunk header over other lines.
+    const edited = diffOf('removed', 3)
+    edited.hunks[0].raw = 'edited'
+    edited.hunks[0].lines[0].content = 'edited'
+    vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(edited)
+    rerender(changesView(workingTreeFor([file('a.ts')])))
+    await screen.findAllByText('edited')
+    expect(screen.queryByRole('button', { name: /^Moved/ })).not.toBeInTheDocument()
+    await act(async () => found(report(3)))
+    expect(await link('Moved to b.ts, line 7')).toBeInTheDocument()
+
+    // With no file open there's nothing to mark, so another edit isn't a reason to read them.
+    rerender(changesView(workingTreeFor([])))
+    await act(async () => {})
+    expect(screen.queryByText('edited')).not.toBeInTheDocument()
+    const reads = vi.mocked(DiffService.GetUncommittedMoves).mock.calls.length
+    rerender(changesView(workingTreeFor([])))
+    await act(async () => {})
+    expect(DiffService.GetUncommittedMoves).toHaveBeenCalledTimes(reads)
   })
 })

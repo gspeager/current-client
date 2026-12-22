@@ -80,46 +80,13 @@ func (c change) lines(ctx context.Context) (changedLines, error) {
 // unless it's deleted. other is given the lines between diffs, which git log
 // writes.
 func parseLines(output string, each func(line addedLine, added bool), other func(line string)) {
-	count := func(text string) int {
-		if text == "" {
-			return 1
+	diff.EachChangedLine(output, func(l diff.ChangedLine) {
+		path := l.NewPath
+		if path == "" {
+			path = l.OldPath
 		}
-		n, _ := strconv.Atoi(text)
-		return n
-	}
-	// Counting a hunk's lines keeps an added "++ x", which the diff shows as
-	// "+++ x", or a removed "-- x", from reading as a file header.
-	oldPath, newPath := "", ""
-	oldLine, oldLeft, newLine, newLeft := 0, 0, 0, 0
-	for line := range strings.SplitSeq(output, "\n") {
-		switch {
-		case oldLeft > 0 && strings.HasPrefix(line, "-"):
-			file := newPath
-			if file == "" {
-				file = oldPath
-			}
-			each(addedLine{file, oldLine, strings.TrimSuffix(line[1:], "\r")}, false)
-			oldLine++
-			oldLeft--
-		case newLeft > 0 && strings.HasPrefix(line, "+"):
-			each(addedLine{newPath, newLine, strings.TrimSuffix(line[1:], "\r")}, true)
-			newLine++
-			newLeft--
-		case strings.HasPrefix(line, "--- "):
-			oldPath = diff.HeaderPath(strings.TrimPrefix(line, "--- "))
-		case strings.HasPrefix(line, "+++ "):
-			newPath = diff.HeaderPath(strings.TrimPrefix(line, "+++ "))
-		case strings.HasPrefix(line, "@@ "):
-			if match := diff.HunkHeader.FindStringSubmatch(line); match != nil {
-				oldLine, _ = strconv.Atoi(match[1])
-				oldLeft = count(match[2])
-				newLine, _ = strconv.Atoi(match[3])
-				newLeft = count(match[4])
-			}
-		case other != nil:
-			other(line)
-		}
-	}
+		each(addedLine{path, l.Line, l.Text}, l.Added)
+	}, other)
 }
 
 func scanLines(lines []addedLine, secrets, markers bool) (findings []Finding, values map[string]bool) {

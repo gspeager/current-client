@@ -27,6 +27,7 @@ import { DensityContext } from '../../lib/density'
 import { ReadThroughContext } from '../../lib/readThrough'
 import HistoryView from './HistoryView'
 import { renderWithDialogs } from '../../test/render'
+import { Report } from '@current-client-bindings/core/moved'
 import { REPO } from '../../test/factories'
 
 vi.mock('../../lib/pictureFonts', () => ({ PICTURE_FONTS: [] }))
@@ -603,6 +604,42 @@ describe('HistoryView', () => {
       expect(DiffService.GetRenameDiff).toHaveBeenCalledWith(REPO, 'old.ts', 'new.ts', sha(0), sha(3), false, false)
       await userEvent.click(panel().getByRole('button', { name: /same\.ts/ }))
       expect(DiffService.GetRefDiff).toHaveBeenCalledWith(REPO, 'same.ts', sha(0), sha(3), false, false)
+    })
+
+    it('open the other end of a move in the same range', async () => {
+      Element.prototype.scrollIntoView = vi.fn()
+      await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
+      const moved = (path: string, origPath: string) => ({ path, origPath, line: 1 })
+      vi.mocked(DiffService.GetMoves).mockResolvedValue(
+        new Report({
+          moved: 1,
+          blocks: [
+            {
+              from: moved('new.ts', 'old.ts'),
+              to: moved('same.ts', ''),
+              runs: [{ from: 1, to: 1, lines: 1 }],
+              moved: 1,
+              changed: 0,
+            },
+          ],
+        }),
+      )
+      const line = { content: 'x', moved: false, inOurs: false, inTheirs: false }
+      vi.mocked(DiffService.GetRefDiff).mockResolvedValue(
+        new FileDiff({
+          hunks: [{ header: '@@', raw: '', lines: [{ ...line, kind: 'added', oldLine: 0, newLine: 1 }] }],
+        }),
+      )
+      vi.mocked(DiffService.GetRenameDiff).mockResolvedValue(
+        new FileDiff({
+          hunks: [{ header: '@@', raw: '', lines: [{ ...line, kind: 'removed', oldLine: 1, newLine: 0 }] }],
+        }),
+      )
+      await userEvent.click(await panel().findByRole('button', { name: /same\.ts/ }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Moved from new.ts, old line 1' }))
+      expect(DiffService.GetMoves).toHaveBeenCalledWith(REPO, sha(0), sha(3))
+      expect(DiffService.GetRenameDiff).toHaveBeenCalledWith(REPO, 'old.ts', 'new.ts', sha(0), sha(3), false, false)
+      expect(await screen.findByRole('button', { name: 'Moved to same.ts, line 1' })).toBeInTheDocument()
     })
 
     it('offer only what suits several in the menu of a row among them', async () => {

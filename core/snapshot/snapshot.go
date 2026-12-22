@@ -89,7 +89,7 @@ func CopyIndex(ctx context.Context, repoPath, dir string) ([]string, error) {
 // git.ScratchObjects' env, it leaves no objects behind. It takes no lock in the
 // repository, so the caller may cancel it.
 func WorkingTree(ctx context.Context, repoPath string, env []string) (tree string, skipped int, err error) {
-	statuses, err := git.GetStatusWithoutLocking(ctx, repoPath)
+	statuses, err := git.GetStatusWithoutFetching(ctx, repoPath)
 	if err != nil {
 		return "", 0, err
 	}
