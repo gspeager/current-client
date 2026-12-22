@@ -555,11 +555,13 @@ func present(mode, object string) entry {
 }
 
 // carry is now with the change from was to is, except where now has lines of its own.
+// What can't be merged as text stays as it is, so it never holds up another file.
 func (c *committer) carry(ctx context.Context, was, is, now entry) (entry, error) {
+	ordinary := func(e entry) bool { return strings.HasPrefix(e.mode, "100") }
 	switch {
 	case now == was:
 		return is, nil
-	case now.mode == conflicted, was.mode == noMode, is.mode == noMode, now.mode == noMode, is.object == was.object:
+	case now == is, is.object == was.object, !ordinary(was), !ordinary(is), !ordinary(now):
 		return now, nil
 	case now.object == was.object:
 		return entry{now.mode, is.object}, nil
@@ -573,6 +575,9 @@ func (c *committer) carry(ctx context.Context, was, is, now entry) (entry, error
 		contents = append(contents, result.Stdout)
 	}
 	merged, err := c.merge(ctx, contents[0], contents[1], contents[2], "--ours")
+	if errors.Is(err, errTooNear) {
+		return now, nil
+	}
 	if err != nil {
 		return now, err
 	}
