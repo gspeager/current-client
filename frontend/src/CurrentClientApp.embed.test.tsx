@@ -8,6 +8,7 @@ import {
   HistoryService,
   HostService,
   OpenRequestInfo,
+  ReadThroughService,
   RemoteService,
   RepositoryService,
   SettingsService,
@@ -82,28 +83,64 @@ describe('CurrentClientApp embedding', () => {
     )
   })
 
-  it('goes where a terminal command points once its repository is open', async () => {
-    stubStartup(['/repos/a'], '/repos/a')
-    vi.mocked(HistoryService.ResolveCommit).mockResolvedValue('a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0')
-    vi.mocked(HistoryService.GetHistory).mockResolvedValue([])
-    vi.mocked(BlameService.GetBlame).mockResolvedValue([])
-    const request = (view: string, target: string) =>
-      new OpenRequestInfo({ path: '/repos/b', confirm: false, problem: '', view, target })
-    vi.mocked(RepositoryService.TakeOpenRequests).mockResolvedValueOnce([request('history', 'refs/heads/topic')])
-    const { unmount } = render(<CurrentClientApp />)
-    await waitFor(() =>
-      expect(HistoryService.GetHistory).toHaveBeenCalledWith(
-        '/repos/b',
-        expect.any(Number),
-        0,
-        expect.objectContaining({ ref: 'topic' }),
-      ),
-    )
-    unmount()
+  describe('from a terminal command', () => {
+    const SHA = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0'
+    const command = (view: string, target: string) =>
+      vi
+        .mocked(RepositoryService.TakeOpenRequests)
+        .mockResolvedValueOnce([new OpenRequestInfo({ path: '/repos/b', confirm: false, problem: '', view, target })])
 
-    vi.mocked(RepositoryService.TakeOpenRequests).mockResolvedValueOnce([request('blame', 'src/a.ts')])
-    render(<CurrentClientApp />)
-    expect(await screen.findByRole('dialog', { name: /blame/i })).toHaveTextContent('src/a.ts')
+    beforeEach(() => {
+      stubStartup(['/repos/a'], '/repos/a')
+      vi.mocked(HistoryService.ResolveCommit).mockResolvedValue(SHA)
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue([])
+      vi.mocked(BlameService.GetBlame).mockResolvedValue([])
+      vi.mocked(ReadThroughService.Open).mockReturnValue(new Promise(() => {}) as never)
+    })
+
+    // A commit may be in no branch, so History starts at it whatever it showed last.
+    it.each([
+      ['a branch', 'history', 'refs/heads/topic', 'topic'],
+      ['a commit', 'commit', SHA, SHA],
+      ['the history', 'history', '', '--all'],
+    ])('opens %s in History', async (_, view, target, ref) => {
+      command(view, target)
+      render(<CurrentClientApp />)
+      await waitFor(() =>
+        expect(HistoryService.GetHistory).toHaveBeenCalledWith(
+          '/repos/b',
+          expect.any(Number),
+          0,
+          expect.objectContaining({ ref }),
+        ),
+      )
+      const inTheFirst = vi.mocked(HistoryService.GetHistory).mock.calls.filter(([path]) => path === '/repos/a')
+      if (target) expect(inTheFirst.map(([, , , filter]) => filter.ref)).not.toContain(ref)
+    })
+
+    it.each([
+      ['a branch', 'refs/remotes/origin/topic', { ref: 'refs/remotes/origin/topic' }, 'origin/topic'],
+      ['what is checked out on no branch', '', { path: '/repos/b' }, 'b'],
+    ])('opens %s in Handoff', async (_, target, read, name) => {
+      vi.mocked(BranchService.ListLocal).mockResolvedValue([{ name: 'main' }] as never)
+      command('handoff', target)
+      render(<CurrentClientApp />)
+      await waitFor(() =>
+        expect(ReadThroughService.Open).toHaveBeenCalledWith('/repos/b', expect.objectContaining(read)),
+      )
+      await waitFor(() => expect(screen.getByRole('combobox', { name: 'Branch' })).toHaveDisplayValue(name))
+    })
+
+    it.each([
+      ['blame', /blame/i],
+      ['file-history', /history/i],
+    ])('opens %s over the view, until another repository opens', async (view, name) => {
+      command(view, 'src/a.ts')
+      const { rerender } = render(<CurrentClientApp />)
+      expect(await screen.findByRole('dialog', { name })).toHaveTextContent('src/a.ts')
+      rerender(<CurrentClientApp activeRepoPath="/repos/a" />)
+      await waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull())
+    })
   })
 
   it('opens a repository on Changes, the first view', async () => {

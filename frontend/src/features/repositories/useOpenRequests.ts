@@ -27,8 +27,11 @@ export function useOpenRequests(repo: OpenTarget, onOpened: (request: OpenReques
     // A dialog, since a repository may already be open, hiding the switcher's error line.
     const report = (message: string) =>
       confirm({ title: 'Could not open', message, confirmLabel: 'OK', noCancel: true })
+    // One at a time, so a slow first command doesn't end up over a later one.
+    let taking: Promise<OpenRequestInfo[]> = Promise.resolve([])
     const handle = async () => {
-      const requests = await RepositoryService.TakeOpenRequests().catch(() => [])
+      taking = taking.then(() => RepositoryService.TakeOpenRequests()).catch(() => [])
+      const requests = await taking
       for (const request of requests) {
         if (request.problem) {
           await report(request.problem)

@@ -108,27 +108,35 @@ func knownRepository(path string) bool {
 
 // QueueOpenArgs takes command-line arguments, without the program's name.
 func QueueOpenArgs(args []string, workingDir string) {
-	added := false
 	// A link arrives as one quoted argument. Anything beside it came from breaking
 	// out of the quotes, and isn't a path someone chose.
 	if slices.ContainsFunc(args, isLink) {
 		args = slices.DeleteFunc(slices.Clone(args), func(arg string) bool { return !isLink(arg) })
 	}
-	queue := func(request openRequest) {
+	if command, ok := parseOpenCommand(args, workingDir); ok {
+		queueRequests([]openRequest{command})
+	} else {
+		queuePaths(args, workingDir)
+	}
+}
+
+func queuePaths(args []string, workingDir string) {
+	var requests []openRequest
+	for _, arg := range args {
+		if request, ok := parseOpenArg(arg, workingDir); ok {
+			requests = append(requests, openRequest{info: request})
+		}
+	}
+	queueRequests(requests)
+}
+
+func queueRequests(requests []openRequest) {
+	added := false
+	openRequests.Lock()
+	for _, request := range requests {
 		if !slices.Contains(openRequests.queue, request) {
 			openRequests.queue = append(openRequests.queue, request)
 			added = true
-		}
-	}
-	openRequests.Lock()
-	if command, ok := parseOpenCommand(args, workingDir); ok {
-		queue(command)
-		args = nil
-	}
-	for _, arg := range args {
-		request, ok := parseOpenArg(arg, workingDir)
-		if ok {
-			queue(openRequest{info: request})
 		}
 	}
 	focus := openRequests.focus
@@ -195,10 +203,29 @@ func ListenForOpenRequests(current *application.App, window *application.Webview
 	if err != nil {
 		workingDir = ""
 	}
+	opened := openedByOS(os.Args[1:], workingDir)
 	current.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
-		QueueOpenArgs([]string{event.Context().URL()}, workingDir)
+		opened(event.Context().URL())
 	})
 	current.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(event *application.ApplicationEvent) {
-		QueueOpenArgs([]string{event.Context().Filename()}, workingDir)
+		opened(event.Context().Filename())
 	})
+}
+
+// openedByOS skips each launch argument once: they're queued already, and macOS
+// delivers every word of them again as a file to open.
+func openedByOS(launchArgs []string, workingDir string) func(name string) {
+	var mu sync.Mutex
+	again := slices.Clone(launchArgs)
+	return func(name string) {
+		mu.Lock()
+		at := slices.Index(again, name)
+		if at >= 0 {
+			again = slices.Delete(again, at, at+1)
+		}
+		mu.Unlock()
+		if at < 0 {
+			queuePaths([]string{name}, workingDir)
+		}
+	}
 }

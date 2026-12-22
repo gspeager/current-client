@@ -450,7 +450,7 @@ function App({
     openInboxTarget(inboxTarget)
   }, [inboxTarget, repo.repoPath, openInboxTarget])
 
-  const [outsideFile, setOutsideFile] = useState<OpenRequestInfo | null>(null)
+  const [outsideFile, setOutsideFile] = usePerRepository<OpenRequestInfo | null>(repo.repoPath, null)
   const openOutsideTarget = useEventCallback((request: OpenRequestInfo) => {
     const { path, view, target } = request
     setOutsideFile(null)
@@ -462,10 +462,11 @@ function App({
         else changeTab('history')
         break
       case 'commit':
-        nav.openCommitAnywhere(target)
+        // From the commit on: it may be in no branch, or not in the one shown last.
+        void openRevision(path, target, target)
         break
       case 'handoff':
-        openHandoff('summary', target ? { ref: target } : undefined)
+        openHandoff('summary', target ? { ref: target } : { path })
         break
       default:
         setOutsideFile(request)

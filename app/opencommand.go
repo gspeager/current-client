@@ -74,7 +74,8 @@ func (r openRequest) resolve(ctx context.Context) OpenRequestInfo {
 	switch r.command {
 	case "show":
 		found.View = viewCommit
-		if found.Target, err = git.ResolveCommit(ctx, repo.Path, r.target); err != nil {
+		// ^name is everything but it, which Git still takes for one commit.
+		if found.Target, err = git.ResolveCommit(ctx, repo.Path, r.target); err != nil || strings.HasPrefix(r.target, "^") {
 			return problem("There's no commit " + r.target + " in " + repo.Path + ".")
 		}
 	case "history", "handoff":
@@ -98,9 +99,9 @@ func (r openRequest) resolve(ctx context.Context) OpenRequestInfo {
 }
 
 func branchRef(ctx context.Context, repoPath, name string) string {
-	for _, prefix := range []string{"refs/heads/", "refs/remotes/"} {
-		if _, err := git.ResolveCommit(ctx, repoPath, prefix+name); err == nil {
-			return prefix + name
+	for _, ref := range []string{"refs/heads/" + name, "refs/remotes/" + name} {
+		if git.HasRef(ctx, repoPath, ref) {
+			return ref
 		}
 	}
 	return ""
@@ -110,7 +111,12 @@ func (r openRequest) resolveFile(ctx context.Context, view string) OpenRequestIn
 	problem := func(text string) OpenRequestInfo { return OpenRequestInfo{Problem: text} }
 	file := r.target
 	if !filepath.IsAbs(file) {
-		file = filepath.Join(r.dir, file)
+		// Out of a linked folder, .. leads to the real one's parent.
+		dir, err := filepath.EvalSymlinks(r.dir)
+		if err != nil {
+			dir = r.dir
+		}
+		file = filepath.Join(dir, file)
 	}
 	info, err := os.Stat(file)
 	if err == nil && info.IsDir() {
@@ -124,6 +130,8 @@ func (r openRequest) resolveFile(ctx context.Context, view string) OpenRequestIn
 	missing := r.target + " isn't a file here."
 	if view == viewFileHistory {
 		missing = "There's no branch or file called " + r.target + " here."
+	} else if err != nil {
+		return problem(missing)
 	}
 	repo, openErr := repository.Open(ctx, folder)
 	if openErr != nil {
@@ -132,7 +140,7 @@ func (r openRequest) resolveFile(ctx context.Context, view string) OpenRequestIn
 		}
 		return problem(folder + ": " + openErr.Error())
 	}
-	path, pathErr := git.PathFromTop(ctx, folder, file)
+	path, pathErr := git.PathFromTop(ctx, repo.Path, folder, file)
 	if pathErr != nil {
 		return problem(pathErr.Error())
 	}
@@ -140,7 +148,7 @@ func (r openRequest) resolveFile(ctx context.Context, view string) OpenRequestIn
 		if err != nil {
 			return problem(missing)
 		}
-		return problem(r.target + " has no commits yet.")
+		return problem(r.target + " has no commits on the current branch.")
 	}
 	return OpenRequestInfo{Path: repo.Path, View: view, Target: path}
 }
