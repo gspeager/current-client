@@ -21,6 +21,12 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .file-row-landed {
+    @include patterns.arrived;
+  }
+}
+
 [data-density='compact'] .file-row {
   height: var(--h-row-tree);
 }

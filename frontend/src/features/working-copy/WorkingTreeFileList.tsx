@@ -27,6 +27,7 @@ import { useSidebarSections } from '../../lib/useSidebarSections'
 import { useFileTools } from '../history/useFileTools'
 import type { WorkingTreeSection, useWorkingTree } from './useWorkingTree'
 import type { WorkingTreeActions } from './useWorkingTreeActions'
+import { useLandedRow } from './useLandedRow'
 import type { ConflictResolution } from './useConflictResolution'
 import FileRow from './FileRow'
 import { useFileOwners } from '../../lib/useFileOwners'
@@ -84,6 +85,11 @@ function rowKey(section: WorkingTreeSection, path: string): string {
   return `${section}:${path}`
 }
 
+function rowId(row: ListRow): string {
+  if (row.kind === 'header') return `header:${row.section}`
+  return `${row.kind}:${rowKey(row.section, row.kind === 'folder' ? row.path : row.file.path)}`
+}
+
 function WorkingTreeFileList({
   repoPath,
   workingTree,
@@ -103,6 +109,7 @@ function WorkingTreeFileList({
     () => ({ conflicted, staged, unstaged }),
     [conflicted, staged, unstaged],
   )
+  const landed = useLandedRow(actions.moved, files, sectionFiles)
   const [viewMode, setViewMode] = useState<'flat' | 'tree'>('flat')
   const [filter, setFilter] = useState('')
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
@@ -191,6 +198,9 @@ function WorkingTreeFileList({
       if (row.kind === 'folder') return FOLDER_ROW_HEIGHT
       return fileHeight
     },
+    // A new function when the rows change, which is what makes it measure them again:
+    // a file changing groups moves a header without changing how many rows there are.
+    getItemKey: useCallback((i: number) => rowId(listRows[i]), [listRows]),
     overscan: 10,
   })
   useEffect(() => rowVirtualizer.measure(), [rowVirtualizer, fileHeight])
@@ -400,6 +410,7 @@ function WorkingTreeFileList({
         tag={f.submodule ? 'submodule' : f.lfs ? 'LFS' : undefined}
         threads={threadCounts?.[f.path]}
         owners={owners[f.path]}
+        landed={landed?.path === f.path && landed.section === row.section}
         onToggleChecked={() =>
           isStaged ? actions.unstage(f) : row.section === 'conflicted' ? conflicts.markResolved(f) : actions.stage(f)
         }

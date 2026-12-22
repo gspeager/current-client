@@ -34,6 +34,8 @@ interface FileRowProps {
   threads?: number
   // CODEOWNERS owners of the file.
   owners?: string[]
+  // Marks the row for a moment, where staging or unstaging has just put it.
+  landed?: boolean
 }
 
 function FileRow({
@@ -56,11 +58,16 @@ function FileRow({
   tag,
   threads,
   owners,
+  landed = false,
 }: FileRowProps) {
   const rowStyle = indent > 0 ? { ...style, paddingLeft: `calc(var(--space-sm) + ${indent}px)` } : style
 
   return (
-    <div className={clsx('file-row', selected && 'file-row-selected')} onContextMenu={onContextMenu} style={rowStyle}>
+    <div
+      className={clsx('file-row', landed && 'file-row-landed', selected && 'file-row-selected')}
+      onContextMenu={onContextMenu}
+      style={rowStyle}
+    >
       <Checkbox
         checked={checked}
         onChange={onToggleChecked}

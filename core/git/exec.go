@@ -44,6 +44,10 @@ func gitDirs(ctx context.Context, repoPath string) (repoDirs, error) {
 		dirCache.Delete(repoPath)
 	}
 	dirs, err, _ := flights.Do("dirs\x00"+repoPath, func() (any, error) {
+		// Another flight may have landed since the look above.
+		if cached, ok := dirCache.Load(repoPath); ok {
+			return cached, nil
+		}
 		result, err := gitexec.RunIn(ctx, repoPath, "rev-parse", "--git-dir", "--git-common-dir")
 		if err != nil {
 			return repoDirs{}, err

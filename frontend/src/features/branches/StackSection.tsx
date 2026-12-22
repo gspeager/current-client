@@ -1,6 +1,8 @@
 import { useState, type MouseEvent, type KeyboardEvent } from 'react'
 import { StackService, type StackInfo, type StackListInfo } from '@current-client-bindings/app'
 import BranchPill from '../../components/git/BranchPill'
+import KeptLocalMark from '../../components/git/KeptLocalMark'
+import { allowKeptLocal } from '../../lib/keepLocal'
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
@@ -16,6 +18,8 @@ interface StackSectionProps {
   repoPath: string
   list: StackListInfo
   current: string | null
+  // The branches kept local.
+  keptLocal: string[]
   inOperation: boolean
   // The root whose Restack dialog is open; also set from elsewhere, such as Go to anything.
   restack: string | null
@@ -36,6 +40,7 @@ function StackSection({
   repoPath,
   list,
   current,
+  keptLocal,
   inOperation,
   restack,
   onRestackChange,
@@ -78,6 +83,8 @@ function StackSection({
     try {
       const remote = await primaryRemoteName(repoPath)
       const branches = stack.layers.filter((layer) => !layer.missing && !layer.merged).map((layer) => layer.branch)
+      const allow = await allowKeptLocal(confirm, repoPath, 'stack', [stack.root], remote)
+      if (!allow) return
       const protections = await Promise.all(
         branches.map((branch) => protectionFor(repoPath, `${remote}/${branch}`, 'force-push')),
       )
@@ -93,6 +100,7 @@ function StackSection({
         confirmLabel: 'Push all',
       })
       if (!confirmed) return
+      await allow()
       void push.run(
         (auth) => StackService.PushAll(repoPath, stack.root, remote, auth),
         () => {
@@ -174,6 +182,7 @@ function StackSection({
                     color={branchColor(layer.branch, isCurrent)}
                     current={isCurrent}
                   />
+                  {keptLocal.includes(layer.branch) && <KeptLocalMark />}
                   {isCurrent && <span className="branch-row-head">HEAD</span>}
                   {mark && <span className={`stack-mark stack-mark-${mark.toLowerCase()}`}>{mark}</span>}
                 </li>

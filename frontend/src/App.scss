@@ -12,6 +12,8 @@
   flex: 1;
   min-height: 0;
   display: flex;
+  // A panel slides in from past the right edge.
+  overflow-x: clip;
 }
 
 .app-content {
@@ -118,6 +120,8 @@
 // view's own detail pane it would leave a commit list no room for subjects.
 // A row opens its target in the panel's place.
 .inbox-scrim {
+  @include patterns.appear(var(--dur-move));
+
   position: absolute;
   inset: 0;
   z-index: var(--z-scrim);
