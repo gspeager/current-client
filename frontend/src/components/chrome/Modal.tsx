@@ -14,6 +14,8 @@ interface ModalProps {
   placement?: 'center' | 'top' | 'sheet'
   headerContent?: ReactNode
   hideHeader?: boolean
+  // Appears at once, for a dialog opened to type into.
+  instant?: boolean
   children: ReactNode
 }
 
@@ -35,6 +37,7 @@ function Modal({
   placement = 'center',
   headerContent,
   hideHeader = false,
+  instant = false,
   children,
 }: ModalProps) {
   const { element } = useCurrentClientRoot()
@@ -53,7 +56,7 @@ function Modal({
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal container={element}>
         <Dialog.Overlay
-          className={`modal-overlay modal-overlay-${placement}`}
+          className={clsx('modal-overlay', `modal-overlay-${placement}`, instant && 'modal-overlay-instant')}
           onClick={stopPropagation}
           onContextMenu={stopPropagation}
         >

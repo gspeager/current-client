@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useRovingRows } from '../../lib/useRovingRows'
 import {
   Bell,
@@ -158,15 +158,17 @@ function InboxView({ paths, activePath = null, refreshKey, onGo, onRefreshed, on
   const isOpen = (path: string) => folded[path] ?? path === activePath
 
   useEffect(() => setRows(aside), [aside, setRows])
-  // Opening it moves there, so the arrows work straight away.
+  useLayoutEffect(() => aside?.focus({ preventScroll: true }), [aside])
+  // Then to the first row, so the arrows work as soon as there are rows.
   useEffect(() => {
     if (focusedOnOpen.current || !repos || !aside) return
     focusedOnOpen.current = true
+    if (document.activeElement !== aside && aside.contains(document.activeElement)) return
     requestAnimationFrame(() => aside.querySelector<HTMLElement>('.inbox-row')?.focus())
   }, [repos, aside])
 
   return (
-    <aside ref={setAside} className="inbox" data-pane="inbox" aria-label="Inbox">
+    <aside ref={setAside} className="inbox" data-pane="inbox" aria-label="Inbox" tabIndex={-1}>
       <header className="inbox-header">
         <h2 className="inbox-title">Inbox</h2>
         {(!repos || total === 0) && <span className="inbox-summary">{repos ? 'Nothing waiting' : 'Looking…'}</span>}

@@ -1,6 +1,8 @@
 @use '../../styles/patterns';
 
 .modal-overlay {
+  @include patterns.appear(var(--dur-base));
+
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
@@ -9,6 +11,16 @@
   justify-content: center;
   padding: var(--space-xl);
   background: var(--scrim);
+}
+
+// What opened this dialog is dimmed already, and stays as it was.
+.modal-overlay ~ .modal-overlay {
+  background: none;
+}
+
+// Opened to type into.
+.modal-overlay-instant {
+  animation: none;
 }
 
 .modal-overlay-top {

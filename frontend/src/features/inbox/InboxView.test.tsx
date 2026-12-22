@@ -55,6 +55,8 @@ describe('InboxView', () => {
     ] as never)
     const onGo = vi.fn()
     render(<InboxView paths={['/repos/app', '/repos/lib']} activePath="/repos/app" refreshKey={0} onGo={onGo} />)
+    // At once, before there are rows.
+    expect(screen.getByRole('complementary', { name: 'Inbox' })).toHaveFocus()
 
     const app = await screen.findByRole('region', { name: 'app' })
     // Grouped by what each asks of you, in that order.
