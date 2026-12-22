@@ -3,6 +3,8 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import { BranchService, HistoryService, type CommitInfo, type WorktreeChanges } from '@current-client-bindings/app'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import CommitDetailPanel from './CommitDetailPanel'
+import CommitRangePanel from './CommitRangePanel'
+import { diffBaseFor } from '../diff/diffMapping'
 import CommitFileDiff from './CommitFileDiff'
 import CommitRow from './CommitRow'
 import { useCommitSizes } from './useCommitSizes'
@@ -55,6 +57,8 @@ interface HistoryViewProps {
   repoPath: string
   conventional?: boolean
   initialSelectedSha?: string | null
+  // The other end of the range of commits to open with.
+  initialRangeEnd?: string | null
   // Only set when initialSelectedSha may be past the first loaded page.
   initialLoadThrough?: number | null
   // Opens History filtered to this branch instead of defaultRef.
@@ -77,7 +81,7 @@ interface HistoryViewProps {
   // App keeps the last-seen top SHA across remounts so new commits can flash.
   previousTopSha?: string | null
   onTopShaChange?: (sha: string) => void
-  onSelectedShaChange?: (sha: string) => void
+  onSelectedShaChange?: (sha: string | null, rangeEnd: string | null) => void
   currentBranch?: string
 }
 
@@ -95,6 +99,7 @@ function HistoryView({
   repoPath,
   conventional = false,
   initialSelectedSha = null,
+  initialRangeEnd = null,
   initialLoadThrough = null,
   initialRef = null,
   defaultRef = ALL_BRANCHES,
@@ -172,6 +177,8 @@ function HistoryView({
   const commitActions = useCommitActions(repoPath, onBranchChanged, hostLinks)
 
   const [selectedSha, setSelectedSha] = useState<string | null>(initialSelectedSha)
+  // With another commit, the two ends of a range read as one change.
+  const [rangeEnd, setRangeEnd] = useState<string | null>(initialRangeEnd)
   // The commit whose Checks a job click asked for.
   const [checksFor, setChecksFor] = useState<string | null>(null)
   const [hideMerges, setHideMerges] = useState(false)
@@ -180,7 +187,7 @@ function HistoryView({
   const [highlightedAuthor, setHighlightedAuthor] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   // A file opened from the inspector; it only counts for the commit it was opened from.
-  const [openedFile, setOpenedFile] = useState<{ sha: string; path: string } | null>(null)
+  const [openedFile, setOpenedFile] = useState<{ sha: string; path: string; origPath?: string } | null>(null)
   const { copied: graphCopied, copy } = useCopyToClipboard()
   const [saving, setSaving] = useState<{
     shown: [number, number]
@@ -193,6 +200,8 @@ function HistoryView({
   const inspectorWidth = useResizableWidth('pane-width-history-detail', 340, 280, 640, 'grow-left')
   const closeDetail = () => {
     setSelectedSha(null)
+    setRangeEnd(null)
+    onSelectedShaChange?.(null, null)
     parentRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
   }
   useWindowKeydown((e) => {
@@ -207,7 +216,23 @@ function HistoryView({
   })
   const selectSha = (sha: string) => {
     setSelectedSha(sha)
-    onSelectedShaChange?.(sha)
+    setRangeEnd(null)
+    onSelectedShaChange?.(sha, null)
+  }
+  // With nothing selected, a range starts at the row that had the focus.
+  const leftRow = useRef<string | null>(null)
+  const onSelectRow = (sha: string, extend: boolean) => {
+    const start = selectedCommit?.sha ?? commits.find((c) => c.sha === leftRow.current)?.sha
+    if (extend && start) {
+      const end = sha === start ? null : sha
+      setSelectedSha(start)
+      setRangeEnd(end)
+      onSelectedShaChange?.(start, end)
+    } else if (sha === selectedSha && !ranged) {
+      closeDetail()
+    } else {
+      selectSha(sha)
+    }
   }
 
   const focusedAncestors = useMemo(() => (focusedSha ? ancestorShas(commits, focusedSha) : null), [commits, focusedSha])
@@ -228,7 +253,20 @@ function HistoryView({
 
   const selectedCommit = selectedSha ? (commits.find((c) => c.sha === selectedSha) ?? null) : null
   const reviewThreads = useReviewThreads(repoPath, undefined, selectedSha ?? undefined)
-  const openedPath = selectedCommit && openedFile?.sha === selectedCommit.sha ? openedFile.path : null
+  const rangeStart = selectedCommit && commits.some((c) => c.sha === rangeEnd) ? selectedCommit.sha : null
+  const ranged = rangeStart !== null
+  const { data: range, error: rangeError } = useAsyncData(
+    () => (rangeStart && rangeEnd ? HistoryService.GetCommitRange(repoPath, rangeStart, rangeEnd) : null),
+    [repoPath, rangeStart, rangeEnd],
+    // Extending a range keeps what is already marked until the rest is read.
+    { keepData: true, cancelSuperseded: true },
+  )
+  const inRange = useMemo(() => new Set(range?.commits.map((commit) => commit.sha)), [range])
+  const isSelected = (sha: string) => sha === selectedSha || (ranged && (sha === rangeEnd || inRange.has(sha)))
+  // What a file opened from the inspector belongs to.
+  const openedFor = ranged ? range && `${range.oldest}…${range.newest}` : selectedCommit?.sha
+  const opened = openedFor && openedFile?.sha === openedFor ? openedFile : null
+  const openedPath = opened?.path ?? null
   const selectedIdentity = selectedCommit
     ? identities.get(identityKey(selectedCommit.authorName, selectedCommit.authorEmail))
     : undefined
@@ -398,6 +436,14 @@ function HistoryView({
   const commitContextMenu = (commit: CommitInfo) => (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (ranged && range && !range.apart && isSelected(commit.sha)) {
+      const hashes = range.commits.map((c) => c.sha).join('\n')
+      setContextMenu({
+        ...menuAnchor(e),
+        items: [{ label: 'Copy hashes', onClick: () => void navigator.clipboard.writeText(hashes) }],
+      })
+      return
+    }
     selectSha(commit.sha)
     setContextMenu({
       ...menuAnchor(e),
@@ -419,12 +465,14 @@ function HistoryView({
   return (
     <div className="history-view">
       <div className="history-canvas" data-pane="history">
-        {selectedCommit && openedPath ? (
+        {selectedCommit && opened ? (
           <CommitFileDiff
             repoPath={repoPath}
-            commit={selectedCommit}
-            path={openedPath}
-            reviewThreads={reviewThreads}
+            path={opened.path}
+            origPath={opened.origPath}
+            {...(ranged && range
+              ? { base: range.base, sha: range.newest, oldest: range.oldest }
+              : { base: diffBaseFor(selectedCommit.parentShas), sha: selectedCommit.sha, reviewThreads })}
             onBack={() => setOpenedFile(null)}
           />
         ) : (
@@ -465,6 +513,11 @@ function HistoryView({
                 ref={rovingRows}
                 role="grid"
                 aria-label="Commit history"
+                aria-multiselectable="true"
+                onFocus={(e) => {
+                  const from = e.relatedTarget instanceof Element ? e.relatedTarget : null
+                  leftRow.current = from?.closest<HTMLElement>('.commit-row')?.dataset.sha ?? null
+                }}
                 style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
               >
                 <div role="row" className="visually-hidden">
@@ -524,7 +577,7 @@ function HistoryView({
                       identity={identities.get(identityKey(commit.authorName, commit.authorEmail))}
                       refs={refsBySha.get(commit.sha)}
                       upstreams={upstreams}
-                      selected={commit.sha === selectedSha}
+                      selected={isSelected(commit.sha)}
                       dimmed={isDimmed(commit)}
                       isNew={newShas.has(commit.sha)}
                       focusedSha={focusedSha}
@@ -532,7 +585,7 @@ function HistoryView({
                       onFocusRef={onFocusRef}
                       searchQuery={query}
                       style={rowStyle}
-                      onSelect={() => (commit.sha === selectedSha ? closeDetail() : selectSha(commit.sha))}
+                      onSelect={(extend) => onSelectRow(commit.sha, extend)}
                       onOpenChecks={() => {
                         selectSha(commit.sha)
                         setChecksFor(commit.sha)
@@ -568,23 +621,38 @@ function HistoryView({
         <>
           <ResizeHandle onDragStart={inspectorWidth.onDragStart} ariaLabel="Resize commit detail" />
           <div className="history-inspector" data-pane="commit-detail" style={{ width: inspectorWidth.width }}>
-            <CommitDetailPanel
-              onClose={closeDetail}
-              repoPath={repoPath}
-              commit={selectedCommit}
-              identity={selectedIdentity}
-              hostLinks={hostLinks}
-              referenceCards={referenceCards}
-              colorError={colorError}
-              onColorChange={(color) => setAuthorColor(selectedCommit.authorName, selectedCommit.authorEmail, color)}
-              actions={commitActions.actionsFor(selectedCommit)}
-              actionError={commitActions.error}
-              openedPath={openedPath}
-              onOpenFile={(path) => setOpenedFile({ sha: selectedCommit.sha, path })}
-              threadCounts={reviewThreads.counts}
-              ci={ciMarks[selectedCommit.sha]}
-              checksOpen={checksFor === selectedCommit.sha}
-            />
+            {ranged ? (
+              <CommitRangePanel
+                repoPath={repoPath}
+                range={range}
+                error={rangeError}
+                conventional={conventional}
+                hostLinks={hostLinks}
+                openedPath={openedPath}
+                onOpenFile={(file) =>
+                  openedFor && setOpenedFile({ sha: openedFor, path: file.path, origPath: file.origPath })
+                }
+                onClose={closeDetail}
+              />
+            ) : (
+              <CommitDetailPanel
+                onClose={closeDetail}
+                repoPath={repoPath}
+                commit={selectedCommit}
+                identity={selectedIdentity}
+                hostLinks={hostLinks}
+                referenceCards={referenceCards}
+                colorError={colorError}
+                onColorChange={(color) => setAuthorColor(selectedCommit.authorName, selectedCommit.authorEmail, color)}
+                actions={commitActions.actionsFor(selectedCommit)}
+                actionError={commitActions.error}
+                openedPath={openedPath}
+                onOpenFile={(path) => setOpenedFile({ sha: selectedCommit.sha, path })}
+                threadCounts={reviewThreads.counts}
+                ci={ciMarks[selectedCommit.sha]}
+                checksOpen={checksFor === selectedCommit.sha}
+              />
+            )}
           </div>
         </>
       )}

@@ -813,6 +813,7 @@ function App({
                   repoPath={repo.repoPath}
                   conventional={conventional ?? false}
                   initialSelectedSha={restored.selectedCommitSha}
+                  initialRangeEnd={restored.selectedRangeEnd}
                   initialLoadThrough={focus?.position ?? null}
                   initialRef={focus?.ref ?? null}
                   defaultRef={refFromSaved(prefs.historyBranchFilter)}
@@ -828,7 +829,9 @@ function App({
                   previousTopSha={restored.historyTopSha}
                   // A list from an older commit on would make every one above it new.
                   onTopShaChange={(sha) => sha !== focus?.ref && remember({ historyTopSha: sha })}
-                  onSelectedShaChange={(sha) => remember({ selectedCommitSha: sha })}
+                  onSelectedShaChange={(sha, rangeEnd) =>
+                    remember({ selectedCommitSha: sha, selectedRangeEnd: rangeEnd })
+                  }
                   currentBranch={currentBranch}
                 />
               </KeepAlive>

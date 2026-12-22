@@ -98,6 +98,30 @@ func (s *HistoryService) RangeCommits(repoPath, from, to string) ([]CommitInfo, 
 	return commitInfos(entries), nil
 }
 
+// CommitRangeInfo is git.CommitRange. Apart is "" for a range, else why the two
+// commits don't end one: "branches", "merge" or "shallow".
+type CommitRangeInfo struct {
+	Oldest  string       `json:"oldest"`
+	Newest  string       `json:"newest"`
+	Base    string       `json:"base"`
+	Commits []CommitInfo `json:"commits"`
+	Apart   string       `json:"apart"`
+}
+
+func (s *HistoryService) GetCommitRange(ctx context.Context, repoPath, a, b string) (CommitRangeInfo, error) {
+	r, err := git.ReadCommitRange(ctx, repoPath, a, b)
+	if err != nil {
+		return CommitRangeInfo{}, err
+	}
+	return CommitRangeInfo{
+		Oldest:  r.Oldest,
+		Newest:  r.Newest,
+		Base:    r.Base,
+		Commits: commitInfos(r.Commits),
+		Apart:   string(r.Apart),
+	}, nil
+}
+
 func (s *HistoryService) FollowsConventionalCommits(repoPath string) (bool, error) {
 	return git.FollowsConventionalCommits(context.Background(), repoPath)
 }

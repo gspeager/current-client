@@ -1,0 +1,30 @@
+@use '../../styles/patterns';
+
+.commit-range-commits {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    height: var(--h-row-tree);
+  }
+}
+
+.commit-range-subject {
+  @include patterns.truncate;
+  flex: 1;
+  color: var(--on-surface);
+  font: var(--ui-sm);
+}
+
+.commit-range-all {
+  @include patterns.link-button;
+  padding: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
