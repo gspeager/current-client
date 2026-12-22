@@ -164,6 +164,33 @@ func eventually(t *testing.T, what string, done func() bool) {
 	}
 }
 
+func TestStopEndsWhatAFinishedShellLeftOnWindows(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("uses cmd.exe")
+	}
+	dir := t.TempDir()
+	held := filepath.Join(dir, "held.txt")
+	if err := os.WriteFile(filepath.Join(dir, "leave.bat"), []byte("start /b cmd /c \"ping -n 60 127.0.0.1 > held.txt\"\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	runner := NewRunner()
+	c := &collected{result: make(chan Result, 1)}
+	if err := runner.Start("r1", dir, "leave.bat", c.options()); err != nil {
+		t.Fatal(err)
+	}
+	current := runner.runs["r1"]
+	eventually(t, "the shell never ended", func() bool {
+		_, err := os.Stat(held)
+		return err == nil && current.over.Load()
+	})
+	runner.Stop("r1")
+	if runner.Running() {
+		t.Error("still marked running")
+	}
+	// A file that's open can't be removed.
+	eventually(t, "what it started outlived Stop", func() bool { return os.Remove(held) == nil })
+}
+
 func TestStopEndsTheRunAndWhatItStarted(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("uses sleep and ps")

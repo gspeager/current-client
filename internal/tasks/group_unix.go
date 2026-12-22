@@ -7,12 +7,13 @@ import (
 	"syscall"
 )
 
-func inOwnGroup(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+// A session has no terminal, so a command that asks for one fails. In a group alone it
+// would hang, suspended, when the app was started from a terminal.
+func inOwnSession(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 }
 
-// killGroup reaches what the shell left in the background, which has no parent to be
-// found by once the shell is gone.
-func killGroup(pid int) {
-	_ = syscall.Kill(-pid, syscall.SIGKILL)
+// killLeft ends what the shell left in the background.
+func killLeft(shell int) {
+	_ = syscall.Kill(-shell, syscall.SIGKILL)
 }

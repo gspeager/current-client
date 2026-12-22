@@ -1,7 +1,13 @@
 package tasks
 
-import "os/exec"
+import (
+	"os/exec"
 
-func inOwnGroup(*exec.Cmd) {}
+	"github.com/gspeager/current-client/internal/terminal"
+)
 
-func killGroup(int) {}
+func inOwnSession(*exec.Cmd) {}
+
+func killLeft(shell int) {
+	terminal.KillOrphansOf(shell)
+}
