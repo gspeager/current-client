@@ -129,8 +129,8 @@ func TestSingleInstanceHandsOverArgumentsWithoutTheProgramName(t *testing.T) {
 	if !strings.HasPrefix(options.UniqueID, "io.github.gspeager.current-client.") {
 		t.Fatalf("UniqueID = %q", options.UniqueID)
 	}
-	options.OnSecondInstanceLaunch(application.SecondInstanceData{Args: []string{"current-client", abs}, WorkingDir: "/work"})
-	if taken := s.TakeOpenRequests(); len(taken) != 1 || taken[0].Path != abs {
+	options.OnSecondInstanceLaunch(application.SecondInstanceData{Args: []string{"current-client", "repo"}, WorkingDir: abs})
+	if taken := s.TakeOpenRequests(); len(taken) != 1 || taken[0].Path != filepath.Join(abs, "repo") {
 		t.Fatalf("taken = %+v", taken)
 	}
 	options.OnSecondInstanceLaunch(application.SecondInstanceData{Args: []string{"current-client"}})

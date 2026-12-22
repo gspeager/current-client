@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/url"
@@ -21,7 +22,7 @@ func init() {
 	application.RegisterEvent[application.Void](openRequestedEvent)
 }
 
-// OpenRequestInfo is a repository to open, from a path argument, a
+// OpenRequestInfo is a repository to open, from a path argument, a command, a
 // current-client:// link or the file manager.
 type OpenRequestInfo struct {
 	Path string `json:"path"`
@@ -29,13 +30,18 @@ type OpenRequestInfo struct {
 	// first: a repository's own settings can run programs as soon as Git reads
 	// it, and a link can come from a web page.
 	Confirm bool `json:"confirm"`
-	// Problem is set instead of Path for a link that can't be used.
+	// Problem is set instead of Path for a link or a command that can't be used.
 	Problem string `json:"problem"`
+	// View is what a command goes to in the repository, "" for only opening it.
+	View string `json:"view"`
+	// Target is View's branch as Git names it in full, file from the top of the
+	// repository, or commit.
+	Target string `json:"target"`
 }
 
 var openRequests = struct {
 	sync.Mutex
-	queue []OpenRequestInfo
+	queue []openRequest
 	focus func()
 }{}
 
@@ -102,16 +108,33 @@ func knownRepository(path string) bool {
 
 // QueueOpenArgs takes command-line arguments, without the program's name.
 func QueueOpenArgs(args []string, workingDir string) {
-	added := false
 	// A link arrives as one quoted argument. Anything beside it came from breaking
 	// out of the quotes, and isn't a path someone chose.
 	if slices.ContainsFunc(args, isLink) {
 		args = slices.DeleteFunc(slices.Clone(args), func(arg string) bool { return !isLink(arg) })
 	}
-	openRequests.Lock()
+	if command, ok := parseOpenCommand(args, workingDir); ok {
+		queueRequests([]openRequest{command})
+	} else {
+		queuePaths(args, workingDir)
+	}
+}
+
+func queuePaths(args []string, workingDir string) {
+	var requests []openRequest
 	for _, arg := range args {
-		request, ok := parseOpenArg(arg, workingDir)
-		if ok && !slices.Contains(openRequests.queue, request) {
+		if request, ok := parseOpenArg(arg, workingDir); ok {
+			requests = append(requests, openRequest{info: request})
+		}
+	}
+	queueRequests(requests)
+}
+
+func queueRequests(requests []openRequest) {
+	added := false
+	openRequests.Lock()
+	for _, request := range requests {
+		if !slices.Contains(openRequests.queue, request) {
 			openRequests.queue = append(openRequests.queue, request)
 			added = true
 		}
@@ -133,13 +156,10 @@ func QueueOpenArgs(args []string, workingDir string) {
 // event because the first request arrives before the frontend is listening.
 func (s *RepositoryService) TakeOpenRequests() []OpenRequestInfo {
 	openRequests.Lock()
-	defer openRequests.Unlock()
 	taken := openRequests.queue
 	openRequests.queue = nil
-	if taken == nil {
-		return []OpenRequestInfo{}
-	}
-	return taken
+	openRequests.Unlock()
+	return mapSlice(taken, func(request openRequest) OpenRequestInfo { return request.resolve(context.Background()) })
 }
 
 // SingleInstance hands a second launch's arguments to the running app. The ID
@@ -183,10 +203,37 @@ func ListenForOpenRequests(current *application.App, window *application.Webview
 	if err != nil {
 		workingDir = ""
 	}
+	opened := openedByOS(os.Args[1:], workingDir)
 	current.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
-		QueueOpenArgs([]string{event.Context().URL()}, workingDir)
+		opened(event.Context().URL())
 	})
 	current.Event.OnApplicationEvent(events.Common.ApplicationOpenedWithFile, func(event *application.ApplicationEvent) {
-		QueueOpenArgs([]string{event.Context().Filename()}, workingDir)
+		opened(event.Context().Filename())
 	})
+}
+
+// openedByOS skips each launch argument once: they're queued already, and macOS
+// delivers every word of them again as a file to open.
+func openedByOS(launchArgs []string, workingDir string) func(name string) {
+	var mu sync.Mutex
+	var again []string
+	for i := 0; i < len(launchArgs); i++ {
+		// macOS takes a flag and the word after it as a setting, and delivers neither.
+		if strings.HasPrefix(launchArgs[i], "-") {
+			i++
+			continue
+		}
+		again = append(again, launchArgs[i])
+	}
+	return func(name string) {
+		mu.Lock()
+		at := slices.Index(again, name)
+		if at >= 0 {
+			again = slices.Delete(again, at, at+1)
+		}
+		mu.Unlock()
+		if at < 0 {
+			queuePaths([]string{name}, workingDir)
+		}
+	}
 }

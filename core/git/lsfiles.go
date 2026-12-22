@@ -2,7 +2,9 @@ package git
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -100,4 +102,44 @@ func trackedFiles(ctx context.Context, repoPath string) ([]string, error) {
 		}
 		return nulFields(result.Stdout), nil
 	}, filepath.Join(gitDir, "index"))
+}
+
+// PathFromTop is file as Git names it from top, the top of the working tree that
+// folder, one of its parents, is in. Only Git knows how the folder's own path
+// got there, through a link for instance, and how a tracked file's name is
+// written where the disk ignores case.
+func PathFromTop(ctx context.Context, top, folder, file string) (string, error) {
+	prefix, err := gitexec.RunIn(ctx, folder, "rev-parse", "--show-prefix")
+	if err != nil {
+		return "", err
+	}
+	inFolder, err := filepath.Rel(folder, file)
+	if err != nil {
+		return "", err
+	}
+	path := strings.TrimSuffix(prefix.Stdout, "\n") + filepath.ToSlash(inFolder)
+	info, err := os.Stat(file)
+	if err != nil {
+		return path, nil
+	}
+	tracked, err := gitexec.RunIn(ctx, top, "ls-files", "-z", "--", ":(literal,icase)"+path)
+	if err != nil {
+		return "", err
+	}
+	names := nulFields(tracked.Stdout)
+	if slices.Contains(names, path) {
+		return path, nil
+	}
+	for _, name := range names {
+		if other, err := os.Stat(filepath.Join(top, name)); err == nil && os.SameFile(info, other) {
+			return name, nil
+		}
+	}
+	return path, nil
+}
+
+// HasHistory reports whether a commit of the current branch touched path.
+func HasHistory(ctx context.Context, repoPath, path string) bool {
+	out, err := gitexec.OutputIn(ctx, repoPath, nil, "--literal-pathspecs", "log", "-1", "--format=%H", "--", path)
+	return err == nil && out != ""
 }
