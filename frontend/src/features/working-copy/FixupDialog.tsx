@@ -10,25 +10,30 @@ import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useStableValue } from '../../lib/useStableValue'
 import '../../components/chrome/dialog.scss'
+import { fixUp } from './fixUp'
 import './FixupDialog.scss'
 
 // Each is diffed and blamed.
 const MOST_FILES = 200
 
-interface FixupDialogProps {
-  repoPath: string
+export interface FixupRequest {
   paths: string[]
   staged: boolean
-  onFixUp: (picks: FixupTargetInfo[]) => Promise<void>
+}
+
+interface FixupDialogProps extends FixupRequest {
+  repoPath: string
+  onFixedUp: (result?: string) => void
   onClose: () => void
 }
 
-function FixupDialog({ repoPath, paths, staged, onFixUp, onClose }: FixupDialogProps) {
+function FixupDialog({ repoPath, paths, staged, onFixedUp, onClose }: FixupDialogProps) {
   const read = useStableValue(paths.slice(0, MOST_FILES))
-  const { data: targets, error } = useAsyncData(
-    () => CommitService.GetFixupTargets(repoPath, read, staged),
-    [repoPath, read, staged],
-  )
+  const {
+    data: targets,
+    error,
+    reload,
+  } = useAsyncData(() => CommitService.GetFixupTargets(repoPath, read, staged), [repoPath, read, staged])
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
@@ -48,10 +53,15 @@ function FixupDialog({ repoPath, paths, staged, onFixUp, onClose }: FixupDialogP
   const run = () => {
     setRunning(true)
     setRunError(null)
-    onFixUp(picks)
-      .then(onClose)
+    fixUp(repoPath, staged, picks)
+      .then((result) => {
+        onFixedUp(result)
+        onClose()
+      })
       .catch((err: unknown) => {
         setRunError(errorMessage(err))
+        // Some may have been committed before it failed.
+        reload()
         setRunning(false)
       })
   }

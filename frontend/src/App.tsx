@@ -68,6 +68,7 @@ import { useWorkingTree } from './features/working-copy/useWorkingTree'
 import ActivityView from './features/activity/ActivityView'
 import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
+import FixupDialog, { type FixupRequest } from './features/working-copy/FixupDialog'
 import HistoryView from './features/history/HistoryView'
 import { useOtherChanges } from './features/worktrees/useOtherChanges'
 import ExploreView from './features/explore/ExploreView'
@@ -151,6 +152,7 @@ function App({
   const [openIssueKey, setOpenIssueKey] = usePerRepository<string | null>(repo.repoPath, null)
   const [newIssueDraft, setNewIssueDraft] = usePerRepository<IssueDraft | null>(repo.repoPath, null)
   const [handoffRequest, setHandoffRequest] = usePerRepository<HandoffRequest | null>(repo.repoPath, null)
+  const [fixupRequest, setFixupRequest] = usePerRepository<FixupRequest | null>(repo.repoPath, null)
   const [issueFocus, setIssueFocus] = usePerRepository<string | null>(repo.repoPath, null)
 
   const onFetched = () => {
@@ -161,6 +163,10 @@ function App({
 
   const terminalsOff = hideTerminal || prefs.localCommandsOff
   const tasks = useTasks(terminalsOff ? null : viewPath, repoVersion)
+  const onCommitted = (result?: string) => {
+    void tasks.runChecklist('commit')
+    if (result) setActionResult({ text: result, undoable: true })
+  }
   // A pull fetches too, so it moves "fetched … ago" as well as the branch.
   const { pull, pullMerge, pullRebase, push, forcePush, pushTags, pushSetUpstream, pullOp, pushOp } = useRemoteSync(
     repo.repoPath,
@@ -674,6 +680,18 @@ function App({
           />
         )}
 
+        {fixupRequest && repo.repoPath && (
+          <FixupDialog
+            {...fixupRequest}
+            repoPath={repo.repoPath}
+            onFixedUp={(result) => {
+              onBranchChanged()
+              onCommitted(result)
+            }}
+            onClose={() => setFixupRequest(null)}
+          />
+        )}
+
         {resetNotice}
         <HostNoticeBanner
           notices={host.notices}
@@ -732,11 +750,9 @@ function App({
                   workingTree={workingTree}
                   onPushRequested={push}
                   onBranchChanged={onBranchChanged}
-                  onCommitted={(result) => {
-                    void tasks.runChecklist('commit')
-                    if (result) setActionResult({ text: result, undoable: true })
-                  }}
+                  onCommitted={onCommitted}
                   onTidyUp={() => requestSidebar('tidy-up')}
+                  onFixUpHunks={setFixupRequest}
                   diffExpanded={prefs.diffExpanded}
                   onDiffExpandedChange={settings.setDiffExpanded}
                   initialSelectedPath={restored.selectedFilePath}

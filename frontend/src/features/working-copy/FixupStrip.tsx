@@ -6,7 +6,7 @@ import './FixupStrip.scss'
 interface FixupStripProps {
   repoPath: string
   head: string | undefined
-  // Set while the open file has a hunk that belongs to an earlier commit.
+  // Set while there are changes that could belong to an earlier commit.
   onFixUp?: () => void
   onTidyUp?: () => void
 }
@@ -15,12 +15,14 @@ function FixupStrip({ repoPath, head, onFixUp, onTidyUp }: FixupStripProps) {
   const { data: plan } = useAsyncData(() => (head ? TidyService.Plan(repoPath) : null), [repoPath, head], {
     keepData: true,
   })
-  const waiting = onTidyUp && !plan?.hasMerges ? (plan?.commits.filter((commit) => commit.suggested).length ?? 0) : 0
-  if (!onFixUp && waiting === 0) return null
+  const commits = plan && !plan.hasMerges ? plan.commits : []
+  const waiting = onTidyUp ? commits.filter((commit) => commit.suggested).length : 0
+  const fixable = onFixUp && commits.length > 0
+  if (!fixable && waiting === 0) return null
   return (
     <div className="fixup-strip">
       {waiting > 0 && <span className="fixup-strip-waiting">{plural(waiting, 'fixup')} to fold in</span>}
-      {onFixUp && (
+      {fixable && (
         <button type="button" className="fixup-strip-button" onClick={onFixUp}>
           Fix up hunks…
         </button>

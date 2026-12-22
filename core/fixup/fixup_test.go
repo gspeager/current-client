@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/gspeager/current-client/core/git"
@@ -251,18 +252,127 @@ func TestCommitSeveralAndTidyFoldsThem(t *testing.T) {
 	}
 }
 
-func TestAHookRefusingTheSecondCommitKeepsTheFirst(t *testing.T) {
-	dir := branch(t)
-	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n", 100: "HUNDRED\n"}))
+func addHook(t *testing.T, dir, script string) {
+	t.Helper()
 	hook := filepath.Join(dir, ".git", "hooks", "pre-commit")
 	if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(hook, []byte("#!/bin/sh\n! git diff --cached | grep -q HUNDRED\n"), 0o755); err != nil {
+	if err := os.WriteFile(hook, []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := Commit(t.Context(), dir, false, picks(targets(t, dir, "a.txt", false)...)); err == nil {
-		t.Fatal("the second commit wasn't refused")
+}
+
+// As lint-staged with a formatter does.
+func TestWhatAHookChangesIsNotUndone(t *testing.T) {
+	// Once, so what it did to the first is there to be undone by the second.
+	const format = `[ -e .git/formatted ] && exit 0
+touch .git/formatted
+git show :a.txt | sed -e 's/;$//' > formatted
+git update-index --cacheinfo "100644,$(git hash-object -w formatted),a.txt"
+sed -e 's/;$//' a.txt > formatted && cp formatted a.txt
+git update-index --add --cacheinfo "100644,$(git hash-object -w b.txt),made.txt"
+cp b.txt made.txt; rm formatted`
+	for _, staged := range []bool{false, true} {
+		t.Run(fmt.Sprintf("staged %v", staged), func(t *testing.T) {
+			dir := branch(t)
+			addHook(t, dir, format)
+			other := map[int]string{150: "fifty\n"}
+			if !staged {
+				gittest.WriteFile(t, dir, "a.txt", edited(other))
+				gittest.Run(t, dir, "add", "a.txt")
+			}
+			all := map[int]string{10: "TEN;\n", 150: "fifty\n", 100: "HUNDRED\n"}
+			gittest.WriteFile(t, dir, "a.txt", edited(all))
+			if staged {
+				gittest.Run(t, dir, "add", "a.txt")
+			}
+			var chosen []Target
+			for _, target := range targets(t, dir, "a.txt", staged) {
+				if target.Subject != "base" {
+					chosen = append(chosen, target)
+				}
+			}
+			if len(chosen) != 2 {
+				t.Fatalf("targets = %q", subjects(chosen))
+			}
+			if err := Commit(t.Context(), dir, staged, picks(chosen...)); err != nil {
+				t.Fatal(err)
+			}
+			if got := show(t, dir, "HEAD:a.txt"); got != edited(map[int]string{10: "TEN\n", 100: "HUNDRED\n"}) {
+				t.Errorf("committed %q", got)
+			}
+			// Only the line that was left out, and nothing the hook did.
+			expect(t, "staged", strings.Fields(gittest.Output(t, dir, "diff", "--cached", "--numstat")), []string{"1", "1", "a.txt"})
+			expect(t, "not staged", strings.Fields(gittest.Output(t, dir, "diff", "--numstat")), nil)
+		})
+	}
+}
+
+func TestTwoAtOnceCommitOnce(t *testing.T) {
+	dir := branch(t)
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n", 100: "HUNDRED\n"}))
+	found := targets(t, dir, "a.txt", false)
+	errs := make([]error, 3)
+	var wg sync.WaitGroup
+	for i, target := range []Target{found[0], found[0], found[1]} {
+		wg.Go(func() { errs[i] = Commit(t.Context(), dir, false, picks(target)) })
+	}
+	wg.Wait()
+	if errs[2] != nil || (errs[0] == nil) == (errs[1] == nil) {
+		t.Errorf("errs = %v", errs)
+	}
+	made := log(t, dir)[:2]
+	slices.Sort(made)
+	expect(t, "log", made, []string{"fixup! hundred", "fixup! ten"})
+	for _, at := range []string{"HEAD", "HEAD~1"} {
+		subject, change := gittest.Output(t, dir, "log", "-1", "--format=%s", at), gittest.Output(t, dir, "show", "--format=", at)
+		if strings.Contains(change, "+TEN") != (subject == "fixup! ten") {
+			t.Errorf("%s has %s", subject, change)
+		}
+	}
+	if status := gittest.Output(t, dir, "status", "--porcelain"); status != "" {
+		t.Errorf("status = %q", status)
+	}
+}
+
+func TestAConvertedDiffHasNoTarget(t *testing.T) {
+	dir := branch(t)
+	gittest.WriteFile(t, dir, ".git/info/attributes", "*.txt diff=masked\n")
+	gittest.Run(t, dir, "config", "diff.masked.textconv", "sed s/TEN/XXX/")
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n"}))
+	expect(t, "targets", subjects(targets(t, dir, "a.txt", false)), nil)
+	gittest.Run(t, dir, "add", "a.txt")
+	expect(t, "staged targets", subjects(targets(t, dir, "a.txt", true)), nil)
+}
+
+func TestNothingIsFetchedToFindATarget(t *testing.T) {
+	from := branch(t)
+	gittest.Run(t, from, "config", "uploadpack.allowFilter", "true")
+	dir := filepath.Join(t.TempDir(), "partial")
+	gittest.Run(t, from, "clone", "-q", "--filter=blob:none", "file://"+filepath.ToSlash(from), dir)
+	gittest.Run(t, dir, "config", "user.email", "test@example.com")
+	gittest.Run(t, dir, "config", "user.name", "Test")
+	gittest.CommitFile(t, dir, "a.txt", edited(map[int]string{150: "mine\n"}), "mine")
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n", 150: "MINE\n"}))
+	missing := func() string { return gittest.Output(t, dir, "rev-list", "--objects", "--all", "--missing=print") }
+	before := missing()
+	if !strings.Contains(before, "\n?") {
+		t.Fatal("nothing is missing to begin with")
+	}
+	expect(t, "targets", subjects(targets(t, dir, "a.txt", false)), nil)
+	if missing() != before {
+		t.Error("it fetched")
+	}
+}
+
+func TestAHookRefusingTheSecondCommitKeepsTheFirst(t *testing.T) {
+	dir := branch(t)
+	gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "TEN\n", 100: "HUNDRED\n"}))
+	addHook(t, dir, "! git diff --cached | grep -q HUNDRED")
+	err := Commit(t.Context(), dir, false, picks(targets(t, dir, "a.txt", false)...))
+	if err == nil || !strings.HasPrefix(err.Error(), "1 of 2 fixups committed.") {
+		t.Fatalf("the second commit = %v", err)
 	}
 	expect(t, "log", log(t, dir)[:2], []string{"fixup! ten", "other"})
 	expect(t, "status", strings.Fields(gittest.Output(t, dir, "status", "--porcelain")), []string{"M", "a.txt"})
@@ -294,13 +404,7 @@ func TestCommitRefusedLeavesTheIndex(t *testing.T) {
 		before     func(t *testing.T, dir string, picked []Pick)
 	}{
 		{"by a hook", "", nil, func(t *testing.T, dir string, _ []Pick) {
-			hook := filepath.Join(dir, ".git", "hooks", "pre-commit")
-			if err := os.MkdirAll(filepath.Dir(hook), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(hook, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
-				t.Fatal(err)
-			}
+			addHook(t, dir, "exit 1")
 		}},
 		{"as the hunk has changed", errChanged.Message, nil, func(t *testing.T, dir string, _ []Pick) {
 			gittest.WriteFile(t, dir, "a.txt", edited(map[int]string{10: "10\n"}))

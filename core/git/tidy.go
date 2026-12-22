@@ -51,6 +51,16 @@ type TidyStep struct {
 // PlanTidy offers the branch's own commits: those since its upstream when it has
 // unpushed work, otherwise since the default branch, otherwise the last few.
 func PlanTidy(ctx context.Context, repoPath string) (TidyPlan, error) {
+	plan, err := TidyCommits(ctx, repoPath)
+	if err != nil {
+		return plan, err
+	}
+	plan.Dirty, err = rebaseBlockedByChanges(ctx, repoPath)
+	return plan, err
+}
+
+// TidyCommits is PlanTidy without Dirty, which reads the whole working tree.
+func TidyCommits(ctx context.Context, repoPath string) (TidyPlan, error) {
 	head, err := ResolveCommit(ctx, repoPath, "HEAD")
 	if err != nil {
 		return TidyPlan{}, err
@@ -85,11 +95,7 @@ func PlanTidy(ctx context.Context, repoPath string) (TidyPlan, error) {
 			plan.BaseName = plan.Base[:min(7, len(plan.Base))]
 		}
 	}
-	if err := fillTidyCommits(ctx, repoPath, &plan); err != nil {
-		return plan, err
-	}
-	plan.Dirty, err = rebaseBlockedByChanges(ctx, repoPath)
-	return plan, err
+	return plan, fillTidyCommits(ctx, repoPath, &plan)
 }
 
 func (plan TidyPlan) messages() map[string]string {
@@ -163,7 +169,7 @@ func arrangeAutosquash(commits []TidyCommit) []TidyCommit {
 }
 
 func rebaseBlockedByChanges(ctx context.Context, repoPath string) (bool, error) {
-	statuses, err := GetStatus(ctx, repoPath)
+	statuses, err := GetStatusWithoutLocking(ctx, repoPath)
 	if err != nil {
 		return false, err
 	}
