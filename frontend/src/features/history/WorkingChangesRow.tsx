@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import clsx from 'clsx'
 import type { CurrentUserInfo, GraphNode } from '@current-client-bindings/app'
 import { plural } from '../../lib/plural'
 import IdentityBadge from '../../components/git/IdentityBadge'
@@ -12,16 +13,27 @@ interface WorkingChangesRowProps {
   changedFiles: number
   // Who the next commit will be by, from Git's user.name and user.email.
   user?: CurrentUserInfo | null
+  // Whether the commit rows have the size column, to stay in line with them.
+  sized?: boolean
   style: CSSProperties
   onOpen: () => void
 }
 
 // Uncommitted work above HEAD, where the next commit will go. Shares the
 // commit row's grid so the graph stays aligned.
-function WorkingChangesRow({ node, laneCount, rowHeight, changedFiles, user, style, onOpen }: WorkingChangesRowProps) {
+function WorkingChangesRow({
+  node,
+  laneCount,
+  rowHeight,
+  changedFiles,
+  user,
+  sized,
+  style,
+  onOpen,
+}: WorkingChangesRowProps) {
   return (
     <div
-      className="commit-row commit-row-working"
+      className={clsx('commit-row', 'commit-row-working', sized && 'commit-row-sized')}
       role="row"
       aria-label={plural(changedFiles, 'uncommitted file')}
       tabIndex={0}

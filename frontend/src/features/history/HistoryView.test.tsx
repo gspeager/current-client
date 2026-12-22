@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   type BranchInfo,
@@ -208,6 +208,38 @@ describe('HistoryView', () => {
     )
 
     expect(await screen.findByRole('row', { name: /Initial commit/ })).toHaveStyle({ height: '28px' })
+  })
+
+  it('shows sizes in steps when they are on, asking for no merge and for each commit once', async () => {
+    const sizes = [
+      commit('5120000000000000000000000000000000000001', 'Merge topic', ['a', 'b']),
+      commit('5120000000000000000000000000000000000002', 'Update the lockfile', ['a']),
+      commit('5120000000000000000000000000000000000003', 'Fix a typo', ['a']),
+      commit('5120000000000000000000000000000000000004', 'Add a picture', ['a']),
+    ]
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue(sizes)
+    vi.mocked(HistoryService.GetCommitSizes).mockResolvedValue({
+      [sizes[1].sha]: { added: 9000, removed: 1000, files: 1 },
+      [sizes[2].sha]: { added: 1, removed: 1, files: 2 },
+      [sizes[3].sha]: { added: 0, removed: 0, files: 1 },
+    })
+    const view = renderWithDialogs(<HistoryView repoPath={REPO} commitSizes />)
+
+    expect(await screen.findByRole('img', { name: '+9,000 -1,000 in 1 file' })).toHaveStyle({ width: '100%' })
+    expect(screen.getByRole('img', { name: '+1 -1 in 2 files' })).toHaveStyle({ width: '20%' })
+    expect(screen.getByRole('img', { name: 'No lines changed in 1 file' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Size' })).toBeInTheDocument()
+    expect(HistoryService.GetCommitSizes).toHaveBeenCalledExactlyOnceWith(
+      REPO,
+      sizes.slice(1).map((c) => c.sha),
+    )
+
+    view.unmount()
+    renderHistory({ commitSizes: true })
+    expect(await screen.findByRole('img', { name: '+1 -1 in 2 files' })).toBeInTheDocument()
+    // Past the pause a second read would wait for.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 250)))
+    expect(HistoryService.GetCommitSizes).toHaveBeenCalledOnce()
   })
 
   it('links issue references in the row and the inspector to the host', async () => {

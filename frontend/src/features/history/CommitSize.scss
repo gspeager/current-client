@@ -1,0 +1,29 @@
+// As tall as the row's text, so it can be pointed at.
+.commit-size {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  width: 4px;
+  height: 16px;
+
+  &:empty::before {
+    content: '';
+    width: 100%;
+    height: 6px;
+    background: var(--outline-variant);
+  }
+}
+
+.commit-size-added,
+.commit-size-removed {
+  min-width: 2px;
+  height: 6px;
+}
+
+.commit-size-added {
+  background: var(--diff-add-rule);
+}
+
+.commit-size-removed {
+  background: var(--diff-del-rule);
+}
