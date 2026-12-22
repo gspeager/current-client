@@ -117,6 +117,7 @@ function CommitRow({
       onContextMenu={onContextMenu}
       style={{ ...style, opacity: dimmed ? 0.4 : 1 }}
       role="row"
+      data-sha={commit.sha}
       aria-selected={selected}
       aria-label={`${commit.subject}, ${shortSha(commit.sha)}, ${commit.authorName}`}
       tabIndex={0}

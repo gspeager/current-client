@@ -99,7 +99,7 @@ func (s *HistoryService) RangeCommits(repoPath, from, to string) ([]CommitInfo, 
 }
 
 // CommitRangeInfo is git.CommitRange. Apart is "" for a range, else why the two
-// commits don't end one: "branches" or "merge".
+// commits don't end one: "branches", "merge" or "shallow".
 type CommitRangeInfo struct {
 	Oldest  string       `json:"oldest"`
 	Newest  string       `json:"newest"`
