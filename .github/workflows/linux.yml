@@ -70,11 +70,14 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      # Without cgo, neither the CLI nor the bindings need GTK. The server tag gives
+      # the same bindings.
       - name: Install the Wails CLI at the version in go.mod
+        env:
+          CGO_ENABLED: 0
         run: go install "github.com/wailsapp/wails/v3/cmd/wails3@$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v3)"
 
-      # The bindings aren't committed, and the frontend imports their types. The
-      # server tag gives the same ones without GTK.
+      # The bindings aren't committed, and the frontend imports their types.
       - name: Generate the frontend bindings
         env:
           CGO_ENABLED: 0

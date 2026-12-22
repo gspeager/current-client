@@ -17,7 +17,7 @@ func TestAWrittenIdentityRuleAppliesInMatchingRepositoriesAndComesOutWhole(t *te
 		t.Skip("Git before 2.36")
 	}
 	home := gittest.Home(t)
-	before := "[user]\n\temail = me@home.example\n[includeIf \"hasconfig:remote.*.url:*://github.com/acme/*\"]\n\tpath = mine.gitconfig\n" +
+	before := "[user]\n\tname = Me\n\temail = me@home.example\n[includeIf \"hasconfig:remote.*.url:*://github.com/acme/*\"]\n\tpath = mine.gitconfig\n" +
 		"[includeIf \"hasconfig:remote.*.url:*@gitlab.acme.example:*/**\"]\n\t# path = old.gitconfig\n"
 	// Git quotes a path like this one when it names where a setting comes from.
 	global := filepath.Join(home, "José", ".gitconfig")
