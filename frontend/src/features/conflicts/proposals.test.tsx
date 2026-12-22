@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { ConflictService, type ConflictProposalsInfo } from '@current-client-bindings/app'
 import { REPO } from '../../test/factories'
 import { renderWithDialogs } from '../../test/render'
-import { setConflictDraft } from './drafts'
+import { setConflictDraft, unsavedDraft } from './drafts'
 import ProposalsDialog from './ProposalsDialog'
 import ProposalsStrip from './ProposalsStrip'
 
@@ -17,6 +17,7 @@ const proposal = (part: number, number: number, reason = 'The sides differ only 
 const PROPOSALS: ConflictProposalsInfo = {
   conflicts: 6,
   undoable: 0,
+  undoablePaths: [],
   files: [
     { path: 'a.ts', version: 'v1', conflicts: 3, proposals: [proposal(1, 1), proposal(5, 3)] },
     { path: 'b.ts', version: 'v2', conflicts: 1, proposals: [proposal(0, 1)] },
@@ -70,8 +71,52 @@ describe('conflicts that need no decision', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('keeps a conflict unticked when its place in the file changes after an error', async () => {
+    vi.mocked(ConflictService.AcceptProposals).mockRejectedValue(new Error('b.ts is locked.'))
+    dialog()
+    await userEvent.click(await screen.findByRole('checkbox', { name: /^Conflict 3 of 3/ }))
+    const [a, b] = PROPOSALS.files
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({
+      ...PROPOSALS,
+      files: [{ ...a, version: 'v3', conflicts: 2, proposals: [{ ...proposal(5, 2), part: 3 }] }, b],
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Accept 2' }))
+    expect(await screen.findByRole('checkbox', { name: /^Conflict 2 of 2/ })).not.toBeChecked()
+    expect(screen.getByRole('button', { name: 'Accept 1' })).toBeInTheDocument()
+  })
+
+  it('shows the spaces where nothing else differs', async () => {
+    const spaced = { ...proposal(0, 1), ours: 'a b\n', theirs: '  a b\t\n' }
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({
+      ...PROPOSALS,
+      files: [{ ...PROPOSALS.files[1], proposals: [spaced] }],
+    })
+    dialog()
+    expect(await screen.findByText(/^··a b→/)).toBeInTheDocument()
+  })
+
+  it('asks before Undo discards choices that are not saved', async () => {
+    setConflictDraft(REPO, 'b.ts', { file: { version: 'v2', parts: [], whole: false }, choices: {} })
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({ ...PROPOSALS, undoable: 1, undoablePaths: ['b.ts'] })
+    vi.mocked(ConflictService.UndoAccepted).mockResolvedValue([])
+    renderWithDialogs(<ProposalsStrip repoPath={REPO} paths={['a.ts']} refreshKey={0} onUndone={vi.fn()} />)
+    const undo = () => userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    await screen.findByText('1 conflict settled')
+    await undo()
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    expect(ConflictService.UndoAccepted).not.toHaveBeenCalled()
+    expect(unsavedDraft(REPO, 'b.ts')).not.toBeNull()
+    await undo()
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(unsavedDraft(REPO, 'b.ts')).toBeNull())
+  })
+
   it('counts them, and takes back what was accepted', async () => {
-    vi.mocked(ConflictService.GetProposals).mockResolvedValue({ ...PROPOSALS, undoable: 2 })
+    vi.mocked(ConflictService.GetProposals).mockResolvedValue({
+      ...PROPOSALS,
+      undoable: 2,
+      undoablePaths: ['a.ts', 'b.ts'],
+    })
     vi.mocked(ConflictService.UndoAccepted).mockResolvedValue(['b.ts'])
     const onUndone = vi.fn()
     renderWithDialogs(<ProposalsStrip repoPath={REPO} paths={['a.ts']} refreshKey={0} onUndone={onUndone} />)

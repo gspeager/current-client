@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ConflictService } from '@current-client-bindings/app'
+import { ConflictService, type ProposedConflictInfo } from '@current-client-bindings/app'
 import DialogError from '../../components/chrome/DialogError'
 import Modal from '../../components/chrome/Modal'
 import Checkbox from '../../components/forms/Checkbox'
@@ -12,6 +12,11 @@ import '../../components/chrome/dialog.scss'
 import { unsavedDraft } from './drafts'
 import Lines from './Lines'
 import './ProposalsDialog.scss'
+
+// Tabs and spaces at the ends of lines, where nothing else differs.
+const spacesShown = (text: string) =>
+  text.replace(/^[ \t]+|[ \t]+$/gm, (run) => run.replace(/ /g, '·').replace(/\t/g, '→\t'))
+const withoutSpaces = (text: string) => text.replace(/\s/g, '')
 
 interface ProposalsDialogProps {
   repoPath: string
@@ -33,15 +38,19 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
   // Accepting writes the file, which what was chosen in Resolve is no longer for.
   const drafted = (data?.files ?? []).filter((file) => unsavedDraft(repoPath, file.path))
   const files = (data?.files ?? []).filter((file) => !drafted.includes(file))
-  const keyOf = (path: string, part: number) => `${path}\0${part}`
+  // By what's in it, since its place changes once another in the file is settled.
+  const keyOf = (path: string, { ours, theirs }: ProposedConflictInfo) => [path, ours, theirs].join('\0')
   const picks = files
     .map(({ path, version, proposals }) => ({
       path,
       version,
-      parts: proposals.map((p) => p.part).filter((part) => !left.has(keyOf(path, part))),
+      parts: proposals.filter((p) => !left.has(keyOf(path, p))).map((p) => p.part),
     }))
     .filter((file) => file.parts.length > 0)
   const picked = picks.reduce((sum, file) => sum + file.parts.length, 0)
+
+  const shown = ({ ours, theirs }: ProposedConflictInfo, text: string) =>
+    withoutSpaces(ours) === withoutSpaces(theirs) ? spacesShown(text) : text
 
   const accept = () => {
     setRunning(true)
@@ -76,18 +85,18 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
               {proposals.map((p) => (
                 <div key={p.part} className="proposals-item">
                   <Checkbox
-                    checked={!left.has(keyOf(path, p.part))}
-                    onChange={() => setLeft((was) => toggled(was, keyOf(path, p.part)))}
+                    checked={!left.has(keyOf(path, p))}
+                    onChange={() => setLeft((was) => toggled(was, keyOf(path, p)))}
                     label={`Conflict ${p.number} of ${conflicts}: ${p.reason}`}
                   />
                   <div className="proposals-sides">
-                    <div role="group" aria-label={ours}>
+                    <div role="group" aria-label={ours} tabIndex={0}>
                       <span className="proposals-side">{ours}, kept</span>
-                      <Lines text={p.ours} />
+                      <Lines text={shown(p, p.ours)} />
                     </div>
-                    <div role="group" aria-label={theirs}>
+                    <div role="group" aria-label={theirs} tabIndex={0}>
                       <span className="proposals-side">{theirs}</span>
-                      <Lines text={p.theirs} />
+                      <Lines text={shown(p, p.theirs)} />
                     </div>
                   </div>
                 </div>

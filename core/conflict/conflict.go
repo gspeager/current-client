@@ -11,14 +11,21 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
+	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
 )
 
-const mostBytes = 4 << 20
+// A file with more than this has no parts.
+const (
+	mostBytes     = 4 << 20
+	mostConflicts = 1000
+)
 
 // A Part is a conflict, or the text before, between or after them. Line endings are
 // all "\n", whatever the file's are.
@@ -26,6 +33,9 @@ type Part struct {
 	Conflict bool
 	// Text is what the file has here, outside a conflict.
 	Text string
+	// Markers is the lines of Text that look like conflict markers and are in neither
+	// side, such as those of a conflict edited by hand.
+	Markers []string
 	// Each side's lines, as the index has them.
 	Ours, Theirs string
 	// Base is the lines both sides started from. HasBase is false when they can't be
@@ -41,7 +51,8 @@ type File struct {
 	Version string
 	Parts   []Part
 	// Whole means there are no parts to choose between, only one side or the other: it's
-	// binary, too large, a link or a submodule, or a side doesn't have it.
+	// binary, too large, a link or a submodule, a side doesn't have it, Git doesn't
+	// merge it, or its conflicts can't be told from its text.
 	Whole bool
 }
 
@@ -69,6 +80,7 @@ var ErrChanged = &gitexec.AppError{Message: "This file changed on disk after it 
 type raw struct {
 	conflict           bool
 	text               string
+	markers            []string
 	ours, theirs, base string
 	hasBase            bool
 }
@@ -76,9 +88,12 @@ type raw struct {
 type read struct {
 	name    string
 	mode    os.FileMode
+	data    []byte
 	version string
+	side    [4]string
 	parts   []raw
 	whole   bool
+	hasBase bool
 }
 
 func Read(ctx context.Context, repoPath, path string) (File, error) {
@@ -86,11 +101,14 @@ func Read(ctx context.Context, repoPath, path string) (File, error) {
 	if err != nil || r.whole {
 		return File{Whole: r.whole, Version: r.version}, err
 	}
+	if r.hasBase {
+		addBase(ctx, repoPath, r.parts, r.side)
+	}
 	file := File{Version: r.version}
 	proposals := r.proposals(path)
 	for i, p := range r.parts {
 		file.Parts = append(file.Parts, Part{
-			Conflict: p.conflict, Text: unix(p.text),
+			Conflict: p.conflict, Text: unix(p.text), Markers: p.markers,
 			Ours: unix(p.ours), Theirs: unix(p.theirs), Base: unix(p.base), HasBase: p.hasBase,
 			Proposal: proposals[i],
 		})
@@ -113,7 +131,7 @@ func Write(ctx context.Context, repoPath, path, version string, choices []Choice
 	if err != nil {
 		return err
 	}
-	return replace(r.name, content, r.mode)
+	return replace(r.name, string(r.data), content, r.mode)
 }
 
 // with is the file's content with what was chosen.
@@ -201,8 +219,8 @@ func (r read) ending() string {
 }
 
 // replace writes beside the file and then renames, so a full disk or a crash leaves
-// the file as it was.
-func replace(name, content string, mode os.FileMode) error {
+// the file as it was. It's left alone too when it's no longer what it was.
+func replace(name, was, content string, mode os.FileMode) error {
 	temp, err := os.CreateTemp(filepath.Dir(name), ".current-client-*")
 	if err != nil {
 		return err
@@ -211,6 +229,9 @@ func replace(name, content string, mode os.FileMode) error {
 	_, err = temp.WriteString(content)
 	if err = errors.Join(err, temp.Chmod(mode), temp.Close()); err != nil {
 		return err
+	}
+	if now, err := os.ReadFile(name); err != nil || string(now) != was {
+		return ErrChanged
 	}
 	return os.Rename(temp.Name(), name)
 }
@@ -236,6 +257,7 @@ func readFile(ctx context.Context, repoPath, path string) (read, error) {
 	if err != nil {
 		return r, err
 	}
+	r.data = data
 	hash := sha256.Sum256(append([]byte(version+"\x00"), data...))
 	r.version = hex.EncodeToString(hash[:])
 	// A carriage return of its own isn't a line ending, and a text field would make it one.
@@ -243,11 +265,14 @@ func readFile(ctx context.Context, repoPath, path string) (read, error) {
 		r.whole = true
 		return r, nil
 	}
-	size, err := markerSize(ctx, repoPath, path)
+	size, merges, err := git.MergeAttributes(ctx, repoPath, path)
 	if err != nil {
 		return r, err
 	}
-	var side [4]string
+	if !merges {
+		r.whole = true
+		return r, nil
+	}
 	for stage := 1; stage <= 3; stage++ {
 		if stages[stage] == "" {
 			continue
@@ -256,12 +281,29 @@ func readFile(ctx context.Context, repoPath, path string) (read, error) {
 		if err != nil {
 			return r, err
 		}
-		side[stage] = result.Stdout
+		r.side[stage] = result.Stdout
 	}
-	r.parts = split(string(data), size, side[2], side[3])
-	if stages[1] != "" {
-		addBase(ctx, repoPath, r.parts, side[2], side[1], side[3])
+	again := sync.OnceValue(func() []raw {
+		var all []raw
+		for _, style := range []string{"merge", "diff3", "zdiff3"} {
+			// An older Git doesn't know every style.
+			if conflicts, err := mergeAgain(ctx, repoPath, style, r.side); err == nil {
+				for _, m := range conflicts {
+					all = append(all, m.raw)
+				}
+			}
+		}
+		return all
+	})
+	parts, ok := split(string(data), size, r.side, again)
+	conflicts := 0
+	for _, p := range parts {
+		if p.conflict {
+			conflicts++
+		}
 	}
+	r.parts, r.whole = parts, !ok || conflicts > mostConflicts
+	r.hasBase = stages[1] != ""
 	return r, nil
 }
 
@@ -291,97 +333,164 @@ func unmerged(ctx context.Context, repoPath, path string) (stages [4]string, ver
 	return stages, version, nil
 }
 
-// markerSize is how many characters Git's conflict markers have in the file.
-func markerSize(ctx context.Context, repoPath, path string) (int, error) {
-	result, err := gitexec.RunIn(ctx, repoPath, "check-attr", "-z", "conflict-marker-size", "--", path)
-	if err != nil {
-		return 0, err
-	}
-	if fields := strings.Split(result.Stdout, "\x00"); len(fields) > 2 {
-		if size, err := strconv.Atoi(fields[2]); err == nil && size > 0 {
-			return size, nil
+// split finds each conflict by its markers, and takes one only if its sides are in the
+// index's versions, in order. So lines that only look like markers stay text. again is
+// the conflicts of the same merge with markers nothing else looks like, for where the
+// file can be read in more than one way. ok is false when that doesn't settle it.
+func split(content string, size int, side [4]string, again func() []raw) (parts []raw, ok bool) {
+	all := lines(content)
+	left, right, base := &version{text: unix(side[2])}, &version{text: unix(side[3])}, &version{text: unix(side[1])}
+	start, conflicts := 0, 0
+	text := func(end int) {
+		if start < end {
+			parts = append(parts, raw{text: strings.Join(all[start:end], ""), markers: markersIn(all[start:end], size, left, right)})
 		}
 	}
-	return 7, nil
-}
-
-// split finds each conflict by its markers, and takes one only if its sides are in the
-// index's versions, in order. So lines that only look like markers stay text.
-func split(content string, size int, ours, theirs string) []raw {
-	all := lines(content)
-	left, right := &side{text: unix(ours)}, &side{text: unix(theirs)}
-	var parts []raw
-	start := 0
 	for i := 0; i < len(all); i++ {
 		if !marks(all[i], '<', size) {
 			continue
 		}
-		p, end := region(all, i, size, left, right)
-		if end == 0 {
+		found, certain := regions(all, i, size, left, right, base)
+		if !certain {
+			found = nil
+			for _, m := range again() {
+				if one, ok := m.at(all, i, size); ok && !slices.Contains(found, one) {
+					found = append(found, one)
+				}
+			}
+			if len(found) != 1 {
+				return nil, false
+			}
+		}
+		if len(found) == 0 {
 			continue
 		}
-		if start < i {
-			parts = append(parts, raw{text: strings.Join(all[start:i], "")})
+		if conflicts++; conflicts > mostMerged {
+			return nil, false
 		}
+		text(i)
+		p := found[0].raw(all)
+		left.at, _ = left.find(p.ours)
+		right.at, _ = right.find(p.theirs)
 		// Git ends the last line inside a conflict, even where the side doesn't.
-		if end == len(all) {
+		if found[0].end == len(all) {
 			p.ours, p.theirs = left.ending(p.ours), right.ending(p.theirs)
 		}
 		parts = append(parts, p)
-		start, i = end, end-1
+		start, i = found[0].end, found[0].end-1
 	}
-	if start < len(all) {
-		parts = append(parts, raw{text: strings.Join(all[start:], "")})
-	}
-	return parts
+	text(len(all))
+	return parts, true
 }
 
-// How far to look for a conflict's own middle and end among lines that look like them.
-const (
-	mostEnds    = 4
-	mostMiddles = 16
-)
-
-// region is the conflict opened at from, and the line after it, or 0 when it isn't one.
-func region(all []string, from, size int, left, right *side) (raw, int) {
-	var middles []int
-	ends := 0
-	for at := from + 1; at < len(all) && ends < mostEnds; at++ {
-		if marks(all[at], '=', size) && len(middles) < mostMiddles {
-			middles = append(middles, at)
+// markersIn is the lines that look like markers and that neither side has.
+func markersIn(text []string, size int, left, right *version) []string {
+	var found []string
+	for _, line := range text {
+		line = strings.TrimRight(line, "\r\n")
+		if strings.ContainsFunc("<|=>", func(mark rune) bool { return marks(line, byte(mark), size) }) &&
+			!slices.Contains(found, line) && !holds(left.text, line+"\n") && !holds(right.text, line+"\n") {
+			found = append(found, line)
 		}
-		if !marks(all[at], '>', size) {
+	}
+	return found
+}
+
+// region is where a conflict's markers are, and the line after it. bar is middle when
+// there's no base.
+type region struct{ from, bar, middle, end int }
+
+func (r region) raw(all []string) raw {
+	between := func(from, to int) string { return strings.Join(all[from:to], "") }
+	p := raw{conflict: true, text: between(r.from, r.end), ours: between(r.from+1, r.bar), theirs: between(r.middle+1, r.end-1)}
+	if r.bar < r.middle {
+		p.base, p.hasBase = between(r.bar+1, r.middle), true
+	}
+	return p
+}
+
+// How many lines that look like markers a conflict is searched for before it's
+// compared with the merge instead.
+const mostLikeMarkers = 16
+
+// regions is the conflicts that the one opened at from can be. certain is false when
+// there can be others or there's more than one.
+func regions(all []string, from, size int, left, right, base *version) (found []region, certain bool) {
+	seen := 0
+	// A longer block isn't in a side either once a shorter one isn't.
+	ours := func(end int) bool {
+		_, ok := left.find(strings.Join(all[from+1:end], ""))
+		return ok
+	}
+	for bar := from + 1; bar < len(all); bar++ {
+		based := marks(all[bar], '|', size)
+		if !based && !marks(all[bar], '=', size) {
 			continue
 		}
-		ends++
-		for _, middle := range middles {
-			oursEnd := middle
-			for i := from + 1; i < middle; i++ {
-				if marks(all[i], '|', size) {
-					oursEnd = i
+		if !ours(bar) {
+			break
+		}
+		for middle := bar; middle < len(all); middle++ {
+			if !marks(all[middle], '=', size) {
+				continue
+			}
+			if _, ok := base.find(strings.Join(all[min(bar+1, middle):middle], "")); !ok {
+				break
+			}
+			if seen++; seen > mostLikeMarkers {
+				return nil, false
+			}
+			for at := middle + 1; at < len(all); at++ {
+				if !marks(all[at], '>', size) {
+					continue
+				}
+				if _, ok := right.find(strings.Join(all[middle+1:at], "")); !ok {
 					break
 				}
-			}
-			p := raw{
-				conflict: true, text: strings.Join(all[from:at+1], ""),
-				ours: strings.Join(all[from+1:oursEnd], ""), theirs: strings.Join(all[middle+1:at], ""),
-			}
-			if oursEnd < middle {
-				p.base, p.hasBase = strings.Join(all[oursEnd+1:middle], ""), true
-			}
-			leftEnd, inOurs := left.find(p.ours)
-			rightEnd, inTheirs := right.find(p.theirs)
-			if inOurs && inTheirs {
+				one := region{from, bar, middle, at + 1}
 				// The file's own text, such as a page about conflicts.
-				if holds(left.text, p.text) && holds(right.text, p.text) {
-					return raw{}, 0
+				if whole := strings.Join(all[from:at+1], ""); holds(left.text, whole) || holds(right.text, whole) {
+					return nil, true
 				}
-				left.at, right.at = leftEnd, rightEnd
-				return p, at + 1
+				found = append(found, one)
+			}
+			if !based {
+				break
 			}
 		}
 	}
-	return raw{}, 0
+	return found, len(found) < 2
+}
+
+// at is where the lines from a marker on are this conflict's, with its sides and base.
+func (p raw) at(all []string, from, size int) (region, bool) {
+	at := from + 1
+	next := func(block string, mark byte) bool {
+		for _, line := range lines(block) {
+			if at >= len(all) || strings.TrimRight(all[at], "\r\n") != strings.TrimRight(line, "\r\n") {
+				return false
+			}
+			at++
+		}
+		return at < len(all) && marks(all[at], mark, size)
+	}
+	found := region{from: from}
+	if start := at; p.hasBase && next(p.ours, '|') {
+		found.bar = at
+		at++
+		if !next(p.base, '=') {
+			return region{}, false
+		}
+	} else if at = start; next(p.ours, '=') {
+		found.bar = at
+	} else {
+		return region{}, false
+	}
+	found.middle = at
+	at++
+	ok := next(p.theirs, '>')
+	found.end = at + 1
+	return found, ok
 }
 
 // marks says whether a line is a marker of exactly that size.
@@ -393,14 +502,14 @@ func marks(line string, mark byte, size int) bool {
 	return len(line) == size || line[size] == ' '
 }
 
-// side is one side's version, read as far as the last conflict found in it.
-type side struct {
+// version is one side's text, read as far as the last conflict found in it.
+type version struct {
 	text string
 	at   int
 }
 
 // find is where the lines end in what's left of the side.
-func (s *side) find(block string) (end int, ok bool) {
+func (s *version) find(block string) (end int, ok bool) {
 	block = unix(block)
 	for at := s.at; at <= len(s.text); at++ {
 		i := strings.Index(s.text[at:], strings.TrimSuffix(block, "\n"))
@@ -423,16 +532,17 @@ func (s *side) find(block string) (end int, ok bool) {
 }
 
 // ending is a last block without the line ending its side doesn't have.
-func (s *side) ending(block string) string {
-	if block == "" || s.at < len(s.text) || strings.HasSuffix(s.text, "\n") {
+func (s *version) ending(block string) string {
+	open := strings.TrimSuffix(strings.TrimSuffix(block, "\n"), "\r")
+	if block == "" || strings.HasSuffix(s.text, "\n") || !strings.HasSuffix("\n"+s.text, "\n"+unix(open)) {
 		return block
 	}
-	return strings.TrimSuffix(strings.TrimSuffix(block, "\n"), "\r")
+	return open
 }
 
 // addBase finds what conflicts without a base in their markers started from, by merging
 // the index's versions again. It's left out where that isn't certain.
-func addBase(ctx context.Context, repoPath string, parts []raw, ours, base, theirs string) {
+func addBase(ctx context.Context, repoPath string, parts []raw, side [4]string) {
 	var missing []*raw
 	for i := range parts {
 		if parts[i].conflict && !parts[i].hasBase {
@@ -442,29 +552,33 @@ func addBase(ctx context.Context, repoPath string, parts []raw, ours, base, thei
 	if len(missing) == 0 {
 		return
 	}
-	merged, err := mergeAgain(ctx, repoPath, ours, base, theirs)
+	merged, err := mergeAgain(ctx, repoPath, "diff3", side)
 	if err != nil {
 		return
 	}
+	all := joinableIn(merged)
+	found := make([]run, len(missing))
+	uses := make([]int, len(merged))
 	for i, p := range missing {
-		for n := 1; ; n++ {
-			runs := runsOf(merged, n, base)
-			var found []raw
-			for _, m := range runs {
-				if holds(m.ours, p.ours) && holds(m.theirs, p.theirs) {
-					found = append(found, m)
-				}
-			}
-			if len(found) > 1 && len(runs) == len(missing) && holds(runs[i].ours, p.ours) && holds(runs[i].theirs, p.theirs) {
-				found = []raw{runs[i]}
-			}
-			if len(found) == 1 {
-				p.base, p.hasBase = found[0].base, true
-			}
-			if len(found) > 0 || len(runs) == 0 {
-				break
+		runs := all.holding(unix(p.ours), unix(p.theirs))
+		if len(runs) > 1 && len(merged) == len(missing) {
+			runs = slices.DeleteFunc(runs, func(r run) bool { return r.first != i })
+		}
+		if len(runs) == 1 {
+			found[i] = runs[0]
+			for at := range runs[0].count {
+				uses[runs[0].first+at]++
 			}
 		}
+	}
+	for i, p := range missing {
+		// Two conflicts here can be parts of one there, and which part has what isn't
+		// known. Nor is a run there where both sides made the same change in between.
+		one := found[i]
+		if one.count == 0 || slices.Max(uses[one.first:one.first+one.count]) > 1 || one.count > 1 && !holds(side[1], one.base) {
+			continue
+		}
+		p.base, p.hasBase = one.base, true
 	}
 }
 
@@ -474,68 +588,116 @@ type remerged struct {
 	before string
 }
 
-// Git makes one conflict of two with this many lines between them or fewer, but not
-// where it's asked for the base too.
-const joinedWithin = 3
+// A merge with more conflicts than this isn't compared with the file.
+const mostMerged = 5000
 
-// runsOf is each run of n conflicts that Git would have made one of.
-func runsOf(merged []remerged, n int, base string) []raw {
-	var runs []raw
-next:
-	for i := 0; i+n <= len(merged); i++ {
-		run := merged[i].raw
-		for _, m := range merged[i+1 : i+n] {
-			if len(lines(m.before)) > joinedWithin {
-				continue next
-			}
-			run.ours += m.before + m.ours
-			run.theirs += m.before + m.theirs
-			run.base += m.before + m.base
+// joinable is every conflict of a merge and the lines between them. Git makes one of
+// those that are close together, but not where it's asked for the base too. Each has a
+// start and an end in ours, theirs and base.
+type joinable struct {
+	text         [3]string
+	starts, ends [][3]int
+}
+
+func joinableIn(merged []remerged) joinable {
+	var j joinable
+	var text [3]strings.Builder
+	for _, m := range merged {
+		var start, end [3]int
+		for k, block := range []string{m.ours, m.theirs, m.base} {
+			text[k].WriteString(m.before)
+			start[k] = text[k].Len()
+			text[k].WriteString(block)
+			end[k] = text[k].Len()
 		}
-		// It isn't there where both sides made the same change in between.
-		if n == 1 || holds(base, run.base) {
-			runs = append(runs, run)
+		j.starts, j.ends = append(j.starts, start), append(j.ends, end)
+	}
+	for k := range text {
+		j.text[k] = text[k].String()
+	}
+	return j
+}
+
+type run struct {
+	first, count int
+	base         string
+}
+
+// holding is the runs of the fewest conflicts that have the lines on each side.
+func (j joinable) holding(ours, theirs string) []run {
+	var runs []run
+	for from := range j.starts {
+		for to := from; to < len(j.ends); to++ {
+			count := to - from + 1
+			if len(runs) > 0 && count > runs[0].count {
+				break
+			}
+			// The lines go from the run's first conflict to its last, so what's between
+			// those can't be longer.
+			if count > 2 && (j.ends[to-1][0]-j.starts[from+1][0] > len(ours) || j.ends[to-1][1]-j.starts[from+1][1] > len(theirs)) {
+				break
+			}
+			block := func(k int) string { return j.text[k][j.starts[from][k]:j.ends[to][k]] }
+			// A last line can be without its ending.
+			if len(block(0))+1 < len(ours) || len(block(1))+1 < len(theirs) || !holds(block(0), ours) || !holds(block(1), theirs) {
+				continue
+			}
+			if len(runs) > 0 && count < runs[0].count {
+				runs = nil
+			}
+			runs = append(runs, run{from, count, block(2)})
+			break
 		}
 	}
 	return runs
 }
 
 func holds(all, block string) bool {
-	_, ok := (&side{text: unix(all)}).find(block)
+	_, ok := (&version{text: unix(all)}).find(block)
 	return ok
 }
 
 // Longer than any marker a file is likely to have.
 const ownMarkers = 61
 
-func mergeAgain(ctx context.Context, repoPath, ours, base, theirs string) ([]remerged, error) {
+func mergeAgain(ctx context.Context, repoPath, style string, side [4]string) ([]remerged, error) {
 	dir, err := os.MkdirTemp("", "current-client-conflict-*")
 	if err != nil {
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	args := []string{"merge-file", "-p", "-q", "--diff3", "--marker-size=" + strconv.Itoa(ownMarkers)}
-	for i, content := range []string{ours, base, theirs} {
-		name := filepath.Join(dir, strconv.Itoa(i))
-		if err := os.WriteFile(name, []byte(unix(content)), 0o600); err != nil {
+	names := []string{filepath.Join(dir, "ours"), filepath.Join(dir, "base"), filepath.Join(dir, "theirs")}
+	for i, stage := range []int{2, 1, 3} {
+		if err := os.WriteFile(names[i], []byte(unix(side[stage])), 0o600); err != nil {
 			return nil, err
 		}
-		args = append(args, name)
 	}
-	// It exits with the number of conflicts, up to 127.
-	result, err := gitexec.Run(ctx, gitexec.Command{Dir: repoPath, Args: args})
+	merge := func(options ...string) (gitexec.Result, error) {
+		args := []string{"-c", "merge.conflictStyle=" + style, "merge-file", "-p", "-q", "--marker-size=" + strconv.Itoa(ownMarkers)}
+		return gitexec.Run(ctx, gitexec.Command{Dir: repoPath, Args: append(append(args, options...), names...)})
+	}
+	// It exits with the number of conflicts, up to 127. Merging uses histogram, which
+	// merge-file can only be asked for since Git 2.44.
+	result, err := merge("--diff-algorithm=histogram")
+	if err == nil && result.ExitCode > 127 {
+		result, err = merge()
+	}
 	if err != nil {
 		return nil, err
 	}
 	if result.ExitCode > 127 {
 		return nil, gitexec.WrapResult(result)
 	}
-	parts := split(result.Stdout, ownMarkers, ours, theirs)
+	parts, ok := split(result.Stdout, ownMarkers, side, func() []raw { return nil })
+	if !ok {
+		return nil, errors.New("the merge can be read in more than one way")
+	}
 	var conflicts []remerged
 	before := ""
 	for _, p := range parts {
 		if p.conflict {
 			conflicts = append(conflicts, remerged{raw: p, before: before})
+			before = ""
 		} else {
 			before = p.text
 		}

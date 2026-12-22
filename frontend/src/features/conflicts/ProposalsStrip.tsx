@@ -1,9 +1,11 @@
+import { useRef } from 'react'
 import { ConflictService } from '@current-client-bindings/app'
 import { useAction } from '../../lib/useAction'
 import { plural } from '../../lib/plural'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
 import { useStableValue } from '../../lib/useStableValue'
+import { setConflictDraft, unsavedDraft } from './drafts'
 import './ProposalsStrip.scss'
 
 interface ProposalsStripProps {
@@ -25,13 +27,27 @@ function ProposalsStrip({ repoPath, paths, refreshKey, onReview, onUndone }: Pro
     { refreshKey, keepData: true, cancelSuperseded: true },
   )
   const { run, running, error } = useAction()
+  const strip = useRef<HTMLDivElement>(null)
   const proposed = (proposals?.files ?? []).reduce((sum, file) => sum + file.proposals.length, 0)
   const undoable = proposals?.undoable ?? 0
   if (!proposals || (proposed === 0 && undoable === 0 && !error)) return null
 
-  const undo = () =>
-    run(async () => {
+  const undo = async () => {
+    const drafted = proposals.undoablePaths.filter((path) => unsavedDraft(repoPath, path))
+    if (drafted.length > 0) {
+      const confirmed = await confirm({
+        title: 'Undo',
+        message: `What was chosen and typed for ${drafted.join(', ')} isn’t saved, and is discarded.`,
+        confirmLabel: 'Undo',
+        destructive: true,
+      })
+      if (!confirmed) return
+    }
+    // The button goes away with what it undoes.
+    strip.current?.focus()
+    await run(async () => {
       const left = await ConflictService.UndoAccepted(repoPath).finally(onUndone)
+      drafted.filter((path) => !left?.includes(path)).forEach((path) => setConflictDraft(repoPath, path, null))
       if (left?.length) {
         await confirm({
           title: 'Undo',
@@ -41,9 +57,10 @@ function ProposalsStrip({ repoPath, paths, refreshKey, onReview, onUndone }: Pro
         })
       }
     })
+  }
 
   return (
-    <div className="proposals-strip">
+    <div className="proposals-strip" ref={strip} tabIndex={-1}>
       {proposed > 0 && (
         <div className="proposals-strip-row">
           <span>
@@ -62,7 +79,11 @@ function ProposalsStrip({ repoPath, paths, refreshKey, onReview, onUndone }: Pro
           </button>
         </div>
       )}
-      {error && <p className="proposals-strip-error">{error}</p>}
+      {error && (
+        <p className="proposals-strip-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

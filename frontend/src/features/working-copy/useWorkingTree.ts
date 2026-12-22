@@ -6,10 +6,15 @@ export type WorkingTreeSection = 'conflicted' | 'staged' | 'unstaged'
 
 export function useWorkingTree(repoPath: string | null) {
   const {
-    data: files,
+    data,
     error,
     reload: loadStatus,
-  } = useAsyncData(() => (repoPath ? StatusService.GetStatus(repoPath) : null), [repoPath])
+  } = useAsyncData(
+    () => (repoPath ? StatusService.GetStatus(repoPath).then((files) => ({ repoPath, files })) : null),
+    [repoPath],
+  )
+  // For one render after a switch, the files are still the other repository's.
+  const files = data?.repoPath === repoPath ? data.files : null
 
   // A conflicted file shows as changed on both sides, so it gets its own list.
   const conflicted = files?.filter((f) => f.conflicted) ?? []

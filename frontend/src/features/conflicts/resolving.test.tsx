@@ -5,21 +5,24 @@ import { REPO, fileStatus, workingTreeFor } from '../../test/factories'
 import { giveElementsLayout } from '../../test/bindings'
 import { renderWithDialogs } from '../../test/render'
 import ChangesView from '../working-copy/ChangesView'
+import { useWorkingTree } from '../working-copy/useWorkingTree'
 import { setConflictDraft } from './drafts'
 
 const PATH = 'src/app.ts'
 const conflict = (ours: string, theirs: string, base?: string) => ({
   conflict: true,
   text: '',
+  markers: [],
   ours,
   theirs,
   base: base ?? '',
   hasBase: base !== undefined,
   proposal: null,
 })
-const text = (text: string) => ({
+const text = (text: string, markers: string[] = []) => ({
   conflict: false,
   text,
+  markers,
   ours: '',
   theirs: '',
   base: '',
@@ -132,7 +135,7 @@ describe('resolving a conflicted file', () => {
     show()
     const first = await region(1)
     expect(first).toHaveTextContent('The sides differ only in whitespace.')
-    expect(await region(2)).toHaveTextContent('Both sides only added lines, so the order may matter.')
+    expect(await region(2)).toHaveTextContent('Both sides only added lines. The order may matter.')
     expect(result(1)).toHaveValue('')
     await userEvent.click(within(first).getByRole('button', { name: 'Keep main' }))
     expect(result(1)).toHaveValue('a')
@@ -151,6 +154,10 @@ describe('resolving a conflicted file', () => {
     expect(await region(1)).toHaveFocus()
     await userEvent.type(result(1), '3')
     expect(result(1)).toHaveValue('3')
+    const message = screen.getByRole('textbox', { name: 'Description' })
+    await userEvent.click(message)
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(message).toHaveFocus()
   })
 
   it('keeps the choices while the view starts over', async () => {
@@ -189,17 +196,20 @@ describe('resolving a conflicted file', () => {
     show()
     await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
     let read: (file: ConflictFileInfo) => void = () => {}
-    vi.mocked(ConflictService.GetConflictFile).mockReturnValue(new Promise((resolve) => (read = resolve)) as never)
+    const after = { ...FILE, version: 'v2', parts: [text('top\nAA\n'), FILE.parts[3]] }
+    vi.mocked(ConflictService.GetConflictFile)
+      .mockReturnValueOnce(new Promise((resolve) => (read = resolve)) as never)
+      .mockResolvedValue(after)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     // Until then it can't be edited, since that would be for the file as it was.
     expect(result(1)).toHaveAttribute('readonly')
     // What's in the file already isn't written again.
     await userEvent.click(screen.getByRole('checkbox', { name: `Mark ${PATH} resolved` }))
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent('still has conflict markers, from line 3')
+    expect(dialog).toHaveTextContent(`${PATH} still has 1 conflict. Mark it resolved anyway?`)
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(saved()).toHaveLength(1)
-    await act(async () => read({ ...FILE, version: 'v2', parts: [text('top\nAA\n'), FILE.parts[3]] }))
+    await act(async () => read(after))
     expect(screen.getByText('1 of 1 conflict left')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })
@@ -216,7 +226,8 @@ describe('resolving a conflicted file', () => {
   })
 
   it('saves the choices of each file when several are marked resolved at once', async () => {
-    vi.mocked(ConflictService.ConflictMarkerLine).mockResolvedValue(0)
+    vi.mocked(ConflictService.GetConflictFile).mockImplementation((async (_: string, path: string) =>
+      path === PATH ? { ...FILE } : { ...FILE, parts: [text('settled\n')] }) as never)
     vi.mocked(StatusService.StageFiles).mockResolvedValue()
     const other = fileStatus('src/b.ts', { indexStatus: 'U', worktreeStatus: 'U', conflicted: true })
     renderWithDialogs(view([conflicted, other]))
@@ -228,6 +239,83 @@ describe('resolving a conflicted file', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Mark 2 files resolved' }))
     await waitFor(() => expect(StatusService.StageFiles).toHaveBeenCalledWith(REPO, [PATH, 'src/b.ts']))
     expect(saved().map((call) => call[1])).toEqual([PATH])
+  })
+
+  it('asks before marking it resolved with markers left in the text', async () => {
+    const edited = text('<<<<<<< HEAD\nmine\n=======\nAA\n>>>>>>> feature\n', ['<<<<<<< HEAD', '>>>>>>> feature'])
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({ ...FILE, parts: [edited] })
+    show()
+    const whole = await screen.findByRole('textbox', { name: 'The file' })
+    expect(screen.getByText('Conflict markers left')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent(`${PATH} still has lines that look like conflict markers.`)
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    fireEvent.change(whole, { target: { value: 'mine' } })
+    expect(screen.getByText('No conflicts left')).toBeInTheDocument()
+  })
+
+  it('takes no typing while marking it resolved writes the file', async () => {
+    let written: () => void = () => {}
+    vi.mocked(ConflictService.SaveConflictFile).mockReturnValue(new Promise<void>((r) => (written = r)) as never)
+    show()
+    await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
+    await userEvent.click(within(await region(2)).getByRole('button', { name: /^Use feature/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    await waitFor(() => expect(result(1)).toHaveAttribute('readonly'))
+    await act(async () => written())
+    expect(StatusService.StageFile).toHaveBeenCalledWith(REPO, PATH)
+  })
+
+  it('goes back to what was typed after taking a side', async () => {
+    show()
+    const first = await region(1)
+    await userEvent.type(result(1), 'mine')
+    await userEvent.click(within(first).getByRole('button', { name: /^Use main/ }))
+    expect(result(1)).toHaveValue('A')
+    await userEvent.click(within(first).getByRole('button', { name: 'Typed text' }))
+    expect(result(1)).toHaveValue('mine')
+  })
+
+  it('types new lines at the end of a file without a last one, and a single blank line', async () => {
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({
+      ...FILE,
+      parts: [conflict('A\n', '\n'), text('middle\n'), conflict('B', 'BB')],
+    })
+    show()
+    const first = await region(1)
+    await userEvent.type(result(2), 'one{Enter}two')
+    expect(result(2)).toHaveValue('one\ntwo')
+    await userEvent.type(result(1), '{Enter}')
+    expect(result(1)).toHaveAttribute('placeholder', 'One blank line')
+    expect(within(first).getByRole('group', { name: 'feature' })).toHaveTextContent('One blank line')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(saved()[0][3]).toEqual([
+      { part: 0, take: 'text', text: '\n' },
+      { part: 2, take: 'text', text: 'one\ntwo' },
+    ])
+  })
+
+  it('says that keeping a side drops the choices too', async () => {
+    show()
+    await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
+    await userEvent.click(screen.getByRole('button', { name: "Keep main's version" }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('So is what was chosen and typed for it here.')
+  })
+
+  it('keeps the choices while another repository is shown', async () => {
+    const View = ({ repoPath }: { repoPath: string }) => (
+      <ChangesView key={repoPath} repoPath={repoPath} workingTree={useWorkingTree(repoPath)} />
+    )
+    vi.mocked(StatusService.GetStatus).mockImplementation((async (repo: string) =>
+      repo === REPO ? [conflicted] : [fileStatus('other.ts')]) as never)
+    const { rerender } = renderWithDialogs(<View repoPath={REPO} />)
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Result of conflict 1' }), 'mine')
+    rerender(<View repoPath="/repos/other" />)
+    await screen.findByRole('button', { name: 'other.ts' })
+    rerender(<View repoPath={REPO} />)
+    await region(1)
+    expect(result(1)).toHaveValue('mine')
   })
 
   it('forgets the choices once the file is no longer in conflict', async () => {

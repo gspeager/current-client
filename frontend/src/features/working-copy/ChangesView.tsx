@@ -403,25 +403,27 @@ function ChangesView({
                 {dir && <PathText path={dir} className="changes-diff-path-dir" />}
                 <span className="changes-diff-path-file">{file}</span>
               </span>
-              {showsResolve ? (
-                resolving.file && (
-                  <span className="changes-diff-stats changes-conflicts-left">
-                    {resolving.left === 0
-                      ? 'No conflicts left'
-                      : `${resolving.left} of ${plural(resolving.total, 'conflict')} left`}
-                  </span>
-                )
-              ) : diff?.conflicted ? (
-                <span className="changes-diff-stats">{plural(conflictCount(diff.hunks), 'conflict')}</span>
-              ) : (
-                stats && (
-                  <span className="changes-diff-stats">
-                    <span className="changes-diff-stat-added">+{stats.added}</span>
-                    <span className="changes-diff-stat-removed">-{stats.removed}</span>
-                    <span className="changes-diff-stat-hunks">{plural(stats.hunks, 'hunk')}</span>
-                  </span>
-                )
-              )}
+              {showsResolve
+                ? resolving.file && (
+                    <span className="changes-diff-stats changes-conflicts-left">
+                      {resolving.left === 0
+                        ? resolving.markersLeft
+                          ? 'Conflict markers left'
+                          : 'No conflicts left'
+                        : `${resolving.left} of ${plural(resolving.total, 'conflict')} left`}
+                    </span>
+                  )
+                : diff?.conflicted
+                  ? resolvable && (
+                      <span className="changes-diff-stats">{plural(conflictCount(diff.hunks), 'conflict')}</span>
+                    )
+                  : stats && (
+                      <span className="changes-diff-stats">
+                        <span className="changes-diff-stat-added">+{stats.added}</span>
+                        <span className="changes-diff-stat-removed">-{stats.removed}</span>
+                        <span className="changes-diff-stat-hunks">{plural(stats.hunks, 'hunk')}</span>
+                      </span>
+                    )}
               {selectedOwners && selectedOwners.length > 0 && (
                 <span className="changes-diff-owners" title={`Code owners: ${selectedOwners.join(' ')}`}>
                   <Users size={12} strokeWidth={1.75} aria-hidden="true" />
@@ -494,7 +496,11 @@ function ChangesView({
                 <button
                   type="button"
                   className={
-                    (showsResolve ? resolving.file && resolving.left === 0 : diff && conflictCount(diff.hunks) === 0)
+                    (
+                      showsResolve
+                        ? resolving.file && resolving.left === 0 && !resolving.markersLeft
+                        : resolvable && diff && conflictCount(diff.hunks) === 0
+                    )
                       ? 'changes-conflict-primary'
                       : undefined
                   }
