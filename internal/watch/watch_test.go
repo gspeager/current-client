@@ -179,6 +179,10 @@ func TestWatcherReportsRefChangesMadeOutsideTheApp(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "tracked.txt"), []byte("v2"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The edit is reported too, and mustn't be taken for the stash.
+	if fired, _ := waitForChange(t, changed, 5*time.Second); !fired {
+		t.Fatal("onChange did not fire after editing a tracked file")
+	}
 	gittest.Run(t, dir, "stash")
 	if fired, refChanged := waitForChange(t, changed, 5*time.Second); !fired || !refChanged {
 		t.Fatalf("git stash: fired=%v refChanged=%v, want a ref change", fired, refChanged)
