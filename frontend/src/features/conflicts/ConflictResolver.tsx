@@ -10,6 +10,7 @@ import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import { useDiffWrap } from '../diff/diffWrap'
 import StepFooter from '../diff/StepFooter'
 import { resultOf, type Choice, type Take } from './drafts'
+import Lines from './Lines'
 import './ConflictResolver.scss'
 
 export interface ConflictSide {
@@ -65,11 +66,6 @@ function Field({
       />
     </div>
   )
-}
-
-function Lines({ text }: { text: string }) {
-  if (text === '') return <p className="conflict-none">No lines</p>
-  return <pre className="conflict-lines">{text.replace(/\n$/, '')}</pre>
 }
 
 function ConflictResolver({ file, choices, ours, theirs, disabled = false, onChoose }: ConflictResolverProps) {
@@ -204,6 +200,22 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
             {based.has(i) ? 'Hide base' : 'Show base'}
           </button>
         </div>
+        {part.proposal && !choice && (
+          <div className="conflict-proposal">
+            <span>
+              {part.proposal.reason}
+              {part.proposal.sure ? '.' : ', so the order may matter.'}
+            </span>
+            <button
+              type="button"
+              className="conflict-use"
+              disabled={disabled}
+              onClick={() => take(i, part.proposal?.take as Take)}
+            >
+              {part.proposal.sure ? `Keep ${ours.name}` : 'Keep both'}
+            </button>
+          </div>
+        )}
         {based.has(i) && (
           <div className="conflict-base" role="group" aria-label="Base">
             <Lines text={part.base} />

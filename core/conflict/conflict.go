@@ -32,6 +32,8 @@ type Part struct {
 	// told, such as for a file both sides added.
 	Base    string
 	HasBase bool
+	// Proposal is how a rule would settle the conflict, or nil.
+	Proposal *Proposal
 }
 
 type File struct {
@@ -85,10 +87,12 @@ func Read(ctx context.Context, repoPath, path string) (File, error) {
 		return File{Whole: r.whole, Version: r.version}, err
 	}
 	file := File{Version: r.version}
-	for _, p := range r.parts {
+	proposals := r.proposals(path)
+	for i, p := range r.parts {
 		file.Parts = append(file.Parts, Part{
 			Conflict: p.conflict, Text: unix(p.text),
 			Ours: unix(p.ours), Theirs: unix(p.theirs), Base: unix(p.base), HasBase: p.hasBase,
+			Proposal: proposals[i],
 		})
 	}
 	return file, nil
@@ -105,10 +109,19 @@ func Write(ctx context.Context, repoPath, path, version string, choices []Choice
 	if r.whole || r.version != version {
 		return ErrChanged
 	}
+	content, err := r.with(path, choices)
+	if err != nil {
+		return err
+	}
+	return replace(r.name, content, r.mode)
+}
+
+// with is the file's content with what was chosen.
+func (r read) with(path string, choices []Choice) (string, error) {
 	chosen := map[int]Choice{}
 	for _, c := range choices {
 		if c.Part < 0 || c.Part >= len(r.parts) || c.Take != Text && !r.parts[c.Part].conflict {
-			return fmt.Errorf("no conflict %d in %s", c.Part, path)
+			return "", fmt.Errorf("no conflict %d in %s", c.Part, path)
 		}
 		chosen[c.Part] = c
 	}
@@ -131,10 +144,10 @@ func Write(ctx context.Context, repoPath, path, version string, choices []Choice
 		case Text:
 			pieces = append(pieces, p.edited(c.Text, r.ending()))
 		default:
-			return fmt.Errorf("unknown choice %q", c.Take)
+			return "", fmt.Errorf("unknown choice %q", c.Take)
 		}
 	}
-	return replace(r.name, joined(pieces, r.ending()), r.mode)
+	return joined(pieces, r.ending()), nil
 }
 
 // joined ends each piece's last line where more follows.

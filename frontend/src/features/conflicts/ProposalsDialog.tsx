@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { ConflictService } from '@current-client-bindings/app'
+import DialogError from '../../components/chrome/DialogError'
+import Modal from '../../components/chrome/Modal'
+import Checkbox from '../../components/forms/Checkbox'
+import PathText from '../../components/git/PathText'
+import { errorMessage } from '../../lib/errors'
+import { plural } from '../../lib/plural'
+import { toggled } from '../../lib/sets'
+import { useAsyncData } from '../../lib/useAsyncData'
+import '../../components/chrome/dialog.scss'
+import { unsavedDraft } from './drafts'
+import Lines from './Lines'
+import './ProposalsDialog.scss'
+
+interface ProposalsDialogProps {
+  repoPath: string
+  paths: string[]
+  onAccepted: () => void
+  onClose: () => void
+}
+
+function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDialogProps) {
+  // As they are when it opens, so what's shown is what's accepted.
+  const [asked] = useState(paths)
+  const { data, error, reload } = useAsyncData(() => ConflictService.GetProposals(repoPath, asked), [repoPath, asked])
+  const { data: sides } = useAsyncData(() => ConflictService.GetConflictSides(repoPath), [repoPath])
+  const [left, setLeft] = useState<ReadonlySet<string>>(new Set())
+  const [running, setRunning] = useState(false)
+  const [runError, setRunError] = useState<string | null>(null)
+  const [ours, theirs] = [sides?.ours ?? 'ours', sides?.theirs ?? 'theirs']
+
+  // Accepting writes the file, which what was chosen in Resolve is no longer for.
+  const drafted = (data?.files ?? []).filter((file) => unsavedDraft(repoPath, file.path))
+  const files = (data?.files ?? []).filter((file) => !drafted.includes(file))
+  const keyOf = (path: string, part: number) => `${path}\0${part}`
+  const picks = files
+    .map(({ path, version, proposals }) => ({
+      path,
+      version,
+      parts: proposals.map((p) => p.part).filter((part) => !left.has(keyOf(path, part))),
+    }))
+    .filter((file) => file.parts.length > 0)
+  const picked = picks.reduce((sum, file) => sum + file.parts.length, 0)
+
+  const accept = () => {
+    setRunning(true)
+    setRunError(null)
+    ConflictService.AcceptProposals(repoPath, picks)
+      .then(onClose)
+      .catch((err: unknown) => {
+        setRunError(errorMessage(err))
+        reload()
+        setRunning(false)
+      })
+      .finally(onAccepted)
+  }
+
+  return (
+    <Modal title="Conflicts that need no decision" onClose={onClose} className="dialog-panel proposals-panel">
+      <div className="dialog-body">
+        <p className="dialog-note">
+          Fixed rules found these. Accepting keeps {ours}’s lines for each, and marks a file resolved once it has no
+          conflicts left. It can be undone.
+        </p>
+        {!data && !error && <p className="dialog-note">Reading {plural(asked.length, 'file')}…</p>}
+        {data?.files.length === 0 && (
+          <p className="dialog-message">None of the conflicts left can be settled by a rule.</p>
+        )}
+        <div className="proposals-files">
+          {files.map(({ path, conflicts, proposals }) => (
+            <section key={path} aria-label={path}>
+              <h3 className="proposals-file">
+                <PathText path={path} />
+              </h3>
+              {proposals.map((p) => (
+                <div key={p.part} className="proposals-item">
+                  <Checkbox
+                    checked={!left.has(keyOf(path, p.part))}
+                    onChange={() => setLeft((was) => toggled(was, keyOf(path, p.part)))}
+                    label={`Conflict ${p.number} of ${conflicts}: ${p.reason}`}
+                  />
+                  <div className="proposals-sides">
+                    <div role="group" aria-label={ours}>
+                      <span className="proposals-side">{ours}, kept</span>
+                      <Lines text={p.ours} />
+                    </div>
+                    <div role="group" aria-label={theirs}>
+                      <span className="proposals-side">{theirs}</span>
+                      <Lines text={p.theirs} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
+        {drafted.length > 0 && (
+          <p className="dialog-note">
+            Left out, because choices made in {drafted.length === 1 ? 'it aren’t' : 'them aren’t'} saved yet:{' '}
+            {drafted.map((file) => file.path).join(', ')}
+          </p>
+        )}
+        <DialogError>{error ?? runError}</DialogError>
+        <div className="dialog-actions">
+          <button type="button" className="dialog-button" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="dialog-button dialog-button-primary"
+            disabled={picked === 0 || running}
+            onClick={accept}
+          >
+            {running ? 'Accepting…' : picked > 0 ? `Accept ${picked}` : 'Accept'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+export default ProposalsDialog

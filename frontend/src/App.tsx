@@ -72,6 +72,7 @@ import ActivityView from './features/activity/ActivityView'
 import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
 import FixupDialog, { type FixupRequest } from './features/working-copy/FixupDialog'
+import ProposalsDialog from './features/conflicts/ProposalsDialog'
 import BlameView from './features/history/BlameView'
 import FileHistoryPanel from './features/history/FileHistoryPanel'
 import HistoryView from './features/history/HistoryView'
@@ -163,6 +164,7 @@ function App({
   const [newIssueDraft, setNewIssueDraft] = usePerRepository<IssueDraft | null>(repo.repoPath, null)
   const [handoffRequest, setHandoffRequest] = usePerRepository<HandoffRequest | null>(repo.repoPath, null)
   const [fixupRequest, setFixupRequest] = usePerRepository<FixupRequest | null>(repo.repoPath, null)
+  const [proposalPaths, setProposalPaths] = usePerRepository<string[] | null>(repo.repoPath, null)
   const [issueFocus, setIssueFocus] = usePerRepository<string | null>(repo.repoPath, null)
 
   const onFetched = () => {
@@ -748,6 +750,15 @@ function App({
           />
         )}
 
+        {proposalPaths && repo.repoPath && (
+          <ProposalsDialog
+            repoPath={repo.repoPath}
+            paths={proposalPaths}
+            onAccepted={workingTree.loadStatus}
+            onClose={() => setProposalPaths(null)}
+          />
+        )}
+
         {resetNotice}
         <HostNoticeBanner
           notices={host.notices}
@@ -812,6 +823,7 @@ function App({
                   onCommitted={onCommitted}
                   onTidyUp={() => requestSidebar('tidy-up')}
                   onFixUpHunks={setFixupRequest}
+                  onReviewProposals={setProposalPaths}
                   diffExpanded={prefs.diffExpanded}
                   onDiffExpandedChange={settings.setDiffExpanded}
                   initialSelectedPath={restored.selectedFilePath}

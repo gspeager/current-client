@@ -1,0 +1,48 @@
+@use '../../styles/patterns';
+
+.proposals-panel {
+  width: 760px;
+}
+
+.proposals-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.proposals-file {
+  margin: 0 0 var(--space-xs);
+  font: var(--data-md);
+}
+
+.proposals-item {
+  margin-bottom: var(--space-sm);
+}
+
+.proposals-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: var(--space-xs);
+  border: var(--border-divider);
+  border-radius: var(--radius);
+
+  > div {
+    max-height: 200px;
+    overflow: auto;
+    padding-bottom: var(--space-xs);
+  }
+}
+
+.proposals-side {
+  position: sticky;
+  top: 0;
+  display: block;
+  padding: var(--space-2xs) var(--space-sm);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+  @include patterns.truncate;
+}

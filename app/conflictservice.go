@@ -2,12 +2,17 @@ package app
 
 import (
 	"context"
+	"sync"
 
 	"github.com/gspeager/current-client/core/conflict"
 	"github.com/gspeager/current-client/core/git"
 )
 
-type ConflictService struct{}
+type ConflictService struct {
+	mu sync.Mutex
+	// accepted is the last proposals accepted in each repository, for UndoAccepted.
+	accepted map[string]*conflict.Accepted
+}
 
 type ConflictStateInfo struct {
 	Operation       string   `json:"operation"` // "", "merge", "cherry-pick", "revert", "rebase", or "am"
@@ -86,6 +91,15 @@ type ConflictPartInfo struct {
 	Theirs   string `json:"theirs"`
 	Base     string `json:"base"`
 	HasBase  bool   `json:"hasBase"`
+	// Proposal is how a fixed rule would settle it, or null.
+	Proposal *ConflictProposalInfo `json:"proposal"`
+}
+
+type ConflictProposalInfo struct {
+	Take   string `json:"take"`
+	Reason string `json:"reason"`
+	// Sure is false where the result still has to be looked at.
+	Sure bool `json:"sure"`
 }
 
 type ConflictFileInfo struct {
@@ -109,9 +123,129 @@ func (s *ConflictService) GetConflictFile(repoPath, path string) (ConflictFileIn
 	}
 	return ConflictFileInfo{
 		Version: file.Version,
-		Parts:   mapSlice(file.Parts, func(p conflict.Part) ConflictPartInfo { return ConflictPartInfo(p) }),
+		Parts:   mapSlice(file.Parts, conflictPart),
 		Whole:   file.Whole,
 	}, nil
+}
+
+func conflictPart(p conflict.Part) ConflictPartInfo {
+	info := ConflictPartInfo{Conflict: p.Conflict, Text: p.Text, Ours: p.Ours, Theirs: p.Theirs, Base: p.Base, HasBase: p.HasBase}
+	if p.Proposal != nil {
+		info.Proposal = &ConflictProposalInfo{Take: string(p.Proposal.Take), Reason: p.Proposal.Reason, Sure: p.Proposal.Sure}
+	}
+	return info
+}
+
+type ConflictProposalsInfo struct {
+	// Conflicts is how many the files have, proposed or not.
+	Conflicts int                `json:"conflicts"`
+	Files     []ProposedFileInfo `json:"files"`
+	// Undoable is how many accepted conflicts UndoAccepted would bring back.
+	Undoable int `json:"undoable"`
+}
+
+type ProposedFileInfo struct {
+	Path      string                 `json:"path"`
+	Version   string                 `json:"version"`
+	Conflicts int                    `json:"conflicts"`
+	Proposals []ProposedConflictInfo `json:"proposals"`
+}
+
+type ProposedConflictInfo struct {
+	Part int `json:"part"`
+	// Number is the conflict's place among the file's, from 1.
+	Number int    `json:"number"`
+	Reason string `json:"reason"`
+	Ours   string `json:"ours"`
+	Theirs string `json:"theirs"`
+}
+
+// GetProposals is the conflicts in the files that need no decision.
+func (s *ConflictService) GetProposals(ctx context.Context, repoPath string, paths []string) (ConflictProposalsInfo, error) {
+	read := make([]ProposedFileInfo, len(paths))
+	inParallel(len(paths), func(i int) {
+		// A file that can't be read here has nothing to propose, and says why when opened.
+		if file, err := conflict.Read(ctx, repoPath, paths[i]); err == nil {
+			read[i] = proposedFile(paths[i], file)
+		}
+	})
+	info := ConflictProposalsInfo{Files: []ProposedFileInfo{}}
+	for _, file := range read {
+		info.Conflicts += file.Conflicts
+		if len(file.Proposals) > 0 {
+			info.Files = append(info.Files, file)
+		}
+	}
+	s.mu.Lock()
+	accepted := s.accepted[repoPath]
+	s.mu.Unlock()
+	if accepted != nil {
+		undoable, err := accepted.Conflicts(ctx)
+		if err != nil {
+			return ConflictProposalsInfo{}, err
+		}
+		info.Undoable = undoable
+	}
+	return info, ctx.Err()
+}
+
+func proposedFile(path string, file conflict.File) ProposedFileInfo {
+	info := ProposedFileInfo{Path: path, Version: file.Version}
+	if file.Whole {
+		info.Conflicts = 1
+	}
+	for i, p := range file.Parts {
+		if !p.Conflict {
+			continue
+		}
+		info.Conflicts++
+		if p.Proposal != nil && p.Proposal.Sure {
+			info.Proposals = append(info.Proposals, ProposedConflictInfo{
+				Part: i, Number: info.Conflicts, Reason: p.Proposal.Reason, Ours: p.Ours, Theirs: p.Theirs,
+			})
+		}
+	}
+	return info
+}
+
+type AcceptedFileInfo struct {
+	Path    string `json:"path"`
+	Version string `json:"version"`
+	Parts   []int  `json:"parts"`
+}
+
+// AcceptProposals settles the conflicts listed, and stages a file that has none left.
+func (s *ConflictService) AcceptProposals(repoPath string, files []AcceptedFileInfo) error {
+	snapshotBefore(repoPath, "settle conflicts")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	accepted, err := conflict.Accept(context.Background(), repoPath, mapSlice(files, func(f AcceptedFileInfo) conflict.Acceptance {
+		return conflict.Acceptance(f)
+	}))
+	if accepted != nil {
+		if s.accepted == nil {
+			s.accepted = map[string]*conflict.Accepted{}
+		}
+		s.accepted[repoPath] = accepted
+	}
+	return err
+}
+
+// UndoAccepted brings back the conflicts that AcceptProposals settled last. It returns
+// the files it left alone because they changed since.
+func (s *ConflictService) UndoAccepted(repoPath string) ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	accepted := s.accepted[repoPath]
+	if accepted == nil {
+		return nil, nil
+	}
+	snapshotBefore(repoPath, "undo settled conflicts")
+	left, err := accepted.Undo(context.Background())
+	if err == nil {
+		delete(s.accepted, repoPath)
+	}
+	return left, err
 }
 
 // SaveConflictFile writes the choices into the file, and stages nothing.
