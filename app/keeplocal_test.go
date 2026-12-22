@@ -93,6 +93,15 @@ func TestAStackOnABranchKeptLocalIsntPushed(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "secret is kept local") || gittest.Run(t, remote, "for-each-ref") != "" {
 		t.Errorf("push all: %v", err)
 	}
+
+	// With nothing of its own left to send, the mark stops nothing above it.
+	gittest.Run(t, repo, "push", "-q", "origin", "secret")
+	if err := stacks.PushAll(context.Background(), repo, "top", "origin", nil); err != nil {
+		t.Errorf("on a kept branch already pushed: %v", err)
+	}
+	if held, err := (&BranchService{}).KeptLocalIn(context.Background(), repo, askStack, "origin", []string{"top"}); err != nil || len(held) != 0 {
+		t.Errorf("asked about %v, %v", held, err)
+	}
 }
 
 func TestRestoringADeletedBranchKeepsItLocal(t *testing.T) {

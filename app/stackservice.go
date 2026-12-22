@@ -297,38 +297,50 @@ func (s *StackService) UndoRestack(repoPath string) error {
 	}))
 }
 
+// stackPush is the branches Push all pushes, and with them the ones below whose
+// commits go along because remote doesn't have them.
+func stackPush(ctx context.Context, repoPath, root, remote string) (branches, sent []string, err error) {
+	layers, err := git.StackLayers(ctx, repoPath, stackOf(linksOf(repoPath), root))
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, layer := range layers {
+		// Merged: a host may have deleted it, and this would bring it back.
+		if layer.Merged || layer.Missing {
+			continue
+		}
+		branches = append(branches, layer.Branch)
+		sent = append(sent, layer.Branch)
+		// A parent that's gone has no mark.
+		if along, err := git.HasUnpublished(ctx, repoPath, remote, "refs/heads/"+layer.Parent); err == nil && along {
+			sent = append(sent, layer.Parent)
+		}
+	}
+	return branches, sent, nil
+}
+
 func (s *StackService) PushAll(ctx context.Context, repoPath, root, remote string, auth *gitexec.Credential) error {
 	ctx, err := withAuth(ctx, auth)
 	if err != nil {
 		return err
 	}
-	layers, err := git.StackLayers(ctx, repoPath, stackOf(linksOf(repoPath), root))
+	branches, sent, err := stackPush(ctx, repoPath, root, remote)
 	if err != nil {
 		return err
-	}
-	// Pushing a layer sends what it's built on too.
-	var branches, sent []string
-	tips := map[string]string{}
-	for _, link := range layers {
-		sent = append(sent, link.Parent)
-		// Merged: a host may have deleted it, and this would bring it back.
-		if link.Merged {
-			continue
-		}
-		if tip, err := git.ResolveCommit(ctx, repoPath, "refs/heads/"+link.Branch); err == nil {
-			branches = append(branches, link.Branch)
-			tips[link.Branch] = tip
-		}
 	}
 	if len(branches) == 0 {
 		return &gitexec.AppError{Message: "This stack has no branches to push."}
 	}
-	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: append(sent, branches...)}); err != nil {
+	if err := refuseKeptLocal(ctx, repoPath, keepLocalAsk{Kind: askBranches, Names: sent}); err != nil {
 		return err
 	}
 	for _, branch := range branches {
+		tip, err := git.ResolveCommit(ctx, repoPath, "refs/heads/"+branch)
+		if err != nil {
+			return err
+		}
 		// What the push overwrites on the remote, as of the last fetch.
-		if theirs, err := git.ResolveCommit(ctx, repoPath, "refs/remotes/"+remote+"/"+branch); err == nil && theirs != tips[branch] {
+		if theirs, err := git.ResolveCommit(ctx, repoPath, "refs/remotes/"+remote+"/"+branch); err == nil && theirs != tip {
 			snapshotTip(repoPath, "force-push", branch, theirs)
 		}
 	}

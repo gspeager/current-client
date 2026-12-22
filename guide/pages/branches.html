@@ -199,7 +199,7 @@
 <li>It holds back this app only. <code>git push</code> in a terminal still works.</li>
 <li>What was already pushed stays on the remote.</li>
 <li>Merge the branch into another, or start one from it, and pushing that one sends its commits. The push preview says how many.</li>
-<li>In a repository with submodules that Git pushes along, a branch kept local in a submodule isn&#39;t sent with its parent.</li>
+<li>In a repository with submodules that Git pushes along, a push that would take along new commits in a submodule with a branch kept local is stopped. Push those from the submodule first.</li>
 <li>The mark is kept in this repository&#39;s own Git configuration on this computer. It follows a rename and goes when the branch is deleted. <strong>Undo</strong> after a deletion brings it back, and a branch created from <a href="undo-and-recovery.html">Recover</a> later needs marking again.</li>
 </ul>
 <h2 id="deleting-a-branch">Deleting a branch</h2>

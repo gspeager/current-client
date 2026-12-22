@@ -167,6 +167,13 @@ func TestKeptLocalInTags(t *testing.T) {
 	gittest.Run(t, dir, "tag", "before", "secret")
 	gittest.Run(t, dir, "commit", "-q", "--amend", "-m", "amended")
 	check("before", "secret")
+
+	// And the ones below a tip a rebase replaced, which the reflog doesn't list.
+	gittest.CommitFile(t, dir, "more.txt", "more\n", "more")
+	gittest.Run(t, dir, "rebase", "-q", "--force-rebase", "main")
+	gittest.Run(t, dir, "tag", "below", "secret~1")
+	gittest.Run(t, dir, "-c", "user.name=Other", "rebase", "-q", "--force-rebase", "main")
+	check("below", "secret")
 }
 
 func TestThePreviewCountsWhatComesFromABranchKeptLocal(t *testing.T) {
@@ -193,6 +200,16 @@ func TestThePreviewCountsWhatComesFromABranchKeptLocal(t *testing.T) {
 	if got := callouts("top"); !slices.Equal(got, []string{"1 commit is from secret, which is kept local."}) {
 		t.Errorf("a branch started from it: %v", got)
 	}
+
+	// Keeping the branch up to date doesn't make main's own commits its.
+	gittest.Run(t, dir, "switch", "-q", "main")
+	gittest.CommitFile(t, dir, "later.txt", "later\n", "later")
+	gittest.Run(t, dir, "switch", "-q", "secret")
+	gittest.Run(t, dir, "merge", "-q", "--no-edit", "main")
+	gittest.Run(t, dir, "switch", "-q", "main")
+	if got := callouts("main"); len(got) != 0 {
+		t.Errorf("a branch merged into the kept one: %v", got)
+	}
 }
 
 func TestAPushLeavesASubmodulesKeptBranchBehind(t *testing.T) {
@@ -200,18 +217,29 @@ func TestAPushLeavesASubmodulesKeptBranchBehind(t *testing.T) {
 	lib := keepLocalRepo(t)
 	dir := keepLocalRepo(t)
 	origin := gittest.Run(t, lib, "remote", "get-url", "origin")
-	gittest.Run(t, dir, "-c", "protocol.file.allow=always", "submodule", "add", "-q", origin, "lib")
-	gittest.Run(t, dir, "commit", "-qm", "add lib")
-	inside := filepath.Join(dir, "lib")
-	gittest.Run(t, inside, "config", "user.name", "T")
-	gittest.Run(t, inside, "config", "user.email", "t@example.com")
+	for _, path := range []string{"lib", "plain"} {
+		gittest.Run(t, dir, "-c", "protocol.file.allow=always", "submodule", "add", "-q", origin, path)
+		gittest.Run(t, filepath.Join(dir, path), "config", "user.name", "T")
+		gittest.Run(t, filepath.Join(dir, path), "config", "user.email", "t@example.com")
+	}
+	gittest.Run(t, dir, "commit", "-qm", "add submodules")
+	inside, plain := filepath.Join(dir, "lib"), filepath.Join(dir, "plain")
 	if err := SetKeepLocal(ctx, inside, "main", true); err != nil {
 		t.Fatal(err)
 	}
 	for _, setting := range [][2]string{{"push.recurseSubmodules", "on-demand"}, {"push.recurseSubmodules", "only"}, {"submodule.recurse", "true"}} {
 		gittest.Run(t, dir, "config", setting[0], setting[1])
-		if _, err := PushOutput(ctx, dir); (err != nil) != (setting[1] == "only") {
+		if _, err := PushOutput(ctx, dir); err != nil {
 			t.Fatalf("%v, with nothing new in it: %v", setting, err)
+		}
+		// One without a mark still goes along.
+		gittest.CommitFile(t, plain, "plain.txt", setting[1]+"\n", "plain")
+		gittest.Run(t, dir, "commit", "-qam", "bump plain")
+		if _, err := PushOutput(ctx, dir); err != nil {
+			t.Fatalf("%v, with something new beside it: %v", setting, err)
+		}
+		if sent := gittest.Run(t, plain, "ls-remote", "origin", "main"); !strings.Contains(sent, gittest.Run(t, plain, "rev-parse", "HEAD")) {
+			t.Errorf("%v left the other submodule behind", setting)
 		}
 		gittest.CommitFile(t, inside, "lib.txt", setting[1]+"\n", "kept")
 		gittest.Run(t, dir, "commit", "-qam", "bump lib")
@@ -224,5 +252,18 @@ func TestAPushLeavesASubmodulesKeptBranchBehind(t *testing.T) {
 		gittest.Run(t, dir, "config", "--unset", setting[0])
 		gittest.Run(t, inside, "reset", "-q", "--hard", "origin/main")
 		gittest.Run(t, dir, "reset", "-q", "--hard", "HEAD~1")
+	}
+
+	// Told not to, Git leaves submodules alone, so the parent goes by itself.
+	gittest.CommitFile(t, inside, "lib.txt", "off\n", "kept")
+	for i, off := range [][2]string{{"push.recurseSubmodules", "no"}, {"submodule.recurse", "false"}} {
+		gittest.Run(t, dir, "config", off[0], off[1])
+		gittest.Run(t, dir, "commit", "-q", "--allow-empty", "-am", "bump lib")
+		if _, err := PushOutput(ctx, dir); err != nil {
+			t.Errorf("%v: %v", off, err)
+		}
+		if i == 0 {
+			gittest.Run(t, dir, "config", "--unset", off[0])
+		}
 	}
 }

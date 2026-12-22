@@ -3,8 +3,9 @@ import type { Dialogs } from './useDialogs'
 
 export const KEPT_LOCAL = "Kept local: Current Client doesn't push it. git push in a terminal still does."
 
-// 'push' is a plain push, 'branches' the named ones, 'tags' the named ones or, for '', all.
-type Kind = 'push' | 'branches' | 'tags'
+// 'push' is a plain push, 'branches' the named ones, 'stack' the one with that root,
+// 'tags' the named ones or, for '', all.
+type Kind = 'push' | 'branches' | 'stack' | 'tags'
 
 // Offers to allow pushing the branches kept local that something would publish.
 // Resolves with null to stop, or with what takes off the marks, to call once

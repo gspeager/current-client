@@ -159,8 +159,7 @@ describe('StackSection', () => {
     await user.click(screen.getByRole('button', { name: 'Push all' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Push all' })
     expect(within(dialog).getByText(/Push top to origin with --force-with-lease/)).toBeInTheDocument()
-    // What the stack is built on goes along with it.
-    expect(BranchService.KeptLocalIn).toHaveBeenCalledWith('/repo', 'branches', '', ['main', 'top'])
+    expect(BranchService.KeptLocalIn).toHaveBeenCalledWith('/repo', 'stack', 'origin', ['bottom'])
     expect(StackService.PushAll).not.toHaveBeenCalled()
 
     await user.click(within(dialog).getByRole('button', { name: 'Push all' }))

@@ -10,7 +10,7 @@ import (
 )
 
 // keepLocalAsk is something that publishes commits: a plain push, named
-// branches, or tags to a remote, where an empty name is every tag.
+// branches, a stack by its root, or tags, where an empty name is every tag.
 type keepLocalAsk struct {
 	Kind   string
 	Remote string
@@ -20,6 +20,7 @@ type keepLocalAsk struct {
 const (
 	askPush     = "push"
 	askBranches = "branches"
+	askStack    = "stack"
 	askTags     = "tags"
 )
 
@@ -54,6 +55,20 @@ func keptLocalIn(ctx context.Context, repoPath string, ask keepLocalAsk) ([]stri
 		var held []string
 		for _, tag := range ask.Names {
 			in, err := git.KeptLocalInTags(ctx, repoPath, ask.Remote, tag)
+			if err != nil {
+				return nil, err
+			}
+			held = append(held, in...)
+		}
+		return held, nil
+	case askStack:
+		var held []string
+		for _, root := range ask.Names {
+			_, sent, err := stackPush(ctx, repoPath, root, ask.Remote)
+			if err != nil {
+				return nil, err
+			}
+			in, err := git.KeptLocalNamed(ctx, repoPath, sent)
 			if err != nil {
 				return nil, err
 			}

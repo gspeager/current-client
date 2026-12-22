@@ -269,11 +269,7 @@ func keptInRevs(ctx context.Context, repoPath, remote, from string, kept []keptB
 		others = append(others, "--exclude="+b.name)
 	}
 	others = append(others, "--branches")
-	only := func(from string) ([]string, error) {
-		out, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list", from}, others...)...)
-		return strings.Fields(out.Stdout), err
-	}
-	published, err := only(from)
+	published, err := revList(ctx, repoPath, append([]string{from}, others...)...)
 	if err != nil || len(published) == 0 {
 		return nil, err
 	}
@@ -283,20 +279,36 @@ func keptInRevs(ctx context.Context, repoPath, remote, from string, kept []keptB
 	}
 	var in []keptBranch
 	for _, b := range kept {
-		commits, err := only(b.ref())
-		if err != nil {
-			return nil, err
-		}
-		// And the ones it had before an amend, a rebase or a reset.
+		// With the ones it had before an amend, a rebase or a reset.
 		had, err := reflogCommits(ctx, repoPath, b.ref())
 		if err != nil {
 			return nil, err
 		}
-		if slices.ContainsFunc(append(commits, had...), func(sha string) bool { return sent[sha] }) {
+		commits, err := gitexec.RunChecked(ctx, gitexec.Command{
+			Dir:   repoPath,
+			Args:  append([]string{"rev-list", "--ignore-missing", "--stdin"}, others...),
+			Stdin: strings.NewReader(strings.Join(append(had, b.ref()), "\n") + "\n"),
+		})
+		if err != nil {
+			return nil, err
+		}
+		if slices.ContainsFunc(strings.Fields(commits.Stdout), func(sha string) bool { return sent[sha] }) {
 			in = append(in, b)
 		}
 	}
 	return in, nil
+}
+
+func revList(ctx context.Context, repoPath string, args ...string) ([]string, error) {
+	out, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list"}, args...)...)
+	return strings.Fields(out.Stdout), err
+}
+
+// HasUnpublished reports whether pushing ref to remote sends commits, as of the
+// last fetch.
+func HasUnpublished(ctx context.Context, repoPath, remote, ref string) (bool, error) {
+	found, err := revList(ctx, repoPath, "-1", ref, "--not", "--remotes="+remote)
+	return len(found) > 0, err
 }
 
 // reflogCommits is where a ref has been, newest first.
@@ -312,30 +324,37 @@ func keptCallouts(ctx context.Context, repoPath, pushed string, sendRange []stri
 	if err != nil || len(kept) == 0 {
 		return nil
 	}
-	out, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list"}, sendRange...)...)
+	commits, err := revList(ctx, repoPath, sendRange...)
 	if err != nil {
 		return nil
 	}
 	sent := map[string]bool{}
-	for _, sha := range strings.Fields(out.Stdout) {
+	for _, sha := range commits {
 		sent[sha] = true
+	}
+	// Committed on the pushed branch itself, and merged or rebased into the kept one.
+	made, _ := gitexec.RunIn(ctx, repoPath, "reflog", "show", "--format=%H %gs", "refs/heads/"+pushed, "--")
+	for _, line := range lines(made.Stdout) {
+		if sha, action, _ := strings.Cut(line, " "); strings.HasPrefix(action, "commit") {
+			delete(sent, sha)
+		}
 	}
 	var callouts []string
 	for _, b := range kept {
 		if b.name == pushed {
 			continue
 		}
-		own := []string{"rev-list", b.ref()}
+		own := []string{b.ref()}
 		// Not the ones it started from, which belong to another branch.
 		if had, err := reflogCommits(ctx, repoPath, b.ref()); err == nil && len(had) > 0 {
 			own = append(own, "^"+had[len(had)-1])
 		}
-		out, err := gitexec.RunIn(ctx, repoPath, own...)
+		commits, err := revList(ctx, repoPath, own...)
 		if err != nil {
 			continue
 		}
 		count := 0
-		for _, sha := range strings.Fields(out.Stdout) {
+		for _, sha := range commits {
 			if sent[sha] {
 				count++
 			}
@@ -350,42 +369,62 @@ func keptCallouts(ctx context.Context, repoPath, pushed string, sendRange []stri
 	return callouts
 }
 
-// push runs git push. Where that would push submodules along and one of them
-// has a branch kept local, Git only checks that their commits are pushed already.
+// push runs git push. Git may push submodules along, and one with commits no
+// remote has and a branch kept local stops that before anything is sent.
 func push(ctx context.Context, repoPath string, args ...string) (gitexec.Result, error) {
-	recurse, err := gitexec.Run(ctx, gitexec.Command{Dir: repoPath, Args: []string{"config", "--get-regexp", `^(push\.recursesubmodules|submodule\.recurse)$`}})
-	if err != nil {
-		return gitexec.Result{}, err
-	}
-	if recurse.Stdout != "" {
-		submodules, err := ListSubmodules(ctx, repoPath)
-		if err != nil {
+	if pushesSubmodules(ctx, repoPath) {
+		if err := refuseKeptInSubmodules(ctx, repoPath, args); err != nil {
 			return gitexec.Result{}, err
-		}
-		for _, submodule := range submodules {
-			if !submodule.Initialized {
-				continue
-			}
-			kept, err := keptBranches(ctx, filepath.Join(repoPath, filepath.FromSlash(submodule.Path)))
-			if err != nil {
-				return gitexec.Result{}, err
-			}
-			if len(kept) == 0 {
-				continue
-			}
-			refusal := &gitexec.AppError{Message: "The submodule " + submodule.Path + " has a branch kept local, so its commits aren't pushed along and nothing was sent."}
-			// "only" would push the submodules alone.
-			if strings.Contains(recurse.Stdout, "push.recursesubmodules only") {
-				return gitexec.Result{}, refusal
-			}
-			result, err := gitexec.RunIn(ctx, repoPath, append([]string{"push", "--recurse-submodules=check"}, args...)...)
-			var appErr *gitexec.AppError
-			if errors.As(err, &appErr) && strings.Contains(appErr.Detail, "not be found on any remote") {
-				refusal.Detail = appErr.Detail
-				return result, refusal
-			}
-			return result, err
 		}
 	}
 	return gitexec.RunIn(ctx, repoPath, append([]string{"push"}, args...)...)
+}
+
+func pushesSubmodules(ctx context.Context, repoPath string) bool {
+	settings, err := gitexec.Run(ctx, gitexec.Command{Dir: repoPath, Args: []string{"config", "--get-regexp", `^(push\.recursesubmodules|submodule\.recurse)$`}})
+	set := lines(settings.Stdout)
+	if err != nil || len(set) == 0 {
+		return false
+	}
+	// Whichever of the two Git reads last wins. A key alone is true.
+	_, value, hasValue := strings.Cut(set[len(set)-1], " ")
+	return !hasValue || configTrue(value) && value != "check"
+}
+
+func refuseKeptInSubmodules(ctx context.Context, repoPath string, args []string) error {
+	submodules, err := ListSubmodules(ctx, repoPath)
+	if err != nil {
+		return err
+	}
+	var marked []string
+	for _, submodule := range submodules {
+		if !submodule.Initialized {
+			continue
+		}
+		kept, err := keptBranches(ctx, filepath.Join(repoPath, filepath.FromSlash(submodule.Path)))
+		if err != nil {
+			return err
+		}
+		if len(kept) > 0 {
+			marked = append(marked, submodule.Path)
+		}
+	}
+	if len(marked) == 0 {
+		return nil
+	}
+	// Git names the submodules it would push.
+	_, err = gitexec.RunIn(ctx, repoPath, append([]string{"push", "--dry-run", "--no-verify", "--recurse-submodules=check"}, args...)...)
+	var appErr *gitexec.AppError
+	if !errors.As(err, &appErr) || !strings.Contains(appErr.Detail, "not be found on any remote") {
+		return err
+	}
+	for _, line := range lines(appErr.Detail) {
+		if path := strings.TrimSpace(line); slices.Contains(marked, path) {
+			return &gitexec.AppError{
+				Message: "The submodule " + path + " has a branch kept local and commits no remote has, so nothing was sent. Push them from the submodule first.",
+				Detail:  appErr.Detail,
+			}
+		}
+	}
+	return nil
 }

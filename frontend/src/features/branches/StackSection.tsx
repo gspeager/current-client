@@ -83,7 +83,7 @@ function StackSection({
     try {
       const remote = await primaryRemoteName(repoPath)
       const branches = stack.layers.filter((layer) => !layer.missing && !layer.merged).map((layer) => layer.branch)
-      const allow = await allowKeptLocal(confirm, repoPath, 'branches', [stack.base, ...branches])
+      const allow = await allowKeptLocal(confirm, repoPath, 'stack', [stack.root], remote)
       if (!allow) return
       const protections = await Promise.all(
         branches.map((branch) => protectionFor(repoPath, `${remote}/${branch}`, 'force-push')),
