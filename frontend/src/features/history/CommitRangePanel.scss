@@ -23,5 +23,8 @@
 }
 
 .commit-range-all {
-  @include patterns.text-button;
+  @include patterns.link-button;
+  padding: 0;
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
 }

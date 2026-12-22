@@ -2,7 +2,6 @@ package git
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -15,6 +14,8 @@ type FileRevision struct {
 	Path string
 	// OldPath is what the commit renamed or copied it from, or "".
 	OldPath string
+	// Copied is whether OldPath was kept.
+	Copied bool
 	// Counted is whether the lines are known: Added and Removed, or Binary.
 	Counted bool
 	Added   int
@@ -23,15 +24,16 @@ type FileRevision struct {
 }
 
 // FileRevisions is FileHistory with each commit's own name for the file. Counting
-// the lines reads the file's contents in every commit; in a partial clone they
-// aren't counted, since that may download them.
+// the lines reads the file's contents in every commit, so in a partial clone, which
+// would download them all, they aren't counted. Following a rename there can still
+// download the files it's matched against.
 func FileRevisions(ctx context.Context, repoPath, path string, limit int, count bool) ([]FileRevision, error) {
 	count = count && !PartialClone(ctx, repoPath)
-	args := []string{"log", "-z", "--follow", "--format=%x01" + historyFormat, "--name-status"}
+	args := []string{"log", "-z", "--follow", "--format=%x01" + historyFormat, "--raw", "--no-abbrev"}
 	if count {
-		args[len(args)-1] = "--numstat"
+		args = append(args, "--numstat")
 	}
-	result, err := gitexec.RunIn(ctx, repoPath, append(append(args, pageArgs(limit, 0)...), "--", path)...)
+	result, err := gitexec.RunIn(ctx, repoPath, append(append(args, pageArgs(limit, 0)...), "--", ":(literal)"+path)...)
 	if err != nil {
 		if hasNoCommits(ctx, repoPath) {
 			return nil, nil
@@ -49,42 +51,17 @@ func FileRevisions(ctx context.Context, repoPath, path string, limit int, count 
 			return nil, err
 		}
 		revision := FileRevision{HistoryEntry: entries[0], Path: path, Counted: count}
-		change = strings.TrimPrefix(change, "\n")
-		if count {
-			err = revision.readNumstat(change)
-		} else {
-			err = revision.readNameStatus(change)
-		}
+		changes, err := parseTreeChanges(strings.TrimPrefix(change, "\n"))
 		if err != nil {
 			return nil, err
+		}
+		// A merge has none.
+		if len(changes) > 0 {
+			c := changes[0]
+			revision.Path, revision.OldPath, revision.Copied = c.Path, c.OrigPath, c.Status[0] == 'C'
+			revision.Added, revision.Removed, revision.Binary = c.Added, c.Removed, c.Binary
 		}
 		revisions = append(revisions, revision)
 	}
 	return revisions, nil
-}
-
-func (v *FileRevision) readNumstat(change string) error {
-	files, err := parseNumstat(change)
-	if err != nil || len(files) == 0 {
-		return err
-	}
-	file := files[0]
-	v.Path, v.OldPath, v.Added, v.Removed, v.Binary = file.Path, file.OrigPath, file.Added, file.Removed, file.Binary
-	return nil
-}
-
-func (v *FileRevision) readNameStatus(change string) error {
-	if change == "" {
-		return nil
-	}
-	fields := strings.Split(strings.TrimRight(change, "\x00"), "\x00")
-	switch len(fields) {
-	case 2:
-		v.Path = fields[1]
-	case 3:
-		v.OldPath, v.Path = fields[1], fields[2]
-	default:
-		return fmt.Errorf("malformed file history entry: %q", change)
-	}
-	return nil
 }

@@ -62,7 +62,7 @@ function FileVersionList({ versions, selected, onSelect }: FileVersionListProps)
     >
       <div className="file-history-rows" role="presentation" style={{ height: rows.getTotalSize() }}>
         {rows.getVirtualItems().map(({ index, start, size }) => {
-          const { sha, subject, authorName, date, oldPath, added, removed, binary } = versions[index]
+          const { sha, subject, authorName, date, oldPath, copied, added, removed, binary } = versions[index]
           return (
             <div
               key={sha}
@@ -82,7 +82,7 @@ function FileVersionList({ versions, selected, onSelect }: FileVersionListProps)
               <DiffStat added={added} removed={removed} binary={binary} />
               {oldPath && (
                 <span className="file-history-row-rename">
-                  was <PathText path={oldPath} />
+                  {copied ? 'copied from' : 'was'} <PathText path={oldPath} />
                 </span>
               )}
             </div>

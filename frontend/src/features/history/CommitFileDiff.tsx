@@ -84,7 +84,6 @@ function CommitFileDiff({
               repoPath,
               before: { kind: 'commit', rev: base },
               after: { kind: 'commit', rev: sha },
-              oldPath: origPath || undefined,
             }}
           />
         ) : (

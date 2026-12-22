@@ -631,6 +631,36 @@ func TestGetRenameDiffComparesTheOldNameWithTheNew(t *testing.T) {
 	}
 }
 
+func TestGetRenameDiffOfASubmodule(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "a\n", "initial")
+	gittest.Run(t, dir, "update-index", "--add", "--cacheinfo", "160000,1234567890123456789012345678901234567890,old-sub")
+	gittest.Run(t, dir, "commit", "-q", "-m", "add")
+	gittest.Run(t, dir, "update-index", "--force-remove", "old-sub")
+	gittest.Run(t, dir, "update-index", "--add", "--cacheinfo", "160000,1234567890123456789012345678901234567890,sub")
+	gittest.Run(t, dir, "commit", "-q", "-m", "move")
+	if fd, err := GetRenameDiff(context.Background(), dir, "HEAD~1", "old-sub", "HEAD", "sub", false); err != nil || len(fd.Hunks) != 0 {
+		t.Errorf("got %+v, %v, want no changes", fd, err)
+	}
+}
+
+func TestDiffPathsIgnoreThePrefixSettings(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	if err := os.Mkdir(filepath.Join(dir, "a"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gittest.CommitFile(t, dir, "a/f.txt", "one\n", "initial")
+	gittest.WriteFile(t, dir, "a/f.txt", "two\n")
+	for _, setting := range []string{"diff.mnemonicPrefix", "diff.noprefix"} {
+		gittest.Run(t, dir, "config", setting, "true")
+		fd, err := GetWorkingTreeDiff(context.Background(), dir, "a/f.txt", false, false)
+		if err != nil || fd.OldPath != "a/f.txt" || fd.NewPath != "a/f.txt" {
+			t.Errorf("%s: got %q → %q, %v", setting, fd.OldPath, fd.NewPath, err)
+		}
+		gittest.Run(t, dir, "config", "--unset", setting)
+	}
+}
+
 func TestRevisionFileSize(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	gittest.CommitFile(t, dir, "f.txt", "12345", "initial")

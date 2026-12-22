@@ -1,7 +1,8 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DiffService, FileDiff, FileVersionInfo, HistoryService, TagService } from '@current-client-bindings/app'
 import FileHistoryPanel from './FileHistoryPanel'
+import { layoutFileTimeline } from './fileTimelineLayout'
 import { IgnoreWhitespaceContext } from '../diff/ignoreWhitespace'
 import { giveElementsLayout } from '../../test/bindings'
 import { REPO } from '../../test/factories'
@@ -102,6 +103,70 @@ describe('FileHistoryPanel', () => {
       expect(option).toHaveAccessibleName(/change 3/)
     }
     expect(screen.getByRole('option', { name: /change 1/ })).toBeInTheDocument()
+  })
+
+  it('steps along the timeline by date, whatever order the commits are in', async () => {
+    setUp([version(1), version(3), version(2)])
+    show()
+    const timeline = await screen.findByRole('listbox', { name: 'Timeline' })
+    const bubble = () => within(timeline).getByRole('option')
+    act(() => timeline.focus())
+    await userEvent.keyboard('{End}')
+    expect(bubble()).toHaveAccessibleName(/^change 3/)
+    expect(bubble()).toHaveAttribute('aria-posinset', '3')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(bubble()).toHaveAccessibleName(/^change 2/)
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(bubble()).toHaveAccessibleName(/^change 1/)
+  })
+
+  it('selects the bubble clicked, and says what it was copied from when pointed at', async () => {
+    setUp([version(4), version(1, { oldPath: 'src/first.txt', copied: true })])
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    show()
+    const timeline = await screen.findByRole('listbox', { name: 'Timeline' })
+    const { x, y } = layoutFileTimeline([version(4), version(1)], [], 1000).bubbles.find(({ index }) => index === 1)!
+    fireEvent.mouseMove(timeline, { clientX: x, clientY: y })
+    expect(await screen.findByText('Copied from', { exact: false, selector: '.hover-card-line' })).toHaveTextContent(
+      'Copied from src/first.txt',
+    )
+    fireEvent.click(timeline, { clientX: x, clientY: y })
+    expect(within(timeline).getByRole('option')).toHaveAccessibleName(/^change 1, .*copied from src\/first\.txt$/)
+    expect(await screen.findByText('src/first.txt to src/notes.txt')).toBeInTheDocument()
+  })
+
+  it('lists every version without the lines when they can’t be counted', async () => {
+    setUp()
+    const answer = (whole: () => Promise<FileVersionInfo[]>) =>
+      vi
+        .mocked(HistoryService.GetFileVersions)
+        .mockImplementation(((_repo: string, _path: string, limit: number, count: boolean) =>
+          count
+            ? Promise.reject(new Error('missing blob'))
+            : limit > 0
+              ? Promise.resolve(VERSIONS.slice(0, 2))
+              : whole()) as unknown as typeof HistoryService.GetFileVersions)
+    answer(() => Promise.resolve(VERSIONS))
+    const { unmount } = show()
+    expect(await screen.findByRole('listbox', { name: 'Timeline' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /change 1/ })).toBeInTheDocument()
+
+    unmount()
+    answer(() => Promise.reject(new Error('missing tree')))
+    show()
+    expect(await screen.findByText(/only the newest versions are listed: missing tree/)).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /change 3/ })).toBeInTheDocument()
+  })
+
+  it('keeps the last diff for a moment, then says the next is loading', async () => {
+    setUp()
+    show()
+    await screen.findByText('src/notes.txt at 4')
+    vi.mocked(DiffService.GetRenameDiff).mockReturnValue(new Promise(() => {}) as never)
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByText('src/notes.txt at 4')).toBeInTheDocument()
+    expect(await screen.findByText('Loading diff…')).toBeInTheDocument()
+    expect(screen.queryByText('src/notes.txt at 4')).not.toBeInTheDocument()
   })
 
   it('starts from Settings’ whitespace choice, which the panel can change', async () => {

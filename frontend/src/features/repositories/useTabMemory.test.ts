@@ -8,6 +8,7 @@ describe('useTabMemory', () => {
     expect(result.current.restored).toEqual({
       selectedFilePath: null,
       selectedCommitSha: null,
+      selectedRangeEnd: null,
       commitDraft: '',
       historyTopSha: null,
       diffScrollTop: 0,
@@ -117,6 +118,18 @@ describe('useTabMemory', () => {
       rerender({ name: 'side' })
       expect(result.current.restored.selectedCommitSha).toBe('abc123')
     })
+  })
+
+  it('forgets a range of commits once another commit is selected', () => {
+    const { result, rerender } = renderHook(() => useTabMemory('/a'))
+    result.current.remember({ selectedCommitSha: 'abc123', selectedRangeEnd: 'def456' })
+    result.current.remember({ historyTopSha: 'top' })
+    rerender()
+    expect(result.current.restored.selectedRangeEnd).toBe('def456')
+
+    result.current.remember({ selectedCommitSha: 'def456' })
+    rerender()
+    expect(result.current.restored.selectedRangeEnd).toBeNull()
   })
 
   it('remembers the active view and view state per repo', () => {

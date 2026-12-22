@@ -248,10 +248,11 @@ function HistoryView({
 
   const selectedCommit = selectedSha ? (commits.find((c) => c.sha === selectedSha) ?? null) : null
   const reviewThreads = useReviewThreads(repoPath, undefined, selectedSha ?? undefined)
-  const ranged = selectedCommit !== null && rangeEnd !== null
+  const rangeStart = rangeEnd && selectedCommit ? selectedCommit.sha : null
+  const ranged = rangeStart !== null
   const { data: range, error: rangeError } = useAsyncData(
-    () => (ranged ? HistoryService.GetCommitRange(repoPath, selectedCommit.sha, rangeEnd) : null),
-    [repoPath, selectedCommit?.sha, rangeEnd],
+    () => (rangeStart && rangeEnd ? HistoryService.GetCommitRange(repoPath, rangeStart, rangeEnd) : null),
+    [repoPath, rangeStart, rangeEnd],
     // Extending a range keeps what is already marked until the rest is read.
     { keepData: true, cancelSuperseded: true },
   )

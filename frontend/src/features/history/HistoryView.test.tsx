@@ -5,6 +5,7 @@ import {
   BranchService,
   ChangedFile,
   type CommitInfo,
+  CompareService,
   CurrentUserInfo,
   DiffService,
   FileDiff,
@@ -192,7 +193,7 @@ describe('HistoryView', () => {
 
     await userEvent.click(await screen.findByRole('row', { name: /Initial commit/ }))
 
-    expect(onSelectedShaChange).toHaveBeenCalledWith(history[1].sha)
+    expect(onSelectedShaChange).toHaveBeenCalledWith(history[1].sha, null)
     expect(HistoryService.GetChangedFiles).toHaveBeenCalledWith(REPO, history[1].sha)
     expect(screen.getByRole('button', { name: 'Copy full commit hash' }).parentElement).toHaveTextContent('a1b2c3d')
   })
@@ -499,6 +500,99 @@ describe('HistoryView', () => {
     expect(rows.ada).toHaveStyle({ opacity: '0.4' })
     await user.keyboard('{Escape}')
     expect(rows.ada).toHaveStyle({ opacity: '1' })
+  })
+
+  describe('several commits', () => {
+    const sha = (n: number) => `${n}`.repeat(40)
+    // Three on one line, and one from another branch between them.
+    const [three, other, two, one] = [
+      commit(sha(3), 'Third', [sha(2)]),
+      commit(sha(9), 'Elsewhere', [sha(1)]),
+      commit(sha(2), 'Second', [sha(1)]),
+      commit(sha(1), 'First', []),
+    ]
+    const row = (name: RegExp) => screen.getByRole('row', { name })
+    const selected = () =>
+      screen.getAllByRole('row', { selected: true }).map((el) => el.getAttribute('aria-label')!.split(',')[0])
+    const setUp = async (props: Parameters<typeof renderHistory>[0] = {}) => {
+      vi.mocked(HistoryService.GetHistory).mockResolvedValue([three, other, two, one])
+      vi.mocked(HistoryService.GetChangedFiles).mockResolvedValue([])
+      vi.mocked(HistoryService.GetCommitRange).mockImplementation(((_repo: string, a: string, b: string) => {
+        const [oldest, newest] = [a, b].sort()
+        const apart = newest === other.sha ? 'branches' : ''
+        const commits = apart ? [] : [three, two, one].filter((c) => c.sha >= oldest && c.sha <= newest)
+        return Promise.resolve({ oldest, newest, base: apart ? '' : sha(0), commits, apart })
+      }) as unknown as typeof HistoryService.GetCommitRange)
+      vi.mocked(CompareService.GetChangedFiles).mockResolvedValue([
+        new ChangedFile({ status: 'R090', path: 'new.ts', origPath: 'old.ts', added: 4, removed: 2 }),
+        new ChangedFile({ status: 'M', path: 'same.ts', added: 1 }),
+      ])
+      renderHistory(props)
+      await screen.findByRole('row', { name: /^Third/ })
+    }
+    const panel = () => within(screen.getByRole('region', { name: 'Selected commits' }))
+
+    it('are read as one change with Shift-click, and singly again with a click', async () => {
+      const onSelectedShaChange = vi.fn()
+      await setUp({ onSelectedShaChange })
+      await userEvent.click(row(/^Third/))
+      fireEvent.click(row(/^First/), { shiftKey: true })
+
+      expect(await panel().findByText('3 commits')).toBeInTheDocument()
+      expect(await panel().findByText('2 files')).toBeInTheDocument()
+      expect(CompareService.GetChangedFiles).toHaveBeenCalledWith(REPO, sha(0), sha(3))
+      expect(selected()).toEqual(['Third', 'Second', 'First'])
+      expect(onSelectedShaChange).toHaveBeenLastCalledWith(sha(3), sha(1))
+
+      await userEvent.click(row(/^Third/))
+      expect(await screen.findByText('Commit detail')).toBeInTheDocument()
+      expect(selected()).toEqual(['Third'])
+      expect(onSelectedShaChange).toHaveBeenLastCalledWith(sha(3), null)
+    })
+
+    it('are selected from the keyboard, and let go when closed', async () => {
+      await setUp()
+      await userEvent.click(row(/^Third/))
+      act(() => row(/^Third/).focus())
+      await userEvent.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}')
+      expect(await panel().findByText('2 commits')).toBeInTheDocument()
+      expect(row(/^Second/)).toHaveFocus()
+      expect(selected()).toEqual(['Third', 'Second'])
+
+      await userEvent.keyboard('{Shift>}{ArrowUp}{/Shift}')
+      expect(await panel().findByText(/on separate branches/)).toBeInTheDocument()
+      expect(selected()).toEqual(['Third', 'Elsewhere'])
+      expect(panel().queryByText('Changed files')).not.toBeInTheDocument()
+
+      await userEvent.click(panel().getByRole('button', { name: 'Close commit detail' }))
+      expect(screen.queryByRole('region', { name: 'Selected commits' })).not.toBeInTheDocument()
+      expect(screen.queryAllByRole('row', { selected: true })).toEqual([])
+    })
+
+    it('open with one diff for each file, renamed ones by both names', async () => {
+      await setUp({ initialSelectedSha: sha(1), initialRangeEnd: sha(3) })
+      vi.mocked(DiffService.GetRenameDiff).mockResolvedValue(new FileDiff({ hunks: [] }))
+      vi.mocked(DiffService.GetRefDiff).mockResolvedValue(new FileDiff({ hunks: [] }))
+      await userEvent.click(await panel().findByRole('button', { name: /new\.ts/ }))
+      expect(await screen.findByText('1111111…3333333', { selector: '.commit-file-diff-sha' })).toBeInTheDocument()
+      expect(DiffService.GetRenameDiff).toHaveBeenCalledWith(REPO, 'old.ts', 'new.ts', sha(0), sha(3), false, false)
+      await userEvent.click(panel().getByRole('button', { name: /same\.ts/ }))
+      expect(DiffService.GetRefDiff).toHaveBeenCalledWith(REPO, 'same.ts', sha(0), sha(3), false, false)
+    })
+
+    it('offer only what suits several in the menu of a row among them', async () => {
+      await setUp({ initialSelectedSha: sha(3), initialRangeEnd: sha(1) })
+      await panel().findByText('3 commits')
+      const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+      fireEvent.contextMenu(row(/^Second/))
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Copy hashes'])
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Copy hashes' }))
+      expect(writeText).toHaveBeenCalledWith([sha(3), sha(2), sha(1)].join('\n'))
+
+      fireEvent.contextMenu(row(/^Elsewhere/))
+      expect(screen.getByRole('menuitem', { name: 'Cherry-pick' })).toBeInTheDocument()
+      expect(selected()).toEqual(['Elsewhere'])
+    })
   })
 
   it("shows a file's diff in place of the graph, with a way back", async () => {

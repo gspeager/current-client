@@ -138,14 +138,17 @@ func GetRangeDiff(ctx context.Context, repoPath string, env []string, from, to, 
 func GetRenameDiff(ctx context.Context, repoPath, from, origPath, to, path string, ignoreWhitespace bool) (FileDiff, error) {
 	fd, err := runDiff(ctx, repoPath, append(diffOptions(ignoreWhitespace), from+":"+origPath, to+":"+path))
 	if err != nil {
-		return FileDiff{}, err
+		// A submodule's commit isn't here to compare.
+		return GetRangeDiff(ctx, repoPath, nil, from, to, origPath, path, ignoreWhitespace)
 	}
 	fd.OldPath, fd.NewPath = origPath, path
 	return fd, nil
 }
 
+// The prefixes are what HeaderPath takes off, whatever diff.noprefix or
+// diff.mnemonicPrefix say.
 func diffOptions(ignoreWhitespace bool) []string {
-	args := []string{"diff", "--no-color", "--no-ext-diff", "-U20"}
+	args := []string{"diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/", "-U20"}
 	if ignoreWhitespace {
 		args = append(args, "--ignore-all-space")
 	}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   DiffService,
   HistoryService,
@@ -27,6 +27,7 @@ interface FileHistoryPanelProps {
 }
 
 const FIRST_VERSIONS = 200
+const SLOW_MS = 150
 const NO_TAGS: TagInfo[] = []
 
 // Counting the lines of a long history takes a while, so the newest versions come
@@ -40,7 +41,26 @@ function useFileVersions(repoPath: string, path: string) {
   const all = useAsyncData(() => HistoryService.GetFileVersions(repoPath, path, 0, true), [repoPath, path], {
     cancelSuperseded: true,
   })
-  return { versions: all.data ?? first.data, all: all.data, error: first.error, countError: all.error }
+  // Counting reads old contents, which the names don't need.
+  const uncounted = useAsyncData(
+    () => (all.error ? HistoryService.GetFileVersions(repoPath, path, 0, false) : null),
+    [repoPath, path, all.error],
+    { cancelSuperseded: true },
+  )
+  const whole = all.data ?? uncounted.data
+  return { versions: whole ?? first.data, whole, error: uncounted.error }
+}
+
+// Whether it has been loading long enough to say so.
+function useSlow(loading: boolean) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    setSlow(false)
+    if (!loading) return
+    const timeout = setTimeout(() => setSlow(true), SLOW_MS)
+    return () => clearTimeout(timeout)
+  }, [loading])
+  return slow
 }
 
 function loadDiff(repoPath: string, version: FileVersionInfo, force: boolean, ignoreWhitespace: boolean) {
@@ -53,7 +73,7 @@ function loadDiff(repoPath: string, version: FileVersionInfo, force: boolean, ig
 
 function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
   useClockTick()
-  const { versions, all, error, countError } = useFileVersions(repoPath, path)
+  const { versions, whole, error } = useFileVersions(repoPath, path)
   const { data: tags } = useAsyncData(() => TagService.ListTags(repoPath), [repoPath])
   const [chosen, setChosen] = useState<string | null>(null)
   const selected = Math.max(0, versions?.findIndex((v) => v.sha === chosen) ?? 0)
@@ -63,12 +83,17 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
   const force = version !== undefined && forcedSha === version.sha
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   // The last diff stays until the next is read, so stepping through doesn't flicker.
-  const { data: shown, error: diffError } = useAsyncData(
+  const {
+    data: shown,
+    error: diffError,
+    loading,
+  } = useAsyncData(
     () => (version ? loadDiff(repoPath, version, force, ignoreWhitespace).then((diff) => ({ version, diff })) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- counting its lines makes a version anew, but the diff is the same
     [repoPath, version?.sha, force, ignoreWhitespace],
     { keepData: true },
   )
+  const slow = useSlow(loading)
 
   return (
     <Modal
@@ -82,19 +107,23 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
         </>
       }
     >
-      {error ? (
-        <p className="file-history-hint">Could not load history: {error}</p>
-      ) : !versions ? (
-        <LoadingLine className="file-history-hint">Loading history…</LoadingLine>
+      {!versions ? (
+        error ? (
+          <p className="file-history-hint">Could not load history: {error}</p>
+        ) : (
+          <LoadingLine className="file-history-hint">Loading history…</LoadingLine>
+        )
       ) : versions.length === 0 ? (
         <p className="file-history-hint">No history for this file.</p>
       ) : (
         <>
           <div className="file-history-timeline" style={{ minHeight: FILE_TIMELINE_HEIGHT }}>
-            {countError ? (
-              <p className="file-history-hint">Could not draw the timeline: {countError}</p>
-            ) : all ? (
-              <FileTimeline versions={all} tags={tags ?? NO_TAGS} selected={selected} onSelect={select} />
+            {error ? (
+              <p className="file-history-hint">
+                Could not read the whole history, so only the newest versions are listed: {error}
+              </p>
+            ) : whole ? (
+              <FileTimeline versions={whole} tags={tags ?? NO_TAGS} selected={selected} onSelect={select} />
             ) : (
               <LoadingLine className="file-history-hint">Counting lines…</LoadingLine>
             )}
@@ -104,7 +133,7 @@ function FileHistoryPanel({ repoPath, path, onClose }: FileHistoryPanelProps) {
             <div className="file-history-diff">
               {diffError ? (
                 <p className="file-history-hint">Could not load diff: {diffError}</p>
-              ) : shown ? (
+              ) : shown && !slow ? (
                 <DiffViewer
                   key={shown.version.sha}
                   fill

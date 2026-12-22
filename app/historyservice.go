@@ -178,6 +178,8 @@ type FileVersionInfo struct {
 	Path string `json:"path"`
 	// OldPath is what the commit renamed or copied it from, or "".
 	OldPath string `json:"oldPath"`
+	// Copied is whether OldPath was kept.
+	Copied bool `json:"copied"`
 	// Counted is false where the lines aren't known, as in a partial clone.
 	Counted bool `json:"counted"`
 	Added   int  `json:"added"`
@@ -200,6 +202,7 @@ func (s *HistoryService) GetFileVersions(ctx context.Context, repoPath, path str
 			Date:       r.Date.Format(time.RFC3339),
 			Path:       r.Path,
 			OldPath:    r.OldPath,
+			Copied:     r.Copied,
 			Counted:    r.Counted,
 			Added:      r.Added,
 			Removed:    r.Removed,
