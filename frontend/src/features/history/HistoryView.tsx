@@ -4,6 +4,7 @@ import { BranchService, HistoryService, type CommitInfo, type WorktreeChanges } 
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import CommitDetailPanel from './CommitDetailPanel'
 import CommitRangePanel from './CommitRangePanel'
+import type { DiffFocus } from '../diff/DiffViewer'
 import { diffBaseFor } from '../diff/diffMapping'
 import CommitFileDiff from './CommitFileDiff'
 import CommitRow from './CommitRow'
@@ -187,7 +188,12 @@ function HistoryView({
   const [highlightedAuthor, setHighlightedAuthor] = useState<string | null>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
   // A file opened from the inspector; it only counts for the commit it was opened from.
-  const [openedFile, setOpenedFile] = useState<{ sha: string; path: string; origPath?: string } | null>(null)
+  const [openedFile, setOpenedFile] = useState<{
+    sha: string
+    path: string
+    origPath?: string
+    focus?: DiffFocus
+  } | null>(null)
   const { copied: graphCopied, copy } = useCopyToClipboard()
   const [saving, setSaving] = useState<{
     shown: [number, number]
@@ -470,6 +476,10 @@ function HistoryView({
             repoPath={repoPath}
             path={opened.path}
             origPath={opened.origPath}
+            focusLine={opened.focus}
+            onOpenMove={({ path, origPath, line, oldLine }) =>
+              setOpenedFile({ ...opened, path, origPath, focus: { line, oldLine } })
+            }
             {...(ranged && range
               ? { base: range.base, sha: range.newest, oldest: range.oldest }
               : { base: diffBaseFor(selectedCommit.parentShas), sha: selectedCommit.sha, reviewThreads })}

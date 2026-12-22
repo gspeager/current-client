@@ -113,6 +113,8 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--gutter-width) var(--marker-width) minmax(0, 1fr);
+  // Where a move's link goes, so it never covers the code.
+  grid-auto-columns: fit-content(40%);
   min-height: var(--row-height);
   line-height: var(--row-height);
   white-space: pre-wrap;
@@ -257,6 +259,38 @@
   .diff-row:hover &,
   &:focus-visible {
     opacity: 1;
+  }
+
+  &:hover {
+    color: var(--on-surface);
+  }
+}
+
+.diff-move {
+  @include patterns.eased;
+
+  position: sticky;
+  right: 0;
+  display: inline-flex;
+  grid-row: 1;
+  grid-column: -1;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-xs);
+  max-width: 100%;
+  height: var(--h-micro);
+  padding: 0 var(--space-xs);
+  background: var(--surface-highest);
+  border: none;
+  border-radius: var(--radius);
+  color: var(--on-surface-variant);
+  font: var(--data-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+
+  svg {
+    flex-shrink: 0;
   }
 
   &:hover {

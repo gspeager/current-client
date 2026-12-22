@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { DiffService } from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
-import DiffViewer from '../diff/DiffViewer'
+import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
+import { useMoves, type OpenMove } from '../diff/moves'
 import DiffViewMenu from '../diff/DiffViewMenu'
 import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
@@ -21,6 +22,8 @@ interface CommitFileDiffProps {
   // Several commits, read as one change.
   oldest?: string
   reviewThreads?: ReviewThreadsView
+  focusLine?: DiffFocus | null
+  onOpenMove: OpenMove
   onBack: () => void
 }
 
@@ -34,6 +37,8 @@ function CommitFileDiff({
   sha,
   oldest,
   reviewThreads,
+  focusLine,
+  onOpenMove,
   onBack,
 }: CommitFileDiffProps) {
   const [viewMode, setViewMode] = useState<DiffViewMode>('split')
@@ -46,6 +51,7 @@ function CommitFileDiff({
         : DiffService.GetRefDiff(repoPath, path, base, sha, forced, ignoreWhitespace),
     [repoPath, path, origPath, base, sha, forced, ignoreWhitespace],
   )
+  const moves = useMoves(diff, `${repoPath}:${base}:${sha}`, () => DiffService.GetMoves(repoPath, base, sha))
 
   return (
     <div className="commit-file-diff">
@@ -68,6 +74,9 @@ function CommitFileDiff({
             fill
             diff={diff}
             path={path}
+            focusLine={focusLine}
+            moves={moves}
+            onOpenMove={onOpenMove}
             viewMode={viewMode}
             baseSide={{ label: oldest ? 'Before' : 'Parent', sha: shortSha(base) }}
             targetSide={{ label: oldest ? 'After' : 'Commit', sha: shortSha(sha) }}

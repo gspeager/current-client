@@ -47,8 +47,11 @@ function CompareModal({ repoPath, initialFromRef, initialToRef, initialPath, onC
           before: { kind: 'commit', rev: fromRef },
           after: { kind: 'commit', rev: toRef },
         })}
+        loadMoves={() => DiffService.GetMoves(repoPath, fromRef, toRef)}
         loadDiff={(file, force, ignoreWhitespace) =>
-          DiffService.GetRefDiff(repoPath, file.path, fromRef, toRef, force, ignoreWhitespace)
+          file.origPath
+            ? DiffService.GetRenameDiff(repoPath, file.origPath, file.path, fromRef, toRef, force, ignoreWhitespace)
+            : DiffService.GetRefDiff(repoPath, file.path, fromRef, toRef, force, ignoreWhitespace)
         }
       />
     </DiffSheet>
