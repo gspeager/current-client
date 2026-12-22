@@ -1,14 +1,5 @@
 import clsx from 'clsx'
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import { HoverCardPanel } from '../../components/chrome/HoverCard'
 import ScrollCue from '../../components/chrome/ScrollCue'
@@ -16,12 +7,13 @@ import IdentityBadge from '../../components/git/IdentityBadge'
 import PathText from '../../components/git/PathText'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { canvasPainter } from '../../lib/picture'
+import { cardPlace } from '../../lib/cardPlace'
+import { useCanvas, useElementSize } from '../../lib/useCanvas'
 import { drawTimeline, readTimelineColors } from './drawTimeline'
 import type { Bubble, Entry, Lane } from './timelineLanes'
 import { TICK_ROW, layoutTimeline, type TimelineLayout } from './timelineLayout'
 import './TimelineChart.scss'
 
-const GAP = 6
 // A small bubble is pointed at from this far away.
 const REACH = 5
 
@@ -63,25 +55,11 @@ function TimelineChart({
   onLayout,
 }: TimelineChartProps) {
   const box = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
   const { element: themed } = useCurrentClientRoot()
-  const [room, setRoom] = useState({ width: 0, height: 0 })
+  const room = useElementSize(box)
   const [active, setActive] = useState<Active | null>(null)
   const [focused, setFocused] = useState(false)
   const [pointed, setPointed] = useState(false)
-
-  useLayoutEffect(() => {
-    const el = box.current!
-    const measure = () => {
-      const { clientWidth: width, clientHeight: height } = el
-      if (width > 0) setRoom((was) => (was.width === width && was.height === height ? was : { width, height }))
-    }
-    measure()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
 
   const layout = useMemo(
     () => layoutTimeline(lanes, entries, tags, range, room.width, room.height),
@@ -104,27 +82,9 @@ function TimelineChart({
     reportActive(shown ?? null)
   }, [shown, reportActive])
 
-  useLayoutEffect(() => {
-    const draw = () => {
-      const el = canvas.current
-      const context = el?.getContext('2d')
-      if (!el || !context || layout.width === 0) return
-      const ratio = window.devicePixelRatio || 1
-      el.width = Math.round(layout.width * ratio)
-      el.height = Math.round(layout.height * ratio)
-      context.scale(ratio, ratio)
-      drawTimeline(canvasPainter(context), layout, readTimelineColors(el), false)
-    }
-    draw()
-    const observer = new MutationObserver(draw)
-    if (themed) observer.observe(themed, { attributes: true, attributeFilter: ['data-theme'] })
-    let current = true
-    void document.fonts?.ready.then(() => current && draw())
-    return () => {
-      current = false
-      observer.disconnect()
-    }
-  }, [layout, themed])
+  const canvas = useCanvas(layout, (context, shape, el) =>
+    drawTimeline(canvasPainter(context), shape, readTimelineColors(el), false),
+  )
 
   const at = (e: MouseEvent): Active | null => {
     const bounds = e.currentTarget.getBoundingClientRect()
@@ -194,16 +154,7 @@ function TimelineChart({
     y: bubble?.y ?? layout.top + 14,
     radius: bubble ? bubble.radius : 8,
   }
-  const place = () => {
-    if (!ring || !box.current) return null
-    const bounds = box.current.getBoundingClientRect()
-    const left = Math.max(GAP, Math.min(bounds.left + ring.x - ring.radius, window.innerWidth - 320 - GAP))
-    const below = bounds.top + ring.y + ring.radius + GAP
-    return below < window.innerHeight * 0.6
-      ? { top: below, left }
-      : { bottom: window.innerHeight - (bounds.top + ring.y - ring.radius - GAP), left }
-  }
-  const placed = place()
+  const placed = ring && box.current && cardPlace(box.current, ring)
 
   return (
     <div ref={box} className={clsx('timeline-chart', layout.more && 'timeline-chart-more')}>

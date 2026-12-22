@@ -83,6 +83,22 @@ func (s *DiffService) GetRefDiff(repoPath, path, fromRef, toRef string, force, i
 	return toFileDiff(fd), nil
 }
 
+// GetRenameDiff is GetRefDiff for a commit that renamed or copied the file from
+// origPath.
+func (s *DiffService) GetRenameDiff(repoPath, origPath, path, fromRef, toRef string, force, ignoreWhitespace bool) (FileDiff, error) {
+	ctx := context.Background()
+	oldLarge, oldSize := largestVersion(ctx, repoPath, origPath, force, fromRef)
+	newLarge, newSize := largestVersion(ctx, repoPath, path, force, toRef)
+	if oldLarge || newLarge {
+		return FileDiff{OldPath: origPath, NewPath: path, TooLarge: true, SizeBytes: max(oldSize, newSize)}, nil
+	}
+	fd, err := diff.GetRenameDiff(ctx, repoPath, fromRef, origPath, toRef, path, ignoreWhitespace)
+	if err != nil {
+		return FileDiff{}, err
+	}
+	return toFileDiff(fd), nil
+}
+
 // largestVersion reports whether path is over diff.LargeFileThreshold at any
 // of revs ("" is the index), and its size there.
 func largestVersion(ctx context.Context, repoPath, path string, force bool, revs ...string) (bool, int64) {
