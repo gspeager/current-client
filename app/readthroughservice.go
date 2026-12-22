@@ -14,6 +14,7 @@ import (
 	"github.com/gspeager/current-client/core/board"
 	"github.com/gspeager/current-client/core/diff"
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/moved"
 	"github.com/gspeager/current-client/core/overlap"
 	"github.com/gspeager/current-client/core/readthrough"
 	"github.com/gspeager/current-client/core/rework"
@@ -458,6 +459,10 @@ type ChangeReason struct {
 // Rework reads the range's commits; uncommitted changes have no steps to compare.
 func (s *ReadThroughService) Rework(ctx context.Context, info ReadThroughInfo) (rework.Report, error) {
 	return rework.Range(ctx, info.Path, info.Base, info.Head)
+}
+
+func (s *ReadThroughService) Moves(ctx context.Context, info ReadThroughInfo) (moved.Report, error) {
+	return readthrough.Moves(ctx, info.Path, info.changes())
 }
 
 func (s *ReadThroughService) Structure(ctx context.Context, info ReadThroughInfo) (ChangeStructureInfo, error) {

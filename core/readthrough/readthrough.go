@@ -10,6 +10,7 @@ import (
 	"github.com/gspeager/current-client/core/filekind"
 	"github.com/gspeager/current-client/core/git"
 	"github.com/gspeager/current-client/core/gitexec"
+	"github.com/gspeager/current-client/core/moved"
 	"github.com/gspeager/current-client/core/risk"
 	"github.com/gspeager/current-client/core/snapshot"
 )
@@ -64,6 +65,20 @@ func Findings(ctx context.Context, repoPath string, r Range, off []string) (risk
 		return risk.Report{}, err
 	}
 	return risk.CheckRange(ctx, repoPath, risk.Range{From: r.Base, To: tree, Head: r.Head, Env: env}, off)
+}
+
+// Moves is the code the range moves from one place to another.
+func Moves(ctx context.Context, repoPath string, r Range) (moved.Report, error) {
+	if !r.Uncommitted {
+		return moved.Find(ctx, repoPath, nil, r.Base, r.Head)
+	}
+	env, discard := git.ScratchObjects(ctx, repoPath)
+	defer discard()
+	tree, _, err := snapshot.WorkingTree(ctx, repoPath, env)
+	if err != nil {
+		return moved.Report{}, err
+	}
+	return moved.Find(ctx, repoPath, env, r.Base, tree)
 }
 
 // Base is the merge base of target and head, or builtOn when head is a branch
