@@ -221,6 +221,7 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 	}
 
 	p.SendRange = rangeArgs
+	p.Callouts = append(p.Callouts, keptCallouts(ctx, repoPath, p.Branch, rangeArgs)...)
 	count, err := gitexec.RunIn(ctx, repoPath, append([]string{"rev-list", "--count"}, rangeArgs...)...)
 	if err != nil {
 		return PushPreview{}, err

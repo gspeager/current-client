@@ -54,3 +54,35 @@ func TestEveryLockfileTheDependencySummaryKnowsIsOne(t *testing.T) {
 		}
 	}
 }
+
+func TestIsSecret(t *testing.T) {
+	for file, want := range map[string]bool{
+		".env":                         true,
+		"conf/.env.local":              true,
+		".env-local":                   true,
+		"prod.env":                     true,
+		".envrc":                       true,
+		".dev.vars":                    true,
+		".git-credentials":             true,
+		"credentials-dev.json":         true,
+		"service-account.json":         true,
+		"local.settings.json":          true,
+		"secrets/db_password":          true,
+		".secrets.toml":                true,
+		"certs/server.KEY":             true,
+		"infra/terraform.tfvars.json":  true,
+		"infra/terraform.tfstate":      true,
+		"id_ed25519":                   true,
+		".env.example":                 false,
+		"secrets/config.sample":        false,
+		"node_modules/tls/test/a.pem":  false,
+		".venv/lib/certifi/cacert.pem": false,
+		"id_ed25519.pub":               false,
+		"environment.ts":               false,
+		"src/keyboard.ts":              false,
+	} {
+		if got := IsSecret(file); got != want {
+			t.Errorf("IsSecret(%q) = %v", file, got)
+		}
+	}
+}

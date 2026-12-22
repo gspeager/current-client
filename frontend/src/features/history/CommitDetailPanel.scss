@@ -179,6 +179,8 @@
 }
 
 .commit-detail-more-menu {
+  @include patterns.menu-below;
+
   position: absolute;
   left: 0;
   right: 0;

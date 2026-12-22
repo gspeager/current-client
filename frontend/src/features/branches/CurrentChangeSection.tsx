@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PanelRight, TriangleAlert } from 'lucide-react'
 import { HostService } from '@current-client-bindings/app'
+import { useDialogs } from '../../lib/useDialogs'
 import ChangeMarker from '../../components/git/ChangeMarker'
 import CIMark from '../host-changes/CIMark'
 import { ciLabel } from '../../components/git/CIIcon'
@@ -47,12 +48,13 @@ function CurrentChangeSection({
   })
   const reviewThreads = useReviewThreads(repoPath, refreshKey)
   const firstThreadPath = Object.keys(reviewThreads.counts).find((path) => (reviewThreads.counts[path] ?? 0) > 0)
+  const { confirm } = useDialogs()
   if (!data?.enabled) return null
 
   const change = data.change
   const conflicts = forecast?.enabled ? (forecast.conflicts ?? []) : []
   const kind = capitalize(data.kind || 'pull request')
-  const createChange = () => createChangeFor(repoPath, data.branch, onCreateChange)
+  const createChange = () => createChangeFor(confirm, repoPath, data.branch, onCreateChange)
 
   const forecastBlock = forecast?.enabled && conflicts.length > 0 && (
     <div className="current-change-forecast" aria-label="Conflict forecast">

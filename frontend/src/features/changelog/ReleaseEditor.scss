@@ -1,3 +1,5 @@
+@use '../../styles/patterns';
+
 .changelog-editor {
   flex: 1 0 320px;
   min-height: 320px;
@@ -61,6 +63,8 @@
 }
 
 .changelog-filter-menu {
+  @include patterns.menu-below;
+
   position: absolute;
   top: calc(100% + var(--space-xs));
   left: 0;

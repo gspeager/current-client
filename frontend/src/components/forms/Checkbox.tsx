@@ -1,11 +1,12 @@
 import clsx from 'clsx'
+import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import './Checkbox.scss'
 
 interface CheckboxProps {
   checked: boolean
   onChange: (checked: boolean) => void
-  label?: string
+  label?: ReactNode
   ariaLabel?: string
   disabled?: boolean
   mono?: boolean

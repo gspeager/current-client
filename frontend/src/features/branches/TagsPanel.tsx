@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 import { CloudOff, Copy, PackagePlus, Plus, StickyNote, Tag, Upload, X } from 'lucide-react'
+import { allowKeptLocal } from '../../lib/keepLocal'
 import Chevron from '../../components/controls/Chevron'
 import { NoteMark, noteMenuLabel, useNotes } from '../notes/notes'
 import { HostService, type TagInfo, type TagMessageInfo, TagService } from '@current-client-bindings/app'
@@ -102,7 +103,12 @@ function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
     setActionError(null)
     setBusyName(name)
     primaryRemoteName(repoPath)
-      .then((remote) => withSignIn((auth) => TagService.PushTag(repoPath, remote, name, auth), signIn))
+      .then(async (remote) => {
+        const allow = await allowKeptLocal(confirm, repoPath, 'tags', [name], remote)
+        if (!allow) return
+        await allow()
+        await withSignIn((auth) => TagService.PushTag(repoPath, remote, name, auth), signIn)
+      })
       .catch(fail)
       .finally(() => setBusyName(null))
   }

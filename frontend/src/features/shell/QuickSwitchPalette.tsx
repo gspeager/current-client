@@ -451,7 +451,7 @@ function QuickSwitchPalette({
   ))
 
   return (
-    <Modal title="Go to anything" onClose={onClose} className="quick-switch-palette" placement="top" hideHeader>
+    <Modal title="Go to anything" onClose={onClose} className="quick-switch-palette" placement="top" hideHeader instant>
       <Command
         ref={commandRef}
         shouldFilter={false}

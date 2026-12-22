@@ -114,11 +114,15 @@
 }
 
 .split-button-menu-above {
+  @include patterns.menu-above;
+
   right: 0;
   bottom: calc(100% + var(--space-xs));
 }
 
 .split-button-menu-below {
+  @include patterns.menu-below;
+
   right: 0;
   top: calc(100% + var(--space-xs));
 }
