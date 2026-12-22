@@ -9,6 +9,8 @@ import {
   type NoteInfo,
   type PushResult,
 } from '@current-client-bindings/app'
+import { useDialogs } from './lib/useDialogs'
+import { allowKeptLocal } from './lib/keepLocal'
 import ConflictBanner from './features/branches/ConflictBanner'
 import HeaderBar from './features/shell/HeaderBar'
 import KeepAlive from './components/chrome/KeepAlive'
@@ -123,7 +125,8 @@ function App({
     setSettingsOpen(true)
   }
   const [standupOpen, setStandupOpen] = useState(false)
-  const [createChangeFor, setCreateChangeFor] = useState<string | null>(null)
+  const { confirm } = useDialogs()
+  const [createChange, setCreateChange] = useState<{ branch: string; allow: () => Promise<void> } | null>(null)
 
   // Hidden behind a host app's view and never shown, nothing reads the repository
   // for the screen: viewPath stays null. Restoring tabs, the fetch timer and the
@@ -446,7 +449,12 @@ function App({
   }, [inboxTarget, repo.repoPath, openInboxTarget])
 
   // With the host on, the in-app form; otherwise the host's pre-filled page.
-  const requestCreateChange = integration ? (branch: string) => setCreateChangeFor(branch) : undefined
+  const requestCreateChange = integration
+    ? (branch: string) =>
+        void allowKeptLocal(confirm, repo.repoPath ?? '', 'branches', [branch]).then((allow) => {
+          if (allow) setCreateChange({ branch, allow })
+        })
+    : undefined
   // After a merge from the app whose branch is local, the sidebar opens
   // Clean up merged branches; the palette asks for its forms the same way.
   const [sidebarCommands] = useState(createSidebarCommands)
@@ -466,7 +474,7 @@ function App({
   }, [shown, inboxOpen, repo.tabs, host.hostRefresh])
 
   const onChangeCreated = (number: number) => {
-    setCreateChangeFor(null)
+    setCreateChange(null)
     setPushed(null)
     onBranchChanged()
     openChange(number)
@@ -654,13 +662,14 @@ function App({
             onClose={() => setNewIssueDraft(null)}
           />
         )}
-        {createChangeFor && repo.repoPath && (
+        {createChange && repo.repoPath && (
           <CreateChangeDialog
             repoPath={repo.repoPath}
-            branch={createChangeFor}
+            branch={createChange.branch}
+            allowPush={createChange.allow}
             kind={changeKind}
             onCreated={onChangeCreated}
-            onClose={() => setCreateChangeFor(null)}
+            onClose={() => setCreateChange(null)}
           />
         )}
 
