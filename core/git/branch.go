@@ -218,6 +218,13 @@ func ListRemote(ctx context.Context, repoPath string) ([]string, error) {
 	return slices.Clone(branches), err
 }
 
+// HasRef takes a full name, as it's written: rev-parse also takes refs/heads/x~1,
+// and x for X where the disk ignores case.
+func HasRef(ctx context.Context, repoPath, ref string) bool {
+	result, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "--format=%(refname)", ref)
+	return err == nil && slices.Contains(strings.Split(result.Stdout, "\n"), ref)
+}
+
 // for-each-ref, not branch, so a detached HEAD isn't listed as "(HEAD detached at …)".
 func BranchesContaining(ctx context.Context, repoPath, sha string) ([]string, error) {
 	result, err := gitexec.RunIn(ctx, repoPath, "for-each-ref", "refs/heads", "--contains", sha, "--format=%(refname:short)")
