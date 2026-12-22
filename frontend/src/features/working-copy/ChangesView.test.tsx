@@ -132,14 +132,15 @@ describe('ChangesView staging', () => {
   describe('marking the row where it lands', () => {
     const staged = (path: string) => file(path, { indexStatus: 'M', worktreeStatus: '.' })
     const both = (path: string) => file(path, { indexStatus: 'M', worktreeStatus: 'M' })
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
     // The next status is read when asked for, as the app's is.
     const setUp = (files: FileStatus[]) => {
       let next = files
-      let delay = 5
+      let ready = () => sleep(5)
       const Harness = () => {
         const [current, setCurrent] = useState(files)
         const workingTree = useMemo(
-          () => ({ ...workingTreeFor(current), loadStatus: () => void setTimeout(() => setCurrent([...next]), delay) }),
+          () => ({ ...workingTreeFor(current), loadStatus: () => void ready().then(() => setCurrent([...next])) }),
           [current],
         )
         return <ChangesView repoPath={REPO} workingTree={workingTree} />
@@ -158,9 +159,9 @@ describe('ChangesView staging', () => {
       vi.mocked(StatusService.StageFile).mockResolvedValue()
       vi.mocked(StatusService.UnstageFile).mockResolvedValue()
       vi.mocked(StatusService.StageFiles).mockResolvedValue()
-      return (files: FileStatus[], after = 5) => {
+      return (files: FileStatus[], when = () => sleep(5)) => {
         next = files
-        delay = after
+        ready = when
       }
     }
     const marked = () =>
@@ -219,16 +220,18 @@ describe('ChangesView staging', () => {
 
     it('waits for a slow status to show the row', async () => {
       const status = setUp([file('a.ts')])
-      status([staged('a.ts')], 700)
+      status([staged('a.ts')], () => sleep(700))
       await toggle('Stage a.ts')
       await waitFor(() => expect(marked()).toEqual(['Unstage a.ts']), { timeout: 2000 })
     })
 
     it('marks nothing on coming back to Changes', async () => {
       const status = setUp([file('a.ts'), file('b.ts')])
-      status([staged('a.ts'), file('b.ts')], 50)
+      let answer = () => {}
+      status([staged('a.ts'), file('b.ts')], () => new Promise((resolve) => (answer = resolve)))
       await toggle('Stage a.ts')
       await userEvent.click(screen.getByRole('button', { name: 'Other view' }))
+      answer()
       await screen.findByRole('checkbox', { name: 'Unstage a.ts' })
       await userEvent.click(screen.getByRole('button', { name: 'Other view' }))
       status([staged('a.ts'), file('b.ts')])
