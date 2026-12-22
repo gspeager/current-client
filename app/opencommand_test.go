@@ -143,6 +143,24 @@ func TestOpenCommandsKnowAFileByAnotherPath(t *testing.T) {
 	}
 }
 
+func TestACommandOnAFileOpensALinkedRepositoryAsTheOthersDo(t *testing.T) {
+	useTempSettings(t)
+	repo := gittest.InitRepo(t)
+	gittest.CommitFile(t, repo, "a.txt", "a", "first")
+	linked := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(repo, linked); err != nil {
+		t.Fatal(err)
+	}
+	var s RepositoryService
+	for _, command := range [][]string{{"show", "HEAD"}, {"blame", "a.txt"}, {"history", "a.txt"}} {
+		s.TakeOpenRequests()
+		QueueOpenArgs(command, linked)
+		if taken := s.TakeOpenRequests(); len(taken) != 1 || taken[0].Path != linked {
+			t.Errorf("%v: %+v, want %s", command, taken, linked)
+		}
+	}
+}
+
 // macOS delivers every word of the command line again as a file to open.
 func TestLaunchArgumentsAreNotOpenedTwice(t *testing.T) {
 	useTempSettings(t)
@@ -152,7 +170,8 @@ func TestLaunchArgumentsAreNotOpenedTwice(t *testing.T) {
 	s.TakeOpenRequests()
 	launch := []string{"handoff", "main"}
 	QueueOpenArgs(launch, repo)
-	opened := openedByOS(launch, repo)
+	// A flag takes the word after it along, and macOS delivers neither.
+	opened := openedByOS(append([]string{"-flag", filepath.Join(repo, "main")}, launch...), repo)
 	for _, word := range launch {
 		opened(word)
 	}

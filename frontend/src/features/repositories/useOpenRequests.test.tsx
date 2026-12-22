@@ -1,9 +1,15 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Events } from '@wailsio/runtime'
 import { RepositoryService, type OpenRequestInfo } from '@current-client-bindings/app'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
 import { useOpenRequests } from './useOpenRequests'
 import { renderWithDialogs } from '../../test/render'
+
+vi.mock('@wailsio/runtime', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  Events: { On: vi.fn(() => () => {}) },
+}))
 
 const onOpened = vi.fn()
 
@@ -95,6 +101,23 @@ describe('useOpenRequests', () => {
     expect(within(dialog).getByText("This link isn't one Current Client can open.")).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument()
     expect(repo.openFromOutside).not.toHaveBeenCalled()
+  })
+
+  it('opens a second command after a slow first one', async () => {
+    const asked = (path: string) => ({ path, confirm: false, problem: '', view: '', target: '' }) as OpenRequestInfo
+    take()
+      .mockResolvedValueOnce([asked('/repos/slow')])
+      .mockResolvedValueOnce([asked('/repos/second')])
+    const { repo } = renderWith()
+    let finish = () => {}
+    repo.openFromOutside.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)))
+    const paths = () => repo.openFromOutside.mock.calls.map(([path]) => path)
+    await vi.waitFor(() => expect(paths()).toEqual(['/repos/slow']))
+    act(() => vi.mocked(Events.On).mock.lastCall![1]({} as never))
+    await act(async () => {})
+    expect(paths()).toEqual(['/repos/slow'])
+    finish()
+    await vi.waitFor(() => expect(paths()).toEqual(['/repos/slow', '/repos/second']))
   })
 
   it('says when a path is not a repository', async () => {

@@ -28,10 +28,9 @@ export function useOpenRequests(repo: OpenTarget, onOpened: (request: OpenReques
     const report = (message: string) =>
       confirm({ title: 'Could not open', message, confirmLabel: 'OK', noCancel: true })
     // One at a time, so a slow first command doesn't end up over a later one.
-    let taking: Promise<OpenRequestInfo[]> = Promise.resolve([])
+    let handled = Promise.resolve()
     const handle = async () => {
-      taking = taking.then(() => RepositoryService.TakeOpenRequests()).catch(() => [])
-      const requests = await taking
+      const requests = await RepositoryService.TakeOpenRequests().catch(() => [])
       for (const request of requests) {
         if (request.problem) {
           await report(request.problem)
@@ -47,7 +46,10 @@ export function useOpenRequests(repo: OpenTarget, onOpened: (request: OpenReques
         if (allowed) await openFromOutside(request).catch((err: unknown) => report(errorMessage(err)))
       }
     }
-    void handle()
-    return Events.On(OPEN_REQUESTED_EVENT, () => void handle())
+    const next = () => {
+      handled = handled.then(handle)
+    }
+    next()
+    return Events.On(OPEN_REQUESTED_EVENT, next)
   }, [repo.restored, confirm, openFromOutside])
 }

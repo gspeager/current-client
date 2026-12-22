@@ -150,5 +150,9 @@ func (r openRequest) resolveFile(ctx context.Context, view string) OpenRequestIn
 		}
 		return problem(r.target + " has no commits on the current branch.")
 	}
+	// Through a link, the repository opens by the path its other commands give it.
+	if here, err := repository.Open(ctx, r.dir); err == nil && git.SamePath(here.Path, repo.Path) {
+		repo = here
+	}
 	return OpenRequestInfo{Path: repo.Path, View: view, Target: path}
 }

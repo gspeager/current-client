@@ -799,7 +799,8 @@ function App({
                   onOpenChanges={() => setActiveTab('working-copy')}
                   onBranchChanged={onBranchChanged}
                   previousTopSha={restored.historyTopSha}
-                  onTopShaChange={(sha) => remember({ historyTopSha: sha })}
+                  // A list from an older commit on would make every one above it new.
+                  onTopShaChange={(sha) => sha !== focus?.ref && remember({ historyTopSha: sha })}
                   onSelectedShaChange={(sha) => remember({ selectedCommitSha: sha })}
                   currentBranch={currentBranch}
                 />

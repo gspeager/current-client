@@ -216,7 +216,15 @@ func ListenForOpenRequests(current *application.App, window *application.Webview
 // delivers every word of them again as a file to open.
 func openedByOS(launchArgs []string, workingDir string) func(name string) {
 	var mu sync.Mutex
-	again := slices.Clone(launchArgs)
+	var again []string
+	for i := 0; i < len(launchArgs); i++ {
+		// macOS takes a flag and the word after it as a setting, and delivers neither.
+		if strings.HasPrefix(launchArgs[i], "-") {
+			i++
+			continue
+		}
+		again = append(again, launchArgs[i])
+	}
 	return func(name string) {
 		mu.Lock()
 		at := slices.Index(again, name)
