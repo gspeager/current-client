@@ -6,6 +6,7 @@ import {
   GitService,
   HistoryService,
   HostService,
+  OpenRequestInfo,
   RemoteService,
   RepositoryService,
   SettingsService,
@@ -78,6 +79,30 @@ describe('CurrentClientApp embedding', () => {
         expect.objectContaining({ ref: 'feature/login' }),
       ),
     )
+  })
+
+  it('goes where a terminal command points once its repository is open', async () => {
+    stubStartup(['/repos/a'], '/repos/a')
+    vi.mocked(HistoryService.ResolveCommit).mockResolvedValue('a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0')
+    vi.mocked(HistoryService.GetHistory).mockResolvedValue([])
+    vi.mocked(HistoryService.GetBlame).mockResolvedValue([])
+    const request = (view: string, target: string) =>
+      new OpenRequestInfo({ path: '/repos/b', confirm: false, problem: '', view, target })
+    vi.mocked(RepositoryService.TakeOpenRequests).mockResolvedValueOnce([request('history', 'refs/heads/topic')])
+    const { unmount } = render(<CurrentClientApp />)
+    await waitFor(() =>
+      expect(HistoryService.GetHistory).toHaveBeenCalledWith(
+        '/repos/b',
+        expect.any(Number),
+        0,
+        expect.objectContaining({ ref: 'topic' }),
+      ),
+    )
+    unmount()
+
+    vi.mocked(RepositoryService.TakeOpenRequests).mockResolvedValueOnce([request('blame', 'src/a.ts')])
+    render(<CurrentClientApp />)
+    expect(await screen.findByRole('dialog', { name: /blame/i })).toHaveTextContent('src/a.ts')
   })
 
   it('opens a repository on Changes, the first view', async () => {

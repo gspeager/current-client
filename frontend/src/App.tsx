@@ -8,6 +8,7 @@ import {
   PlatformService,
   type NoteInfo,
   type PushResult,
+  type OpenRequestInfo,
 } from '@current-client-bindings/app'
 import ConflictBanner from './features/branches/ConflictBanner'
 import HeaderBar from './features/shell/HeaderBar'
@@ -68,6 +69,8 @@ import { useWorkingTree } from './features/working-copy/useWorkingTree'
 import ActivityView from './features/activity/ActivityView'
 import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
+import BlameView from './features/history/BlameView'
+import FileHistoryPanel from './features/history/FileHistoryPanel'
 import HistoryView from './features/history/HistoryView'
 import ExploreView from './features/explore/ExploreView'
 import HandoffView, { type HandoffRequest, type HandoffTabView } from './features/handoff/HandoffView'
@@ -309,7 +312,9 @@ function App({
     void terminals.confirmCloseRepo(path).then((closed) => {
       if (closed) repo.closeTab(path)
     })
-  useOpenRequests(repo)
+  // As with the Inbox, the jump waits until the repository is the open one.
+  const [outsideTarget, setOutsideTarget] = useState<OpenRequestInfo | null>(null)
+  useOpenRequests(repo, setOutsideTarget)
   useHostPrompt(host.hostIntegration && hostPrompt ? viewPath : null, host.bumpHostsVersion)
 
   // Settings may have changed the git executable path.
@@ -444,6 +449,33 @@ function App({
     setInboxTarget(null)
     openInboxTarget(inboxTarget)
   }, [inboxTarget, repo.repoPath, openInboxTarget])
+
+  const [outsideFile, setOutsideFile] = useState<OpenRequestInfo | null>(null)
+  const openOutsideTarget = useEventCallback((request: OpenRequestInfo) => {
+    const { path, view, target } = request
+    setOutsideFile(null)
+    setInboxOpen(false)
+    setSettingsOpen(false)
+    switch (view) {
+      case 'history':
+        if (target) void openRevision(path, target, target.replace(/^refs\/(heads|remotes)\//, ''))
+        else changeTab('history')
+        break
+      case 'commit':
+        nav.openCommitAnywhere(target)
+        break
+      case 'handoff':
+        openHandoff('summary', target ? { ref: target } : undefined)
+        break
+      default:
+        setOutsideFile(request)
+    }
+  })
+  useEffect(() => {
+    if (!outsideTarget || outsideTarget.path !== repo.repoPath) return
+    setOutsideTarget(null)
+    openOutsideTarget(outsideTarget)
+  }, [outsideTarget, repo.repoPath, openOutsideTarget])
 
   // With the host on, the in-app form; otherwise the host's pre-filled page.
   const requestCreateChange = integration ? (branch: string) => setCreateChangeFor(branch) : undefined
@@ -652,6 +684,16 @@ function App({
               setOpenIssueKey(issue.key)
             }}
             onClose={() => setNewIssueDraft(null)}
+          />
+        )}
+        {outsideFile?.view === 'blame' && (
+          <BlameView repoPath={outsideFile.path} path={outsideFile.target} onClose={() => setOutsideFile(null)} />
+        )}
+        {outsideFile?.view === 'file-history' && (
+          <FileHistoryPanel
+            repoPath={outsideFile.path}
+            path={outsideFile.target}
+            onClose={() => setOutsideFile(null)}
           />
         )}
         {createChangeFor && repo.repoPath && (

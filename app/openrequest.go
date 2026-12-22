@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/url"
@@ -21,7 +22,7 @@ func init() {
 	application.RegisterEvent[application.Void](openRequestedEvent)
 }
 
-// OpenRequestInfo is a repository to open, from a path argument, a
+// OpenRequestInfo is a repository to open, from a path argument, a command, a
 // current-client:// link or the file manager.
 type OpenRequestInfo struct {
 	Path string `json:"path"`
@@ -29,13 +30,18 @@ type OpenRequestInfo struct {
 	// first: a repository's own settings can run programs as soon as Git reads
 	// it, and a link can come from a web page.
 	Confirm bool `json:"confirm"`
-	// Problem is set instead of Path for a link that can't be used.
+	// Problem is set instead of Path for a link or a command that can't be used.
 	Problem string `json:"problem"`
+	// View is what a command goes to in the repository, "" for only opening it.
+	View string `json:"view"`
+	// Target is View's branch as Git names it in full, file from the top of the
+	// repository, or commit.
+	Target string `json:"target"`
 }
 
 var openRequests = struct {
 	sync.Mutex
-	queue []OpenRequestInfo
+	queue []openRequest
 	focus func()
 }{}
 
@@ -108,12 +114,21 @@ func QueueOpenArgs(args []string, workingDir string) {
 	if slices.ContainsFunc(args, isLink) {
 		args = slices.DeleteFunc(slices.Clone(args), func(arg string) bool { return !isLink(arg) })
 	}
-	openRequests.Lock()
-	for _, arg := range args {
-		request, ok := parseOpenArg(arg, workingDir)
-		if ok && !slices.Contains(openRequests.queue, request) {
+	queue := func(request openRequest) {
+		if !slices.Contains(openRequests.queue, request) {
 			openRequests.queue = append(openRequests.queue, request)
 			added = true
+		}
+	}
+	openRequests.Lock()
+	if command, ok := parseOpenCommand(args, workingDir); ok {
+		queue(command)
+		args = nil
+	}
+	for _, arg := range args {
+		request, ok := parseOpenArg(arg, workingDir)
+		if ok {
+			queue(openRequest{info: request})
 		}
 	}
 	focus := openRequests.focus
@@ -133,13 +148,10 @@ func QueueOpenArgs(args []string, workingDir string) {
 // event because the first request arrives before the frontend is listening.
 func (s *RepositoryService) TakeOpenRequests() []OpenRequestInfo {
 	openRequests.Lock()
-	defer openRequests.Unlock()
 	taken := openRequests.queue
 	openRequests.queue = nil
-	if taken == nil {
-		return []OpenRequestInfo{}
-	}
-	return taken
+	openRequests.Unlock()
+	return mapSlice(taken, func(request openRequest) OpenRequestInfo { return request.resolve(context.Background()) })
 }
 
 // SingleInstance hands a second launch's arguments to the running app. The ID

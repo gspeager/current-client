@@ -101,3 +101,21 @@ func trackedFiles(ctx context.Context, repoPath string) ([]string, error) {
 		return nulFields(result.Stdout), nil
 	}, filepath.Join(gitDir, "index"))
 }
+
+// PathFromTop is file as Git names it from the top of the working tree that
+// folder, one of its parents, is in. Only Git knows how the folder's own path
+// got there, through a link for instance.
+func PathFromTop(ctx context.Context, folder, file string) (string, error) {
+	prefix, err := gitexec.OutputIn(ctx, folder, nil, "rev-parse", "--show-prefix")
+	if err != nil {
+		return "", err
+	}
+	inFolder, err := filepath.Rel(folder, file)
+	return prefix + filepath.ToSlash(inFolder), err
+}
+
+// HasHistory reports whether a commit of the current branch touched path.
+func HasHistory(ctx context.Context, repoPath, path string) bool {
+	out, err := gitexec.OutputIn(ctx, repoPath, nil, "--literal-pathspecs", "log", "-1", "--format=%H", "--", path)
+	return err == nil && out != ""
+}
