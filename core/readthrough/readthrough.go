@@ -67,7 +67,6 @@ func Findings(ctx context.Context, repoPath string, r Range, off []string) (risk
 	return risk.CheckRange(ctx, repoPath, risk.Range{From: r.Base, To: tree, Head: r.Head, Env: env}, off)
 }
 
-// Moves is the code the range moves from one place to another.
 func Moves(ctx context.Context, repoPath string, r Range) (moved.Report, error) {
 	if r.Uncommitted {
 		return moved.Uncommitted(ctx, repoPath, r.Base)

@@ -16,7 +16,6 @@ interface ProposalsStripProps {
   onUndone: () => void
 }
 
-// Says how many conflicts need no decision, and offers to take back the ones accepted.
 function ProposalsStrip({ repoPath, paths, refreshKey, onReview, onUndone }: ProposalsStripProps) {
   const { confirm } = useDialogs()
   const conflicted = useStableValue(paths)

@@ -10,6 +10,7 @@ import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import { useAsyncData } from '../../lib/useAsyncData'
 import type { ReviewThreadsView } from '../../lib/useReviewThreads'
 import { shortSha } from '../../lib/text'
+import { revisionDiff } from './revisionDiff'
 import './CommitFileDiff.scss'
 
 interface CommitFileDiffProps {
@@ -45,10 +46,7 @@ function CommitFileDiff({
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [forced, setForced] = useState(false)
   const { data: diff, error } = useAsyncData(
-    () =>
-      origPath
-        ? DiffService.GetRenameDiff(repoPath, origPath, path, base, sha, forced, ignoreWhitespace)
-        : DiffService.GetRefDiff(repoPath, path, base, sha, forced, ignoreWhitespace),
+    () => revisionDiff(repoPath, { path, origPath }, base, sha, forced, ignoreWhitespace),
     [repoPath, path, origPath, base, sha, forced, ignoreWhitespace],
   )
   const moves = useMoves(diff, `${repoPath}:${base}:${sha}`, () => DiffService.GetMoves(repoPath, base, sha))

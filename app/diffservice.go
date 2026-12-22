@@ -47,7 +47,6 @@ func (s *DiffService) GetWorkingTreeDiff(repoPath, path string, force, ignoreWhi
 	return toFileDiff(fd), nil
 }
 
-// GetMoves is the code moved from one commit to another, in any of its files.
 func (s *DiffService) GetMoves(ctx context.Context, repoPath, from, to string) (moved.Report, error) {
 	return moved.Find(ctx, repoPath, nil, from, to)
 }

@@ -152,7 +152,7 @@ describe('CurrentClientApp embedding', () => {
 
     const views = [...document.querySelectorAll('.tab-bar button')].map((b) => b.textContent)
     expect(views).toEqual([expect.stringMatching(/^Changes/), 'History', 'Activity', 'Explore', 'Handoff', 'Releases'])
-    expect(workingCopy).toHaveClass('tab-active')
+    expect(workingCopy).toHaveAttribute('aria-current', 'page')
   })
 
   it("opens another worktree on Changes from its row in History, and shows none when they're off", async () => {
@@ -172,7 +172,9 @@ describe('CurrentClientApp embedding', () => {
     await userEvent.click(await screen.findByRole('row', { name: /^review, 2 uncommitted files/ }))
 
     await waitFor(() => expect(RepositoryService.OpenRepository).toHaveBeenLastCalledWith('/repos/review'))
-    await waitFor(() => expect(screen.getByRole('button', { name: /^Changes/ })).toHaveClass('tab-active'))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Changes/ })).toHaveAttribute('aria-current', 'page'),
+    )
     unmount()
 
     stubStartup(['/repos/app'], '/repos/app')

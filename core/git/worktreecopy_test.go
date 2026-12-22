@@ -16,17 +16,6 @@ import (
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
-func put(t *testing.T, dir, name, content string) {
-	t.Helper()
-	file := filepath.Join(dir, filepath.FromSlash(name))
-	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func contentOf(t *testing.T, dir, name string) string {
 	t.Helper()
 	content, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
@@ -39,16 +28,16 @@ func contentOf(t *testing.T, dir, name string) string {
 func worktreeCopyRepo(t *testing.T) (repo, worktree string) {
 	t.Helper()
 	repo = gittest.InitRepo(t)
-	put(t, repo, ".gitignore", ".env\nnode_modules/\nbuild/\n.worktrees/\n*.local\n")
-	put(t, repo, "build/kept.txt", "tracked")
+	gittest.WriteFile(t, repo, ".gitignore", ".env\nnode_modules/\nbuild/\n.worktrees/\n*.local\n")
+	gittest.WriteFile(t, repo, "build/kept.txt", "tracked")
 	gittest.Run(t, repo, "add", "-f", ".gitignore", "build/kept.txt")
 	gittest.Run(t, repo, "commit", "-qm", "first")
-	put(t, repo, ".env", "TOKEN=1")
-	put(t, repo, "conf/.env", "TOKEN=2")
-	put(t, repo, "build/out.txt", "built")
-	put(t, repo, "node_modules/a/index.js", "a")
-	put(t, repo, "node_modules/b/index.js", "b")
-	put(t, repo, "notes.txt", "untracked")
+	gittest.WriteFile(t, repo, ".env", "TOKEN=1")
+	gittest.WriteFile(t, repo, "conf/.env", "TOKEN=2")
+	gittest.WriteFile(t, repo, "build/out.txt", "built")
+	gittest.WriteFile(t, repo, "node_modules/a/index.js", "a")
+	gittest.WriteFile(t, repo, "node_modules/b/index.js", "b")
+	gittest.WriteFile(t, repo, "notes.txt", "untracked")
 	worktree = filepath.Join(repo, ".worktrees", "one")
 	if err := AddWorktree(context.Background(), repo, worktree, "one", true, ""); err != nil {
 		t.Fatal(err)
@@ -68,7 +57,7 @@ func TestIgnoredPathsAndTheIncludeFile(t *testing.T) {
 		{"node_modules/\n.env\n!conf/.env\nbuild/\nnotes.txt\n.gitignore\n", []IgnoredPath{{".env", true}, {"build/out.txt", true}, {"conf/.env", false}, {"node_modules/", true}}},
 		{"node_modules/a/\n", []IgnoredPath{{".env", false}, {"build/out.txt", false}, {"conf/.env", false}, {"node_modules/", false}, {"node_modules/a/index.js", true}}},
 	} {
-		put(t, repo, WorktreeIncludeFile, tt.include)
+		gittest.WriteFile(t, repo, WorktreeIncludeFile, tt.include)
 		got, err := IgnoredPaths(ctx, repo)
 		if err != nil || !reflect.DeepEqual(got, tt.want) {
 			t.Errorf("with %q = %+v, %v\nwant %+v", tt.include, got, err, tt.want)
@@ -78,13 +67,13 @@ func TestIgnoredPathsAndTheIncludeFile(t *testing.T) {
 
 func TestCopyIgnored(t *testing.T) {
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, worktree, "conf/.env", "its own")
-	put(t, repo, "secret.local", "only ignored where it came from")
-	put(t, worktree, ".gitignore", ".env\nnode_modules/\nbuild/\n")
+	gittest.WriteFile(t, worktree, "conf/.env", "its own")
+	gittest.WriteFile(t, repo, "secret.local", "only ignored where it came from")
+	gittest.WriteFile(t, worktree, ".gitignore", ".env\nnode_modules/\nbuild/\n")
 
 	// Itself too: the folder it's in is ignored, and would be copied into itself.
 	paths := []string{".env", "conf/.env", "build/out.txt", "build/kept.txt", "notes.txt", "node_modules/a/index.js", "node_modules/", "secret.local", ".worktrees/"}
-	put(t, repo, WorktreeIncludeFile, "node_modules/a/\n")
+	gittest.WriteFile(t, repo, WorktreeIncludeFile, "node_modules/a/\n")
 	got, err := CopyIgnored(context.Background(), repo, worktree, paths)
 	want := CopyResult{Files: 4, Secrets: []string{".env"}, Skipped: []CopySkip{
 		{Reason: CopyGone, Path: "build/kept.txt"},
@@ -104,7 +93,7 @@ func TestCopyIgnored(t *testing.T) {
 			t.Errorf("%s = %q, want %q", name, got, content)
 		}
 	}
-	put(t, worktree, ".env", "TOKEN=changed")
+	gittest.WriteFile(t, worktree, ".env", "TOKEN=changed")
 	if got := contentOf(t, repo, ".env"); got != "TOKEN=1" {
 		t.Errorf("changing the copy changed the original to %q", got)
 	}
@@ -120,17 +109,17 @@ func reasons(skipped []CopySkip) map[string]string {
 
 func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, repo, ".gitignore", "data/\nmixed/\nn/\n")
-	put(t, repo, "data/out.bin", "built")
-	put(t, repo, "data/sub/keep.env", "TOKEN=1")
-	put(t, repo, "mixed/.gitignore", "*.env\n")
-	put(t, repo, "mixed/a.env", "TOKEN=2")
+	gittest.WriteFile(t, repo, ".gitignore", "data/\nmixed/\nn/\n")
+	gittest.WriteFile(t, repo, "data/out.bin", "built")
+	gittest.WriteFile(t, repo, "data/sub/keep.env", "TOKEN=1")
+	gittest.WriteFile(t, repo, "mixed/.gitignore", "*.env\n")
+	gittest.WriteFile(t, repo, "mixed/a.env", "TOKEN=2")
 	// Ignores itself and all beside it, as Python's and Husky's folders do.
-	put(t, repo, ".venv/.gitignore", "*\n")
-	put(t, repo, ".venv/lib/a.py", "a")
-	put(t, repo, "n/repo/a.txt", "a")
+	gittest.WriteFile(t, repo, ".venv/.gitignore", "*\n")
+	gittest.WriteFile(t, repo, ".venv/lib/a.py", "a")
+	gittest.WriteFile(t, repo, "n/repo/a.txt", "a")
 	gittest.Run(t, filepath.Join(repo, "n/repo"), "init", "-q")
-	put(t, worktree, ".gitignore", "data/*\n!data/sub/\ndata/sub/*\n!data/sub/keep.env\nn/*\n!n/repo/\n")
+	gittest.WriteFile(t, worktree, ".gitignore", "data/*\n!data/sub/\ndata/sub/*\n!data/sub/keep.env\nn/*\n!n/repo/\n")
 
 	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"data/", "mixed/", "n/", ".venv/lib/a.py", ".venv/lib/"})
 	if err != nil {
@@ -161,10 +150,10 @@ func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
 
 func TestCopyIgnoredLeavesASubmodulesPlaceEmpty(t *testing.T) {
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, repo, ".gitignore", "lib/\n.worktrees/\n")
-	put(t, repo, "lib/.gitignore", "*\n")
-	put(t, repo, "lib/one/s.env", "TOKEN=1")
-	put(t, repo, "lib/two.txt", "two")
+	gittest.WriteFile(t, repo, ".gitignore", "lib/\n.worktrees/\n")
+	gittest.WriteFile(t, repo, "lib/.gitignore", "*\n")
+	gittest.WriteFile(t, repo, "lib/one/s.env", "TOKEN=1")
+	gittest.WriteFile(t, repo, "lib/two.txt", "two")
 	head := gittest.Run(t, repo, "rev-parse", "HEAD")
 	gittest.Run(t, worktree, "update-index", "--add", "--cacheinfo", "160000,"+head+",lib/one")
 	gittest.Run(t, worktree, "commit", "-qm", "a submodule")
@@ -183,16 +172,16 @@ func TestCopyIgnoredKnowsAFileByAnotherSpelling(t *testing.T) {
 		t.Skip("needs a disk that ignores case and how accents are written")
 	}
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, worktree, "Conf/app.env", "example")
+	gittest.WriteFile(t, worktree, "Conf/app.env", "example")
 	gittest.Run(t, worktree, "add", "-f", "Conf/app.env")
 	gittest.Run(t, worktree, "commit", "-qm", "an example")
 	gittest.Run(t, worktree, "sparse-checkout", "set", "--no-cone", "/*", "!/Conf/")
-	put(t, worktree, ".gitignore", "conf/\ndata/*\n!data/caf\u00e9.env\n")
-	put(t, repo, ".gitignore", "conf/\ndata/\nmixed/\n")
-	put(t, repo, "mixed/.GITIGNORE", "*.env\n")
-	put(t, repo, "mixed/a.env", "TOKEN=3")
-	put(t, repo, "conf/app.env", "TOKEN=1")
-	put(t, repo, "data/cafe\u0301.env", "TOKEN=2")
+	gittest.WriteFile(t, worktree, ".gitignore", "conf/\ndata/*\n!data/caf\u00e9.env\n")
+	gittest.WriteFile(t, repo, ".gitignore", "conf/\ndata/\nmixed/\n")
+	gittest.WriteFile(t, repo, "mixed/.GITIGNORE", "*.env\n")
+	gittest.WriteFile(t, repo, "mixed/a.env", "TOKEN=3")
+	gittest.WriteFile(t, repo, "conf/app.env", "TOKEN=1")
+	gittest.WriteFile(t, repo, "data/cafe\u0301.env", "TOKEN=2")
 
 	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/", "data/", "mixed/"})
 	want := map[string]string{
@@ -209,22 +198,24 @@ func TestCopyIgnoredCarriesOnPastAPathGitRefuses(t *testing.T) {
 		t.Skip("links need a privilege there, and names can't hold a colon")
 	}
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, repo, ".gitignore", ".env\n:*\nnode_modules/\n")
-	put(t, worktree, ".gitignore", ".env\n:*\nnode_modules/\n")
-	put(t, repo, ":memory:", "db")
-	put(t, repo, ":(x)y", "odd")
-	put(t, worktree, "other/own.txt", "own")
+	gittest.WriteFile(t, repo, ".gitignore", ".env\n:*\nnode_modules/\nconf/keys/\nkit/\n")
+	gittest.WriteFile(t, worktree, ".gitignore", ".env\n:*\nnode_modules/\nconf/keys/\n")
+	gittest.WriteFile(t, repo, "conf/keys/a.pem", "key")
+	gittest.WriteFile(t, repo, "kit/a.txt", "not ignored there")
+	gittest.WriteFile(t, repo, ":memory:", "db")
+	gittest.WriteFile(t, repo, ":(x)y", "odd")
+	gittest.WriteFile(t, worktree, "other/own.txt", "own")
 	if err := os.Symlink("other", filepath.Join(worktree, "conf")); err != nil {
 		t.Fatal(err)
 	}
 	if err := errors.Join(os.Mkdir(filepath.Join(worktree, "node_modules"), 0o755), os.Symlink("../other", filepath.Join(worktree, "node_modules/a"))); err != nil {
 		t.Fatal(err)
 	}
-	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/.env", ".env", ":memory:", ":(x)y", "node_modules/"})
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/.env", "conf/keys/", "kit/", ".env", ":memory:", ":(x)y", "node_modules/"})
 	if err != nil || got.Files != 4 {
 		t.Errorf("result = %+v, %v", got, err)
 	}
-	if why := reasons(got.Skipped); why["conf/.env"] != CopyFailed || why["node_modules/a"] != CopyKept {
+	if why := reasons(got.Skipped); why["conf/.env"] != CopyFailed || why["conf/keys/"] != CopyFailed || why["kit/"] != CopyNotIgnored || why["node_modules/a"] != CopyKept {
 		t.Errorf("left out %v", why)
 	}
 	if entries, _ := os.ReadDir(filepath.Join(worktree, "other")); len(entries) != 1 {
@@ -238,7 +229,7 @@ func TestCopyIgnoredLeavesOutWhatLeadsElsewhere(t *testing.T) {
 	}
 	repo, worktree := worktreeCopyRepo(t)
 	outside := t.TempDir()
-	put(t, outside, "private.txt", "private")
+	gittest.WriteFile(t, outside, "private.txt", "private")
 	for link, to := range map[string]string{
 		"node_modules/inside":   "a/index.js",
 		"node_modules/dangling": "later.js",
@@ -250,7 +241,7 @@ func TestCopyIgnoredLeavesOutWhatLeadsElsewhere(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	put(t, repo, "node_modules/linked/.git", "gitdir: ../../.git/worktrees/one\n")
+	gittest.WriteFile(t, repo, "node_modules/linked/.git", "gitdir: ../../.git/worktrees/one\n")
 	if err := os.Chmod(filepath.Join(repo, "node_modules/a"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -293,12 +284,12 @@ func TestCopyIgnoredTakesBackAFolderThatFailsHalfway(t *testing.T) {
 		t.Skip("needs a file that can't be read")
 	}
 	repo, worktree := worktreeCopyRepo(t)
-	put(t, repo, "node_modules/z/index.js", "z")
+	gittest.WriteFile(t, repo, "node_modules/z/index.js", "z")
 	if err := os.Chmod(filepath.Join(repo, "node_modules/b/index.js"), 0); err != nil {
 		t.Fatal(err)
 	}
 	// Kept, but nothing is said of it: the whole folder failed.
-	put(t, worktree, "node_modules/a/index.js", "own")
+	gittest.WriteFile(t, worktree, "node_modules/a/index.js", "own")
 
 	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"node_modules/", ".env"})
 	if err != nil || got.Files != 1 || len(got.Skipped) != 1 || got.Skipped[0].Reason != CopyFailed || got.Skipped[0].Path != "node_modules/" || got.Skipped[0].Detail == "" {
@@ -315,7 +306,7 @@ func TestCopyIgnoredTakesBackAFolderThatFailsHalfway(t *testing.T) {
 
 func TestAnOrdinaryCopyKeepsModeAndTime(t *testing.T) {
 	from, to := t.TempDir(), t.TempDir()
-	put(t, from, "run.sh", "#!/bin/sh\n")
+	gittest.WriteFile(t, from, "run.sh", "#!/bin/sh\n")
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	file := filepath.Join(from, "run.sh")
 	if err := errors.Join(os.Chmod(file, 0o500), os.Chtimes(file, when, when)); err != nil {
@@ -350,7 +341,7 @@ func TestRemovingAgainSaysWhatItCouldNotRemove(t *testing.T) {
 		t.Skip("needs a folder that can't be changed")
 	}
 	dir := gittest.InitRepo(t)
-	put(t, dir, "locked/.env", "TOKEN=1")
+	gittest.WriteFile(t, dir, "locked/.env", "TOKEN=1")
 	if err := os.Chmod(filepath.Join(dir, "locked"), 0o500); err != nil {
 		t.Fatal(err)
 	}

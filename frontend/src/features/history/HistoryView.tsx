@@ -74,7 +74,6 @@ interface HistoryViewProps {
   // The working tree's changed files, from the status App already holds;
   // with any, a row above HEAD says so and opens Changes.
   changedFiles?: number
-  // The other worktrees with uncommitted changes.
   worktrees?: WorktreeChanges[]
   onOpenWorktree?: (path: string) => void
   onOpenChanges?: () => void
@@ -88,7 +87,6 @@ interface HistoryViewProps {
 
 const NO_WORKTREES: WorktreeChanges[] = []
 
-// A commit, or a worktree's uncommitted changes.
 interface HistoryItem {
   commit?: CommitInfo
   tree?: WorkingTree

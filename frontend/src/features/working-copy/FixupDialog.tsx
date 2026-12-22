@@ -9,6 +9,7 @@ import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useStableValue } from '../../lib/useStableValue'
+import { toggled } from '../../lib/sets'
 import '../../components/chrome/dialog.scss'
 import { fixUp } from './fixUp'
 import './FixupDialog.scss'
@@ -43,13 +44,7 @@ function FixupDialog({ repoPath, paths, staged, onFixedUp, onClose }: FixupDialo
   const commits = new Map<string, FixupTargetInfo[]>()
   for (const target of targets ?? []) commits.set(target.sha, [...(commits.get(target.sha) ?? []), target])
 
-  const pick = (target: FixupTargetInfo, picked: boolean) =>
-    setLeft((was) => {
-      const next = new Set(was)
-      if (picked) next.delete(keyOf(target))
-      else next.add(keyOf(target))
-      return next
-    })
+  const pick = (target: FixupTargetInfo, picked: boolean) => setLeft((was) => toggled(was, keyOf(target), !picked))
 
   const run = () => {
     setRunning(true)

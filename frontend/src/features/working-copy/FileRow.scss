@@ -21,10 +21,8 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .file-row-landed {
-    @include patterns.arrived;
-  }
+.file-row-landed {
+  @include patterns.arrived;
 }
 
 [data-density='compact'] .file-row {

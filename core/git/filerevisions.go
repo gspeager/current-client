@@ -7,7 +7,6 @@ import (
 	"github.com/gspeager/current-client/core/gitexec"
 )
 
-// FileRevision is a commit that changed a file, and what it did to it.
 type FileRevision struct {
 	HistoryEntry
 	// Path is the file's name as of the commit.

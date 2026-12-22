@@ -49,7 +49,6 @@ func noCommits(ctx context.Context, repoPath string) bool {
 	return err != nil
 }
 
-// longestEdits is the longest time the map of edits goes back.
 const longestEdits = time.Hour
 
 type MapEditInfo struct {

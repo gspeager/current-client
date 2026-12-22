@@ -10,7 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/gspeager/current-client/core/gitexec"
 )
@@ -46,16 +47,15 @@ func Accept(ctx context.Context, repoPath string, acceptances []Acceptance) (*Ac
 		return nil, err
 	}
 	files, errs := make([]acceptedFile, len(acceptances)), make([]error, len(acceptances))
-	slots := make(chan struct{}, filesAtOnce)
-	var wg sync.WaitGroup
+	var g errgroup.Group
+	g.SetLimit(filesAtOnce)
 	for i, a := range acceptances {
-		slots <- struct{}{}
-		wg.Go(func() {
-			defer func() { <-slots }()
+		g.Go(func() error {
 			files[i], errs[i] = settle(ctx, repoPath, a)
+			return nil
 		})
 	}
-	wg.Wait()
+	_ = g.Wait()
 	var paths []string
 	for i, f := range files {
 		if errs[i] != nil {

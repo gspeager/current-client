@@ -61,8 +61,25 @@ func InitRepo(t testing.TB) string {
 
 func WriteFile(t testing.TB, dir, name, content string) {
 	t.Helper()
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+	file := filepath.Join(dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		t.Fatalf("WriteFile: %v", err)
+	}
+	if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+}
+
+// PartialClone clones origin without its files' contents. missing lists what the clone
+// still lacks, so a test can tell when something was fetched.
+func PartialClone(t testing.TB, origin string, args ...string) (dir string, missing func() string) {
+	t.Helper()
+	Run(t, origin, "config", "uploadpack.allowFilter", "true")
+	dir = filepath.Join(t.TempDir(), "partial")
+	args = append([]string{"clone", "-q", "--filter=blob:none"}, args...)
+	Run(t, origin, append(args, "file://"+filepath.ToSlash(origin), dir)...)
+	return dir, func() string {
+		return Output(t, dir, "rev-list", "--objects", "--all", "--missing=print")
 	}
 }
 

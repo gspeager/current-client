@@ -56,7 +56,6 @@ type File struct {
 	Whole bool
 }
 
-// Take is what a conflict becomes.
 type Take string
 
 const (

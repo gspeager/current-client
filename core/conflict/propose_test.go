@@ -176,6 +176,23 @@ func TestUndoBringsBackASettledFile(t *testing.T) {
 	}
 }
 
+func TestUndoBringsBackAFileThatCouldNotBeStaged(t *testing.T) {
+	dir := merged(t, "a\n", "b\nc\n", "c\nb\n")
+	before, file := onDisk(t, dir), mustRead(t, dir)
+	lock := filepath.Join(dir, ".git", "index.lock")
+	gittest.WriteFile(t, dir, ".git/index.lock", "")
+	accepted, err := Accept(t.Context(), dir, []Acceptance{{Path: "a.txt", Version: file.Version, Parts: []int{0}}})
+	if removeErr := os.Remove(lock); removeErr != nil {
+		t.Fatal(removeErr)
+	}
+	if err == nil || accepted == nil || onDisk(t, dir) != "b\nc\n" {
+		t.Fatalf("got %+v, %v, with %q", accepted, err, onDisk(t, dir))
+	}
+	if left, err := accepted.Undo(t.Context()); err != nil || len(left) > 0 || onDisk(t, dir) != before {
+		t.Errorf("undo left %q, %v, with %q", left, err, onDisk(t, dir))
+	}
+}
+
 func TestUndoThatCantWriteCanBeTriedAgain(t *testing.T) {
 	dir := merged(t, "a\n", "b\nc\n", "c\nb\n")
 	accepted := accept(t, dir, 0)

@@ -18,7 +18,6 @@ interface StackSectionProps {
   repoPath: string
   list: StackListInfo
   current: string | null
-  // The branches kept local.
   keptLocal: string[]
   inOperation: boolean
   // The root whose Restack dialog is open; also set from elsewhere, such as Go to anything.

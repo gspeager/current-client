@@ -107,7 +107,7 @@ type committedFile struct {
 	before time.Time
 }
 
-// committedHere is the files committed since a time by hand in this worktree. Git writes files as it moves HEAD any other way.
+// Leaves out every other way HEAD moves, since Git writes the files then.
 func committedHere(ctx context.Context, path string, since, before time.Time) ([]committedFile, error) {
 	moves, err := git.Reflog(ctx, path, recentMoves)
 	if err != nil {
