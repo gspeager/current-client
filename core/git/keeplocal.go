@@ -1,7 +1,10 @@
 package git
 
 import (
+	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -29,6 +32,18 @@ func SetKeepLocal(ctx context.Context, repoPath, branch string, on bool) error {
 
 // KeptLocal is the branches marked with SetKeepLocal.
 func KeptLocal(ctx context.Context, repoPath string) ([]string, error) {
+	kept, err := cachedByRefs(ctx, repoPath, "kept-local", func() ([]string, error) { return readKeptLocal(ctx, repoPath) })
+	return slices.Clone(kept), err
+}
+
+func readKeptLocal(ctx context.Context, repoPath string) ([]string, error) {
+	// Most repositories have no mark, and need no process to say so.
+	if common, err := CommonDir(ctx, repoPath); err == nil {
+		config, err := os.ReadFile(filepath.Join(common, "config"))
+		if err == nil && !bytes.Contains(bytes.ToLower(config), []byte(keepLocalKey)) {
+			return nil, nil
+		}
+	}
 	result, err := gitexec.Run(ctx, gitexec.Command{
 		Dir:  repoPath,
 		Args: []string{"config", "--local", "-z", "--get-regexp", `^branch\..*\.` + keepLocalKey + "$"},
@@ -45,9 +60,6 @@ func KeptLocal(ctx context.Context, repoPath string) ([]string, error) {
 		if key, value, _ := strings.Cut(entry, "\n"); configTrue(value) {
 			marked = append(marked, strings.TrimSuffix(strings.TrimPrefix(key, "branch."), "."+keepLocalKey))
 		}
-	}
-	if len(marked) == 0 {
-		return nil, nil
 	}
 	branches, err := ListBranches(ctx, repoPath)
 	if err != nil {

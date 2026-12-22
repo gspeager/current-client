@@ -214,6 +214,7 @@ describe('BranchSidebar', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Allow pushing' }))
     expect(BranchService.SetKeepLocal).toHaveBeenLastCalledWith(REPO, 'feature', false)
     await waitFor(() => expect(screen.queryByRole('img', { name: /Kept local/ })).not.toBeInTheDocument())
+    expect(screen.queryByText(/git push in a terminal still does/)).not.toBeInTheDocument()
   })
 
   it('opens a branch on the host, as its merge request when known and its tree otherwise', async () => {

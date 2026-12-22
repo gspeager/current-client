@@ -342,11 +342,12 @@ function BranchSidebar({
   // Git refuses a checkout mid-operation, so the rows say so instead of failing.
   const blocked = conflict ? `Finish the ${operationNoun(conflict.operation)} first` : null
   const localOpen = sections.isOpen('branches-local', true)
-  const { deleted, squashed, keptLocal } = actions
+  const { deleted, squashed } = actions
+  // Until its mark goes, here or from the dialog a push shows.
+  const keptLocal = branches?.find((b) => b.keptLocal && b.name === actions.keptLocal)
   const keptLocalOn =
     keptLocal &&
-    (remoteBranches?.find((name) => localNameFor(name, remoteNames) === keptLocal) ??
-      branches?.find((b) => b.name === keptLocal)?.upstream)
+    (remoteBranches?.find((name) => localNameFor(name, remoteNames) === keptLocal.name) ?? keptLocal.upstream)
   const remoteOpen = sections.isOpen('branches-remote', false)
 
   return (
@@ -435,7 +436,7 @@ function BranchSidebar({
         {keptLocal && (
           <p className="branch-sidebar-notice branch-sidebar-kept-local" role="status">
             <span>
-              Current Client won&apos;t push {keptLocal}. git push in a terminal still does.
+              Current Client won&apos;t push {keptLocal.name}. git push in a terminal still does.
               {keptLocalOn && ` What's already on ${keptLocalOn} stays there.`}
             </span>
             <button type="button" aria-label="Dismiss" title="Dismiss" onClick={() => actions.setKeptLocal(null)}>
