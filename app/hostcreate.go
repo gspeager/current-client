@@ -121,6 +121,9 @@ func changeTemplate(repoPath string, info HostInfo) string {
 // The created change goes straight into the cache so the branch shows it
 // without a refresh.
 func (s *HostService) CreateChange(repoPath, branch string, input NewChangeInput) (hostapi.Change, error) {
+	if err := refuseKeptLocal(context.Background(), repoPath, keepLocalAsk{Kind: askBranches, Names: []string{branch}}); err != nil {
+		return hostapi.Change{}, err
+	}
 	_, info, err := requireHost(repoPath)
 	if err != nil {
 		return hostapi.Change{}, err

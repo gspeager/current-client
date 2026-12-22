@@ -12,7 +12,7 @@ import (
 )
 
 func TestPredict(t *testing.T) {
-	dir := gittest.InitRepo(t)
+	dir := emptyRepo(t)
 	gittest.CommitFile(t, dir, "shared.txt", "base\n", "edit shared.txt")
 	gittest.CommitFile(t, dir, "other.txt", "base\n", "edit other.txt")
 
@@ -58,7 +58,7 @@ func TestPredict(t *testing.T) {
 }
 
 func TestPredictEmptyRepository(t *testing.T) {
-	dir := gittest.InitRepo(t)
+	dir := emptyRepo(t)
 	if got, err := Predict(context.Background(), dir); err != nil || got != nil {
 		t.Errorf("Predict = %+v, %v; want nothing for a repository with no commits", got, err)
 	}
@@ -71,7 +71,7 @@ func TestPredictFallsBackToOneMergeAtATime(t *testing.T) {
 	}
 	t.Cleanup(func() { mergeBatch = git.MergeConflictsBatch })
 
-	dir := gittest.InitRepo(t)
+	dir := emptyRepo(t)
 	gittest.CommitFile(t, dir, "shared.txt", "base\n", "base")
 	gittest.Run(t, dir, "switch", "-c", "conflicting")
 	gittest.CommitFile(t, dir, "shared.txt", "theirs\n", "theirs")
@@ -103,7 +103,7 @@ func TestPredictWithABranchOfUnrelatedHistory(t *testing.T) {
 			mergeBatch = tt.mergeBatch
 			t.Cleanup(func() { mergeBatch = git.MergeConflictsBatch })
 
-			dir := gittest.InitRepo(t)
+			dir := emptyRepo(t)
 			gittest.CommitFile(t, dir, "shared.txt", "base\n", "base")
 			gittest.Run(t, dir, "switch", "-c", "conflicting")
 			gittest.CommitFile(t, dir, "shared.txt", "theirs\n", "theirs")
@@ -133,7 +133,7 @@ func branchNames(overlaps []Overlap) []string {
 // committed this many days ago, each one local and on origin.
 func agedConflicts(t *testing.T, headDays int, branchDays ...int) string {
 	t.Helper()
-	dir := gittest.InitRepo(t)
+	dir := emptyRepo(t)
 	commit := func(content string, days int) {
 		when := fmt.Sprintf("%d +0000", time.Now().AddDate(0, 0, -days).Unix())
 		t.Setenv("GIT_AUTHOR_DATE", when)

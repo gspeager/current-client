@@ -88,7 +88,10 @@
 
 .branch-sidebar-error {
   @include patterns.panel-error;
+}
 
+.branch-sidebar-error,
+.branch-sidebar-kept-local {
   display: flex;
   align-items: flex-start;
   gap: var(--space-xs);

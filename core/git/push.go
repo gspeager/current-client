@@ -10,24 +10,24 @@ import (
 // PushOutput returns what the remote printed, where a host puts a link to
 // create a merge request / pull request.
 func PushOutput(ctx context.Context, repoPath string) (string, error) {
-	result, err := gitexec.RunIn(ctx, repoPath, "push")
+	result, err := push(ctx, repoPath)
 	return result.Stderr, err
 }
 
 func PushSetUpstreamOutput(ctx context.Context, repoPath, remote, branch string) (string, error) {
-	result, err := gitexec.RunIn(ctx, repoPath, "push", "--set-upstream", remote, branch)
+	result, err := push(ctx, repoPath, "--set-upstream", remote, branch)
 	return result.Stderr, err
 }
 
 func PushTags(ctx context.Context, repoPath, remote string) error {
-	_, err := gitexec.RunIn(ctx, repoPath, "push", remote, "--tags")
+	_, err := push(ctx, repoPath, remote, "--tags")
 	return err
 }
 
 // ForcePush uses --force-with-lease so it can't discard commits pushed by
 // someone else since the last fetch.
 func ForcePush(ctx context.Context, repoPath, remote, branch string) error {
-	_, err := gitexec.RunIn(ctx, repoPath, "push", "--force-with-lease", remote, branch)
+	_, err := push(ctx, repoPath, "--force-with-lease", remote, branch)
 	return err
 }
 
@@ -60,7 +60,7 @@ func ForcePushUpstreamOver(ctx context.Context, repoPath, expected string) error
 	if expected != "" {
 		lease += "=" + remoteRef + ":" + expected
 	}
-	_, err = gitexec.RunIn(ctx, repoPath, "push", lease, remote, "HEAD:"+remoteRef)
+	_, err = push(ctx, repoPath, lease, remote, "HEAD:"+remoteRef)
 	return err
 }
 

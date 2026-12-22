@@ -396,14 +396,13 @@ func UndoRestack(ctx context.Context, repoPath string, moves []StackMove) error 
 // PushStack pushes every layer with --force-with-lease, all or none where the
 // server can do that, so a rejected layer can't leave the rest out of step.
 func PushStack(ctx context.Context, repoPath, remote string, branches []string) error {
-	args := []string{"push", "--force-with-lease", remote}
+	args := []string{"--force-with-lease", remote}
 	for _, branch := range branches {
 		args = append(args, "refs/heads/"+branch+":refs/heads/"+branch)
 	}
-	atomic := append([]string{args[0], "--atomic"}, args[1:]...)
-	_, err := gitexec.RunIn(ctx, repoPath, atomic...)
+	_, err := push(ctx, repoPath, append([]string{"--atomic"}, args...)...)
 	if atomicRefused(err) {
-		_, err = gitexec.RunIn(ctx, repoPath, args...)
+		_, err = push(ctx, repoPath, args...)
 	}
 	if err != nil {
 		return err

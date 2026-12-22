@@ -26,41 +26,56 @@ export function useCommitHistory(
   const [error, setError] = useState<string | null>(null)
   // Pages requested before the latest repo/filter change are discarded.
   const generation = useRef(0)
+  // Known at once, where the state waits for a render: a page asked for in between
+  // would load the same commits again, and one that came would be added to a list
+  // that was just cleared.
+  const settled = useRef(true)
+  const ended = useRef(false)
+  const loaded = useRef<CommitInfo[]>([])
 
-  const fetchPage = (skip: number, limit: number) => {
+  const fetchPage = (limit: number) => {
     const requested = generation.current
+    settled.current = false
     setLoading(true)
-    HistoryService.GetHistory(repoPath, limit, skip, filter)
+    HistoryService.GetHistory(repoPath, limit, loaded.current.length, filter)
       .then((page) => {
         if (requested !== generation.current) return
-        setCommits((prev) => [...prev, ...page])
-        if (page.length < limit) setDone(true)
+        loaded.current = [...loaded.current, ...page]
+        setCommits(loaded.current)
+        if (page.length < limit) {
+          ended.current = true
+          setDone(true)
+        }
       })
       .catch((err: unknown) => {
         if (requested === generation.current) setError(errorMessage(err))
       })
       .finally(() => {
-        if (requested === generation.current) setLoading(false)
+        if (requested !== generation.current) return
+        settled.current = true
+        setLoading(false)
       })
   }
 
   const loadMore = useEventCallback(() => {
-    if (loading || done) return
-    fetchPage(commits.length, PAGE_SIZE)
+    if (!settled.current || ended.current) return
+    fetchPage(PAGE_SIZE)
   })
 
   // Loads every commit down to a row a jump has asked for.
   const loadThrough = useEventCallback((row: number) => {
-    if (loading || done || row < commits.length) return
-    fetchPage(commits.length, row - commits.length + PAGE_SIZE)
+    if (!settled.current || ended.current || row < loaded.current.length) return
+    fetchPage(row - loaded.current.length + PAGE_SIZE)
   })
 
   const restart = useEventCallback(() => {
     generation.current++
-    setCommits([])
+    ended.current = false
+    loaded.current = []
+    setCommits(loaded.current)
     setDone(false)
     setError(null)
-    fetchPage(0, initialLoadThrough ? initialLoadThrough + 50 : PAGE_SIZE)
+    fetchPage(initialLoadThrough ? initialLoadThrough + 50 : PAGE_SIZE)
   })
   const { ref, since, until, author, type, firstParent } = filter
   useEffect(restart, [restart, repoPath, ref, since, until, author, type, firstParent])
