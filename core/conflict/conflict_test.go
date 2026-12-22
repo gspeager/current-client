@@ -125,6 +125,14 @@ func TestReadFindsTheConflicts(t *testing.T) {
 			want: []string{"New\n=======\n" + far + "||Old\n=======\n" + far, "=" + heading("Next")}},
 		{name: "one of its two parts in the merge that has the base", base: "a\nb\nc\n", ours: "A\n" + far + "C\n", theirs: "AA\n" + far + "CC\n",
 			want: []string{"A\n|AA\n", "=" + far, "C\n|CC\n"}},
+		{name: "both sides starting and ending with the same new lines", base: "a\n", ours: "x\nA\ny\n", theirs: "x\nAA\ny\n",
+			want: []string{"=x\n", "A\n|AA\n|a\n", "=y\n"}},
+		{name: "the second of those two parts, with the first settled", base: "a\nb\nc\n", ours: "A\n" + far + "C\n", theirs: "AA\n" + far + "CC\n",
+			edit: func(disk string) string {
+				_, rest, _ := strings.Cut(disk, ">>>>>>> feature\n")
+				return "A\n" + rest
+			},
+			want: []string{"=A\n" + far, "C\n|CC\n"}},
 		{name: "one settled by hand already", base: "a\n" + far + "b\n", ours: "A\n" + far + "B\n", theirs: "AA\n" + far + "BB\n",
 			edit: func(disk string) string {
 				_, rest, _ := strings.Cut(disk, ">>>>>>> feature\n")
@@ -227,6 +235,19 @@ func TestAFileWithoutPartsIsWhole(t *testing.T) {
 	}{
 		{"binary", func(t *testing.T) string { return merged(t, "a\x00", "b\x00", "c\x00") }},
 		{"a carriage return within a line", func(t *testing.T) string { return merged(t, "a\n", "A\rA\n", "AA\n") }},
+		{"an example of a conflict that can open one line earlier", func(t *testing.T) string {
+			example := func(line string) string { return "Example:\n<<<<<<< HEAD\n" + line + "\n=======\nx\n>>>>>>> y\n" }
+			return merged(t, example("a"), example("A"), example("AA"))
+		}},
+		{"more conflicts than are settled by hand", func(t *testing.T) string {
+			var sides [3]strings.Builder
+			for i := range mostConflicts + 1 {
+				for side := range sides {
+					fmt.Fprintf(&sides[side], "%d by %d\n%d\n%d\n%d\n%d\n", i, side, i, i, i, i)
+				}
+			}
+			return merged(t, sides[0].String(), sides[1].String(), sides[2].String())
+		}},
 		{"one Git is told not to merge", func(t *testing.T) string {
 			dir := repo(t, "a\n", "A\n", "AA\n")
 			gittest.WriteFile(t, dir, ".git/info/attributes", "*.txt -merge")

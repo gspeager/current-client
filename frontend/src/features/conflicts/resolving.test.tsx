@@ -258,13 +258,44 @@ describe('resolving a conflicted file', () => {
   it('takes no typing while marking it resolved writes the file', async () => {
     let written: () => void = () => {}
     vi.mocked(ConflictService.SaveConflictFile).mockReturnValue(new Promise<void>((r) => (written = r)) as never)
-    show()
+    const { rerender } = show()
     await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
     await userEvent.click(within(await region(2)).getByRole('button', { name: /^Use feature/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
     await waitFor(() => expect(result(1)).toHaveAttribute('readonly'))
     await act(async () => written())
     expect(StatusService.StageFile).toHaveBeenCalledWith(REPO, PATH)
+    // Nor until the status says what became of it.
+    expect(result(1)).toHaveAttribute('readonly')
+    rerender(view([conflicted]))
+    await waitFor(() => expect(result(1)).not.toHaveAttribute('readonly'))
+  })
+
+  it('can be edited again when it could not be marked resolved', async () => {
+    vi.mocked(StatusService.StageFile).mockRejectedValue(new Error('The index is locked.'))
+    show()
+    await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
+    await userEvent.click(within(await region(2)).getByRole('button', { name: /^Use feature/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mark resolved' }))
+    expect(await screen.findByText(/The index is locked/)).toBeInTheDocument()
+    expect(result(1)).not.toHaveAttribute('readonly')
+  })
+
+  it('shows a failed save only on its own file', async () => {
+    let fail: (err: Error) => void = () => {}
+    vi.mocked(ConflictService.SaveConflictFile).mockReturnValue(new Promise((_, reject) => (fail = reject)) as never)
+    const other = fileStatus('src/b.ts', { indexStatus: 'U', worktreeStatus: 'U', conflicted: true })
+    renderWithDialogs(view([conflicted, other]))
+    await userEvent.click(screen.getByRole('button', { name: PATH }))
+    await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'src/b.ts' }))
+    await region(1)
+    await act(async () => fail(new Error('The disk is full.')))
+    expect(screen.queryByText(/The disk is full/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: PATH }))
+    expect(await screen.findByText(/The disk is full/)).toBeInTheDocument()
+    expect(result(1)).toHaveValue('AA')
   })
 
   it('goes back to what was typed after taking a side', async () => {
@@ -289,6 +320,9 @@ describe('resolving a conflicted file', () => {
     await userEvent.type(result(1), '{Enter}')
     expect(result(1)).toHaveAttribute('placeholder', 'One blank line')
     expect(within(first).getByRole('group', { name: 'feature' })).toHaveTextContent('One blank line')
+    await userEvent.type(result(1), 'x')
+    expect(result(1)).toHaveValue('\nx')
+    await userEvent.type(result(1), '{Backspace}{Backspace}{Enter}')
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(saved()[0][3]).toEqual([
       { part: 0, take: 'text', text: '\n' },

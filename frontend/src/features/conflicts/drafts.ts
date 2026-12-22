@@ -14,8 +14,9 @@ export interface Choice {
 export interface ConflictDraft {
   file: ConflictFileInfo
   choices: Record<number, Choice>
-  // Being written to the file, so it can't be changed.
-  saving?: boolean
+  // Being written to the file, or written and to be read again with the next status, so
+  // it can't be changed.
+  saving?: 'writing' | 'written'
   // Set once it's in the file, to what was read before, until the file is read again.
   savedFrom?: ConflictFileInfo | null
 }
@@ -34,7 +35,7 @@ export const conflictDraft = (repoPath: string, path: string) => drafts.get(keyO
 // What was chosen and isn't in the file yet.
 export const unsavedDraft = (repoPath: string, path: string) => {
   const draft = conflictDraft(repoPath, path)
-  return draft?.savedFrom === undefined ? draft : null
+  return draft?.savedFrom === undefined && draft?.saving !== 'written' ? draft : null
 }
 
 export function setConflictDraft(repoPath: string, path: string, draft: ConflictDraft | null) {
@@ -46,11 +47,11 @@ export function setConflictDraft(repoPath: string, path: string, draft: Conflict
 export const useConflictDraft = (repoPath: string, path: string | null) =>
   useSyncExternalStore(subscribe, () => (path === null ? null : conflictDraft(repoPath, path)))
 
-// Drops what was for files that are no longer in conflict.
+// Drops what was for files that are no longer in conflict, and what's written.
 export function keepConflictDrafts(repoPath: string, conflicted: string[]) {
-  for (const key of drafts.keys()) {
+  for (const [key, { saving }] of drafts) {
     const [repo, path] = key.split('\0')
-    if (repo === repoPath && !conflicted.includes(path)) setConflictDraft(repo, path, null)
+    if (repo === repoPath && (saving === 'written' || !conflicted.includes(path))) setConflictDraft(repo, path, null)
   }
 }
 
@@ -63,7 +64,7 @@ export async function saveConflictDraft(repoPath: string, path: string) {
     take,
     text,
   }))
-  setConflictDraft(repoPath, path, { ...draft, saving: true })
+  setConflictDraft(repoPath, path, { ...draft, saving: 'writing' })
   try {
     await ConflictService.SaveConflictFile(repoPath, path, draft.file.version, choices)
   } catch (err) {

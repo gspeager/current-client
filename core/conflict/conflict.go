@@ -416,7 +416,7 @@ const mostLikeMarkers = 16
 // regions is the conflicts that the one opened at from can be. certain is false when
 // there can be others or there's more than one.
 func regions(all []string, from, size int, left, right, base *version) (found []region, certain bool) {
-	seen := 0
+	seen, opensLater := 0, false
 	// A longer block isn't in a side either once a shorter one isn't.
 	ours := func(end int) bool {
 		_, ok := left.find(strings.Join(all[from+1:end], ""))
@@ -440,6 +440,10 @@ func regions(all []string, from, size int, left, right, base *version) (found []
 			if seen++; seen > mostLikeMarkers {
 				return nil, false
 			}
+			// The conflict can open at a later one of these.
+			if slices.ContainsFunc(all[from+1:bar], func(line string) bool { return marks(line, '<', size) }) {
+				opensLater = true
+			}
 			for at := middle + 1; at < len(all); at++ {
 				if !marks(all[at], '>', size) {
 					continue
@@ -459,7 +463,7 @@ func regions(all []string, from, size int, left, right, base *version) (found []
 			}
 		}
 	}
-	return found, len(found) < 2
+	return found, len(found) == 0 || len(found) == 1 && !opensLater
 }
 
 // at is where the lines from a marker on are this conflict's, with its sides and base.
@@ -557,28 +561,15 @@ func addBase(ctx context.Context, repoPath string, parts []raw, side [4]string) 
 		return
 	}
 	all := joinableIn(merged)
-	found := make([]run, len(missing))
-	uses := make([]int, len(merged))
 	for i, p := range missing {
 		runs := all.holding(unix(p.ours), unix(p.theirs))
 		if len(runs) > 1 && len(merged) == len(missing) {
 			runs = slices.DeleteFunc(runs, func(r run) bool { return r.first != i })
 		}
-		if len(runs) == 1 {
-			found[i] = runs[0]
-			for at := range runs[0].count {
-				uses[runs[0].first+at]++
-			}
+		// Nor is a run there where both sides made the same change in between.
+		if len(runs) == 1 && runs[0].isAll(p) && (runs[0].count == 1 || holds(side[1], runs[0].base)) {
+			p.base, p.hasBase = runs[0].base, true
 		}
-	}
-	for i, p := range missing {
-		// Two conflicts here can be parts of one there, and which part has what isn't
-		// known. Nor is a run there where both sides made the same change in between.
-		one := found[i]
-		if one.count == 0 || slices.Max(uses[one.first:one.first+one.count]) > 1 || one.count > 1 && !holds(side[1], one.base) {
-			continue
-		}
-		p.base, p.hasBase = one.base, true
 	}
 }
 
@@ -619,8 +610,21 @@ func joinableIn(merged []remerged) joinable {
 }
 
 type run struct {
-	first, count int
-	base         string
+	first, count       int
+	ours, theirs, base string
+}
+
+// isAll is false where Git made two conflicts of the run, so that what each started from
+// isn't known. It leaves out lines both sides start or end with.
+func (r run) isAll(p *raw) bool {
+	ours, theirs := lines(r.ours), lines(r.theirs)
+	for len(ours) > 0 && len(theirs) > 0 && ours[0] == theirs[0] {
+		ours, theirs = ours[1:], theirs[1:]
+	}
+	for len(ours) > 0 && len(theirs) > 0 && ours[len(ours)-1] == theirs[len(theirs)-1] {
+		ours, theirs = ours[:len(ours)-1], theirs[:len(theirs)-1]
+	}
+	return len(lines(p.ours)) >= len(ours) && len(lines(p.theirs)) >= len(theirs)
 }
 
 // holding is the runs of the fewest conflicts that have the lines on each side.
@@ -645,7 +649,7 @@ func (j joinable) holding(ours, theirs string) []run {
 			if len(runs) > 0 && count < runs[0].count {
 				runs = nil
 			}
-			runs = append(runs, run{from, count, block(2)})
+			runs = append(runs, run{from, count, block(0), block(1), block(2)})
 			break
 		}
 	}
