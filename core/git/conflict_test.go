@@ -277,6 +277,16 @@ func TestConflictSidesAreNamedByBranch(t *testing.T) {
 	if got, err := ConflictSides(ctx, dir); err != nil || got != (ConflictSideNames{Ours: "main", Theirs: short}) {
 		t.Fatalf("cherry-pick: sides = %+v, %v; want main and %s", got, err, short)
 	}
+	gittest.Run(t, dir, "cherry-pick", "--abort")
+
+	// A stash leaves conflicts without an operation.
+	gittest.Run(t, dir, "checkout", "-q", "theirs", "--", "file.txt")
+	gittest.Run(t, dir, "stash", "push", "-q")
+	gittest.CommitFile(t, dir, "file.txt", "later\n", "later")
+	gittest.RunFails(t, dir, "stash", "pop")
+	if got, err := ConflictSides(ctx, dir); err != nil || got != (ConflictSideNames{Ours: "main", Theirs: "the other side"}) {
+		t.Fatalf("stash pop: sides = %+v, %v; want main and the other side", got, err)
+	}
 }
 
 func TestKeepConflictSide(t *testing.T) {

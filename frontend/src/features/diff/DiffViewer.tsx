@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronUp, ClipboardCheck, FileCode, Image, List } from 'lucide-react'
+import { ClipboardCheck, FileCode, Image, List } from 'lucide-react'
 import { DiffService, type FileDiff, type ReadThroughNote, type ReviewThread } from '@current-client-bindings/app'
 import type { Block } from '@current-client-bindings/core/moved'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
@@ -23,6 +23,7 @@ import { movedLines, type OpenMove } from './moves'
 import { useLineSelection } from './useLineSelection'
 import ReviewThreadBlock from './ReviewThreadBlock'
 import DiffMinimap from './DiffMinimap'
+import StepFooter from './StepFooter'
 import PendingCommentBlock from '../review/PendingCommentBlock'
 import ReviewComposer from '../review/ReviewComposer'
 import ReviewDialog from '../review/ReviewDialog'
@@ -495,29 +496,12 @@ function DiffViewer({
       )}
       {menu && <ContextMenu state={menu} onClose={() => setMenu(null)} />}
       {diff.conflicted && blocks.blockStarts.length > 0 && (
-        <div className="diff-conflict-footer">
-          <span>
-            Block {Math.min(currentBlock, blocks.blockStarts.length - 1) + 1} of {blocks.blockStarts.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => stepBlock(-1)}
-            disabled={currentBlock === 0}
-            aria-label="Previous block"
-            title="Previous block"
-          >
-            <ChevronUp size={14} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={() => stepBlock(1)}
-            disabled={currentBlock >= blocks.blockStarts.length - 1}
-            aria-label="Next block"
-            title="Next block"
-          >
-            <ChevronDown size={14} strokeWidth={1.75} />
-          </button>
-        </div>
+        <StepFooter
+          what="block"
+          current={Math.min(currentBlock, blocks.blockStarts.length - 1)}
+          total={blocks.blockStarts.length}
+          onStep={stepBlock}
+        />
       )}
     </div>
   )

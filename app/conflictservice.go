@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	"github.com/gspeager/current-client/core/conflict"
 	"github.com/gspeager/current-client/core/git"
 )
 
@@ -76,4 +77,46 @@ func (s *ConflictService) KeepSide(repoPath, path, side string) error {
 // ConflictMarkerLine is the first conflict marker's line, or 0 when there is none.
 func (s *ConflictService) ConflictMarkerLine(repoPath, path string) (int, error) {
 	return git.ConflictMarkerLine(repoPath, path)
+}
+
+type ConflictPartInfo struct {
+	Conflict bool   `json:"conflict"`
+	Text     string `json:"text"`
+	Ours     string `json:"ours"`
+	Theirs   string `json:"theirs"`
+	Base     string `json:"base"`
+	HasBase  bool   `json:"hasBase"`
+}
+
+type ConflictFileInfo struct {
+	Version string             `json:"version"`
+	Parts   []ConflictPartInfo `json:"parts"`
+	Whole   bool               `json:"whole"`
+}
+
+// ConflictChoiceInfo is what a part becomes: "ours", "theirs", "ours-theirs",
+// "theirs-ours", or "text".
+type ConflictChoiceInfo struct {
+	Part int    `json:"part"`
+	Take string `json:"take"`
+	Text string `json:"text"`
+}
+
+func (s *ConflictService) GetConflictFile(repoPath, path string) (ConflictFileInfo, error) {
+	file, err := conflict.Read(context.Background(), repoPath, path)
+	if err != nil {
+		return ConflictFileInfo{}, err
+	}
+	return ConflictFileInfo{
+		Version: file.Version,
+		Parts:   mapSlice(file.Parts, func(p conflict.Part) ConflictPartInfo { return ConflictPartInfo(p) }),
+		Whole:   file.Whole,
+	}, nil
+}
+
+// SaveConflictFile writes the choices into the file, and stages nothing.
+func (s *ConflictService) SaveConflictFile(repoPath, path, version string, choices []ConflictChoiceInfo) error {
+	return conflict.Write(context.Background(), repoPath, path, version, mapSlice(choices, func(c ConflictChoiceInfo) conflict.Choice {
+		return conflict.Choice{Part: c.Part, Take: conflict.Take(c.Take), Text: c.Text}
+	}))
 }

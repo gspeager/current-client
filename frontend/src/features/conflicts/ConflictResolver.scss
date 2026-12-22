@@ -1,0 +1,248 @@
+@use '../../styles/patterns';
+
+.conflict-resolver {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.conflict-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.conflict-headers,
+.conflict-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.conflict-headers {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-raised);
+  background: var(--surface-low);
+}
+
+.conflict-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  height: var(--h-row-tree);
+  padding: 0 var(--space-sm);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.conflict-header-dot {
+  @include patterns.dot;
+
+  flex-shrink: 0;
+  background: var(--outline);
+}
+
+.conflict-header-name {
+  @include patterns.truncate;
+}
+
+.conflict-lines,
+.conflict-field pre,
+.conflict-field textarea {
+  margin: 0;
+  padding: 0 var(--space-sm);
+  font: var(--code);
+  white-space: pre;
+  tab-size: 4;
+}
+
+.conflict-lines {
+  overflow-x: auto;
+  color: var(--on-surface-variant);
+}
+
+.conflict-scroll-wrapped :is(.conflict-lines, .conflict-field pre, .conflict-field textarea) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.conflict-none {
+  margin: 0;
+  padding: 0 var(--space-sm);
+  color: var(--outline);
+  font: var(--ui-xs);
+  line-height: 20px;
+}
+
+// The hidden text gives the field its height.
+.conflict-field {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+
+  pre,
+  textarea {
+    grid-area: 1 / 1;
+    min-width: 0;
+    border: none;
+  }
+
+  pre {
+    visibility: hidden;
+    overflow: hidden;
+  }
+
+  textarea {
+    width: 100%;
+    height: 100%;
+    background: none;
+    color: var(--on-surface);
+    resize: none;
+    overflow-y: hidden;
+
+    &::placeholder {
+      color: var(--outline);
+      font: var(--ui-xs);
+      line-height: 20px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.conflict-fold {
+  @include patterns.eased;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  width: 100%;
+  height: var(--h-micro);
+  padding: 0 var(--space-sm);
+  background: var(--surface-low);
+  border: none;
+  color: var(--outline);
+  font: var(--ui-xs);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--on-surface);
+  }
+}
+
+.conflict-part {
+  border-block: var(--border-structure);
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+
+.conflict-part-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: var(--h-row-table);
+  padding: 0 var(--space-sm);
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font: var(--ui-xs);
+}
+
+.conflict-part-current .conflict-part-bar {
+  box-shadow: inset 2px 0 0 0 var(--on-surface-variant);
+}
+
+.conflict-part-settled {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  color: var(--tertiary);
+}
+
+.conflict-base-toggle,
+.conflict-use {
+  @include patterns.micro-button;
+
+  color: var(--on-surface);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-high);
+  }
+
+  @include patterns.disabled;
+}
+
+.conflict-base-toggle {
+  margin-left: auto;
+}
+
+.conflict-base {
+  background: var(--surface-lowest);
+  border-bottom: var(--border-divider);
+}
+
+.conflict-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--space-xs);
+}
+
+.conflict-column-ours,
+.conflict-column-theirs {
+  background: color-mix(in srgb, var(--side) 9%, transparent);
+  box-shadow: inset 2px 0 0 0 var(--side);
+}
+
+.conflict-column-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+}
+
+.conflict-use {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 100%;
+
+  > span:first-child {
+    @include patterns.truncate;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--surface-highest);
+    border-color: var(--on-surface-variant);
+  }
+}
+
+// Too narrow for three, so the sides stack with the result under them.
+@container (max-width: 640px) {
+  .conflict-headers {
+    display: none;
+  }
+
+  .conflict-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conflict-column-result {
+    order: 1;
+    border-top: var(--border-divider);
+  }
+}

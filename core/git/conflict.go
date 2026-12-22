@@ -188,6 +188,9 @@ func ConflictSides(ctx context.Context, repoPath string) (ConflictSideNames, err
 		names.Theirs = "the revert"
 	case ConflictAm:
 		names.Theirs = "the patch"
+	default:
+		// Such as a stash, which leaves nothing that says it was one.
+		names.Theirs = "the other side"
 	}
 	return names, nil
 }

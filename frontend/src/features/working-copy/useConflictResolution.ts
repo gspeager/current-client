@@ -1,7 +1,9 @@
 import { ConflictService, PlatformService, StatusService, type FileStatus } from '@current-client-bindings/app'
 import type { ContextMenuItem } from '../../components/controls/ContextMenu'
 import { useAsyncData } from '../../lib/useAsyncData'
+import { plural } from '../../lib/plural'
 import { useDialogs } from '../../lib/useDialogs'
+import { conflictsLeft, saveConflictDraft, setConflictDraft, unsavedDraft } from '../conflicts/drafts'
 
 type Side = 'ours' | 'theirs'
 
@@ -36,11 +38,18 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
     const other = side === 'ours' ? 'theirs' : 'ours'
     const confirmed = await confirm({
       title: keepLabel(f, side),
-      message: `Resolve ${f.path} this way? Changes to it from ${name(other)} are discarded.`,
+      message: [
+        `Resolve ${f.path} this way? Changes to it from ${name(other)} are discarded.`,
+        unsavedDraft(repoPath, f.path) && 'So is what was chosen and typed for it here.',
+      ]
+        .filter(Boolean)
+        .join(' '),
       confirmLabel: 'Keep',
       destructive: true,
     })
-    if (confirmed) run(ConflictService.KeepSide(repoPath, f.path, side))
+    if (confirmed) {
+      run(ConflictService.KeepSide(repoPath, f.path, side).then(() => setConflictDraft(repoPath, f.path, null)))
+    }
   }
 
   const openInEditor = (f: FileStatus) =>
@@ -50,17 +59,44 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
       ),
     )
 
-  const markResolved = async (f: FileStatus) => {
-    const line = await ConflictService.ConflictMarkerLine(repoPath, f.path).catch(() => 0)
-    if (line > 0) {
+  // Says what is still in the file, or null when it's settled.
+  const leftIn = async (path: string) => {
+    const draft = unsavedDraft(repoPath, path)
+    if (draft) return conflictsLeft(draft) > 0 ? plural(conflictsLeft(draft), 'conflict') : null
+    const line = await ConflictService.ConflictMarkerLine(repoPath, path).catch(() => 0)
+    return line > 0 ? `conflict markers, from line ${line}` : null
+  }
+
+  const markResolved = async (...files: FileStatus[]) => {
+    const paths = files.map((f) => f.path)
+    const left = await Promise.all(paths.map(leftIn))
+    const unsettled = paths.flatMap((path, i) => (left[i] ? [`${path} still has ${left[i]}.`] : []))
+    const drafted = paths.filter((path) => unsavedDraft(repoPath, path))
+    if (unsettled.length > 0) {
       const confirmed = await confirm({
         title: 'Mark resolved',
-        message: `${f.path} still has conflict markers, from line ${line}. Mark it resolved anyway?`,
+        message: [
+          ...unsettled,
+          drafted.length > 0 && 'What was chosen so far is saved.',
+          `Mark ${paths.length === 1 ? 'it' : `all ${paths.length} files`} resolved anyway?`,
+        ]
+          .filter(Boolean)
+          .join(' '),
         confirmLabel: 'Mark resolved',
       })
       if (!confirmed) return
     }
-    run(StatusService.StageFile(repoPath, f.path))
+    run(
+      (async () => {
+        for (const path of drafted) {
+          await saveConflictDraft(repoPath, path)
+          setConflictDraft(repoPath, path, null)
+        }
+        await (paths.length === 1
+          ? StatusService.StageFile(repoPath, paths[0])
+          : StatusService.StageFiles(repoPath, paths))
+      })(),
+    )
   }
 
   const menuItems = (f: FileStatus): ContextMenuItem[] => [
@@ -70,7 +106,7 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
     { label: 'Open in editor', onClick: () => openInEditor(f) },
   ]
 
-  return { keepLabel, keep, openInEditor, markResolved, menuItems }
+  return { name, keepLabel, keep, openInEditor, markResolved, menuItems }
 }
 
 export type ConflictResolution = ReturnType<typeof useConflictResolution>

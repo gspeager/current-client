@@ -20,43 +20,12 @@ import {
 import { Links } from '@current-client-bindings/core/hostlink'
 import { Report } from '@current-client-bindings/core/moved'
 import { DialogProvider } from '../../components/chrome/DialogProvider'
-import { isStagedStatus, isUnstagedStatus } from './fileStatus'
 import { giveElementsLayout } from '../../test/bindings'
 import { CurrentClientRootContext } from '../../lib/currentClientRoot'
 import ChangesView from './ChangesView'
 import FixupDialog, { type FixupRequest } from './FixupDialog'
 import { renderWithDialogs } from '../../test/render'
-import { REPO } from '../../test/factories'
-
-function file(path: string, overrides: Partial<FileStatus> = {}): FileStatus {
-  return {
-    path,
-    origPath: '',
-    indexStatus: '.',
-    worktreeStatus: 'M',
-    conflicted: false,
-    indexAdded: 0,
-    indexRemoved: 0,
-    indexBinary: false,
-    workAdded: 1,
-    workRemoved: 1,
-    workBinary: false,
-    submodule: null,
-    lfs: false,
-    ...overrides,
-  }
-}
-
-function workingTreeFor(files: FileStatus[]) {
-  return {
-    files,
-    conflicted: files.filter((f) => f.conflicted),
-    staged: files.filter((f) => !f.conflicted && isStagedStatus(f.indexStatus)),
-    unstaged: files.filter((f) => !f.conflicted && isUnstagedStatus(f.worktreeStatus)),
-    error: null,
-    loadStatus: vi.fn(),
-  }
-}
+import { REPO, fileStatus as file, workingTreeFor } from '../../test/factories'
 
 function changesView(workingTree: ReturnType<typeof workingTreeFor>) {
   return (
@@ -799,8 +768,9 @@ describe('ChangesView conflicts', () => {
     expect([...actions.querySelectorAll('button')].pop()).toHaveTextContent('Mark resolved')
   })
 
-  it('offers Side by side and Result for a conflicted file, with the columns named by branch', async () => {
+  it('offers Side by side and File for a conflicted file, with the columns named by branch', async () => {
     vi.mocked(ConflictService.GetConflictSides).mockResolvedValue({ ours: 'main', theirs: 'feature' })
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({ version: 'v1', parts: [], whole: true })
     vi.mocked(DiffService.GetWorkingTreeDiff).mockResolvedValue(
       new FileDiff({
         conflicted: true,
@@ -879,7 +849,8 @@ describe('ChangesView conflicts', () => {
     expect(await screen.findByText('main (current branch)')).toBeInTheDocument()
     expect(screen.getByText('feature (incoming)')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Split$/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /^Result$/ }))
+    expect(screen.queryByRole('button', { name: /^Resolve$/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^File$/ }))
     expect(screen.getByText('=======')).toBeInTheDocument()
     expect(screen.getByText('Block 1 of 1')).toBeInTheDocument()
   })
