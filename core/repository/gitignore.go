@@ -6,12 +6,17 @@ import (
 	"strings"
 )
 
-var patternCharacters = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`)
+// Git drops a carriage return at the end of a line, even an escaped one.
+var patternCharacters = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`, "\r", "[\r]")
 
 // AddFileToGitignore ignores that file alone, not those its name matches as a pattern or
 // ones with the same name in other folders.
 func AddFileToGitignore(repoPath, path string) error {
-	return AddToGitignore(repoPath, "/"+patternCharacters.Replace(path))
+	pattern := "/" + patternCharacters.Replace(path)
+	if name, spaced := strings.CutSuffix(pattern, " "); spaced {
+		pattern = name + `\ `
+	}
+	return AddToGitignore(repoPath, pattern)
 }
 
 // AddToGitignore does nothing when the pattern is already listed.
