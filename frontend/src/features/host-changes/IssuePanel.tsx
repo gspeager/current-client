@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from 'react'
 import { X } from 'lucide-react'
+import { restoreFocus } from '../../lib/panes'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import IssueDetail from './IssueDetail'
 import './IssuePanel.scss'
@@ -16,8 +18,17 @@ function IssuePanel({ repoPath, issueKey, onClose, onBranchChanged }: IssuePanel
   useWindowKeydown((e) => {
     if (e.key === 'Escape') onClose()
   })
+  const panel = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = panel.current
+    const opener = document.activeElement
+    el?.focus({ preventScroll: true })
+    return () => {
+      if (el?.contains(document.activeElement)) restoreFocus(opener)
+    }
+  }, [])
   return (
-    <aside className="issue-inspector">
+    <aside ref={panel} className="issue-inspector" tabIndex={-1} aria-label="Issue">
       <IssueDetail
         repoPath={repoPath}
         issueKey={issueKey}

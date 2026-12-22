@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useEventCallback } from 'usehooks-ts'
+import { useDialogs } from '../../lib/useDialogs'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { hostUserName, useNameIdentities } from '../../lib/useNameIdentities'
 import { Plus, RefreshCw } from 'lucide-react'
@@ -46,6 +47,7 @@ function HostChangesView({
   onOpenSettings,
   onMerged,
 }: HostChangesViewProps) {
+  const { confirm } = useDialogs()
   const {
     data: list,
     error,
@@ -145,7 +147,7 @@ function HostChangesView({
         <button
           type="button"
           className="host-change-button"
-          onClick={() => current && void createChangeFor(repoPath, current.branch, onCreateChange)}
+          onClick={() => current && void createChangeFor(confirm, repoPath, current.branch, onCreateChange)}
           disabled={!current?.branch || !!existingChange}
           title={existingChange ?? (current?.branch ? `From ${current.branch}` : undefined)}
         >

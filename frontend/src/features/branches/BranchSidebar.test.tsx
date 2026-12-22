@@ -22,7 +22,17 @@ import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
 
 function branch(name: string, current = false): BranchInfo {
-  return { name, current, upstream: '', ahead: 0, behind: 0, lastCommitDate: '', worktreePath: '', tip: '' }
+  return {
+    name,
+    current,
+    upstream: '',
+    ahead: 0,
+    behind: 0,
+    lastCommitDate: '',
+    worktreePath: '',
+    tip: '',
+    keptLocal: false,
+  }
 }
 
 function renderSidebar(onBranchChanged = vi.fn(), sections = defaultSections(), onOpenRepository = vi.fn()) {
@@ -180,6 +190,31 @@ describe('BranchSidebar', () => {
     await waitFor(() =>
       expect(PlatformService.OpenWebPage).toHaveBeenCalledWith('https://gitlab.com/g/r/-/merge_requests/new?x'),
     )
+  })
+
+  it('keeps a branch local and says how far that reaches, then allows it again', async () => {
+    const feature = { ...branch('feature'), upstream: 'origin/feature' }
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), feature])
+    vi.mocked(BranchService.ListRemote).mockResolvedValue(['origin/feature'])
+    vi.mocked(BranchService.SetKeepLocal).mockImplementation((_repo, _name, on) => {
+      vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), { ...feature, keptLocal: on }])
+      return Promise.resolve() as never
+    })
+    renderSidebar()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for feature' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Keep local' }))
+    expect(BranchService.SetKeepLocal).toHaveBeenCalledWith(REPO, 'feature', true)
+    expect(await screen.findByRole('button', { name: /^feature.*Kept local/ })).toBeInTheDocument()
+    expect(screen.getByText(/git push in a terminal still does\. /)).toHaveTextContent(
+      "What's already on origin/feature stays there.",
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for feature' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Allow pushing' }))
+    expect(BranchService.SetKeepLocal).toHaveBeenLastCalledWith(REPO, 'feature', false)
+    await waitFor(() => expect(screen.queryByRole('img', { name: /Kept local/ })).not.toBeInTheDocument())
+    expect(screen.queryByText(/git push in a terminal still does/)).not.toBeInTheDocument()
   })
 
   it('opens a branch on the host, as its merge request when known and its tree otherwise', async () => {

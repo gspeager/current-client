@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"time"
 
@@ -23,6 +24,8 @@ type BranchInfo struct {
 	LastCommitDate string `json:"lastCommitDate"`
 	WorktreePath   string `json:"worktreePath"`
 	Tip            string `json:"tip"`
+	// KeptLocal branches aren't pushed by the app; see keeplocal.go.
+	KeptLocal bool `json:"keptLocal"`
 }
 
 type BranchStatusInfo struct {
@@ -31,14 +34,32 @@ type BranchStatusInfo struct {
 	Ahead      int    `json:"ahead"`
 	Behind     int    `json:"behind"`
 	DetachedAt string `json:"detachedAt"`
+	KeptLocal  bool   `json:"keptLocal"`
 }
 
 func (s *BranchService) ListLocal(repoPath string) ([]BranchInfo, error) {
-	branches, err := git.ListBranches(context.Background(), repoPath)
+	ctx := context.Background()
+	branches, err := git.ListBranches(ctx, repoPath)
 	if err != nil {
 		return nil, err
 	}
-	return mapSlice(branches, func(b git.Branch) BranchInfo { return BranchInfo(b) }), nil
+	kept, err := git.KeptLocal(ctx, repoPath)
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(branches, func(b git.Branch) BranchInfo {
+		return BranchInfo{
+			Name:           b.Name,
+			Current:        b.Current,
+			Upstream:       b.Upstream,
+			Ahead:          b.Ahead,
+			Behind:         b.Behind,
+			LastCommitDate: b.LastCommitDate,
+			WorktreePath:   b.WorktreePath,
+			Tip:            b.Tip,
+			KeptLocal:      slices.Contains(kept, b.Name),
+		}
+	}), nil
 }
 
 func (s *BranchService) ListRemote(repoPath string) ([]string, error) {
@@ -60,7 +81,13 @@ func (s *BranchService) CheckoutBranch(repoPath, name string) error {
 }
 
 func (s *BranchService) CreateBranchAt(repoPath, name, startPoint string) error {
-	return git.CreateBranchAt(context.Background(), repoPath, name, startPoint)
+	if err := git.CreateBranchAt(context.Background(), repoPath, name, startPoint); err != nil {
+		return err
+	}
+	if _, kept := deletedKept.LoadAndDelete(deletedKeptKey(repoPath, name, startPoint)); kept {
+		return s.SetKeepLocal(repoPath, name, true)
+	}
+	return nil
 }
 
 func (s *BranchService) SetUpstream(repoPath, branch, remoteBranch string) error {
@@ -94,8 +121,15 @@ func (s *BranchService) DeleteBranch(repoPath, name string, force bool) (string,
 	if force && !git.CommitOnAnotherRef(ctx, repoPath, tip, "refs/heads/"+name) {
 		snapshotTip(repoPath, "branch delete", name, tip)
 	}
+	kept, err := git.KeptLocalNamed(ctx, repoPath, []string{name})
+	if err != nil {
+		return "", err
+	}
 	if err := git.DeleteBranch(ctx, repoPath, name, force); err != nil {
 		return tip, err
+	}
+	if len(kept) > 0 {
+		deletedKept.Store(deletedKeptKey(repoPath, name, tip), true)
 	}
 	forgetMarks(ctx, repoPath)
 	return tip, nil
@@ -160,8 +194,20 @@ func (s *BranchService) RebaseOnto(repoPath, onto string) error {
 }
 
 func (s *BranchService) CurrentBranchStatus(repoPath string) (BranchStatusInfo, error) {
-	status, err := git.CurrentBranchStatus(context.Background(), repoPath)
-	return BranchStatusInfo(status), err
+	ctx := context.Background()
+	status, err := git.CurrentBranchStatus(ctx, repoPath)
+	if err != nil {
+		return BranchStatusInfo{}, err
+	}
+	kept, err := git.KeptLocal(ctx, repoPath)
+	return BranchStatusInfo{
+		Current:    status.Current,
+		Upstream:   status.Upstream,
+		Ahead:      status.Ahead,
+		Behind:     status.Behind,
+		DetachedAt: status.DetachedAt,
+		KeptLocal:  slices.Contains(kept, status.Current),
+	}, err
 }
 
 // MergedBranchInfo is a local branch whose work is already in Base, found

@@ -3,6 +3,7 @@ import { BranchService, RemoteService, type PushResult } from '@current-client-b
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import type { ActionResult } from '../../lib/actionResult'
 import { errorMessage } from '../../lib/errors'
+import { allowKeptLocal } from '../../lib/keepLocal'
 import { protectionFor } from '../../lib/protection'
 import { primaryRemoteName } from '../../lib/remotes'
 import { useDialogs } from '../../lib/useDialogs'
@@ -34,7 +35,7 @@ export function useRemoteSync(
     onSynced()
     onResult?.({ text: 'Pulled', undoable: true })
   }
-  const { show } = useDialogs()
+  const { confirm, show } = useDialogs()
   // A second click while the first preview is read pushes nothing more.
   const previewing = useRef(false)
   const preview = async (path: string, kind: PushKind, remote: string, branch: string, options: PushPreviewOptions) => {
@@ -54,9 +55,15 @@ export function useRemoteSync(
     pullOp.run((auth) => pullRepo(repoPath, auth), pulled)
   }
 
-  const pushSettingUpstream = async (path: string, then?: (result: PushResult) => void) => {
+  const pushSettingUpstream = async (
+    path: string,
+    then?: (result: PushResult) => void,
+    allowed?: () => Promise<void>,
+  ) => {
     try {
       const [status, remoteName] = await Promise.all([BranchService.CurrentBranchStatus(path), primaryRemoteName(path)])
+      const allow = allowed ?? (await allowKeptLocal(confirm, path, 'branches', [status.current]))
+      if (!allow) return
       const protection = await protectionFor(path, `${remoteName}/${status.current}`, 'push')
       const confirmed = await preview(path, 'set-upstream', remoteName, status.current, {
         title: 'Push and set upstream',
@@ -65,6 +72,7 @@ export function useRemoteSync(
         ...links,
       })
       if (!confirmed) return
+      await allow()
       await pushOp.run(
         (auth) => RemoteService.PushSetUpstream(path, remoteName, status.current, auth),
         (result) => pushed(result, then),
@@ -78,7 +86,10 @@ export function useRemoteSync(
   const push = async () => {
     if (!repoPath) return
     pushOp.setError(null)
+    let allow: (() => Promise<void>) | null = null
     try {
+      allow = await allowKeptLocal(confirm, repoPath, 'push')
+      if (!allow) return
       const protection = await protectionFor(repoPath, '', 'push')
       const confirmed = await preview(repoPath, 'push', '', '', {
         title: protection ? 'Push to a protected branch' : 'Push',
@@ -87,8 +98,9 @@ export function useRemoteSync(
         ...links,
       })
       if (!confirmed) return
+      await allow()
     } catch (err: unknown) {
-      if (errorMessage(err) === NO_UPSTREAM) void pushSettingUpstream(repoPath)
+      if (errorMessage(err) === NO_UPSTREAM) void pushSettingUpstream(repoPath, undefined, allow ?? undefined)
       else pushOp.setError(errorMessage(err))
       return
     }
@@ -112,6 +124,8 @@ export function useRemoteSync(
         pushOp.setError('No upstream configured to force-push to.')
         return
       }
+      const allow = await allowKeptLocal(confirm, repoPath, 'branches', [status.current])
+      if (!allow) return
       const protection = await protectionFor(repoPath, status.upstream, 'force-push')
       const previewed = await preview(repoPath, 'force', '', '', {
         title: 'Force-push',
@@ -126,6 +140,7 @@ export function useRemoteSync(
           .join(' '),
       })
       if (!previewed) return
+      await allow()
       void pushOp.run(
         (auth) => RemoteService.ForcePush(repoPath, previewed.remoteTip, auth),
         () => {
@@ -143,6 +158,8 @@ export function useRemoteSync(
     if (!repoPath) return
     try {
       const remote = await primaryRemoteName(repoPath)
+      const allow = await allowKeptLocal(confirm, repoPath, 'tags', [''], remote)
+      if (!allow) return
       const confirmed = await preview(repoPath, 'tags', remote, '', {
         title: 'Push tags',
         confirmLabel: 'Push tags',
@@ -151,6 +168,7 @@ export function useRemoteSync(
         onTidyUp: undefined,
       })
       if (!confirmed) return
+      await allow()
       await pushOp.run(
         (auth) => RemoteService.PushTags(repoPath, remote, auth),
         () => {
