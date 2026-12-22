@@ -110,6 +110,10 @@ func (r *Runner) Start(id, dir, command string, options Options) error {
 		r.mu.Lock()
 		delete(r.runs, id)
 		r.mu.Unlock()
+		// Stop may still be ending the group.
+		if current.stopped.Load() {
+			<-current.stop
+		}
 		current.group.close()
 		close(current.done)
 		if options.OnDone != nil {
