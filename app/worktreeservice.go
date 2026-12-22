@@ -44,17 +44,25 @@ type CopyChoice struct {
 	Chosen   bool `json:"chosen"`
 }
 
-type CopySkipInfo struct {
+// CopyGroupInfo is what was left out for one reason.
+type CopyGroupInfo struct {
 	Reason string `json:"reason"`
-	Path   string `json:"path"`
 	Count  int    `json:"count"`
+	// Items is the first mostCopyItems of Count.
+	Items []CopyItem `json:"items"`
+}
+
+type CopyItem struct {
+	Path   string `json:"path"`
 	Detail string `json:"detail"`
 }
 
+const mostCopyItems = 200
+
 type WorktreeCopyInfo struct {
-	Files   int            `json:"files"`
-	Secrets []string       `json:"secrets"`
-	Skipped []CopySkipInfo `json:"skipped"`
+	Files   int             `json:"files"`
+	Secrets []string        `json:"secrets"`
+	Skipped []CopyGroupInfo `json:"skipped"`
 	// Problem is why nothing more was copied into the worktree, which was still added.
 	Problem string `json:"problem"`
 }
@@ -104,7 +112,7 @@ func (s *WorktreeService) Add(repoPath, path, branch string, create bool, choice
 	info := WorktreeCopyInfo{
 		Files:   result.Files,
 		Secrets: append([]string{}, result.Secrets...),
-		Skipped: mapSlice(result.Skipped, func(skip git.CopySkip) CopySkipInfo { return CopySkipInfo(skip) }),
+		Skipped: groupSkips(result.Skipped),
 	}
 	if err == nil {
 		err = rememberCopies(repoPath, choices)
@@ -113,6 +121,22 @@ func (s *WorktreeService) Add(repoPath, path, branch string, create bool, choice
 		info.Problem = err.Error()
 	}
 	return info, nil
+}
+
+func groupSkips(skipped []git.CopySkip) []CopyGroupInfo {
+	groups := []CopyGroupInfo{}
+	for _, skip := range skipped {
+		i := slices.IndexFunc(groups, func(g CopyGroupInfo) bool { return g.Reason == skip.Reason })
+		if i < 0 {
+			i = len(groups)
+			groups = append(groups, CopyGroupInfo{Reason: skip.Reason})
+		}
+		groups[i].Count++
+		if len(groups[i].Items) < mostCopyItems {
+			groups[i].Items = append(groups[i].Items, CopyItem{Path: skip.Path, Detail: skip.Detail})
+		}
+	}
+	return groups
 }
 
 // rememberCopies keeps earlier choices about files that aren't there now.

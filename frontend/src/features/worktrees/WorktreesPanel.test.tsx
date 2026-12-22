@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
@@ -8,7 +9,7 @@ import {
   type WorktreeCopyInfo,
   type WorktreeInfo,
 } from '@current-client-bindings/app'
-import WorktreesPanel from './WorktreesPanel'
+import WorktreesPanel, { type AddedWorktree } from './WorktreesPanel'
 import { defaultSections } from '../../test/sections'
 import { renderWithDialogs } from '../../test/render'
 
@@ -46,15 +47,21 @@ function renderPanel(worktrees: WorktreeInfo[], choices: CopyChoice[] = []) {
   vi.mocked(WorktreeService.CopyChoices).mockResolvedValue(choices)
   const onOpenRepository = vi.fn()
   const onWorktreesChanged = vi.fn()
-  renderWithDialogs(
-    <WorktreesPanel
-      sections={defaultSections()}
-      repoPath={REPO}
-      onOpenRepository={onOpenRepository}
-      onWorktreesChanged={onWorktreesChanged}
-      onOpenBoard={vi.fn()}
-    />,
-  )
+  function Harness() {
+    const [added, setAdded] = useState<AddedWorktree | null>(null)
+    return (
+      <WorktreesPanel
+        sections={defaultSections()}
+        repoPath={REPO}
+        added={added}
+        onAdded={setAdded}
+        onOpenRepository={onOpenRepository}
+        onWorktreesChanged={onWorktreesChanged}
+        onOpenBoard={vi.fn()}
+      />
+    )
+  }
+  renderWithDialogs(<Harness />)
   return { onOpenRepository, onWorktreesChanged }
 }
 
@@ -119,7 +126,17 @@ describe('WorktreesPanel', () => {
       copied({
         files: 12,
         secrets: ['.env', 'conf/.env'],
-        skipped: [{ reason: 'outside', path: 'node_modules/x', count: 3, detail: '' }],
+        skipped: [
+          {
+            reason: 'outside',
+            count: 2,
+            items: [
+              { path: 'node_modules/x', detail: '' },
+              { path: 'node_modules/y', detail: '' },
+            ],
+          },
+          { reason: 'failed', count: 1, items: [{ path: 'cache/', detail: 'disk full' }] },
+        ],
       }),
     )
     renderPanel(listed, choices)
@@ -141,9 +158,24 @@ describe('WorktreesPanel', () => {
       choice('node_modules/', true),
     ])
     const status = await screen.findByRole('status')
-    expect(status).toHaveTextContent('Added app-fix, 12 files copied')
-    expect(status).toHaveTextContent('Now in both worktrees: .env and 1 more. Removing this worktree deletes its copy.')
-    expect(status).toHaveTextContent('Links out of the repository, not copied: node_modules/x and 2 more')
+    expect(status).toHaveTextContent('Added app-fix')
+    expect(status).toHaveTextContent('12 files copied')
+    expect(within(status).getByText('Now in both worktrees: 2').closest('details')).toHaveTextContent('conf/.env')
+    expect(status).toHaveTextContent('Removing this worktree deletes its copy.')
+    const links = within(status).getByText('Links out of the new worktree or in a circle, not copied: 2')
+    expect(links.closest('details')).toHaveTextContent('node_modules/y')
+    expect(status).toHaveTextContent('Not copied: cache/ (disk full)')
+  })
+
+  it('shows every chosen file however many there are, and can clear them all', async () => {
+    const choices = Array.from({ length: 230 }, (_, i) => ({ path: `f${i}`, chosen: i < 210, included: i < 210 }))
+    renderPanel(listed, choices)
+    await userEvent.click(await screen.findByRole('button', { name: 'Add worktree' }))
+    const last = (await screen.findByText('f209')).closest('label')
+    expect(within(last!).getByRole('checkbox')).toBeChecked()
+    expect(screen.getByText('20 more. List them in .worktreeinclude to copy them.')).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Clear all'))
+    expect(within(last!).getByRole('checkbox')).not.toBeChecked()
   })
 
   it('asks again before removing a worktree that has changes', async () => {

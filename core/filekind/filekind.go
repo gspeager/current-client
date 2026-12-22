@@ -31,7 +31,11 @@ var testPath = regexp.MustCompile(`(^|/)(tests?|__tests__|specs?|testdata|__snap
 	`|[^/]_(test|spec)\.[a-z]+$|[^/]\.(test|spec)\.[a-z]+$` +
 	`|[^/](Test|Tests|Spec)\.(java|kt|kts|scala|groovy|cs|fs|vb|swift|php|m|mm)$`)
 
-var secretName = regexp.MustCompile(`(?i)^(\.env(\..+)?|.+\.env|\.npmrc|\.pypirc|\.netrc|_netrc|\.htpasswd|credentials(\..+)?|secrets?\..+|.+\.(pem|key|p12|pfx|jks|keystore|tfvars)|id_(rsa|dsa|ecdsa|ed25519))$`)
+var secretName = regexp.MustCompile(`(?i)^(\.env([._-].+)?|.+\.env|\.envrc|\.dev\.vars|\.npmrc|\.pypirc|\.netrc|_netrc|\.htpasswd|\.git-credentials` +
+	`|credentials([.-].+)?|\.?secrets?(\..+)?|service[-_]account.*\.json|local\.settings\.json` +
+	`|.+\.(pem|key|p12|pfx|jks|keystore|tfvars|tfvars\.json|tfstate|tfstate\.backup)|id_(rsa|dsa|ecdsa|ed25519))$`)
+
+var secretFolder = regexp.MustCompile(`(?i)(^|/)\.?secrets?/`)
 
 var sampleName = regexp.MustCompile(`(?i)[._-](example|sample|template|dist|defaults?)$`)
 
@@ -41,7 +45,7 @@ var installedPath = regexp.MustCompile(`(^|/)(node_modules|vendor|\.?venv|site-p
 // installed packages, whose test keys are public.
 func IsSecret(file string) bool {
 	name := path.Base(file)
-	return secretName.MatchString(name) && !sampleName.MatchString(name) && !installedPath.MatchString(file)
+	return (secretName.MatchString(name) || secretFolder.MatchString(file)) && !sampleName.MatchString(name) && !installedPath.MatchString(file)
 }
 
 func IsGenerated(file string) bool {

@@ -78,6 +78,8 @@ function Shell({
         onBranchChanged={onBranchChanged}
         onFetched={vi.fn()}
         onOpenWorktreeBoard={() => {}}
+        addedWorktree={null}
+        onWorktreeAdded={() => {}}
         onOpenRepository={vi.fn()}
         onOpenHeadCommit={vi.fn()}
         width={240}

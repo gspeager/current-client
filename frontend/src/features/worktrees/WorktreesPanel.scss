@@ -76,6 +76,25 @@
   overflow-wrap: anywhere;
 }
 
+.copy-notes {
+  @include patterns.disclosure;
+
+  ul {
+    @include patterns.list-reset;
+
+    max-height: 168px;
+    overflow-y: auto;
+  }
+
+  li {
+    font: var(--data-sm);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
 .worktrees-panel-hint {
   @include patterns.panel-hint;
 }

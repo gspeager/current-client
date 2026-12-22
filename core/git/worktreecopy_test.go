@@ -2,11 +2,14 @@ package git
 
 import (
 	"context"
+	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/gspeager/current-client/internal/gittest"
 )
@@ -78,11 +81,15 @@ func TestCopyIgnored(t *testing.T) {
 	put(t, worktree, ".gitignore", ".env\nnode_modules/\nbuild/\n")
 
 	// Itself too: the folder it's in is ignored, and would be copied into itself.
-	paths := []string{".env", "conf/.env", "build/out.txt", "build/kept.txt", "notes.txt", "node_modules/", "secret.local", ".worktrees/"}
+	paths := []string{".env", "conf/.env", "build/out.txt", "build/kept.txt", "notes.txt", "node_modules/a/index.js", "node_modules/", "secret.local", ".worktrees/"}
+	put(t, repo, WorktreeIncludeFile, "node_modules/a/\n")
 	got, err := CopyIgnored(context.Background(), repo, worktree, paths)
 	want := CopyResult{Files: 4, Secrets: []string{".env"}, Skipped: []CopySkip{
-		{Reason: CopyKept, Path: "conf/.env", Count: 1},
-		{Reason: CopyNotIgnored, Path: "secret.local", Count: 1},
+		{Reason: CopyGone, Path: "build/kept.txt"},
+		{Reason: CopyGone, Path: "notes.txt"},
+		{Reason: CopyGone, Path: ".worktrees/"},
+		{Reason: CopyKept, Path: "conf/.env"},
+		{Reason: CopyNotIgnored, Path: "secret.local"},
 	}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("result = %+v, %v\nwant %+v", got, err, want)
@@ -101,6 +108,71 @@ func TestCopyIgnored(t *testing.T) {
 	}
 }
 
+func reasons(skipped []CopySkip) map[string]string {
+	byPath := map[string]string{}
+	for _, s := range skipped {
+		byPath[s.Path] = s.Reason
+	}
+	return byPath
+}
+
+func TestCopyIgnoredFollowsTheNewBranchsRules(t *testing.T) {
+	repo, worktree := worktreeCopyRepo(t)
+	put(t, repo, ".gitignore", "data/\nmixed/\n")
+	put(t, repo, "data/out.bin", "built")
+	put(t, repo, "data/sub/keep.env", "TOKEN=1")
+	put(t, repo, "mixed/.gitignore", "*.env\n")
+	put(t, repo, "mixed/a.env", "TOKEN=2")
+	// Ignores itself and all beside it, as Python's and Husky's folders do.
+	put(t, repo, ".venv/.gitignore", "*\n")
+	put(t, repo, ".venv/lib/a.py", "a")
+	put(t, worktree, ".gitignore", "data/*\n!data/sub/\ndata/sub/*\n!data/sub/keep.env\n")
+
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"data/", "mixed/", ".venv/lib/a.py", ".venv/lib/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := gittest.Run(t, worktree, "status", "--porcelain", "--untracked-files=all")
+	if left != "M .gitignore" || got.Files != 3 || len(got.Secrets) != 0 {
+		t.Errorf("result = %+v, with changes\n%s", got, left)
+	}
+	want := map[string]string{"data/sub/keep.env": CopyNotIgnored, "mixed/.gitignore": CopyNotIgnored, "mixed/a.env": CopyNotIgnored}
+	if why := reasons(got.Skipped); !reflect.DeepEqual(why, want) {
+		t.Errorf("left out %v, want %v", why, want)
+	}
+	if got := contentOf(t, worktree, ".venv/lib/a.py"); got != "a" {
+		t.Errorf("a folder that ignores itself = %q", got)
+	}
+}
+
+func TestCopyIgnoredCarriesOnPastAPathGitRefuses(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("links need a privilege there, and names can't hold a colon")
+	}
+	repo, worktree := worktreeCopyRepo(t)
+	put(t, repo, ".gitignore", ".env\n:*\nnode_modules/\n")
+	put(t, worktree, ".gitignore", ".env\n:*\nnode_modules/\n")
+	put(t, repo, ":memory:", "db")
+	put(t, repo, ":(x)y", "odd")
+	put(t, worktree, "other/own.txt", "own")
+	if err := os.Symlink("other", filepath.Join(worktree, "conf")); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(os.Mkdir(filepath.Join(worktree, "node_modules"), 0o755), os.Symlink("../other", filepath.Join(worktree, "node_modules/a"))); err != nil {
+		t.Fatal(err)
+	}
+	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"conf/.env", ".env", ":memory:", ":(x)y", "node_modules/"})
+	if err != nil || got.Files != 4 {
+		t.Errorf("result = %+v, %v", got, err)
+	}
+	if why := reasons(got.Skipped); why["conf/.env"] != CopyFailed || why["node_modules/a"] != CopyKept {
+		t.Errorf("left out %v", why)
+	}
+	if entries, _ := os.ReadDir(filepath.Join(worktree, "other")); len(entries) != 1 {
+		t.Errorf("copied through a link: %v", entries)
+	}
+}
+
 func TestCopyIgnoredLeavesOutWhatLeadsElsewhere(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("links need a privilege there")
@@ -113,19 +185,36 @@ func TestCopyIgnoredLeavesOutWhatLeadsElsewhere(t *testing.T) {
 		"node_modules/dangling": "later.js",
 		"node_modules/absolute": filepath.Join(outside, "private.txt"),
 		"node_modules/up":       "../../elsewhere",
+		"node_modules/circle":   "circle",
 	} {
 		if err := os.Symlink(to, filepath.Join(repo, link)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	put(t, repo, "node_modules/linked/.git", "gitdir: ../../.git/worktrees/one\n")
+	if err := os.Chmod(filepath.Join(repo, "node_modules/a"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// A socket's whole path has a short limit.
+	t.Chdir(filepath.Join(repo, "node_modules"))
+	socket, err := net.Listen("unix", "socket")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer socket.Close()
 
 	got, err := CopyIgnored(context.Background(), repo, worktree, []string{"node_modules/"})
-	if err != nil || got.Files != 2 || !reflect.DeepEqual(got.Skipped, []CopySkip{
-		{Reason: CopyOutside, Path: got.Skipped[0].Path, Count: 2},
-		{Reason: CopySpecial, Path: "node_modules/linked", Count: 1},
-	}) {
+	want := map[string]string{
+		"node_modules/absolute": CopyOutside, "node_modules/up": CopyOutside, "node_modules/circle": CopyOutside,
+		"node_modules/linked": CopySpecial, "node_modules/socket": CopySpecial,
+	}
+	if err != nil || got.Files != 2 || !reflect.DeepEqual(reasons(got.Skipped), want) {
 		t.Errorf("result = %+v, %v", got, err)
+	}
+	if info, err := os.Stat(filepath.Join(worktree, "node_modules/a")); err != nil {
+		t.Error(err)
+	} else if info.Mode().Perm() != 0o700 {
+		t.Errorf("a private folder became %v", info.Mode())
 	}
 	if got := contentOf(t, worktree, "node_modules/inside"); got != "a" {
 		t.Errorf("a link inside reads %q", got)
@@ -133,7 +222,7 @@ func TestCopyIgnoredLeavesOutWhatLeadsElsewhere(t *testing.T) {
 	if to, err := os.Readlink(filepath.Join(worktree, "node_modules/dangling")); to != "later.js" {
 		t.Errorf("a link to nothing yet = %q, %v", to, err)
 	}
-	for _, name := range []string{"absolute", "up", "linked"} {
+	for _, name := range []string{"absolute", "up", "circle", "linked", "socket"} {
 		if _, err := os.Lstat(filepath.Join(worktree, "node_modules", name)); !os.IsNotExist(err) {
 			t.Errorf("%s was copied: %v", name, err)
 		}
@@ -161,5 +250,58 @@ func TestCopyIgnoredTakesBackAFolderThatFailsHalfway(t *testing.T) {
 	}
 	if got := contentOf(t, worktree, ".env"); got != "TOKEN=1" {
 		t.Errorf(".env = %q", got)
+	}
+}
+
+func TestAnOrdinaryCopyKeepsModeAndTime(t *testing.T) {
+	from, to := t.TempDir(), t.TempDir()
+	put(t, from, "run.sh", "#!/bin/sh\n")
+	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	file := filepath.Join(from, "run.sh")
+	if err := errors.Join(os.Chmod(file, 0o500), os.Chtimes(file, when, when)); err != nil {
+		t.Fatal(err)
+	}
+	in, err := os.Open(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer in.Close()
+	target, err := os.OpenRoot(to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.Close()
+	info, err := in.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := copier{target: target}
+	if err := c.writeFile(in, "run.sh", info); err != nil {
+		t.Fatal(err)
+	}
+	copied, err := os.Stat(filepath.Join(to, "run.sh"))
+	if err != nil || copied.Mode() != info.Mode() || !copied.ModTime().Equal(when) {
+		t.Errorf("copy = %v %v, %v", copied.Mode(), copied.ModTime(), err)
+	}
+}
+
+func TestUndoSaysWhatItCouldNotRemove(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a folder that can't be changed")
+	}
+	dir := t.TempDir()
+	put(t, dir, "locked/.env", "TOKEN=1")
+	if err := os.Chmod(filepath.Join(dir, "locked"), 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "locked"), 0o700) })
+	target, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer target.Close()
+	c := copier{target: target, made: []madeEntry{{"locked/.env", madeFile}}}
+	if err := c.undo(0); err == nil || reasons(c.skipped)["locked/.env"] != CopyStuck {
+		t.Errorf("undo = %v, %+v", err, c.skipped)
 	}
 }

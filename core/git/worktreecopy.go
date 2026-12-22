@@ -117,16 +117,16 @@ func markIncluded(ctx context.Context, repoPath string, paths []IgnoredPath) ([]
 const (
 	CopyKept       = "kept"       // the new worktree already has it
 	CopyNotIgnored = "notIgnored" // Git doesn't ignore it there, so it could be committed
-	CopyOutside    = "outside"    // a link that leads out of the worktree
-	CopySpecial    = "special"    // a socket, a device or another repository's worktree
+	CopyOutside    = "outside"    // a link out of the worktree, or in a circle
+	CopySpecial    = "special"    // a socket, a device, a Windows junction or another repository's worktree
+	CopyGone       = "gone"       // no longer ignored where it was, or it holds a worktree now
 	CopyFailed     = "failed"     // nothing of it is left behind
+	CopyStuck      = "stuck"      // it should have been removed again, and couldn't be
 )
 
 type CopySkip struct {
 	Reason string
-	// Path is the first of Count.
 	Path   string
-	Count  int
 	Detail string
 }
 
@@ -137,111 +137,240 @@ type CopyResult struct {
 	Skipped []CopySkip
 }
 
-func (r *CopyResult) skip(reason, file, detail string) {
-	r.add(CopySkip{Reason: reason, Path: file, Count: 1, Detail: detail})
-}
-
-func (r *CopyResult) add(s CopySkip) {
-	if i := slices.IndexFunc(r.Skipped, func(old CopySkip) bool { return old.Reason == s.Reason }); i >= 0 {
-		r.Skipped[i].Count += s.Count
-		return
-	}
-	r.Skipped = append(r.Skipped, s)
-}
-
 // CopyIgnored copies paths, as IgnoredPaths names them, between two worktrees.
-// It never replaces a file or reaches outside either worktree, and a path that
-// fails halfway is removed again before the next one starts.
+// It never replaces a file or reaches outside either worktree. A path that
+// fails halfway is removed again before the next one starts, and so is every
+// file that Git turns out not to ignore in the new worktree.
 func CopyIgnored(ctx context.Context, from, to string, paths []string) (CopyResult, error) {
-	var result CopyResult
+	var none CopyResult
 	if len(paths) == 0 {
-		return result, nil
+		return none, nil
 	}
 	listed, err := IgnoredPaths(ctx, from)
 	if err != nil {
-		return result, err
-	}
-	current := make(map[string]bool, len(listed))
-	for _, p := range listed {
-		current[p.Path] = true
-	}
-	paths = slices.DeleteFunc(slices.Clone(paths), func(p string) bool {
-		return !current[p] || slices.ContainsFunc(paths, func(folder string) bool {
-			return p != folder && strings.HasSuffix(folder, "/") && strings.HasPrefix(p, folder)
-		})
-	})
-	ignoredThere, err := ignoredIn(ctx, to, paths)
-	if err != nil {
-		return result, err
+		return none, err
 	}
 	source, err := os.OpenRoot(from)
 	if err != nil {
-		return result, err
+		return none, err
 	}
 	defer source.Close()
 	target, err := os.OpenRoot(to)
 	if err != nil {
-		return result, err
+		return none, err
 	}
 	defer target.Close()
+	c := copier{source: source, target: target, folders: map[string]bool{}}
 
-	for _, p := range paths {
-		if !ignoredThere[p] {
-			result.skip(CopyNotIgnored, p, "")
+	rules, rest := c.plan(listed, paths)
+	for _, p := range rules {
+		if err := c.path(ctx, p); err != nil {
+			return none, errors.Join(err, c.undo(0))
+		}
+	}
+	// Spares copying a large folder only to remove it again.
+	ignored, unclear, err := ignoredIn(ctx, to, rest)
+	if err != nil {
+		return none, errors.Join(err, c.undo(0))
+	}
+	for _, p := range rest {
+		if detail, ok := unclear[p]; ok {
+			c.skip(CopyFailed, p, detail)
 			continue
 		}
-		c := copier{source: source, target: target}
-		err := c.parents(path.Dir(strings.TrimSuffix(p, "/")))
-		if err == nil {
-			err = c.copy(ctx, strings.TrimSuffix(p, "/"))
-		}
-		if err != nil {
-			c.undo()
-			if ctx.Err() != nil {
-				return result, ctx.Err()
-			}
-			result.skip(CopyFailed, p, err.Error())
+		if _, err := source.Lstat(path.Join(p, ".gitignore")); !ignored[p] && err != nil {
+			c.skip(CopyNotIgnored, p, "")
 			continue
 		}
-		result.Files += c.result.Files
-		result.Secrets = append(result.Secrets, c.result.Secrets...)
-		for _, s := range c.result.Skipped {
-			result.add(s)
+		if err := c.path(ctx, p); err != nil {
+			return none, errors.Join(err, c.undo(0))
+		}
+	}
+	if err := c.takeBackUnignored(ctx, to); err != nil {
+		return none, errors.Join(err, c.undo(0))
+	}
+	result := CopyResult{Skipped: c.skipped}
+	for _, made := range c.made {
+		if made.kind != madeFile {
+			continue
+		}
+		result.Files++
+		if filekind.IsSecret(made.name) {
+			result.Secrets = append(result.Secrets, made.name)
 		}
 	}
 	return result, nil
 }
 
-func ignoredIn(ctx context.Context, repoPath string, paths []string) (map[string]bool, error) {
-	result, err := gitexec.Run(ctx, gitexec.Command{
-		Dir:   repoPath,
-		Args:  []string{"check-ignore", "-z", "--stdin"},
-		Stdin: strings.NewReader(strings.Join(paths, "\x00")),
-	})
-	if err != nil {
-		return nil, err
+// ignoredIn is which of paths Git ignores, and why for those it can't say it
+// of, such as one behind a link.
+func ignoredIn(ctx context.Context, repoPath string, paths []string) (ignored map[string]bool, unclear map[string]string, err error) {
+	ignored, unclear = map[string]bool{}, map[string]string{}
+	var ask func(paths []string) error
+	ask = func(paths []string) error {
+		if len(paths) == 0 {
+			return nil
+		}
+		result, err := gitexec.Run(ctx, gitexec.Command{
+			Dir:  repoPath,
+			Args: []string{"check-ignore", "-z", "--stdin"},
+			// check-ignore has no literal pathspecs, and a leading colon has a meaning.
+			Stdin: strings.NewReader("./" + strings.Join(paths, "\x00./")),
+		})
+		if err != nil {
+			return err
+		}
+		// 1 is none of them.
+		if result.ExitCode <= 1 {
+			for _, p := range strings.Split(result.Stdout, "\x00") {
+				ignored[strings.TrimPrefix(p, "./")] = true
+			}
+			return nil
+		}
+		if len(paths) == 1 {
+			unclear[paths[0]] = gitexec.WrapResult(result).Error()
+			return nil
+		}
+		// One bad path fails them all.
+		half := len(paths) / 2
+		return errors.Join(ask(paths[:half]), ask(paths[half:]))
 	}
-	// 1 is none of them.
-	if result.ExitCode > 1 {
-		return nil, gitexec.WrapResult(result)
-	}
-	ignored := map[string]bool{}
-	for _, p := range strings.Split(result.Stdout, "\x00") {
-		ignored[p] = true
-	}
-	return ignored, nil
+	err = ask(paths)
+	return ignored, unclear, err
+}
+
+type madeKind int
+
+const (
+	madeFile madeKind = iota
+	madeLink
+	madeFolder
+)
+
+type madeEntry struct {
+	name string
+	kind madeKind
 }
 
 type copier struct {
 	source, target *os.Root
-	// made is what undo removes, oldest first.
-	made   []string
-	result CopyResult
+	// made is everything created, oldest first.
+	made []madeEntry
+	// folders is the ones among made.
+	folders map[string]bool
+	skipped []CopySkip
 }
 
-func (c *copier) undo() {
-	for _, name := range slices.Backward(c.made) {
-		_ = c.target.Remove(name)
+func (c *copier) skip(reason, name, detail string) {
+	c.skipped = append(c.skipped, CopySkip{Reason: reason, Path: name, Detail: detail})
+}
+
+// plan leaves out paths inside a chosen folder, and puts the ignored .gitignore
+// files first, with those above a path added: a folder of tools often has one
+// that ignores all of it, itself included.
+func (c *copier) plan(listed []IgnoredPath, paths []string) (rules, rest []string) {
+	current := make(map[string]bool, len(listed))
+	for _, p := range listed {
+		current[p.Path] = true
+	}
+	chosen := make(map[string]bool, len(paths))
+	for _, p := range paths {
+		chosen[p] = true
+	}
+	planned := map[string]bool{}
+	for _, p := range paths {
+		inside := false
+		var above []string
+		for folder := path.Dir(strings.TrimSuffix(p, "/")); folder != "."; folder = path.Dir(folder) {
+			inside = inside || chosen[folder+"/"] && current[folder+"/"]
+			above = append(above, folder+"/.gitignore")
+		}
+		if inside {
+			continue
+		}
+		if !current[p] {
+			c.skip(CopyGone, p, "")
+			continue
+		}
+		for _, rule := range append(above, p) {
+			if planned[rule] || !current[rule] {
+				continue
+			}
+			planned[rule] = true
+			if path.Base(rule) == ".gitignore" {
+				rules = append(rules, rule)
+			} else {
+				rest = append(rest, rule)
+			}
+		}
+	}
+	return rules, rest
+}
+
+// path copies one of the chosen paths, and fails only when ctx is done.
+func (c *copier) path(ctx context.Context, p string) error {
+	name, before, skipped := strings.TrimSuffix(p, "/"), len(c.made), len(c.skipped)
+	err := c.parents(path.Dir(name))
+	if err == nil {
+		err = c.copy(ctx, name)
+	}
+	if err == nil || ctx.Err() != nil {
+		return ctx.Err()
+	}
+	c.skipped = c.skipped[:skipped]
+	c.skip(CopyFailed, p, err.Error())
+	_ = c.undo(before)
+	return nil
+}
+
+// undo removes what was made after the first keep entries.
+func (c *copier) undo(keep int) error {
+	var failed error
+	for _, made := range slices.Backward(c.made[keep:]) {
+		if err := c.target.Remove(made.name); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			failed = errors.Join(failed, err)
+			if made.kind != madeFolder {
+				c.skip(CopyStuck, made.name, err.Error())
+			}
+		}
+		delete(c.folders, made.name)
+	}
+	c.made = c.made[:keep]
+	return failed
+}
+
+func (c *copier) takeBackUnignored(ctx context.Context, repoPath string) error {
+	for {
+		var names []string
+		for _, made := range c.made {
+			if made.kind != madeFolder {
+				names = append(names, made.name)
+			}
+		}
+		ignored, _, err := ignoredIn(ctx, repoPath, names)
+		if err != nil {
+			return err
+		}
+		again := false
+		c.made = slices.DeleteFunc(c.made, func(made madeEntry) bool {
+			if made.kind == madeFolder || ignored[made.name] {
+				return false
+			}
+			if err := c.target.Remove(made.name); err != nil {
+				c.skip(CopyStuck, made.name, err.Error())
+				return true
+			}
+			c.skip(CopyNotIgnored, made.name, "")
+			for folder := path.Dir(made.name); c.folders[folder] && c.target.Remove(folder) == nil; folder = path.Dir(folder) {
+				delete(c.folders, folder)
+			}
+			// What it ignored may not be any more.
+			again = again || path.Base(made.name) == ".gitignore"
+			return true
+		})
+		if !again {
+			return nil
+		}
 	}
 }
 
@@ -252,19 +381,23 @@ func (c *copier) parents(folder string) error {
 	if err := c.parents(path.Dir(folder)); err != nil {
 		return err
 	}
-	_, err := c.folder(folder, 0o755)
+	ok, err := c.folder(folder, 0o755)
+	if err == nil && !ok {
+		err = &fs.PathError{Op: "copy into", Path: folder, Err: errors.New("not a folder there")}
+	}
 	return err
 }
 
-// folder is false when something other than a folder has its place.
+// folder is false when something other than a folder has its place, a link to one too.
 func (c *copier) folder(name string, mode fs.FileMode) (bool, error) {
 	err := c.target.Mkdir(name, mode.Perm()|0o700)
 	if errors.Is(err, fs.ErrExist) {
-		info, err := c.target.Stat(name)
+		info, err := c.target.Lstat(name)
 		return err == nil && info.IsDir(), nil
 	}
 	if err == nil {
-		c.made = append(c.made, name)
+		c.made = append(c.made, madeEntry{name, madeFolder})
+		c.folders[name] = true
 	}
 	return err == nil, err
 }
@@ -281,35 +414,28 @@ func (c *copier) copy(ctx context.Context, name string) error {
 	case info.IsDir():
 		return c.copyFolder(ctx, name, info)
 	case info.Mode()&fs.ModeSymlink != 0:
-		return c.copyLink(name)
-	case !info.Mode().IsRegular():
-		c.result.skip(CopySpecial, name, "")
-		return nil
+		err = c.copyLink(name)
+	case info.Mode().IsRegular():
+		err = c.copyFile(name, info)
+	default:
+		c.skip(CopySpecial, name, "")
 	}
-	err = c.copyFile(name, info)
 	if errors.Is(err, fs.ErrExist) {
-		c.result.skip(CopyKept, name, "")
+		c.skip(CopyKept, name, "")
 		return nil
 	}
-	if err != nil {
-		return err
-	}
-	c.result.Files++
-	if filekind.IsSecret(name) {
-		c.result.Secrets = append(c.result.Secrets, name)
-	}
-	return nil
+	return err
 }
 
 func (c *copier) copyFolder(ctx context.Context, name string, info fs.FileInfo) error {
 	// A .git file ties a folder to one place, and the new worktree itself has one.
 	if git, err := c.source.Lstat(path.Join(name, ".git")); err == nil && !git.IsDir() {
-		c.result.skip(CopySpecial, name, "")
+		c.skip(CopySpecial, name, "")
 		return nil
 	}
 	if ok, err := c.folder(name, info.Mode()); !ok || err != nil {
 		if err == nil {
-			c.result.skip(CopyKept, name, "")
+			c.skip(CopyKept, name, "")
 		}
 		return err
 	}
@@ -333,22 +459,18 @@ func (c *copier) copyFolder(ctx context.Context, name string, info fs.FileInfo) 
 func (c *copier) copyLink(name string) error {
 	// A Root refuses to follow a link that leads out of it. One to nothing yet is fine.
 	if _, err := c.source.Stat(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		c.result.skip(CopyOutside, name, "")
+		c.skip(CopyOutside, name, "")
 		return nil
 	}
 	to, err := c.source.Readlink(name)
 	if err != nil {
 		return err
 	}
-	err = c.target.Symlink(to, name)
-	if errors.Is(err, fs.ErrExist) {
-		c.result.skip(CopyKept, name, "")
-		return nil
+	if err := c.target.Symlink(to, name); err != nil {
+		return err
 	}
-	if err == nil {
-		c.made = append(c.made, name)
-	}
-	return err
+	c.made = append(c.made, madeEntry{name, madeLink})
+	return nil
 }
 
 func (c *copier) copyFile(name string, info fs.FileInfo) error {
@@ -359,15 +481,19 @@ func (c *copier) copyFile(name string, info fs.FileInfo) error {
 	defer in.Close()
 	if cloned, err := cloneFile(in, c.target, name); cloned || errors.Is(err, fs.ErrExist) {
 		if cloned {
-			c.made = append(c.made, name)
+			c.made = append(c.made, madeEntry{name, madeFile})
 		}
 		return err
 	}
+	return c.writeFile(in, name, info)
+}
+
+func (c *copier) writeFile(in io.Reader, name string, info fs.FileInfo) error {
 	out, err := c.target.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, info.Mode().Perm()|0o200)
 	if err != nil {
 		return err
 	}
-	c.made = append(c.made, name)
+	c.made = append(c.made, madeEntry{name, madeFile})
 	// On Linux this shares the blocks where the file system can.
 	_, err = io.Copy(out, in)
 	if err := errors.Join(err, out.Close()); err != nil {

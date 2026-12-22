@@ -8,6 +8,7 @@
 }
 
 .copy-files-count {
+  margin-left: var(--space-xs);
   color: var(--outline);
   font: var(--data-sm);
 }
@@ -22,6 +23,11 @@
   .checkbox {
     display: flex;
     height: var(--h-micro);
+
+    // Rows touch, so a wider target would take clicks meant for the next file.
+    &::after {
+      content: none;
+    }
   }
 
   .checkbox-label {
@@ -31,6 +37,18 @@
 }
 
 .copy-files-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin: var(--space-xs) 0 0;
   color: var(--outline);
+
+  button {
+    @include patterns.micro-button;
+
+    flex-shrink: 0;
+    margin-left: auto;
+    white-space: nowrap;
+    color: var(--on-surface-variant);
+  }
 }
