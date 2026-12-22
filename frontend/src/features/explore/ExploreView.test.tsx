@@ -623,6 +623,14 @@ describe('just edited', () => {
     expect(screen.getByLabelText('Legend')).toHaveTextContent('Worktrees that edited it')
   })
 
+  it('says when the other worktrees could not be read', async () => {
+    vi.mocked(ExploreService.OtherEdits).mockRejectedValue(new Error('Too many worktrees.'))
+    await show([edit('src/a.ts', 20)])
+    all()
+    await pass(0)
+    expect(screen.getByText('Too many worktrees.')).toBeInTheDocument()
+  })
+
   it('has one live mark at most, on the newest file, until writing stops', async () => {
     const twenty = Array.from({ length: 20 }, (_, i) => edit(`src/f${i}.ts`, 50 - i))
     const change = await show(twenty)
