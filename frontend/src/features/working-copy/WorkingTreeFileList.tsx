@@ -27,6 +27,7 @@ import { useSidebarSections } from '../../lib/useSidebarSections'
 import { useFileTools } from '../history/useFileTools'
 import type { WorkingTreeSection, useWorkingTree } from './useWorkingTree'
 import type { WorkingTreeActions } from './useWorkingTreeActions'
+import { useLandedRow } from './useLandedRow'
 import type { ConflictResolution } from './useConflictResolution'
 import FileRow from './FileRow'
 import { useFileOwners } from '../../lib/useFileOwners'
@@ -103,6 +104,7 @@ function WorkingTreeFileList({
     () => ({ conflicted, staged, unstaged }),
     [conflicted, staged, unstaged],
   )
+  const landed = useLandedRow(actions.moved, files, sectionFiles)
   const [viewMode, setViewMode] = useState<'flat' | 'tree'>('flat')
   const [filter, setFilter] = useState('')
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
@@ -400,6 +402,7 @@ function WorkingTreeFileList({
         tag={f.submodule ? 'submodule' : f.lfs ? 'LFS' : undefined}
         threads={threadCounts?.[f.path]}
         owners={owners[f.path]}
+        landed={landed?.path === f.path && landed.section === row.section}
         onToggleChecked={() =>
           isStaged ? actions.unstage(f) : row.section === 'conflicted' ? conflicts.markResolved(f) : actions.stage(f)
         }
