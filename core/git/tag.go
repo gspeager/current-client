@@ -68,7 +68,7 @@ func DeleteTag(ctx context.Context, repoPath, name string) error {
 }
 
 func PushTag(ctx context.Context, repoPath, remote, name string) error {
-	_, err := gitexec.RunIn(ctx, repoPath, "push", remote, name)
+	_, err := push(ctx, repoPath, remote, name)
 	return err
 }
 

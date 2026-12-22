@@ -93,6 +93,8 @@
 }
 
 .history-toolbar-filters-menu {
+  @include patterns.menu-below;
+
   position: absolute;
   top: calc(100% + var(--space-xs));
   right: 0;
