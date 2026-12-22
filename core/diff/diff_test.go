@@ -644,6 +644,18 @@ func TestGetRenameDiffOfASubmodule(t *testing.T) {
 	}
 }
 
+func TestDiffTakesANameThatIsAPatternAsItIs(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.WriteFile(t, dir, "a.txt", "a\n")
+	gittest.CommitFile(t, dir, "[ab].txt", "b\n", "initial")
+	gittest.WriteFile(t, dir, "a.txt", "a\nmore\n")
+	gittest.WriteFile(t, dir, "[ab].txt", "b\nmore\n")
+	fd, err := GetWorkingTreeDiff(context.Background(), dir, "[ab].txt", false, false)
+	if err != nil || fd.NewPath != "[ab].txt" || len(fd.Hunks) != 1 {
+		t.Errorf("got %+v, %v, want the one file's hunk", fd, err)
+	}
+}
+
 func TestDiffPathsIgnoreThePrefixSettings(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	if err := os.Mkdir(filepath.Join(dir, "a"), 0o755); err != nil {
