@@ -10,7 +10,7 @@ import (
 )
 
 func TestPredictTipsChecksFetchedHeadsAndRemembersThem(t *testing.T) {
-	dir := gittest.InitRepo(t)
+	dir := emptyRepo(t)
 	gittest.CommitFile(t, dir, "shared.txt", "base\n", "base")
 	gittest.Run(t, dir, "switch", "-q", "-c", "conflicting")
 	gittest.CommitFile(t, dir, "shared.txt", "theirs\n", "theirs")

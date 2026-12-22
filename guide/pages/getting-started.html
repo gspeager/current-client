@@ -184,6 +184,13 @@
 <h3 id="from-outside-the-app">From outside the app</h3>
 <ul>
 <li><strong>From a terminal:</strong> run <code>current-client</code> with a repository&#39;s path, such as <code>current-client .</code> for the folder you&#39;re in. If it&#39;s already running, that window opens the repository in a tab, or focuses the tab that has it. The <code>.deb</code> and <code>.rpm</code> install the command. Elsewhere, <strong>Settings → Tools and folders → Terminal command → Install</strong> adds it, after showing where: <code>~/.local/bin</code> on macOS and Linux (if that folder isn&#39;t on your <code>PATH</code>, Settings shows the line to add to your shell), and on Windows a folder of the app&#39;s own that it adds to your <code>PATH</code>, for new terminals. The command returns straight away. <strong>Remove</strong> takes it out.</li>
+<li><strong>Straight to a view:</strong> <code>current-client history</code>, <code>blame</code>, <code>show</code> and <code>handoff</code> open the repository that holds the folder you&#39;re in, and go there:<ul>
+<li><code>current-client history</code> shows the history, or a branch&#39;s or a file&#39;s with its name after it. A branch comes before a file of the same name; <code>./name</code> means the file.</li>
+<li><code>current-client blame &lt;file&gt;</code> shows who last changed each line.</li>
+<li><code>current-client show &lt;commit&gt;</code> shows the history from a commit on, with it selected. Name it by its ID, a tag or anything else Git takes for one.</li>
+<li><code>current-client handoff</code> opens Handoff for the branch that&#39;s checked out, or the one named after it.</li>
+</ul>
+A script, an editor or an agent can run them too. What can&#39;t be found is said in the app. A folder with one of these names still opens with <code>current-client ./history</code>, and a link can&#39;t use them.</li>
 <li><strong>From a link:</strong> <code>current-client://open?path=/path/to/repo</code> does the same for a repository Current Client already knows. For any other, it shows the full path and asks first, because a repository&#39;s settings can run programs once Git reads it. A link never clones, runs anything or contacts anything, and network paths are refused.</li>
 <li><strong>From the file manager:</strong> on Windows, right-click a folder and choose <strong>Open in Current Client</strong>. On Linux, use <strong>Open With Other Application</strong>. On macOS, drop a folder on the app&#39;s icon.</li>
 </ul>
