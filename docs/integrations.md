@@ -134,8 +134,6 @@ A merge request description or a review comment is text anyone with an account o
 - **A Content-Security-Policy on the page**, set as a response header by the asset server on every build: scripts and fonts only from the app itself, images only from the app or `data:` URLs, connections only to the app's own bridge, no frames, objects or form targets. Inline event handlers, `javascript:` links and remote images are then stopped by the browser, before any renderer is involved. A dev build additionally allows Vite's inline hot-reload preamble and its socket; a release build does not.
 - **One renderer for all host text** (`core/hostcontent`): Markdown in, HTML out. Raw HTML in the source is dropped, not escaped into view. Only `http(s)` links are kept; relative links are resolved against the project's web address, and any other scheme becomes plain text. Images are never fetched: they render as a link to their address. Links open in your own browser through the same opener as every other link in the app, which takes only `http(s)`.
 
-The release check in RELEASING.md opens a description containing an image hosted elsewhere and confirms the firewall log shows no request to that host.
-
 ## Endpoints and scopes
 
 Every endpoint a provider calls, what triggers it, and the token scope it needs. Read-only scope is enough for everything but the writes: creating, reviewing and merging a merge request / pull request, writing to issues, re-running CI, publishing a release and marking a to-do done. Nothing is called before integration is on for the host and one of the triggers happens.
