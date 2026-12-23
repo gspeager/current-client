@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -168,7 +168,7 @@
 <figure class="shot full" style="--fx:15.3;--fy:5.7"><a class="zoom" href="images/history-graph.webp" title="Open full size" aria-label="Open full size: History: every branch on the commit graph in its own color, with ref badges, pull request markers, authors, and a CI square by each commit."><img src="images/history-graph.webp" width="2800" height="1668" loading="lazy" alt="History: every branch on the commit graph in its own color, with ref badges, pull request markers, authors, and a CI square by each commit."></a><figcaption>Every branch in its own lane color, with pull request markers and a CI result by each commit.</figcaption></figure><h2 id="browsing">Browsing</h2>
 <p>While your working tree has changes, a row above HEAD shows a dashed node in HEAD&#39;s lane, joined to HEAD, with how many files are changed and your name as the author: that&#39;s where your next commit will go. Click it to open Changes. The row appears when HEAD is in the list (all branches, or the current branch) and no search, date, author or type filter is on.</p>
 <p>Your other worktrees with uncommitted changes have a row each, above the commit they&#39;re on and in their branch&#39;s color, with the branch, or the folder&#39;s name where none is checked out, and how many files are changed. Click one to open that worktree on Changes. The rows show when yours does, and keep up on their own while History is open. <strong>Changes in other worktrees</strong> in <a href="settings.html#appearance">Settings</a> turns them off.</p>
-<p>Each commit is one line, in columns that line up down the list: the graph, its ref badges (a tag starts with a tag icon) and subject, the author with their identity badge, the short hash, the CI result (with <a href="host-integration.html">host integration</a> on) and how long ago it was made. Only the rows on screen are drawn, however long the history is.</p>
+<figure class="shot full" style="--fx:19.4;--fy:5.7"><a class="zoom" href="images/history-worktrees.webp" title="Open full size" aria-label="Open full size: History on acme-shop: agent/search-ranking and agent/coupon-codes, each in its own worktree, have a dashed row for 2 uncommitted files above their latest commit, and every commit has a green and red bar for its size."><img src="images/history-worktrees.webp" width="2800" height="1668" loading="lazy" alt="History on acme-shop: agent/search-ranking and agent/coupon-codes, each in its own worktree, have a dashed row for 2 uncommitted files above their latest commit, and every commit has a green and red bar for its size."></a><figcaption>Two worktrees with uncommitted files, each above its branch&#39;s latest commit. <strong>Commit sizes</strong> is on.</figcaption></figure><p>Each commit is one line, in columns that line up down the list: the graph, its ref badges (a tag starts with a tag icon) and subject, the author with their identity badge, the short hash, the CI result (with <a href="host-integration.html">host integration</a> on) and how long ago it was made. Only the rows on screen are drawn, however long the history is.</p>
 <ul>
 <li><strong>More actions</strong> takes the time&#39;s place while the pointer rests on a row.</li>
 <li><strong>Commit sizes:</strong> turn on <strong>Commit sizes</strong> in <a href="settings.html#appearance">Settings</a> for a bar on each row, green for lines added and red for lines removed. Its length goes up in five steps, at 10, 50, 250 and 1,000 lines, so one huge commit doesn&#39;t flatten the rest. Hover it for the numbers. Merges have none, a partial clone has none since counting could download files, and a narrow list leaves the column out.</li>
@@ -216,6 +216,7 @@
 <figure class="shot full" style="--fx:19.4;--fy:5.7"><a class="zoom" href="images/history.webp" title="Open full size" aria-label="Open full size: A commit selected in History, with Commit detail on the right: Check out, Branch here and More, then its author, when it was committed, its parent, branches, checks and changed files."><img src="images/history.webp" width="2800" height="1668" loading="lazy" alt="A commit selected in History, with Commit detail on the right: Check out, Branch here and More, then its author, when it was committed, its parent, branches, checks and changed files."></a><figcaption>Commit detail, with the main actions as buttons and the rest under More.</figcaption></figure><p><strong>Cherry-pick</strong> and <strong>Revert</strong> also work on merge commits, using the changes the merge brought in, so a merged pull request can be backed out in one step.</p>
 <h2 id="several-commits-as-one-change">Several commits as one change</h2>
 <p>To see what a run of commits did together, select the first and <strong>Shift</strong>-click the last, or hold <strong>Shift</strong> with the up and down arrow keys. The inspector then lists the commits, who wrote them, and the files they changed between them, with one diff for each file. A line added in one commit and removed in a later one doesn&#39;t appear.</p>
+<figure class="shot full" style="--fx:24;--fy:5.7"><a class="zoom" href="images/commit-run.webp" title="Open full size" aria-label="Open full size: Four commits of agent/coupon-codes selected in History, and the inspector showing them as one change: Copy hashes, the commit they're compared with, the author, the four commits and the 14 files changed."><img src="images/commit-run.webp" width="2800" height="1668" loading="lazy" alt="Four commits of agent/coupon-codes selected in History, and the inspector showing them as one change: Copy hashes, the commit they're compared with, the author, the four commits and the 14 files changed."></a><figcaption>Four commits read as one change to 14 files. The commits of the other branch between them aren&#39;t part of it.</figcaption></figure>
 <ul>
 <li>It compares the oldest commit&#39;s parent with the newest commit, as <code>git diff &lt;oldest&gt;^ &lt;newest&gt;</code> does. The repository&#39;s first commit can be part of it.</li>
 <li>The commits run along one branch. A merge among them counts with everything it brought in. Commits on separate branches, or one that came in through a merge, can&#39;t be an end of the range, and the inspector says why.</li>
@@ -253,7 +254,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>
