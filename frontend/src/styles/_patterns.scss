@@ -23,6 +23,39 @@
   letter-spacing: var(--eyebrow-tracking);
 }
 
+// Eases a hover. Not for rows of a list, where moving the pointer would leave a trail.
+@mixin eased {
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+}
+
+// Fades in, from an offset when one is given. Going is always instant.
+@mixin appear($duration, $from: none) {
+  --appear-from: #{$from};
+  animation: current-client-appear $duration var(--ease);
+}
+
+// A menu moves away from what opened it, which is above or below it.
+@mixin menu-below {
+  @include appear(var(--dur-base), 0 -4px);
+}
+
+@mixin menu-above {
+  @include appear(var(--dur-base), 0 4px);
+}
+
+@mixin panel-from-right {
+  @include appear(var(--dur-move), 24px 0);
+}
+
+// One step darker over whatever fill a control has. Important: hover states set the
+// `background` shorthand. Buttons and summaries have it already.
+@mixin pressed {
+  background-image: linear-gradient(var(--press), var(--press)) !important;
+}
+
 @mixin disabled {
   &:disabled {
     opacity: 0.6;
@@ -52,6 +85,8 @@
 }
 
 @mixin primary-button {
+  @include eased;
+
   height: var(--h-field);
   padding: 0 var(--space-sm);
   background: var(--primary-container);
@@ -88,6 +123,8 @@
 }
 
 @mixin icon-button {
+  @include eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -126,6 +163,8 @@
   }
 
   button {
+    @include eased;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -147,6 +186,8 @@
 
 // A row in a context or split-button menu.
 @mixin menu-item {
+  @include eased;
+
   width: 100%;
   height: var(--h-row-tree);
   padding: 0 var(--space-sm);
@@ -167,6 +208,8 @@
 
 // Callers set the height.
 @mixin secondary-button {
+  @include eased;
+
   padding: 0 var(--space-sm);
   background: none;
   border: var(--border-structure);
@@ -185,6 +228,7 @@
 }
 
 @mixin tab-close {
+  @include eased;
   @include hit-target(4px);
 
   display: flex;
@@ -220,6 +264,8 @@
 
 // The small outlined button in panel headers and rows. Callers set the color.
 @mixin micro-button($height: var(--h-micro)) {
+  @include eased;
+
   height: $height;
   padding: 0 var(--space-xs);
   background: none;
@@ -253,6 +299,7 @@
     > svg:first-child {
       flex-shrink: 0;
       color: var(--outline);
+      transition: transform var(--dur-base) var(--ease);
     }
   }
 
@@ -331,4 +378,11 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+// Marks a row that has just come: at once, held, then faded to its own background.
+@mixin arrived {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: current-client-arrived var(--dur-base) var(--ease) 400ms backwards;
+  }
 }

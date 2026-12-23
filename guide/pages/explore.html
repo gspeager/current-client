@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -175,6 +175,17 @@
 <li><strong>The slider</strong>, <strong>Code at</strong>, steps through your tags, oldest first, to see the code grow. At a release, brightness is off.</li>
 <li>The <strong>Tests</strong>, <strong>Generated</strong>, <strong>Lockfiles</strong> and <strong>Binary</strong> boxes choose what&#39;s shown. Lockfiles and binary files are off to begin with.</li>
 </ul>
+<h3 id="just-edited">Just edited</h3>
+<p><strong>Just edited</strong>, beside <strong>Commits</strong> and <strong>Age</strong>, brightens the files written in the last 5, 15 or 60 minutes, by you or by any program working in the folder. The map keeps itself up to date while it&#39;s open.</p>
+<figure class="shot full" style="--fx:0;--fy:0"><a class="zoom" href="images/just-edited.webp" title="Open full size" aria-label="Open full size: Just edited on acme-shop, with all worktrees and the last 15 minutes chosen: a few tiles stand out against the rest, brighter the later they were written, and the line under the map counts them and names the latest."><img src="images/just-edited.webp" width="2800" height="1668" loading="lazy" alt="Just edited on acme-shop, with all worktrees and the last 15 minutes chosen: a few tiles stand out against the rest, brighter the later they were written, and the line under the map counts them and names the latest."></a><figcaption>The last 15 minutes in every worktree: six files, the latest one written in <code>agent/coupon-codes</code>.</figcaption></figure>
+<ul>
+<li><strong>The brightest</strong> files are the latest, and they dim in steps as time passes. Under the map are how many files were written and which was the latest, with its time.</li>
+<li><strong>One tile</strong> brightens and dims slowly while its file is being written. With reduced motion turned on in your system, it stays still.</li>
+<li><strong>Worktrees</strong>, shown when the repository has more than one, adds the edits in the others. A file edited in several has a frame and their number.</li>
+<li><strong>Click a tile</strong> to open an uncommitted file in Changes, or else its history.</li>
+<li><strong>Pause</strong> keeps the map as it is until <strong>Resume</strong>.</li>
+</ul>
+<p>Ignored files are left out, and so are files Git wrote as it switched branches, pulled, merged or rebased. Files it brings back uncommitted, such as from a stash, are included, and so are ones whose changes you discard. A deleted file has no time of its own, so it&#39;s timed from when the map first noticed it was gone, and one deleted before you turned <strong>Just edited</strong> on isn&#39;t marked. The times come from your disk: nothing is recorded, and what was seen is forgotten when you leave.</p>
 <h2 id="changes">Changes</h2>
 <p><strong>Changes</strong> maps only what differs, sized by lines changed:</p>
 <ul>
@@ -234,12 +245,12 @@
       <a class="next" href="worktree-board-and-tasks.html"><span>Next</span><strong>Worktree board and tasks</strong></a>
     </nav>
   </main>
-  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#code">Code</a></li><li><a href="#changes">Changes</a></li><li><a href="#structure">Structure</a><ul><li><a href="#reading-structure">Reading Structure</a></li><li><a href="#structures-limits">Structure's limits</a></li></ul></li><li><a href="#timeline">Timeline</a><ul><li><a href="#reading-timeline">Reading Timeline</a></li><li><a href="#by-author">By author</a></li><li><a href="#timelines-limits">Timeline's limits</a></li></ul></li><li><a href="#save-as-image">Save as image</a></li><li><a href="#by-keyboard">By keyboard</a></li></ul></nav>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#code">Code</a><ul><li><a href="#just-edited">Just edited</a></li></ul></li><li><a href="#changes">Changes</a></li><li><a href="#structure">Structure</a><ul><li><a href="#reading-structure">Reading Structure</a></li><li><a href="#structures-limits">Structure's limits</a></li></ul></li><li><a href="#timeline">Timeline</a><ul><li><a href="#reading-timeline">Reading Timeline</a></li><li><a href="#by-author">By author</a></li><li><a href="#timelines-limits">Timeline's limits</a></li></ul></li><li><a href="#save-as-image">Save as image</a></li><li><a href="#by-keyboard">By keyboard</a></li></ul></nav>
 </div>
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

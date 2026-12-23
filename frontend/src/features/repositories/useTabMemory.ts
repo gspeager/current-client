@@ -4,6 +4,8 @@ import type { AppTab } from './TabBar'
 
 interface RepoMemory {
   selectedCommitSha: string | null
+  // The other end of a range of commits, forgotten when another commit is selected.
+  selectedRangeEnd: string | null
   historyTopSha: string | null
 }
 
@@ -15,7 +17,7 @@ interface BranchMemory {
 
 type ViewMemory = RepoMemory & BranchMemory
 
-const EMPTY_REPO_MEMORY: RepoMemory = { selectedCommitSha: null, historyTopSha: null }
+const EMPTY_REPO_MEMORY: RepoMemory = { selectedCommitSha: null, selectedRangeEnd: null, historyTopSha: null }
 const EMPTY_BRANCH_MEMORY: BranchMemory = { selectedFilePath: null, commitDraft: '', diffScrollTop: 0 }
 
 const branchKey = (repoPath: string, branch: string) => `${repoPath}\0${branch}`
@@ -62,9 +64,9 @@ export function useTabMemory(repoPath: string | null, branch: string | null = ''
 
   const remember = (partial: Partial<ViewMemory>) => {
     if (!repoPath) return
-    const { selectedCommitSha, historyTopSha, ...forBranch } = partial
+    const { selectedCommitSha, selectedRangeEnd = null, historyTopSha, ...forBranch } = partial
     const forRepo = {
-      ...(selectedCommitSha !== undefined && { selectedCommitSha }),
+      ...(selectedCommitSha !== undefined && { selectedCommitSha, selectedRangeEnd }),
       ...(historyTopSha !== undefined && { historyTopSha }),
     }
     repoMemory.current.set(repoPath, { ...(repoMemory.current.get(repoPath) ?? EMPTY_REPO_MEMORY), ...forRepo })

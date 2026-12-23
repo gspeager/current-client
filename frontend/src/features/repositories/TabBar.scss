@@ -5,6 +5,7 @@
   height: var(--h-tab-bar);
   padding: 0 var(--space-md);
   background: var(--surface-low);
+  isolation: isolate;
   border-bottom: var(--border-structure);
 }
 

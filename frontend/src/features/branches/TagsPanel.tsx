@@ -1,6 +1,8 @@
 import clsx from 'clsx'
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, CloudOff, Copy, PackagePlus, Plus, StickyNote, Tag, Upload, X } from 'lucide-react'
+import { CloudOff, Copy, PackagePlus, Plus, StickyNote, Tag, Upload, X } from 'lucide-react'
+import { allowKeptLocal } from '../../lib/keepLocal'
+import Chevron from '../../components/controls/Chevron'
 import { NoteMark, noteMenuLabel, useNotes } from '../notes/notes'
 import { HostService, type TagInfo, type TagMessageInfo, TagService } from '@current-client-bindings/app'
 import { primaryRemoteName } from '../../lib/remotes'
@@ -101,7 +103,11 @@ function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
     setActionError(null)
     setBusyName(name)
     primaryRemoteName(repoPath)
-      .then((remote) => withSignIn((auth) => TagService.PushTag(repoPath, remote, name, auth), signIn))
+      .then(async (remote) => {
+        const allow = await allowKeptLocal(confirm, repoPath, 'tags', [name], remote)
+        if (!allow) return
+        await withSignIn((auth) => allow(() => TagService.PushTag(repoPath, remote, name, auth)), signIn)
+      })
       .catch(fail)
       .finally(() => setBusyName(null))
   }
@@ -255,11 +261,7 @@ function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
                   title={t.name}
                 >
                   {t.annotated ? (
-                    expandedName === t.name ? (
-                      <ChevronDown size={14} strokeWidth={1.5} className="tag-row-chevron" />
-                    ) : (
-                      <ChevronRight size={14} strokeWidth={1.5} className="tag-row-chevron" />
-                    )
+                    <Chevron open={expandedName === t.name} className="tag-row-chevron" />
                   ) : (
                     <Tag size={14} strokeWidth={1.5} className="tag-row-icon" />
                   )}

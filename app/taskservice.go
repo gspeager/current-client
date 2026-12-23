@@ -59,7 +59,9 @@ type TaskListInfo struct {
 	BeforePush   []string   `json:"beforePush"`
 	// OnBoard is the task ids the worktree board shows.
 	OnBoard []string `json:"onBoard"`
-	Dir     string   `json:"dir"`
+	// Setup is the task id to run in a new worktree, or "".
+	Setup string `json:"setup"`
+	Dir   string `json:"dir"`
 }
 
 // TaskResultInfo is a task's last result.
@@ -102,7 +104,13 @@ func customTasks(cfg config.Config, repoPath string) []tasks.Custom {
 	return tasks.MergeCustom(kept(tasksKey(repoPath)), kept(repoPath))
 }
 
-func taskInfo(cfg config.Config, repoPath string, task tasks.Task) TaskInfo {
+// approved says whether the command was approved as it is now, here or in another of
+// the repository's worktrees.
+func approved(cfg config.Config, repoPath, key, id, fingerprint string) bool {
+	return cfg.TaskApprovals[repoPath][id] == fingerprint || cfg.TaskApprovals[key][id] == fingerprint
+}
+
+func taskInfo(cfg config.Config, repoPath, key string, task tasks.Task) TaskInfo {
 	fingerprint := tasks.Fingerprint(repoPath, task)
 	return TaskInfo{
 		ID:          task.ID,
@@ -111,7 +119,7 @@ func taskInfo(cfg config.Config, repoPath string, task tasks.Task) TaskInfo {
 		Command:     task.Command,
 		File:        task.File,
 		Note:        task.Note,
-		Approved:    cfg.TaskApprovals[repoPath][task.ID] == fingerprint,
+		Approved:    approved(cfg, repoPath, key, task.ID, fingerprint),
 		Fingerprint: fingerprint,
 		Custom:      task.Source == tasks.SourceCustom,
 	}
@@ -120,15 +128,17 @@ func taskInfo(cfg config.Config, repoPath string, task tasks.Task) TaskInfo {
 func (s *TaskService) List(repoPath string) (TaskListInfo, error) {
 	cfg := configOrDefault()
 	checklist := cfg.TaskChecklist[repoPath]
+	key := tasksKey(repoPath)
 	list := TaskListInfo{
 		Tasks:        []TaskInfo{},
 		BeforeCommit: append([]string{}, checklist.BeforeCommit...),
 		BeforePush:   append([]string{}, checklist.BeforePush...),
-		OnBoard:      append([]string{}, cfg.BoardTasks[tasksKey(repoPath)]...),
+		OnBoard:      append([]string{}, cfg.BoardTasks[key]...),
+		Setup:        cfg.SetupTasks[key],
 		Dir:          repoPath,
 	}
 	for _, task := range tasks.Discover(repoPath, customTasks(cfg, repoPath)) {
-		list.Tasks = append(list.Tasks, taskInfo(cfg, repoPath, task))
+		list.Tasks = append(list.Tasks, taskInfo(cfg, repoPath, key, task))
 	}
 	return list, nil
 }
@@ -178,10 +188,12 @@ func (s *TaskService) Approve(repoPath, id, seen string) error {
 		if cfg.TaskApprovals == nil {
 			cfg.TaskApprovals = map[string]map[string]string{}
 		}
-		if cfg.TaskApprovals[repoPath] == nil {
-			cfg.TaskApprovals[repoPath] = map[string]string{}
+		for _, key := range []string{repoPath, tasksKey(repoPath)} {
+			if cfg.TaskApprovals[key] == nil {
+				cfg.TaskApprovals[key] = map[string]string{}
+			}
+			cfg.TaskApprovals[key][id] = seen
 		}
-		cfg.TaskApprovals[repoPath][id] = seen
 	})
 }
 
@@ -196,12 +208,16 @@ func (s *TaskService) Run(repoPath, id, runID string) error {
 	if !ok {
 		return &gitexec.AppError{Message: "This command is no longer here."}
 	}
-	if cfg.TaskApprovals[repoPath][id] != tasks.Fingerprint(repoPath, task) {
+	if !approved(cfg, repoPath, tasksKey(repoPath), id, tasks.Fingerprint(repoPath, task)) {
 		return errTaskNotApproved
 	}
 	worktree := git.PathKey(repoPath)
-	code := readCode(repoPath)
 	taskResults.Started(worktree, id)
+	if _, removing := removingWorktrees.Load(worktree); removing {
+		taskResults.Ended(worktree, id, nil)
+		return &gitexec.AppError{Message: "This worktree is being removed."}
+	}
+	code := readCode(repoPath)
 	err := taskRunner.Start(runID, repoPath, task.Command, tasks.Options{
 		Env: os.Environ(),
 		OnOutput: func(data []byte) {
@@ -291,6 +307,22 @@ func (s *TaskService) SetOnBoard(repoPath string, ids []string) error {
 			cfg.BoardTasks = map[string][]string{}
 		}
 		cfg.BoardTasks[tasksKey(repoPath)] = ids
+	})
+}
+
+// SetSetup chooses the task offered to run in a new worktree, or none with "".
+func (s *TaskService) SetSetup(repoPath, id string) error {
+	return updateConfig(func(cfg *config.Config) {
+		if cfg.SetupTasks == nil {
+			cfg.SetupTasks = map[string]string{}
+		}
+		key := tasksKey(repoPath)
+		cfg.SetupTasks[key] = id
+		// One of older settings' commands is this worktree's alone until it's kept for all.
+		if older := cfg.CustomTasks[repoPath]; key != repoPath && len(older) > 0 {
+			cfg.CustomTasks[key] = mapSlice(customTasks(*cfg, repoPath), func(c tasks.Custom) config.CustomTask { return config.CustomTask(c) })
+			delete(cfg.CustomTasks, repoPath)
+		}
 	})
 }
 

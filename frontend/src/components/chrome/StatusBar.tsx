@@ -73,7 +73,15 @@ function StatusBar({
     <footer className="status-bar">
       <span className="status-bar-ready" role="status">
         <WaveMark width={16} />
-        {operation ? `${capitalize(operationNoun(operation))} in progress` : (result?.text ?? 'Ready')}
+        {operation ? (
+          `${capitalize(operationNoun(operation))} in progress`
+        ) : result ? (
+          <span key={result.text} className="status-bar-result">
+            {result.text}
+          </span>
+        ) : (
+          'Ready'
+        )}
       </span>
       {!operation && result?.undoable && onUndo && (
         <button type="button" className="status-bar-button" onClick={onUndo}>

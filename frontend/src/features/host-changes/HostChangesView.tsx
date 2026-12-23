@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useEventCallback } from 'usehooks-ts'
+import { useDialogs } from '../../lib/useDialogs'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { hostUserName, useNameIdentities } from '../../lib/useNameIdentities'
 import { Plus, RefreshCw } from 'lucide-react'
+import WorkingIcon from '../../components/controls/WorkingIcon'
 import { HostService, type ChangeList, type MergeResult } from '@current-client-bindings/app'
 import { reviewRequestedOf } from '../../components/git/ReviewSummary'
 import SegmentedControl from '../../components/controls/SegmentedControl'
@@ -45,6 +47,7 @@ function HostChangesView({
   onOpenSettings,
   onMerged,
 }: HostChangesViewProps) {
+  const { confirm } = useDialogs()
   const {
     data: list,
     error,
@@ -138,13 +141,13 @@ function HostChangesView({
           disabled={refreshing}
           aria-label="Refresh"
         >
-          <RefreshCw size={14} strokeWidth={1.75} />
+          <WorkingIcon icon={RefreshCw} working={refreshing} />
           {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
         <button
           type="button"
           className="host-change-button"
-          onClick={() => current && void createChangeFor(repoPath, current.branch, onCreateChange)}
+          onClick={() => current && void createChangeFor(confirm, repoPath, current.branch, onCreateChange)}
           disabled={!current?.branch || !!existingChange}
           title={existingChange ?? (current?.branch ? `From ${current.branch}` : undefined)}
         >

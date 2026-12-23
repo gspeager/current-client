@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import Chevron from '../controls/Chevron'
 import './SidebarSection.scss'
 
 interface SidebarSectionProps {
@@ -44,11 +44,7 @@ function SidebarSection({
           title={title}
           aria-label={count === undefined ? label : `${label}, ${count}`}
         >
-          {open ? (
-            <ChevronDown size={14} strokeWidth={1.5} className="sidebar-section-chevron" />
-          ) : (
-            <ChevronRight size={14} strokeWidth={1.5} className="sidebar-section-chevron" />
-          )}
+          <Chevron open={open} className="sidebar-section-chevron" />
           <span className="sidebar-section-label">{label}</span>
           {count !== undefined && <span className="sidebar-section-count">{count}</span>}
         </button>

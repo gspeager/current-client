@@ -1,7 +1,15 @@
-// design-system.md §8. Nothing exceeds --dur-base or slides, scales, or fades in.
+// design-system.md §8. --dur-move is for things that open, fold or change place.
 .current-client {
   --dur-instant: 60ms;
   --dur-fast: 100ms;
   --dur-base: 140ms;
+  --dur-move: 180ms;
   --ease: cubic-bezier(0.2, 0, 0.3, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    --dur-instant: 0ms;
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-move: 0ms;
+  }
 }

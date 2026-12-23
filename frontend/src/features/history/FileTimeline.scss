@@ -1,0 +1,49 @@
+.file-timeline {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  user-select: none;
+
+  // The selected bubble's ring stands in for the outline every focusable element gets.
+  &[tabindex][role]:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible .file-timeline-selected {
+    box-shadow:
+      0 0 0 2px var(--surface-lowest),
+      0 0 0 4px var(--primary);
+  }
+}
+
+.file-timeline-pointing {
+  cursor: pointer;
+}
+
+.file-timeline-canvas {
+  display: block;
+}
+
+.file-timeline-selected {
+  position: absolute;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--surface-lowest),
+    0 0 0 3px var(--on-surface);
+  pointer-events: none;
+}
+
+.file-timeline-axis {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--h-micro);
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+    color: var(--on-surface-variant);
+    font: var(--data-sm);
+    white-space: nowrap;
+  }
+}

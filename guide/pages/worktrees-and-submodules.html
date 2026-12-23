@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html" aria-current="page"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -164,7 +164,7 @@
     <span class="eyebrow">Everyday work</span>
     <h1>Worktrees and submodules</h1>
     <p class="lead">A worktree is a second folder with its own branch checked out, sharing one repository. Submodules are repositories nested inside this one. Each has a section in the sidebar.</p>
-    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></details></nav>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#copying-ignored-files">Copying ignored files</a></li><li><a href="#running-a-setup-task">Running a setup task</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></details></nav>
 <h2 id="worktrees">Worktrees</h2>
 <p>With worktrees, several branches are checked out at once, such as a fix on <code>main</code> while a feature is half done, without stashing or switching.</p>
 <ul>
@@ -175,6 +175,25 @@
 </ul>
 <figure class="shot small"><a class="zoom" href="images/sidebar-sections.webp" title="Open full size" aria-label="Open full size: The lower sidebar sections: Stash, Tags, Remotes with origin on github.com, and Worktrees listing this one and the pricing-faq worktree."><img src="images/sidebar-sections.webp" width="544" height="1460" loading="lazy" alt="The lower sidebar sections: Stash, Tags, Remotes with origin on github.com, and Worktrees listing this one and the pricing-faq worktree."></a><figcaption>Worktrees, last in the sidebar, lists this folder and the pricing-faq worktree.</figcaption></figure><p>A branch checked out in one worktree can&#39;t be checked out in another. The branch list marks those branches and opens the worktree in place of checking one out. To delete such a branch, remove its worktree first.</p>
 <p>The <a href="worktree-board-and-tasks.html">worktree board</a> shows every worktree side by side, with what each has changed and which would collide.</p>
+<h2 id="copying-ignored-files">Copying ignored files</h2>
+<p>A new worktree has only the files Git tracks, so <code>.env</code>, local settings and installed packages are missing from it. <strong>Copy ignored files</strong>, under <strong>Add worktree</strong>, brings along the ones you choose from the worktree that&#39;s open. The choice is remembered for the repository on this computer.</p>
+<ul>
+<li><strong>A list to share:</strong> a <code>.worktreeinclude</code> file at the top of the repository, with the same patterns as <code>.gitignore</code>, chooses files for everyone. What it matches is listed with a check mark before anything is copied, and can be unchecked. A file Git tracks or doesn&#39;t ignore is never copied, even if it matches.</li>
+<li><strong>What&#39;s left out:</strong> a file the new worktree already has, a file its branch doesn&#39;t ignore, a link that leads out of the new worktree, and on Windows a junction. Each is listed after the worktree is added.</li>
+<li><strong>Added by itself:</strong> an ignored <code>.gitignore</code> in a folder above a chosen file, because it says what&#39;s ignored there.</li>
+<li><strong>If a copy fails,</strong> what was copied of that file or folder is removed again. The worktree and the other copies stay.</li>
+<li><strong>Files with secrets,</strong> such as <code>.env</code>, are then in two places, which is said when it happens. Removing the worktree deletes its copy.</li>
+<li><strong>Space:</strong> on macOS (APFS), and on Linux with Btrfs or XFS, copies take next to no space until a file changes.</li>
+<li><strong>Installed packages</strong> can hold full paths to where they were installed, as a Python environment&#39;s scripts do. Install those again in the new worktree instead of copying them.</li>
+</ul>
+<h2 id="running-a-setup-task">Running a setup task</h2>
+<p><strong>No setup task</strong>, in the same form, can be changed to one of the repository&#39;s <a href="worktree-board-and-tasks.html#tasks">tasks</a>, to run in the new worktree once its files are copied. For a command that isn&#39;t listed, such as <code>npm ci</code>, use <strong>Add a command</strong> in Tasks first. The choice is remembered for the repository on this computer, and nothing in a repository can make it.</p>
+<ul>
+<li>The command is shown for you to approve first, unless it and its file read just as they did when it was last approved in the repository.</li>
+<li>Its result is shown under <strong>Worktrees</strong>, with <strong>Stop</strong> while it runs. Anything it leaves running in the background counts, and Stop ends that too. Its output is in Tasks, in the new worktree.</li>
+<li>If the copy ran into a problem, the task isn&#39;t started. <strong>Run</strong> starts it.</li>
+<li>A worktree can&#39;t be removed while one of its tasks is running.</li>
+</ul>
 <h2 id="submodules">Submodules</h2>
 <p>A submodule is another repository included inside yours at a specific commit. The <strong>Submodules</strong> section appears only in repositories that have them.</p>
 <ul>
@@ -191,12 +210,12 @@
       <a class="next" href="terminal-panel.html"><span>Next</span><strong>The terminal panel</strong></a>
     </nav>
   </main>
-  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></nav>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#worktrees">Worktrees</a></li><li><a href="#copying-ignored-files">Copying ignored files</a></li><li><a href="#running-a-setup-task">Running a setup task</a></li><li><a href="#submodules">Submodules</a></li><li><a href="#git-lfs">Git LFS</a></li></ul></nav>
 </div>
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

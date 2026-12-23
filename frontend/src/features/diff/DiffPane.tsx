@@ -16,9 +16,11 @@ import {
   type RefObject,
   type UIEvent,
 } from 'react'
-import { ChevronsUpDown, MessageSquarePlus } from 'lucide-react'
-import type { DiffLine, LineSelection } from '@current-client-bindings/app'
+import { ChevronsUpDown, CornerDownRight, CornerUpLeft, MessageSquarePlus } from 'lucide-react'
+import type { DiffLine, FixupTargetInfo, LineSelection } from '@current-client-bindings/app'
+import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
+import { shortSha } from '../../lib/text'
 import { useDiffWrap } from './diffWrap'
 import {
   buildPaneRows,
@@ -32,6 +34,7 @@ import {
   type PaneRow,
   type UnifiedRow,
 } from './diffRows'
+import type { MoveEnd, MovedLines, OpenMove } from './moves'
 import { languageForPath, tokenizeLine } from './syntaxHighlight'
 import { selectedRows, useDiffWindow } from './useDiffWindow'
 import { diffLineWords } from './wordDiff'
@@ -44,6 +47,11 @@ export interface HunkActions {
   onStageHunk?: (hunkRaw: string, lines?: LineSelection) => void
   onUnstageHunk?: (hunkRaw: string, lines?: LineSelection) => void
   onDiscardHunk?: (hunkRaw: string, lines?: LineSelection) => void
+  // The commit each hunk belongs to, by its text, for one that belongs to just one.
+  fixups?: Map<string, FixupTargetInfo>
+  onFixupHunk?: (target: FixupTargetInfo) => void
+  // One is being committed, and the next has to wait for the lines as they are after it.
+  fixingUp?: boolean
   // Discarding selected lines is only possible in the working tree.
   canDiscardLines?: boolean
 }
@@ -108,9 +116,34 @@ function selectedClass(line: DiffLine | null, select?: LineSelect): string {
   return key && select?.selected.has(key) ? ' diff-row-selected' : ''
 }
 
-function rowClass(line: DiffLine | null): string {
+interface Moves {
+  lines: MovedLines
+  // The file shown, so an end in it is named by its line alone.
+  path: string
+  onOpen?: OpenMove
+}
+
+// At the end of a moved block's first row.
+function MoveLink({ end, path, onOpen }: { end: MoveEnd; path: string; onOpen: OpenMove }) {
+  const Icon = end.way === 'from' ? CornerUpLeft : CornerDownRight
+  const line = end.line || end.oldLine
+  const name = `Moved ${end.way} ${end.path === path ? '' : `${end.path}, `}${end.oldLine ? 'old line' : 'line'} ${line}`
+  return (
+    <button type="button" className="diff-move" aria-label={name} title={name} onClick={() => onOpen(end)}>
+      <Icon size={12} strokeWidth={1.75} aria-hidden="true" />
+      {end.path === path ? `Line ${line}` : <PathText path={`${end.path}:${line}`} />}
+    </button>
+  )
+}
+
+function moveLink(line: DiffLine | null, moves?: Moves): ReactNode {
+  const end = moves?.lines.get(lineKey(line) ?? '')
+  return end && moves?.onOpen && <MoveLink end={end} path={moves.path} onOpen={moves.onOpen} />
+}
+
+function rowClass(line: DiffLine | null, moves?: Moves): string {
   if (!line) return 'diff-row diff-row-empty'
-  if (line.moved) return 'diff-row diff-row-moved'
+  if (line.moved || moves?.lines.has(lineKey(line) ?? '')) return 'diff-row diff-row-moved'
   if (line.kind === 'added') return 'diff-row diff-row-added'
   if (line.kind === 'removed') return 'diff-row diff-row-removed'
   if (line.kind.startsWith('conflict-')) return `diff-row diff-row-${line.kind}`
@@ -176,6 +209,7 @@ function splitRow(
   select?: LineSelect,
   extraClass = '',
   comment?: LineComment,
+  moves?: Moves,
 ) {
   const line = side === 'left' ? pair.left : pair.right
   // The new side takes comments; the old side only for a line that is gone.
@@ -184,7 +218,7 @@ function splitRow(
   return (
     <div
       key={key}
-      className={`${rowClass(line)} diff-row-split-${side}${selectedClass(line, select)}${extraClass}`}
+      className={`${rowClass(line, moves)} diff-row-split-${side}${selectedClass(line, select)}${extraClass}`}
       data-line={line?.newLine || undefined}
     >
       <LineNumber line={line} side={side} select={select} />
@@ -197,6 +231,7 @@ function splitRow(
           comment={comment}
         />
       )}
+      {moveLink(line, moves)}
     </div>
   )
 }
@@ -209,6 +244,7 @@ function unifiedRow(
   extraClass = '',
   singleNumber = false,
   comment?: LineComment,
+  moves?: Moves,
 ) {
   const activeLine = side === 'left' ? pair.left : pair.right
   const isContext = pair.left !== null && pair.left === pair.right
@@ -226,7 +262,7 @@ function unifiedRow(
   return (
     <div
       key={key}
-      className={`${rowClass(activeLine)} diff-row-unified${selectedClass(activeLine, select)}${extraClass}`}
+      className={`${rowClass(activeLine, moves)} diff-row-unified${selectedClass(activeLine, select)}${extraClass}`}
       data-line={activeLine?.newLine || undefined}
     >
       {isContext || side === 'left' ? (
@@ -248,6 +284,7 @@ function unifiedRow(
           comment={comment}
         />
       )}
+      {moveLink(activeLine, moves)}
     </div>
   )
 }
@@ -259,6 +296,9 @@ function HunkActionButtons({
   onUnstageHunk,
   onDiscardHunk,
   canDiscardLines,
+  fixups,
+  onFixupHunk,
+  fixingUp = false,
 }: HunkActions & { raw: string; lines?: LineSelection }) {
   const toggle = onStageHunk ?? onUnstageHunk
   if (!toggle) return null
@@ -267,8 +307,14 @@ function HunkActionButtons({
   const toggleLabel = `${onStageHunk ? 'Stage' : 'Unstage'} ${what}`
   const discardLabel = count ? `Discard ${what}` : 'Discard'
   const run = (action: (hunkRaw: string, lines?: LineSelection) => void) => (count ? action(raw, lines) : action(raw))
-  return (
+  const target = count || !onFixupHunk ? undefined : fixups?.get(raw)
+  const actions = (
     <span className="diff-hunk-actions">
+      {target && (
+        <button type="button" className="diff-fixup-hunk" disabled={fixingUp} onClick={() => onFixupHunk?.(target)}>
+          Fixup into <span className="diff-hunk-sha">{shortSha(target.sha)}</span>
+        </button>
+      )}
       <button type="button" className="diff-stage-hunk" aria-label={toggleLabel} onClick={() => run(toggle)}>
         {toggleLabel}
         <Kbd>{onStageHunk ? 'S' : 'U'}</Kbd>
@@ -285,6 +331,15 @@ function HunkActionButtons({
         </button>
       )}
     </span>
+  )
+  if (!target) return actions
+  return (
+    <>
+      <span className="diff-hunk-commit" title={target.subject}>
+        {target.subject}
+      </span>
+      {actions}
+    </>
   )
 }
 
@@ -360,6 +415,9 @@ interface DiffPaneProps extends HunkActions {
   blockStarts?: Set<number>
   // The conflicted file as it is: one line-number column, the working file's.
   resultView?: boolean
+  // The lines the change moved, marked without touching the diff itself.
+  movedLines?: MovedLines
+  onOpenMove?: OpenMove
   onScrollTopChange?: (top: number) => void
 }
 
@@ -388,6 +446,8 @@ function DiffPane(props: DiffPaneProps) {
     onLineMenu,
     blockStarts,
     resultView = false,
+    movedLines,
+    onOpenMove,
     onScrollTopChange,
     ...hunkActions
   } = props
@@ -480,13 +540,16 @@ function DiffPane(props: DiffPaneProps) {
   }
 
   const comment = resultView ? undefined : lineComment
+  const moves = movedLines && { lines: movedLines, path, onOpen: onOpenMove }
   const renderPair = (pair: PairedLine, side: Side | undefined, extraClass: string): ReactNode => {
-    if (side) return splitRow(pair, side, language, side, lineSelect, extraClass)
+    if (side) return splitRow(pair, side, language, side, lineSelect, extraClass, undefined, moves)
     if (mode === 'split') {
-      return (['left', 'right'] as const).map((s) => splitRow(pair, s, language, s, lineSelect, extraClass, comment))
+      return (['left', 'right'] as const).map((s) =>
+        splitRow(pair, s, language, s, lineSelect, extraClass, comment, moves),
+      )
     }
     return unifiedRowsForPair(pair).map((row, k) =>
-      unifiedRow(row, language, k, lineSelect, k === 0 ? extraClass : '', resultView, comment),
+      unifiedRow(row, language, k, lineSelect, k === 0 ? extraClass : '', resultView, comment, moves),
     )
   }
 

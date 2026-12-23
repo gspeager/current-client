@@ -3,6 +3,8 @@
 // The inspector a key opens: beside the view, at the inspector's width,
 // never over it like a dialog.
 .issue-inspector {
+  @include patterns.panel-from-right;
+
   position: absolute;
   top: 0;
   right: 0;
@@ -12,6 +14,11 @@
   width: var(--pane-inspector);
   border-left: var(--border-structure);
   background: var(--surface);
+
+  // It takes focus when it opens, and is its own frame.
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 .issue-inspector-close {

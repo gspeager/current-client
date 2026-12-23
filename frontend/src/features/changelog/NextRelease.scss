@@ -54,13 +54,17 @@
   align-items: center;
   gap: var(--space-xs);
   height: var(--h-chip);
+}
+
+.next-release-button,
+.next-release-step:not(.next-release-step-primary) {
   @include patterns.secondary-button;
 }
 
 .next-release-step {
   height: var(--h-action);
 
-  &:not(:disabled) {
+  &:not(:disabled, .next-release-step-primary) {
     border-color: var(--outline-control);
     color: var(--on-surface);
   }

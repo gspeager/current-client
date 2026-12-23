@@ -32,14 +32,6 @@
   cursor: pointer;
 }
 
-.review-thread-chevron {
-  transition: transform var(--dur-fast) var(--ease);
-
-  &.review-thread-chevron-open {
-    transform: rotate(90deg);
-  }
-}
-
 .review-thread-notes {
   margin: 0;
   padding: 0 var(--space-sm) var(--space-sm);
@@ -71,6 +63,8 @@
 }
 
 .review-thread-action {
+  @include patterns.eased;
+
   height: var(--h-chip);
   padding: 0 var(--space-sm);
   background: none;

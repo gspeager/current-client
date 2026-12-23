@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { CodeownersService, HostService, RemoteService, type ChangeDraft } from '@current-client-bindings/app'
 import Modal from '../../components/chrome/Modal'
 import Switch from '../../components/forms/Switch'
+import type { AllowPush } from '../../lib/keepLocal'
 import { withSignIn } from '../../lib/signIn'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
@@ -18,6 +19,8 @@ interface CreateChangeDialogProps {
   branch: string
   // The host's word, for the title before the draft arrives.
   kind: string
+  // Takes off a mark that keeps the branch local, once the form is sent.
+  allowPush: AllowPush
   onCreated: (number: number) => void
   onClose: () => void
 }
@@ -35,24 +38,27 @@ export function DraftErrorModal({ title, error, onClose }: { title: string; erro
 
 // Prefilled from the branch's commits and the repository's template; a token
 // without write scope gets the message naming the scope.
-function CreateChangeDialog({ repoPath, branch, kind, onCreated, onClose }: CreateChangeDialogProps) {
+function CreateChangeDialog({ repoPath, branch, kind, allowPush, onCreated, onClose }: CreateChangeDialogProps) {
   const { data: draft, error: draftError } = useAsyncData(
     () => HostService.ChangeDraft(repoPath, branch),
     [repoPath, branch],
   )
   if (draftError) return <DraftErrorModal title={`Create ${kind}`} error={draftError} onClose={onClose} />
   if (!draft) return null
-  return <CreateChangeForm repoPath={repoPath} draft={draft} onCreated={onCreated} onClose={onClose} />
+  return (
+    <CreateChangeForm repoPath={repoPath} draft={draft} allowPush={allowPush} onCreated={onCreated} onClose={onClose} />
+  )
 }
 
 interface CreateChangeFormProps {
   repoPath: string
   draft: ChangeDraft
+  allowPush: AllowPush
   onCreated: (number: number) => void
   onClose: () => void
 }
 
-function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeFormProps) {
+function CreateChangeForm({ repoPath, draft, allowPush, onCreated, onClose }: CreateChangeFormProps) {
   const { signIn } = useDialogs()
   const [title, setTitle] = useState(draft.title)
   const [target, setTarget] = useState(draft.target)
@@ -76,13 +82,16 @@ function CreateChangeForm({ repoPath, draft, onCreated, onClose }: CreateChangeF
     if (!canSubmit) return
     void run(() =>
       withSignIn(async (auth) => {
-        if (needsPush) await RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth)
-        return HostService.CreateChange(repoPath, draft.branch, {
-          target: target.trim(),
-          title: title.trim(),
-          description,
-          draft: isDraft,
-        })
+        const create = () =>
+          HostService.CreateChange(repoPath, draft.branch, {
+            target: target.trim(),
+            title: title.trim(),
+            description,
+            draft: isDraft,
+          })
+        if (!needsPush) return allowPush(create)
+        await allowPush(() => RemoteService.PushSetUpstream(repoPath, draft.remote, draft.branch, auth))
+        return create()
       }, signIn).then((change) => onCreated(change.number)),
     )
   }

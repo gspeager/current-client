@@ -53,6 +53,23 @@ describe('IssuePanel', () => {
     expect(within(dialog).queryByRole('button', { name: 'Close issue' })).not.toBeInTheDocument()
   })
 
+  it('takes the focus before the issue has loaded, and gives it back', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([new DOMRect()] as never)
+    vi.mocked(HostService.IssueDetails).mockReturnValue(new Promise(() => {}) as never)
+    const panel = (key: string | null) => (
+      <>
+        <button>#4</button>
+        {key && <IssuePanel repoPath="/repos/app" issueKey={key} onClose={vi.fn()} />}
+      </>
+    )
+    const { rerender } = render(panel(null))
+    screen.getByRole('button', { name: '#4' }).focus()
+    rerender(panel('4'))
+    expect(screen.getByRole('complementary', { name: 'Issue' })).toHaveFocus()
+    rerender(panel(null))
+    expect(screen.getByRole('button', { name: '#4' })).toHaveFocus()
+  })
+
   it('says when the issue cannot be loaded', async () => {
     vi.mocked(HostService.IssueDetails).mockRejectedValue(new Error('integration is off'))
     render(<IssuePanel repoPath="/repos/app" issueKey="4" onClose={vi.fn()} />)

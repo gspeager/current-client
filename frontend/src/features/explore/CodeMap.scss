@@ -32,3 +32,32 @@
     0 0 0 3px var(--on-surface);
   pointer-events: none;
 }
+
+.code-map-live,
+.code-map-cooling {
+  position: absolute;
+  pointer-events: none;
+}
+
+.code-map-live {
+  background: var(--on-surface);
+  opacity: 0;
+  animation: current-client-map-live 2.4s ease-in-out infinite;
+}
+
+.code-map-cooling {
+  opacity: 0;
+  animation: current-client-map-cooling var(--dur-move) var(--ease);
+}
+
+@keyframes current-client-map-live {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes current-client-map-cooling {
+  from {
+    opacity: 0.6;
+  }
+}

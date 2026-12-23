@@ -31,7 +31,7 @@ Current Client runs entirely on your machine and connects only to the servers yo
 - Jira issue keys and OpenProject references (`OP#123`) in commits and branch names link to your team's Jira or OpenProject site, and with that site's integration turned on, its issues show in hover cards, the issue panel, the Inbox and the new-branch picker.
 - Optional host integration with GitLab, GitHub, Gitea and Forgejo, off until you turn it on per host: merge requests and pull requests on branches and in a tab with their reviews and approvals, CI results, review threads beside the code with replies, line comments and reviews from the app, a conflict forecast, re-running failed CI jobs, where each environment is deployed and what has reached it, publishing a release from a tag, creating and merging a merge request from the app, starting a branch from an issue assigned to you, and reading, creating, commenting on and closing issues in the app. Gitea and Forgejo have all but the review writes, CI re-runs, job logs and environments. [docs/integrations.md](docs/integrations.md) lists every request it makes.
 
-Current Client is pre-1.0 and has been tested most on Windows. It doesn't yet resolve conflicts inside the app or do a visual interactive rebase.
+Current Client is pre-1.0 and has been tested most on Windows. It doesn't yet do a visual interactive rebase.
 
 ## Install
 

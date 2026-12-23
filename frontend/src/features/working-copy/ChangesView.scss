@@ -122,6 +122,23 @@
   font: var(--data-sm);
 }
 
+// The line under the conflicts has the count too.
+@container (max-width: 640px) {
+  .changes-conflicts-left {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .changes-diff-header .segmented-control-option {
+    padding: 0 var(--space-xs);
+
+    > svg {
+      display: none;
+    }
+  }
+}
+
 .changes-diff-stat-added {
   color: var(--tertiary);
 }
@@ -156,6 +173,8 @@
   gap: var(--space-xs);
 
   button {
+    @include patterns.eased;
+
     height: var(--h-chip);
     padding: 0 var(--space-sm);
     background: none;
@@ -165,9 +184,27 @@
     font: var(--ui-xs);
     cursor: pointer;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--surface-container);
     }
+
+    @include patterns.disabled;
+  }
+}
+
+.changes-conflict-outdated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  color: var(--warning);
+  font: var(--ui-sm);
+
+  button {
+    @include patterns.micro-button(var(--h-chip));
+
+    color: var(--on-surface);
   }
 }
 

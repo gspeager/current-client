@@ -8,6 +8,8 @@
 }
 
 .split-button-main {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -69,6 +71,8 @@
 }
 
 .split-button-toggle {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -110,11 +114,15 @@
 }
 
 .split-button-menu-above {
+  @include patterns.menu-above;
+
   right: 0;
   bottom: calc(100% + var(--space-xs));
 }
 
 .split-button-menu-below {
+  @include patterns.menu-below;
+
   right: 0;
   top: calc(100% + var(--space-xs));
 }

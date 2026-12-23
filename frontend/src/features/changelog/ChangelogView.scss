@@ -48,6 +48,8 @@
 }
 
 .changelog-entry-sha {
+  @include patterns.eased;
+
   flex-shrink: 0;
   padding: 0 var(--space-xs);
   background: none;
@@ -83,6 +85,8 @@
 }
 
 .changelog-icon-button {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;

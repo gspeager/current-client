@@ -48,18 +48,20 @@ func TestFetchHostChangeHeadLandsOutsideListRefs(t *testing.T) {
 	}
 }
 
-func TestAllRefReadsSkipTheAppsOwnRefs(t *testing.T) {
+func TestAllRefReadsSkipToolRefs(t *testing.T) {
 	dir := gittest.InitRepo(t)
 	ctx := context.Background()
 	gittest.CommitFile(t, dir, "file.txt", "v1", "initial")
-	gittest.CommitFile(t, dir, "hidden.txt", "v1", "only on the app's refs")
+	gittest.CommitFile(t, dir, "hidden.txt", "v1", "only on tools' refs")
 	gittest.Run(t, dir, "update-ref", HostChangeRef("origin", 3), "HEAD")
 	gittest.Run(t, dir, "update-ref", appRefNamespace+"snapshots/1", "HEAD")
+	gittest.Run(t, dir, "update-ref", "refs/agents/session/turn-1", "HEAD")
+	gittest.Run(t, dir, "update-ref", "refs/prefetch/remotes/origin/main", "HEAD")
 	hidden := gittest.Run(t, dir, "rev-parse", "HEAD")
 	gittest.Run(t, dir, "reset", "--hard", "HEAD~1")
 	t.Setenv("GIT_AUTHOR_DATE", "2001-01-01T00:00:00Z")
 	t.Setenv("GIT_COMMITTER_DATE", "2001-01-01T00:00:00Z")
-	oldRoot := gittest.Run(t, dir, "commit-tree", "HEAD^{tree}", "-m", "an older root only the app's refs reach")
+	oldRoot := gittest.Run(t, dir, "commit-tree", "HEAD^{tree}", "-m", "an older root only a tool's refs reach")
 	gittest.Run(t, dir, "update-ref", HostChangeRef("origin", 4), oldRoot)
 
 	history, err := History(ctx, dir, 100, 0, HistoryFilter{Ref: "--all"})
@@ -68,7 +70,7 @@ func TestAllRefReadsSkipTheAppsOwnRefs(t *testing.T) {
 	}
 	for _, entry := range history {
 		if entry.SHA == hidden {
-			t.Fatal("History's All branches lists a commit only the app's refs reach")
+			t.Fatal("History's All branches lists a commit only a tool's refs reach")
 		}
 	}
 
@@ -92,7 +94,7 @@ func TestAllRefReadsSkipTheAppsOwnRefs(t *testing.T) {
 		t.Fatalf("stats count %d commits, want 1", stats.TotalCommits)
 	}
 	if stats.RepoAgeDays != 0 {
-		t.Fatalf("stats age the repository %d days from a root only the app's refs reach", stats.RepoAgeDays)
+		t.Fatalf("stats age the repository %d days from a root only a tool's refs reach", stats.RepoAgeDays)
 	}
 
 	churn, err := ComputeFileChurn(ctx, dir, 7, 10)
@@ -101,7 +103,7 @@ func TestAllRefReadsSkipTheAppsOwnRefs(t *testing.T) {
 	}
 	for _, file := range churn {
 		if file.Path == "hidden.txt" {
-			t.Fatal("churn counts a file only the app's refs reach")
+			t.Fatal("churn counts a file only a tool's refs reach")
 		}
 	}
 }

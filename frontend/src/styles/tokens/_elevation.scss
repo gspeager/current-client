@@ -5,6 +5,7 @@
   --elev-modal: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
   --elev-window: 0 28px 64px -24px rgba(0, 0, 0, 0.9);
   --scrim: rgba(10, 14, 22, 0.5);
+  --press: rgba(0, 0, 0, 0.2);
 
   --focus-ring: 0 0 0 2px var(--primary);
   --glow-action: 0 0 12px rgba(76, 215, 246, 0.35);
@@ -12,6 +13,7 @@
   --keycap-shadow: 0 1px 0 0 var(--outline-variant);
 
   // Stacking, lowest first. A popover can open from a modal, so it sits above one.
+  --z-behind: -1; // Under its siblings in a component
   --z-raised: 1; // Above its siblings in a component
   --z-sticky: 2; // A sticky header over raised content
   --z-scrim: 3; // Behind a drawer

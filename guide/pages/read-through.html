@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -164,7 +164,7 @@
     <span class="eyebrow">Agents</span>
     <h1>Read through</h1>
     <p class="lead">Read through opens a branch, worktree or pull request to read file by file before it goes anywhere. It&#39;s the <strong>Files</strong> view of the <a href="handoff.html">Handoff</a> tab, which has the branch, its target and what&#39;s included across the top.</p>
-    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#opening-it">Opening it</a></li><li><a href="#whats-compared">What's compared</a></li><li><a href="#the-overview">The overview</a></li><li><a href="#read-first">Read first</a></li><li><a href="#worth-a-second-look">Worth a second look</a></li><li><a href="#would-conflict">Would conflict</a></li><li><a href="#tasks">Tasks</a></li><li><a href="#rewritten-along-the-way">Rewritten along the way</a></li><li><a href="#notes">Notes</a></li><li><a href="#ticking-files-as-read">Ticking files as read</a></li><li><a href="#since-last-read">Since last read</a></li><li><a href="#notes-to-yourself">Notes to yourself</a></li></ul></details></nav>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#opening-it">Opening it</a></li><li><a href="#whats-compared">What's compared</a></li><li><a href="#the-overview">The overview</a></li><li><a href="#read-first">Read first</a></li><li><a href="#worth-a-second-look">Worth a second look</a></li><li><a href="#would-conflict">Would conflict</a></li><li><a href="#moved-code">Moved code</a></li><li><a href="#tasks">Tasks</a></li><li><a href="#rewritten-along-the-way">Rewritten along the way</a></li><li><a href="#notes">Notes</a></li><li><a href="#ticking-files-as-read">Ticking files as read</a></li><li><a href="#since-last-read">Since last read</a></li><li><a href="#notes-to-yourself">Notes to yourself</a></li></ul></details></nav>
 <figure class="shot full" style="--fx:3;--fy:9.4"><a class="zoom" href="images/read-through.webp" title="Open full size" aria-label="Open full size: Files in Handoff, Read through of agent/coupon-codes against main: 29 files grouped by folder, 15 ticked as read and 2 marked again, and the overview: a line of totals, Read first, Worth a second look with four findings, and Would conflict and Tasks folded to a line each."><img src="images/read-through.webp" width="2800" height="1668" loading="lazy" alt="Files in Handoff, Read through of agent/coupon-codes against main: 29 files grouped by folder, 15 ticked as read and 2 marked again, and the overview: a line of totals, Read first, Worth a second look with four findings, and Would conflict and Tasks folded to a line each."></a><figcaption>Files grouped by folder on the left, 15 of 29 ticked as read, and an overview whose sections fold to a line.</figcaption></figure><p>It is for a large change, whoever or whatever wrote it: your own branch before a pull request, or what an agent did in a worktree. It works with host integration off, and nothing is fetched or pushed.</p>
 <h2 id="opening-it">Opening it</h2>
 <p>Each of these opens the Handoff tab on <strong>Files</strong>:</p>
@@ -186,6 +186,8 @@
 <p>Facts about the whole change: the same checks as <a href="committing.html#staged-changes-report">what&#39;s staged</a> when you commit. Each is one line, its file and line and its kind; point at it for what it found and why that&#39;s worth a look. Click one to open its file, on its line where it has one, in the old version for something removed. A secret added in one commit and removed in a later one is listed too, since it&#39;s still in what you push; past 500 commits only the total change is read. Past 100 findings, some of each kind are listed, with how many more there are. They&#39;re facts, not a score, and nothing is blocked. Opens by itself when there&#39;s anything. Turn any off in <strong>Settings → Git → Worth a second look</strong>.</p>
 <figure class="shot full" style="--fx:31.5;--fy:24"><a class="zoom" href="images/second-look.webp" title="Open full size" aria-label="Open full size: Read through of agent/order-export: Worth a second look with five findings, a secret-looking string, a skipped test, a silenced checker, a CI file and AGENTS.md, each with its file and line."><img src="images/second-look.webp" width="2800" height="1668" loading="lazy" alt="Read through of agent/order-export: Worth a second look with five findings, a secret-looking string, a skipped test, a silenced checker, a CI file and AGENTS.md, each with its file and line."></a><figcaption>Each row names its file and line; its rule is on the right, and why it is listed in its tooltip.</figcaption></figure><h2 id="would-conflict">Would conflict</h2>
 <p>The files that would conflict if the change, uncommitted work included, were merged into its target, or <strong>Merges into</strong> the target <strong>cleanly</strong>. Where the branch is checked out, the other branches it would conflict with and their files too. Opens by itself when something conflicts with the target. Merges are in memory, against what was last fetched, and leave nothing behind. It needs Git 2.38 or newer, and isn&#39;t shown in a partial clone, where merging would fetch.</p>
+<h2 id="moved-code">Moved code</h2>
+<p>How much of the change is code that only moved, such as <strong>412 lines moved, 3 changed</strong>, uncommitted work included. Opened, it lists each two files something moved between, the most first; click one to see where it went, and follow the <a href="diff-viewer.html#moved-code">link in the diff</a> back to where it was. In the file list, a file code moved into or out of has a mark, and pointing at it says how much. Closed to start, and not shown when nothing moved.</p>
 <h2 id="tasks">Tasks</h2>
 <p>The last result of each of the worktree&#39;s <a href="worktree-board-and-tasks.html#tasks">tasks</a>, and whether it ran on the code as it is now. Tasks ticked <strong>On commit</strong> or <strong>On push</strong> that haven&#39;t run there are listed as <strong>not run here</strong>. Its line says how many results are out of date, failed or passed. Opens by itself when one failed. Run them from Tasks.</p>
 <h2 id="rewritten-along-the-way">Rewritten along the way</h2>
@@ -215,12 +217,12 @@
       <a class="next" href="explore.html"><span>Next</span><strong>Explore</strong></a>
     </nav>
   </main>
-  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#opening-it">Opening it</a></li><li><a href="#whats-compared">What's compared</a></li><li><a href="#the-overview">The overview</a></li><li><a href="#read-first">Read first</a></li><li><a href="#worth-a-second-look">Worth a second look</a></li><li><a href="#would-conflict">Would conflict</a></li><li><a href="#tasks">Tasks</a></li><li><a href="#rewritten-along-the-way">Rewritten along the way</a></li><li><a href="#notes">Notes</a></li><li><a href="#ticking-files-as-read">Ticking files as read</a></li><li><a href="#since-last-read">Since last read</a></li><li><a href="#notes-to-yourself">Notes to yourself</a></li></ul></nav>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#opening-it">Opening it</a></li><li><a href="#whats-compared">What's compared</a></li><li><a href="#the-overview">The overview</a></li><li><a href="#read-first">Read first</a></li><li><a href="#worth-a-second-look">Worth a second look</a></li><li><a href="#would-conflict">Would conflict</a></li><li><a href="#moved-code">Moved code</a></li><li><a href="#tasks">Tasks</a></li><li><a href="#rewritten-along-the-way">Rewritten along the way</a></li><li><a href="#notes">Notes</a></li><li><a href="#ticking-files-as-read">Ticking files as read</a></li><li><a href="#since-last-read">Since last read</a></li><li><a href="#notes-to-yourself">Notes to yourself</a></li></ul></nav>
 </div>
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

@@ -1,7 +1,8 @@
 import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronUp, ClipboardCheck, FileCode, Image, List } from 'lucide-react'
+import { ClipboardCheck, FileCode, Image, List } from 'lucide-react'
 import { DiffService, type FileDiff, type ReadThroughNote, type ReviewThread } from '@current-client-bindings/app'
+import type { Block } from '@current-client-bindings/core/moved'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { useAsyncData } from '../../lib/useAsyncData'
@@ -18,9 +19,11 @@ import { conflictRows, type ConflictView } from './conflictRows'
 import { formatSize } from '../../lib/fileSize'
 import DiffPane, { type DiffPaneHandle, type HunkActions } from './DiffPane'
 import { useHunkNavigation } from './useHunkNavigation'
+import { movedLines, type OpenMove } from './moves'
 import { useLineSelection } from './useLineSelection'
 import ReviewThreadBlock from './ReviewThreadBlock'
 import DiffMinimap from './DiffMinimap'
+import StepFooter from './StepFooter'
 import PendingCommentBlock from '../review/PendingCommentBlock'
 import ReviewComposer from '../review/ReviewComposer'
 import ReviewDialog from '../review/ReviewDialog'
@@ -97,6 +100,9 @@ interface DiffViewerProps extends HunkActions {
   onScrollTopChange?: (top: number) => void
   // A line to bring into view; a new object asks again.
   focusLine?: DiffFocus | null
+  // The blocks the whole change moves, and what opens a block's other end.
+  moves?: Block[] | null
+  onOpenMove?: OpenMove
   fill?: boolean
 }
 
@@ -117,6 +123,8 @@ function DiffViewer({
   conflictView = 'result',
   review,
   notes,
+  moves,
+  onOpenMove,
   fill = false,
   ...hunkActions
 }: DiffViewerProps) {
@@ -147,6 +155,7 @@ function DiffViewer({
     const refs = diff.hunks.flatMap((h) => h.lines.map((l) => lineRef(l.kind === 'removed' ? 0 : l.newLine, l.oldLine)))
     return new Set(refs)
   }, [diff])
+  const moved = useMemo(() => (moves ? movedLines(moves, path, diff) : undefined), [moves, path, diff])
   const long = useMemo(() => isLongDiff(displayRows), [displayRows])
   const setLineStops = useRovingRows('.diff-line-select', {
     compareRows: (a, b) => paneRowOf(a) - paneRowOf(b),
@@ -185,7 +194,10 @@ function DiffViewer({
   const focused = useRef<DiffFocus | null>(null)
   useEffect(() => {
     if (!focusLine || focused.current === focusLine) return
-    if (handle.current?.revealLine(focusLine.line, focusLine.oldLine)) focused.current = focusLine
+    if (!handle.current?.revealLine(focusLine.line, focusLine.oldLine)) return
+    focused.current = focusLine
+    // What was followed here may have gone with the file it was in.
+    if (document.activeElement === document.body) paneRef.current?.focus({ preventScroll: true })
   }, [focusLine, diff])
 
   // The pane only exists once the diff has lines to show.
@@ -235,7 +247,10 @@ function DiffViewer({
     )
   }
 
-  const image = images && imageMimeType(path) ? <ImageDiff {...images} path={path} refreshKey={diff} /> : null
+  const image =
+    images && imageMimeType(path) ? (
+      <ImageDiff {...images} path={path} oldPath={diff.oldPath || path} refreshKey={diff} />
+    ) : null
   if (image && (diff.binary || diff.tooLarge)) return image
   // SVG is text to Git, so it can be read either way.
   const imageToggle = image && (
@@ -410,6 +425,8 @@ function DiffViewer({
           scrollRef={paneRef}
           handle={handle}
           onScrollTopChange={onScrollTopChange}
+          movedLines={moved}
+          onOpenMove={onOpenMove}
           lineSelect={
             canSelectLines
               ? { selected: lineSelection.selected, onToggle: lineSelection.toggle, byHunk: lineSelection.byHunk }
@@ -479,29 +496,12 @@ function DiffViewer({
       )}
       {menu && <ContextMenu state={menu} onClose={() => setMenu(null)} />}
       {diff.conflicted && blocks.blockStarts.length > 0 && (
-        <div className="diff-conflict-footer">
-          <span>
-            Block {Math.min(currentBlock, blocks.blockStarts.length - 1) + 1} of {blocks.blockStarts.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => stepBlock(-1)}
-            disabled={currentBlock === 0}
-            aria-label="Previous block"
-            title="Previous block"
-          >
-            <ChevronUp size={14} strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={() => stepBlock(1)}
-            disabled={currentBlock >= blocks.blockStarts.length - 1}
-            aria-label="Next block"
-            title="Next block"
-          >
-            <ChevronDown size={14} strokeWidth={1.75} />
-          </button>
-        </div>
+        <StepFooter
+          what="block"
+          current={Math.min(currentBlock, blocks.blockStarts.length - 1)}
+          total={blocks.blockStarts.length}
+          onStep={stepBlock}
+        />
       )}
     </div>
   )

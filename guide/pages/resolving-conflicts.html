@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html" aria-current="page"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html" aria-current="page"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -164,8 +164,8 @@
     <span class="eyebrow">When things go wrong</span>
     <h1>Resolving conflicts</h1>
     <p class="lead">When a merge, rebase, cherry-pick or revert stops on a conflict, the app shows what stopped, which files conflict, and each side by branch name.</p>
-    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#resolving-a-conflict">Resolving a conflict</a></li><li><a href="#backing-out">Backing out</a></li></ul></details></nav>
-<figure class="shot full" style="--fx:19.4;--fy:8.7"><a class="zoom" href="images/conflict.webp" title="Open full size" aria-label="Open full size: Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, the two sides named by branch, and Keep pro-plan-price's version and Keep pro-plan-wording's version."><img src="images/conflict.webp" width="2800" height="1668" loading="lazy" alt="Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, the two sides named by branch, and Keep pro-plan-price's version and Keep pro-plan-wording's version."></a><figcaption>A merge stopped on a conflict: the banner, the conflicted file, and each side named after its branch.</figcaption></figure><p>The same happens when <code>git am</code> stops on one. While the operation is unfinished:</p>
+    <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#resolving-a-conflict">Resolving a conflict</a></li><li><a href="#conflict-by-conflict">Conflict by conflict</a></li><li><a href="#backing-out">Backing out</a></li></ul></details></nav>
+<figure class="shot full" style="--fx:19.4;--fy:8.7"><a class="zoom" href="images/conflict.webp" title="Open full size" aria-label="Open full size: Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, and Resolve, with the conflict in three columns: pro-plan-price's version, the result and pro-plan-wording's version."><img src="images/conflict.webp" width="2800" height="1668" loading="lazy" alt="Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, and Resolve, with the conflict in three columns: pro-plan-price's version, the result and pro-plan-wording's version."></a><figcaption>A merge stopped on a conflict: the banner, the conflicted file, and the conflict in Resolve, with each side named after its branch.</figcaption></figure><p>The same happens when <code>git am</code> stops on one. While the operation is unfinished:</p>
 <ul>
 <li>A banner across the top says what is happening (&quot;Merging feature into main&quot;), how many files are still conflicted, and lists them as chips. Clicking one opens it in Changes. <strong>Abort</strong> is there too.</li>
 <li>The repository chip in the header and the checked-out branch in the sidebar read <strong>merging</strong> (or rebasing, cherry-picking, reverting, applying); the branch coming in reads <strong>incoming</strong>.</li>
@@ -176,12 +176,41 @@
 <h2 id="resolving-a-conflict">Resolving a conflict</h2>
 <p>Files are grouped as <strong>Conflicted</strong> and <strong>Resolved</strong> in Changes; a resolved file moves to the second group already staged for the merge commit. Open a conflicted one, then use the buttons above its diff, or right-click it in the list:</p>
 <ul>
-<li><strong>Mark resolved</strong> marks the file resolved once you&#39;ve edited it. If it still has conflict markers, it asks before marking it.</li>
+<li><strong>Mark resolved</strong> marks the file resolved once its conflicts are settled, here or in your editor. If any are left, it asks before marking it.</li>
 <li><strong>Keep main&#39;s version</strong> or <strong>Keep feature-x&#39;s version</strong> resolves the whole file with one side, named by branch, and marks it resolved. The other side&#39;s changes to that file are discarded, so it asks first. During a rebase the branch you&#39;re rebasing onto and the branch being rebased are named the same way, so you don&#39;t have to remember which one Git calls &quot;ours&quot;. If one side deleted the file, its button says <strong>Keep it deleted, as in main</strong>; if only the other side added it, <strong>Remove it, as in main</strong>. This works for binary files too.</li>
 <li><strong>Open in editor</strong> opens that file in your editor at its first conflict marker.</li>
 </ul>
-<p>The diff of a conflicted file has two views. <strong>Side by side</strong> shows your branch&#39;s version on the left and the incoming branch&#39;s on the right, each column named after its branch, with only the lines that differ marked and each column numbered by that side&#39;s version of the file. The header counts the file&#39;s conflicts. <strong>Result</strong> shows the file as it is on disk, conflict markers and all, which is what you edit. A footer under either walks the conflict blocks (&quot;Block 1 of 3&quot;, with previous and next; Alt+↑ and Alt+↓, or F7 and Shift+F7, do the same).</p>
-<figure class="shot full" style="--fx:19.4;--fy:8.7"><a class="zoom" href="images/conflict-result.webp" title="Open full size" aria-label="Open full size: The Result view of the conflicted file: the file as it is on disk, conflict markers included, and Block 1 of 1."><img src="images/conflict-result.webp" width="2800" height="1668" loading="lazy" alt="The Result view of the conflicted file: the file as it is on disk, conflict markers included, and Block 1 of 1."></a><figcaption>Result shows the file as it is on disk, markers and all.</figcaption></figure><p>Once every conflicted file is resolved, <strong>Continue merge</strong> in the composer becomes enabled. Edit the message if you like, then continue; the operation finishes with that message.</p>
+<p>The conflicted file itself has three views, chosen above it: <strong>Resolve</strong>, where its conflicts are settled, and <strong>Side by side</strong> and <strong>File</strong>, which only show it. A file that can&#39;t be settled part by part, such as an image or one that a side deleted, has only the last two; use a <strong>Keep</strong> button for it.</p>
+<h2 id="conflict-by-conflict">Conflict by conflict</h2>
+<p><strong>Resolve</strong> shows each conflict in three columns: your branch&#39;s version, the result, and the incoming branch&#39;s version, with each side named after its branch. In a narrow window they&#39;re stacked. For each conflict:</p>
+<ul>
+<li><strong>Use main</strong> and <strong>Use feature-x</strong> take one side. <strong>Use both</strong> takes the left side followed by the right one, and <strong>Other way around</strong> the reverse.</li>
+<li>The result can be typed in, whether or not a side was taken first. An empty result keeps nothing. If you take a side after typing, <strong>Typed text</strong> brings back what you typed.</li>
+<li><strong>Show base</strong> shows what both sides started from.</li>
+<li><strong>Reset</strong> leaves the conflict to be settled again.</li>
+</ul>
+<p>The text between conflicts can be edited too. A long stretch is folded; click its line count to open it.</p>
+<p>The header counts the conflicts left. Alt+↑ and Alt+↓, or F7 and Shift+F7, go from one to the next, and then <kbd>1</kbd> takes the left side, <kbd>2</kbd> the right one and <kbd>3</kbd> both.</p>
+<p>Nothing is written to the file until you say so:</p>
+<ul>
+<li><strong>Save</strong> writes what you&#39;ve chosen so far into the file. It stays conflicted, and conflicts you haven&#39;t settled keep their markers.</li>
+<li><strong>Mark resolved</strong> saves, then marks the file resolved. It asks first when conflicts or lines that look like conflict markers are left.</li>
+</ul>
+<p>Until then your choices are kept while you look at other files or tabs, but not after the app closes. If something else changes the file in the meantime, your choices stay on screen but can&#39;t be saved over it. Copy what you need, then use <strong>Read it again</strong> to start from the file as it is now.</p>
+<p>Once every conflicted file is resolved, <strong>Continue merge</strong> in the composer becomes enabled. Edit the message if you like, then continue; the operation finishes with that message.</p>
+<h3 id="conflicts-that-need-no-decision">Conflicts that need no decision</h3>
+<p>Some conflicts can be settled by a fixed rule. The strip under the file list counts them (&quot;4 of 6 conflicts need no decision&quot;), and <strong>Review…</strong> lists each with its reason and both sides:</p>
+<figure class="shot"><a class="zoom" href="images/conflicts-no-decision.webp" title="Open full size" aria-label="Open full size: Conflicts that need no decision, for src/checkout/cart.ts: the same lines in a different order, a difference in whitespace, and the same change with different line endings, each checked with both sides shown, and Accept 3."><img src="images/conflicts-no-decision.webp" width="1616" height="988" loading="lazy" alt="Conflicts that need no decision, for src/checkout/cart.ts: the same lines in a different order, a difference in whitespace, and the same change with different line endings, each checked with both sides shown, and Accept 3."></a><figcaption>Review lists each conflict with its reason. The checked ones keep your branch&#39;s lines.</figcaption></figure>
+<ul>
+<li>Both sides made the same change, such as with different line endings.</li>
+<li>The sides differ only in whitespace at the start or end of lines, or in blank lines.</li>
+<li>The sides have the same imports in a different order.</li>
+</ul>
+<p>Nothing is changed until you accept. Clear the box beside any you want to decide yourself, then <strong>Accept</strong> keeps your branch&#39;s lines for the rest and marks a file resolved once it has no conflicts left. The app takes a <a href="undo-and-recovery.html">snapshot</a> first, and <strong>Undo</strong> in the strip brings the conflicts back, the latest accepted first, until their files change again, the operation ends or the app closes.</p>
+<p>In <strong>Resolve</strong>, the reason is shown on the conflict itself. There you also see where both sides only added lines, or have the same lines in a different order. The order may matter, so those aren&#39;t in the list.</p>
+<p>Lockfiles and generated files are never proposed, because a text merge of them is often wrong. Differences in whitespace are proposed only for languages where it has no meaning, so not in Python, YAML, Makefiles or Markdown, nor in a file with a string that runs over several lines.</p>
+<h3 id="viewing-the-file">Viewing the file</h3>
+<p><strong>Side by side</strong> shows your branch&#39;s version on the left and the incoming branch&#39;s on the right, with only the lines that differ marked and each column numbered by that side&#39;s version of the file. <strong>File</strong> shows the file as it is on disk, conflict markers and all. A footer under either walks the conflict blocks (&quot;Block 1 of 3&quot;, with previous and next; the same keys work here).</p>
 <h2 id="backing-out">Backing out</h2>
 <p>If you&#39;d rather not go through with the operation, <strong>Abort</strong> returns the repository to the state it was in before the operation started. Because this discards the in-progress merge/rebase entirely, it always asks for confirmation.</p>
 
@@ -190,12 +219,12 @@
       <a class="next" href="undo-and-recovery.html"><span>Next</span><strong>Undo and recovering work</strong></a>
     </nav>
   </main>
-  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#resolving-a-conflict">Resolving a conflict</a></li><li><a href="#backing-out">Backing out</a></li></ul></nav>
+  <nav class="toc-side" aria-label="On this page"><strong>On this page</strong><ul><li><a href="#resolving-a-conflict">Resolving a conflict</a></li><li><a href="#conflict-by-conflict">Conflict by conflict</a></li><li><a href="#backing-out">Backing out</a></li></ul></nav>
 </div>
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

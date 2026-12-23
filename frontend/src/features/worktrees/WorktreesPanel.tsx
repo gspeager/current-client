@@ -2,7 +2,16 @@ import { useState } from 'react'
 import { useSidebarCommand } from '../../lib/sidebarCommands'
 import { BookOpen, Columns3, FolderGit2, FolderOpen, Plus, X } from 'lucide-react'
 import { RowActionButtons, useRowMenu, type RowAction } from '../../components/controls/RowActions'
-import { BranchService, RepositoryService, WorktreeService, type WorktreeInfo } from '@current-client-bindings/app'
+import {
+  BranchService,
+  RepositoryService,
+  TaskService,
+  WorktreeService,
+  type CopyChoice,
+  type TaskInfo,
+  type WorktreeCopyInfo,
+  type WorktreeInfo,
+} from '@current-client-bindings/app'
 import PathText from '../../components/git/PathText'
 import { toBranchName } from '../../lib/branchName'
 import { errorMessage } from '../../lib/errors'
@@ -12,19 +21,37 @@ import { useDialogs } from '../../lib/useDialogs'
 import { useOpenReadThrough } from '../../lib/readThrough'
 import SidebarSection from '../../components/chrome/SidebarSection'
 import type { SidebarSections } from '../../lib/useSidebarSections'
+import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
 import { useAction } from '../../lib/useAction'
+import CopyFiles from './CopyFiles'
+import CopyNotes from './CopyNotes'
+import type { useTasks } from '../tasks/useTasks'
+import SetupNote from './SetupNote'
 import './WorktreesPanel.scss'
 
 const NEW_BRANCH = ''
 
+// What was last added, and what became of its files.
+export interface AddedWorktree {
+  folder: string
+  copy: WorktreeCopyInfo
+  // The task chosen to run in it.
+  setup?: TaskInfo
+}
+
 interface WorktreesPanelProps {
   repoPath: string
+  // Kept by the app, since a long copy can finish with another repository open.
+  added: AddedWorktree | null
+  onAdded: (added: AddedWorktree | null) => void
   refreshKey?: unknown
   sections: SidebarSections
   onOpenRepository: (path: string) => void
   onWorktreesChanged?: () => void
   onOpenBoard: () => void
+  // Left out where local commands are off.
+  tasks?: Pick<ReturnType<typeof useTasks>, 'list' | 'reload' | 'run' | 'stop' | 'runOf' | 'errorOf' | 'forget'>
 }
 
 function parentFolder(path: string): string {
@@ -33,11 +60,14 @@ function parentFolder(path: string): string {
 
 function WorktreesPanel({
   repoPath,
+  added,
+  onAdded,
   refreshKey,
   sections,
   onOpenRepository,
   onWorktreesChanged,
   onOpenBoard,
+  tasks,
 }: WorktreesPanelProps) {
   const {
     data: worktrees,
@@ -46,13 +76,21 @@ function WorktreesPanel({
   } = useAsyncData(() => WorktreeService.List(repoPath), [repoPath], { refreshKey })
   const { data: branches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath], { refreshKey })
   const { confirm } = useDialogs()
-  const { error: actionError, setError: setActionError, fail } = useAction()
+  const { error: actionError, setError: setActionError, fail, run, running } = useAction()
   const [showNew, setShowNew] = useState(false)
   useSidebarCommand('new-worktree', () => setShowNew(true))
   const [existingBranch, setExistingBranch] = useState(NEW_BRANCH)
   const [newBranchName, setNewBranchName] = useState('')
   const [parent, setParent] = useState<string | null>(null)
-  const [created, setCreated] = useState<string | null>(null)
+  const { data: ignored, error: ignoredError } = useAsyncData(
+    () => (showNew ? WorktreeService.CopyChoices(repoPath) : null),
+    [repoPath, showNew],
+  )
+  const [picked, setPicked] = useState<{ from: CopyChoice[]; choices: CopyChoice[] } | null>(null)
+  const choices = picked && picked.from === ignored ? picked.choices : ignored
+  // Kept here, so what was picked is what runs even if it couldn't be remembered.
+  const [pickedSetup, setPickedSetup] = useState<string | null>(null)
+  const setup = tasks?.list?.tasks.find((task) => task.id === (pickedSetup ?? tasks.list?.setup))
   const rowMenu = useRowMenu()
   const readThrough = useOpenReadThrough()
   const error = loadError ?? actionError
@@ -77,18 +115,30 @@ function WorktreesPanel({
       .catch(fail)
   }
 
+  const setUp = async (incomplete: boolean) => {
+    if (!tasks) return
+    tasks.forget(folder)
+    // First, as this is also what makes an older command one the new worktree has.
+    if (setup || pickedSetup !== null) {
+      await TaskService.SetSetup(repoPath, setup?.id ?? '').then(tasks.reload, fail)
+    }
+    // Without its files, the task could fail for want of them.
+    if (setup && !incomplete) await tasks.run(setup, folder)
+  }
+
   const add = () => {
-    setActionError(null)
-    WorktreeService.Add(repoPath, folder, branch, existingBranch === NEW_BRANCH)
-      .then(() => {
-        setCreated(folder)
+    void run(() => WorktreeService.Add(repoPath, folder, branch, existingBranch === NEW_BRANCH, choices ?? [])).then(
+      (copy) => {
+        if (!copy) return
+        onAdded({ folder, copy, setup })
+        void setUp(copy.problem !== '')
         setShowNew(false)
         setExistingBranch(NEW_BRANCH)
         setNewBranchName('')
         setParent(null)
         changed()
-      })
-      .catch(fail)
+      },
+    )
   }
 
   const remove = async (w: WorktreeInfo, force = false) => {
@@ -105,7 +155,10 @@ function WorktreesPanel({
     }
     setActionError(null)
     WorktreeService.Remove(repoPath, w.path, force)
-      .then(changed)
+      .then(() => {
+        if (baseName(w.path) === baseName(added?.folder ?? '')) onAdded(null)
+        changed()
+      })
       .catch(async (err: unknown) => {
         if (!force && errorMessage(err) === 'This worktree has changes.') {
           const confirmed = await confirm({
@@ -221,20 +274,55 @@ function WorktreesPanel({
                   </button>
                 </p>
               )}
-              <button type="button" className="worktrees-panel-create" onClick={add} disabled={!folder}>
-                Add worktree
+              {ignored && choices && choices.length > 0 && (
+                <CopyFiles choices={choices} onChange={(next) => setPicked({ from: ignored, choices: next })} />
+              )}
+              {!!tasks?.list?.tasks.length && (
+                <select
+                  aria-label="Setup task"
+                  title="Runs in the new worktree once it's added"
+                  value={setup?.id ?? ''}
+                  onChange={(e) => setPickedSetup(e.target.value)}
+                >
+                  <option value="">No setup task</option>
+                  {tasks.list.tasks.map((task) => (
+                    <option key={task.id} value={task.id}>
+                      Then run {task.command}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {ignoredError && <p className="worktrees-panel-error">{ignoredError}</p>}
+              <button
+                type="button"
+                className="worktrees-panel-create"
+                onClick={add}
+                disabled={!folder || running || (!ignored && !ignoredError)}
+              >
+                {running ? 'Adding…' : ignored || ignoredError ? 'Add worktree' : 'Reading ignored files…'}
               </button>
             </div>
           )
         }
       >
-        {created && (
-          <p className="worktrees-panel-created" role="status">
-            <span>Added {baseName(created)}</span>
-            <button type="button" onClick={() => onOpenRepository(created)}>
-              Open
-            </button>
-          </p>
+        {added && (
+          <div role="status">
+            <p className="worktrees-panel-created">
+              <span>Added {baseName(added.folder)}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onAdded(null)
+                  onOpenRepository(added.folder)
+                }}
+              >
+                Open
+              </button>
+            </p>
+            {added.copy.files > 0 && <p className="worktrees-panel-note">{plural(added.copy.files, 'file')} copied</p>}
+            <CopyNotes copy={added.copy} />
+            {added.setup && tasks && <SetupNote task={added.setup} path={added.folder} tasks={tasks} />}
+          </div>
         )}
         {error && <p className="worktrees-panel-error">{error}</p>}
         {worktrees === null ? (

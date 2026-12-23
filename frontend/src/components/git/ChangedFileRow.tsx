@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { KeyboardEvent, MouseEvent } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { ArrowRightLeft, RotateCcw } from 'lucide-react'
 import { isMenuKey } from '../controls/ContextMenu'
 import type { ChangedFile as ChangedFileInfo } from '@current-client-bindings/app'
 import Checkbox from '../forms/Checkbox'
@@ -26,6 +26,8 @@ interface ChangedFileRowProps {
   again?: string
   // Lines the range wrote and then changed again.
   rewritten?: number
+  // How much of it is moved code, in words.
+  moved?: string
 }
 
 function ChangedFileRow({
@@ -39,6 +41,7 @@ function ChangedFileRow({
   onRead,
   again,
   rewritten,
+  moved,
 }: ChangedFileRowProps) {
   const path = relativeTo && file.path.startsWith(`${relativeTo}/`) ? file.path.slice(relativeTo.length + 1) : file.path
   return (
@@ -65,6 +68,12 @@ function ChangedFileRow({
             <RotateCcw size={11} strokeWidth={2} aria-hidden="true" />
             {rewritten}
             <span className="visually-hidden"> lines rewritten</span>
+          </span>
+        )}
+        {moved && (
+          <span className="changed-file-moved" title={moved}>
+            <ArrowRightLeft size={11} strokeWidth={2} aria-hidden="true" />
+            <span className="visually-hidden">{moved}</span>
           </span>
         )}
         <ThreadCount count={threads} />

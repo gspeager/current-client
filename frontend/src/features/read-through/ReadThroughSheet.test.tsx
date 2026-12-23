@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   BranchService,
@@ -16,6 +16,7 @@ import {
   TaskListInfo,
   TaskService,
 } from '@current-client-bindings/app'
+import { Report } from '@current-client-bindings/core/moved'
 import ReadThroughSheet from './ReadThroughSheet'
 
 const file = (path: string, over: Partial<ReadThroughFile> = {}) =>
@@ -668,4 +669,43 @@ describe('read first', () => {
     expect(await screen.findByText('x.md')).toBeInTheDocument()
     expect(screen.queryByText('Only src')).toBeNull()
   })
+})
+
+it('says how much is moved code, by file and in all, and opens a move at either end', async () => {
+  const block = {
+    from: { path: 'src/a.ts', origPath: '', line: 1 },
+    to: { path: 'src/a.test.ts', origPath: '', line: 1 },
+    runs: [{ from: 1, to: 1, lines: 1 }],
+    moved: 412,
+    changed: 3,
+  }
+  vi.mocked(ReadThroughService.Moves).mockResolvedValue(new Report({ moved: 412, changed: 3, blocks: [block] }))
+  const { rerender } = await opened()
+  const section = within(await screen.findByRole('region', { name: 'Moved code' }))
+  expect(section.getByRole('heading').parentElement).toHaveTextContent('412 lines moved, 3 changed')
+  expect(screen.getByRole('button', { name: /^a\.ts.*412 lines moved, 3 changed/ })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /go\.sum.*moved/ })).not.toBeInTheDocument()
+
+  await userEvent.click(section.getByText('Moved code'))
+  await userEvent.click(section.getByRole('button', { name: /src\/a\.ts → src\/a\.test\.ts/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Moved from src/a.ts, old line 1' }))
+  expect(await screen.findByRole('button', { name: 'Moved to src/a.test.ts, line 1' })).toBeInTheDocument()
+
+  // Edited since, its lines aren't where the report says until it's read again.
+  vi.mocked(ReadThroughService.Moves).mockReturnValue(new Promise(() => {}) as never)
+  vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ files: [file('src/a.ts', { newBlob: 'edited' })] }))
+  rerender(open(1))
+  await waitFor(() => expect(screen.queryByRole('button', { name: /^Moved to/ })).not.toBeInTheDocument())
+
+  // Read before the diff is, they'd mark lines of the version before.
+  let show: (diff: FileDiff) => void = () => {}
+  vi.mocked(ReadThroughService.FileDiff).mockReturnValue(new Promise((resolve) => (show = resolve)) as never)
+  vi.mocked(ReadThroughService.Moves).mockResolvedValue(new Report({ moved: 412, changed: 3, blocks: [block] }))
+  vi.mocked(ReadThroughService.Open).mockResolvedValue(info({ files: [file('src/a.ts', { newBlob: 'again' })] }))
+  rerender(open(2))
+  await act(async () => {})
+  expect(screen.getByText('new')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Moved to/ })).not.toBeInTheDocument()
+  await act(async () => show(diff))
+  expect(screen.getByRole('button', { name: 'Moved to src/a.test.ts, line 1' })).toBeInTheDocument()
 })

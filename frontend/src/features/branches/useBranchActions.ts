@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BranchService, GitFlowService, StackService, type BranchInfo } from '@current-client-bindings/app'
 import type { DeletedBranch } from './CleanUpBranchesDialog'
 import type { NewBranchKind } from './NewBranchForm'
+import { useCheckingOut } from './useCheckingOut'
 import { toBranchName } from '../../lib/branchName'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
@@ -32,10 +33,15 @@ export function useBranchActions({
   const { confirm, prompt } = useDialogs()
   const { error, setError, fail, run } = useAction()
   const [squashed, setSquashed] = useState<string | null>(null)
+  // The branch just kept local, until dismissed.
+  const [keptLocal, setKeptLocal] = useState<string | null>(null)
   const [deleted, setDeleted] = useState<DeletedBranch[] | null>(null)
 
-  const checkout = (name: string) =>
-    void run(() => BranchService.CheckoutBranch(repoPath, name).then(onBranchesChanged), `Could not check out ${name}`)
+  const { checkingOut, track } = useCheckingOut()
+  const checkout = (name: string, row = name) =>
+    track(row, () =>
+      run(() => BranchService.CheckoutBranch(repoPath, name).then(onBranchesChanged), `Could not check out ${name}`),
+    )
 
   const create = (kind: NewBranchKind, name: string, then: () => void) =>
     void run(() =>
@@ -129,6 +135,14 @@ export function useBranchActions({
       })
   }
 
+  const setKeepLocal = (name: string, on: boolean) =>
+    void run(() =>
+      BranchService.SetKeepLocal(repoPath, name, on).then(() => {
+        setKeptLocal(name)
+        reloadBranches()
+      }),
+    )
+
   const unsetUpstream = (name: string) =>
     void run(() => BranchService.UnsetUpstream(repoPath, name).then(onBranchesChanged))
 
@@ -152,6 +166,7 @@ export function useBranchActions({
     deleted,
     setDeleted,
     checkout,
+    checkingOut,
     create,
     stacksChanged,
     newStacked,
@@ -163,6 +178,9 @@ export function useBranchActions({
     rebaseOnto,
     remove,
     unsetUpstream,
+    keptLocal,
+    setKeptLocal,
+    setKeepLocal,
     restore,
   }
 }

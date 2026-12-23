@@ -13,7 +13,8 @@ import { arrowIntoList, useRovingRows } from '../../lib/useRovingRows'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useEventCallback } from 'usehooks-ts'
 import { fileRowHeight, useDensity } from '../../lib/density'
-import { ChevronDown, ChevronRight, FileDown, Folder, FolderTree, List, RefreshCw, Search } from 'lucide-react'
+import { FileDown, Folder, FolderTree, List, RefreshCw, Search } from 'lucide-react'
+import Chevron from '../../components/controls/Chevron'
 import { PatchService, type FileStatus } from '@current-client-bindings/app'
 import type { ContextMenuItem } from '../../components/controls/ContextMenu'
 import SegmentedControl from '../../components/controls/SegmentedControl'
@@ -26,6 +27,7 @@ import { useSidebarSections } from '../../lib/useSidebarSections'
 import { useFileTools } from '../history/useFileTools'
 import type { WorkingTreeSection, useWorkingTree } from './useWorkingTree'
 import type { WorkingTreeActions } from './useWorkingTreeActions'
+import { useLandedRow } from './useLandedRow'
 import type { ConflictResolution } from './useConflictResolution'
 import FileRow from './FileRow'
 import { useFileOwners } from '../../lib/useFileOwners'
@@ -83,6 +85,11 @@ function rowKey(section: WorkingTreeSection, path: string): string {
   return `${section}:${path}`
 }
 
+function rowId(row: ListRow): string {
+  if (row.kind === 'header') return `header:${row.section}`
+  return `${row.kind}:${rowKey(row.section, row.kind === 'folder' ? row.path : row.file.path)}`
+}
+
 function WorkingTreeFileList({
   repoPath,
   workingTree,
@@ -102,6 +109,7 @@ function WorkingTreeFileList({
     () => ({ conflicted, staged, unstaged }),
     [conflicted, staged, unstaged],
   )
+  const landed = useLandedRow(actions.moved, files, sectionFiles)
   const [viewMode, setViewMode] = useState<'flat' | 'tree'>('flat')
   const [filter, setFilter] = useState('')
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
@@ -190,6 +198,9 @@ function WorkingTreeFileList({
       if (row.kind === 'folder') return FOLDER_ROW_HEIGHT
       return fileHeight
     },
+    // A new function when the rows change, which is what makes it measure them again:
+    // a file changing groups moves a header without changing how many rows there are.
+    getItemKey: useCallback((i: number) => rowId(listRows[i]), [listRows]),
     overscan: 10,
   })
   useEffect(() => rowVirtualizer.measure(), [rowVirtualizer, fileHeight])
@@ -260,7 +271,8 @@ function WorkingTreeFileList({
     } else if (section) {
       items.push({
         label: section === 'conflicted' ? `Mark ${paths.length} files resolved` : `Stage ${paths.length} files`,
-        onClick: () => actions.stagePaths(paths),
+        onClick: () =>
+          section === 'conflicted' ? void conflicts.markResolved(...files) : void actions.stagePaths(paths),
       })
     }
     items.push(
@@ -313,7 +325,7 @@ function WorkingTreeFileList({
       items.push({ label: 'Open on host', onClick: () => onOpenOnHost(f.origPath || f.path) })
     }
     if (untracked) {
-      items.push({ label: 'Add to .gitignore', onClick: () => actions.addToGitignore(f.path) })
+      items.push({ label: 'Add to .gitignore', onClick: () => actions.ignoreFile(f) })
       const ext = fileExtension(f.path)
       if (ext) {
         items.push({ label: `Add *.${ext} to .gitignore`, onClick: () => actions.addToGitignore(`*.${ext}`) })
@@ -343,7 +355,7 @@ function WorkingTreeFileList({
             aria-expanded={open}
             aria-label={`${sectionLabel(row.section)}, ${filtered[row.section].length}`}
           >
-            {open ? <ChevronDown size={14} strokeWidth={1.5} /> : <ChevronRight size={14} strokeWidth={1.5} />}
+            <Chevron open={open} />
             <span className={`changes-section-label changes-section-label-${row.section}`}>
               {sectionLabel(row.section)} <span className="changes-section-count">{filtered[row.section].length}</span>
             </span>
@@ -372,7 +384,7 @@ function WorkingTreeFileList({
           style={{ ...style, paddingLeft: `calc(var(--space-sm) + ${row.depth * TREE_INDENT_PX}px)` }}
           onClick={() => toggleFolder(row.section, row.path)}
         >
-          {collapsed ? <ChevronRight size={14} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}
+          <Chevron open={!collapsed} />
           <Folder size={14} strokeWidth={1.5} className="changes-folder-row-icon" />
           <span className="changes-folder-row-name">{row.name}</span>
         </button>
@@ -399,6 +411,7 @@ function WorkingTreeFileList({
         tag={f.submodule ? 'submodule' : f.lfs ? 'LFS' : undefined}
         threads={threadCounts?.[f.path]}
         owners={owners[f.path]}
+        landed={landed?.path === f.path && landed.section === row.section}
         onToggleChecked={() =>
           isStaged ? actions.unstage(f) : row.section === 'conflicted' ? conflicts.markResolved(f) : actions.stage(f)
         }

@@ -27,6 +27,7 @@ func CommonDir(ctx context.Context, repoPath string) (string, error) {
 }
 
 type repoDirs struct {
+	entry     os.FileInfo
 	gitDir    string
 	commonDir string
 }
@@ -34,26 +35,47 @@ type repoDirs struct {
 var dirCache sync.Map
 
 // gitDirs asks git once per repository path; the answer only changes if the
-// repository is removed, which the existence check catches.
+// repository is removed or replaced by another, which the checks catch.
 func gitDirs(ctx context.Context, repoPath string) (repoDirs, error) {
 	if cached, ok := dirCache.Load(repoPath); ok {
 		dirs := cached.(repoDirs)
-		if _, err := os.Stat(dirs.gitDir); err == nil {
+		if _, err := os.Stat(dirs.gitDir); err == nil && sameEntry(dirs.entry, gitEntry(repoPath)) {
 			return dirs, nil
 		}
 		dirCache.Delete(repoPath)
 	}
 	dirs, err, _ := flights.Do("dirs\x00"+repoPath, func() (any, error) {
+		// Another flight may have landed since the look above.
+		if cached, ok := dirCache.Load(repoPath); ok {
+			return cached, nil
+		}
 		result, err := gitexec.RunIn(ctx, repoPath, "rev-parse", "--git-dir", "--git-common-dir")
 		if err != nil {
 			return repoDirs{}, err
 		}
 		gitDir, commonDir, _ := strings.Cut(strings.TrimSpace(result.Stdout), "\n")
-		dirs := repoDirs{gitDir: absoluteIn(repoPath, gitDir), commonDir: absoluteIn(repoPath, commonDir)}
+		dirs := repoDirs{gitDir: absoluteIn(repoPath, gitDir), commonDir: absoluteIn(repoPath, commonDir), entry: gitEntry(repoPath)}
 		dirCache.Store(repoPath, dirs)
 		return dirs, nil
 	})
 	return dirs.(repoDirs), err
+}
+
+// gitEntry is the repository's .git, a file in a linked worktree, or nil in a bare one.
+func gitEntry(repoPath string) os.FileInfo {
+	info, err := os.Lstat(filepath.Join(repoPath, ".git"))
+	if err != nil {
+		return nil
+	}
+	return info
+}
+
+func sameEntry(a, b os.FileInfo) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	// A new file can get the old one's inode. A folder's time changes as Git works in it.
+	return os.SameFile(a, b) && a.IsDir() == b.IsDir() && (a.IsDir() || a.ModTime().Equal(b.ModTime()))
 }
 
 func absoluteIn(repoPath, dir string) string {

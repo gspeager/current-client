@@ -63,6 +63,8 @@
 }
 
 .dialog-button {
+  @include patterns.eased;
+
   height: var(--h-action);
   padding: 0 var(--space-md);
   background: none;

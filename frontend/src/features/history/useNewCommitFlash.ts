@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useEventCallback } from 'usehooks-ts'
 import type { CommitInfo } from '@current-client-bindings/app'
-
-const NEW_COMMIT_FLASH_MS = 400
+import { ARRIVED_MS } from '../../lib/arrived'
 
 // The commits above the last top History showed, flashed once and then
 // cleared. Only the first load counts; no overlap with previousTopSha (a
@@ -28,7 +27,7 @@ export function useNewCommitFlash(
 
   useEffect(() => {
     if (newShas.size === 0) return
-    const timeout = setTimeout(() => setNewShas(new Set()), NEW_COMMIT_FLASH_MS)
+    const timeout = setTimeout(() => setNewShas(new Set()), ARRIVED_MS)
     return () => clearTimeout(timeout)
   }, [newShas])
 

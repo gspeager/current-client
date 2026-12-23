@@ -34,6 +34,8 @@
 }
 
 .remotes-panel-fetch-all {
+  @include patterns.eased;
+
   height: var(--h-micro);
   padding: 0 var(--space-xs);
   margin-bottom: var(--space-2xs);

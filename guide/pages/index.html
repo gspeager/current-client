@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -161,18 +161,23 @@
 </div>
   </nav>
   <main class="doc" id="main" tabindex="-1">
-    <span class="eyebrow">Current Client 0.8.2</span>
+    <span class="eyebrow">Current Client 0.9.0</span>
     <h1>Current Client docs</h1>
     <p class="lead">Current Client is a desktop Git client that runs entirely on your machine. It works with any Git host, or none, and talks to the network only when you fetch, pull, push or clone, or turn on a host's or issue tracker's integration. These pages explain what each part of the app does and how to use it.</p>
 
     <div class="note note-new"><svg class="icon"><use href="#i-sparkle"/></svg><div>
-      <p><strong>New in 0.8.2: fixes, most of them for Windows.</strong></p>
+      <p><strong>New in 0.9.0: conflicts settled in the app, and more to see of every worktree.</strong></p>
       <ul>
-        <li><a href="blame-and-bisect.html#bisect">Bisect</a> finishes again with Git 2.56.</li>
-        <li><a href="changes-and-staging.html">Changes</a> keeps up on a large change, and switching tabs no longer slows it down.</li>
-        <li><a href="worktree-board-and-tasks.html#tasks">Tasks</a> lists the scripts of a <code>package.json</code> saved with a byte-order mark.</li>
+        <li><a href="resolving-conflicts.html#conflict-by-conflict">Resolve</a> settles a conflict in three columns, and lists the <a href="resolving-conflicts.html#conflicts-that-need-no-decision">conflicts that need no decision</a>.</li>
+        <li><a href="changes-and-staging.html#fixing-up-an-earlier-commit">Fixup into</a> puts a hunk in the commit it belongs to.</li>
+        <li><a href="diff-viewer.html#moved-code">Moved code</a> is marked in the diff, at both ends.</li>
+        <li><a href="history.html#several-commits-as-one-change">Several commits</a> read as one change, and History shows your other worktrees&#39; uncommitted changes.</li>
+        <li><a href="blame-and-bisect.html#file-history">File history</a> has a timeline, and Explore shows what was <a href="explore.html#just-edited">just edited</a>.</li>
+        <li><a href="worktrees-and-submodules.html#copying-ignored-files">A new worktree</a> can bring your ignored files and <a href="worktrees-and-submodules.html#running-a-setup-task">run a setup task</a>.</li>
+        <li><a href="branches.html#keeping-a-branch-local">Keep local</a> stops a branch from being pushed.</li>
+        <li><a href="getting-started.html#from-outside-the-app">From a terminal</a>, <code>current-client history</code>, <code>blame</code>, <code>show</code> and <code>handoff</code> go straight to a view.</li>
       </ul>
-      <p>0.8.1 built <a href="settings.html#support">this guide</a> into the app and added <a href="getting-started.html#the-main-layout">a menu under your initials</a>. 0.8.0 added the <a href="push-preview.html">push preview</a>, <a href="settings.html#offline">Offline</a>, the <a href="committing.html#the-right-email-for-each-remote">right email for each remote</a>, and <a href="host-integration.html#gitea-and-forgejo">Gitea and Forgejo</a>.</p>
+      <p>0.8.1 built <a href="settings.html#support">this guide</a> into the app. 0.8.0 added the <a href="push-preview.html">push preview</a>, <a href="settings.html#offline">Offline</a>, the <a href="committing.html#the-right-email-for-each-remote">right email for each remote</a>, and <a href="host-integration.html#gitea-and-forgejo">Gitea and Forgejo</a>.</p>
     </div></div>
 
     <figure class="shot full" style="--fx:15.3;--fy:5.7"><a class="zoom" href="images/history-graph.webp" title="Open full size" aria-label="Open full size: Current Client's History: every branch of acme-website on the commit graph, with pull request markers and CI results."><img src="images/history-graph.webp" width="2800" height="1668" loading="lazy" alt="Current Client's History: every branch of acme-website on the commit graph, with pull request markers and CI results."></a><figcaption>History on acme-website, the sample repository most screenshots use.</figcaption></figure>
@@ -208,7 +213,7 @@
       <a class="doc-card" href="committing.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-commit"/></svg></span><h3><span>Committing changes</span></h3><p>Conventional Commits, co-authors, amend, sign, commit and push.</p></a>
       <a class="doc-card" href="branches.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-branch"/></svg></span><h3><span>Branches</span></h3><p>Check out, merge, rebase, stack, compare and clean up branches.</p></a>
       <a class="doc-card" href="remotes-and-syncing.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-cloud"/></svg></span><h3><span>Remotes and syncing</span></h3><p>Fetch, pull and push, and force-push without overwriting anyone.</p></a>
-      <a class="doc-card" href="push-preview.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-shield"/></svg></span><h3><span>Push preview</span><span class="nav-badge">New</span></h3><p>What a push sends, and what's worth a second look, before it goes.</p></a>
+      <a class="doc-card" href="push-preview.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-shield"/></svg></span><h3><span>Push preview</span></h3><p>What a push sends, and what's worth a second look, before it goes.</p></a>
       <a class="doc-card" href="signing-in.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-key"/></svg></span><h3><span>Signing in to remotes</span></h3><p>Usernames, access tokens and the credentials Git already keeps.</p></a>
       <a class="doc-card" href="worktrees-and-submodules.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-folders"/></svg></span><h3><span>Worktrees and submodules</span></h3><p>Several branches checked out at once, nested repositories, Git LFS.</p></a>
       <a class="doc-card" href="terminal-panel.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-terminal"/></svg></span><h3><span>The terminal panel</span></h3><p>A shell docked under each repository, with tabs of its own.</p></a>
@@ -224,7 +229,7 @@
 
     <h2 id="when-things-go-wrong">When things go wrong</h2>
     <div class="card-grid">
-      <a class="doc-card" href="resolving-conflicts.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-merge"/></svg></span><h3><span>Resolving conflicts</span></h3><p>Merge, rebase and cherry-pick conflicts, each side named by branch.</p></a>
+      <a class="doc-card" href="resolving-conflicts.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-merge"/></svg></span><h3><span>Resolving conflicts</span><span class="nav-badge">New</span></h3><p>Merge, rebase and cherry-pick conflicts, each side named by branch.</p></a>
       <a class="doc-card" href="undo-and-recovery.html"><span class="doc-card-icon"><svg class="icon"><use href="#i-undo"/></svg></span><h3><span>Undo and recovering work</span></h3><p>Undo the last operation with a preview, or recover from the reflog.</p></a>
     </div>
 
@@ -260,7 +265,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

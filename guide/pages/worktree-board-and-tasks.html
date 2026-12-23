@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -184,7 +184,7 @@
 <figure class="shot full low" style="--fx:0;--fy:0"><a class="zoom" href="images/tasks.webp" title="Open full size" aria-label="Open full size: Tasks under Changes: fourteen commands with the columns On board, On commit and On push. The test task, ticked On board, ran make test and passed, and is marked out of date because totals.go has changed since, shown in the diff above. lint passed and todo-check failed."><img src="images/tasks.webp" width="2800" height="1576" loading="lazy" alt="Tasks under Changes: fourteen commands with the columns On board, On commit and On push. The test task, ticked On board, ran make test and passed, and is marked out of date because totals.go has changed since, shown in the diff above. lint passed and todo-check failed."></a><figcaption>On board ticked for the test task. Passed, out of date: totals.go changed after the run.</figcaption></figure><h3 id="a-result-belongs-to-the-code-it-ran-on">A result belongs to the code it ran on</h3>
 <p>When a file changes, the result says <strong>out of date</strong>, and when the edit is undone it&#39;s current again. If files changed while it ran, it says so and names them: run it again, or have Git ignore what the task writes. An edit made and undone while it runs isn&#39;t noticed. Ignored files, such as installed dependencies, aren&#39;t counted, nor is uncommitted work inside submodules or an untracked file over 10 MB. Results last until the app closes.</p>
 <h3 id="nothing-runs-on-its-own">Nothing runs on its own</h3>
-<p>The first time, the command and folder are shown for you to approve, and again whenever the file it comes from changes. A command you add is there in every worktree of the repository. Each worktree asks once before a command&#39;s first run there, since what it runs can differ between branches.</p>
+<p>The first time, the command and folder are shown for you to approve, and again whenever the file it comes from changes. A command you add is there in every worktree of the repository. An approval holds in every worktree, and it asks again only where the command or its file differs. Scripts that the command itself runs aren&#39;t compared, and those can differ between branches.</p>
 <p>Tick <strong>On commit</strong> or <strong>On push</strong> on a command to run it alongside each commit or push. The commit or push goes ahead either way, a failure shows a warning, and no Git hooks are installed. A command not approved yet isn&#39;t run then, and Tasks names it.</p>
 <p>Your organization can turn the terminal and Tasks off in <code>policy.json</code>.</p>
 <h2 id="the-terminal-panel">The terminal panel</h2>
@@ -200,7 +200,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

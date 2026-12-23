@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -109,6 +110,15 @@ func ContinueWithMessage(ctx context.Context, repoPath string, op ConflictOperat
 	return ContinueConflictOperation(ctx, repoPath, op)
 }
 
+// OperationInProgress is DetectConflictState's operation alone, without a status.
+func OperationInProgress(ctx context.Context, repoPath string) (ConflictOperation, error) {
+	dir, err := GitDir(ctx, repoPath)
+	if err != nil {
+		return ConflictNone, err
+	}
+	return conflictOperation(dir), nil
+}
+
 func conflictOperation(dir string) ConflictOperation {
 	switch {
 	case fileExists(filepath.Join(dir, "MERGE_HEAD")):
@@ -179,6 +189,9 @@ func ConflictSides(ctx context.Context, repoPath string) (ConflictSideNames, err
 		names.Theirs = "the revert"
 	case ConflictAm:
 		names.Theirs = "the patch"
+	default:
+		// Such as a stash, which leaves nothing that says it was one.
+		names.Theirs = "the other side"
 	}
 	return names, nil
 }
@@ -227,7 +240,8 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 	default:
 		return fmt.Errorf("unknown side %q", side)
 	}
-	stages, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-u", "-z", "--", path)
+	pathspec := literal(path)
+	stages, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-u", "-z", "--", pathspec)
 	if err != nil {
 		return err
 	}
@@ -239,14 +253,39 @@ func KeepConflictSide(ctx context.Context, repoPath, path string, side ConflictS
 		}
 	}
 	if !kept {
-		_, err := gitexec.RunIn(ctx, repoPath, "rm", "--quiet", "--", path)
+		_, err := gitexec.RunIn(ctx, repoPath, "rm", "--quiet", "--", pathspec)
 		return err
 	}
-	if _, err := gitexec.RunIn(ctx, repoPath, "checkout", "--"+string(side), "--", path); err != nil {
+	if _, err := gitexec.RunIn(ctx, repoPath, "checkout", "--"+string(side), "--", pathspec); err != nil {
 		return err
 	}
-	_, err = gitexec.RunIn(ctx, repoPath, "add", "--", path)
+	_, err = gitexec.RunIn(ctx, repoPath, "add", "--", pathspec)
 	return err
+}
+
+const usualMarkerSize = 7
+
+// MergeAttributes is how many characters Git's conflict markers have in a file, and
+// whether Git writes any: with merge unset or binary it leaves our version there.
+func MergeAttributes(ctx context.Context, repoPath, path string) (markerSize int, merges bool, err error) {
+	result, err := gitexec.RunIn(ctx, repoPath, "check-attr", "-z", "conflict-marker-size", "merge", "--", path)
+	if err != nil {
+		return 0, false, err
+	}
+	markerSize, merges = usualMarkerSize, true
+	// "<path> NUL <attribute> NUL <value> NUL" for each
+	fields := strings.Split(result.Stdout, "\x00")
+	for i := 0; i+2 < len(fields); i += 3 {
+		switch value := fields[i+2]; fields[i+1] {
+		case "conflict-marker-size":
+			if size, err := strconv.Atoi(value); err == nil && size > 0 {
+				markerSize = size
+			}
+		case "merge":
+			merges = value != "unset" && value != "binary"
+		}
+	}
+	return markerSize, merges, nil
 }
 
 // ConflictMarkerLine is the 1-based line of the first "<<<<<<< " marker in a
@@ -259,7 +298,11 @@ func ConflictMarkerLine(repoPath, path string) (int, error) {
 	}
 	defer f.Close()
 	r := bufio.NewReader(f)
-	marker := []byte("<<<<<<< ")
+	size, _, err := MergeAttributes(context.Background(), repoPath, path)
+	if err != nil {
+		size = usualMarkerSize
+	}
+	marker := append(bytes.Repeat([]byte("<"), size), ' ')
 	line, atLineStart := 1, true
 	for {
 		chunk, err := r.ReadSlice('\n')

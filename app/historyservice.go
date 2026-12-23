@@ -98,6 +98,30 @@ func (s *HistoryService) RangeCommits(repoPath, from, to string) ([]CommitInfo, 
 	return commitInfos(entries), nil
 }
 
+// CommitRangeInfo is git.CommitRange. Apart is "" for a range, else why the two
+// commits don't end one: "branches", "merge" or "shallow".
+type CommitRangeInfo struct {
+	Oldest  string       `json:"oldest"`
+	Newest  string       `json:"newest"`
+	Base    string       `json:"base"`
+	Commits []CommitInfo `json:"commits"`
+	Apart   string       `json:"apart"`
+}
+
+func (s *HistoryService) GetCommitRange(ctx context.Context, repoPath, a, b string) (CommitRangeInfo, error) {
+	r, err := git.ReadCommitRange(ctx, repoPath, a, b)
+	if err != nil {
+		return CommitRangeInfo{}, err
+	}
+	return CommitRangeInfo{
+		Oldest:  r.Oldest,
+		Newest:  r.Newest,
+		Base:    r.Base,
+		Commits: commitInfos(r.Commits),
+		Apart:   string(r.Apart),
+	}, nil
+}
+
 func (s *HistoryService) FollowsConventionalCommits(repoPath string) (bool, error) {
 	return git.FollowsConventionalCommits(context.Background(), repoPath)
 }
@@ -144,6 +168,49 @@ func commitInfos(entries []git.HistoryEntry) []CommitInfo {
 	})
 }
 
+type FileVersionInfo struct {
+	SHA        string   `json:"sha"`
+	ParentSHAs []string `json:"parentShas"`
+	Subject    string   `json:"subject"`
+	AuthorName string   `json:"authorName"`
+	Date       string   `json:"date"`
+	// Path is the file's name as of the commit.
+	Path string `json:"path"`
+	// OldPath is what the commit renamed or copied it from, or "".
+	OldPath string `json:"oldPath"`
+	// Copied is whether OldPath was kept.
+	Copied bool `json:"copied"`
+	// Counted is false where the lines aren't known, as in a partial clone.
+	Counted bool `json:"counted"`
+	Added   int  `json:"added"`
+	Removed int  `json:"removed"`
+	Binary  bool `json:"binary"`
+}
+
+// GetFileVersions reads every version for a limit of 0.
+func (s *HistoryService) GetFileVersions(ctx context.Context, repoPath, path string, limit int, count bool) ([]FileVersionInfo, error) {
+	revisions, err := git.FileRevisions(ctx, repoPath, path, limit, count)
+	if err != nil {
+		return nil, err
+	}
+	return mapSlice(revisions, func(r git.FileRevision) FileVersionInfo {
+		return FileVersionInfo{
+			SHA:        r.SHA,
+			ParentSHAs: r.ParentSHAs,
+			Subject:    r.Subject,
+			AuthorName: r.AuthorName,
+			Date:       r.Date.Format(time.RFC3339),
+			Path:       r.Path,
+			OldPath:    r.OldPath,
+			Copied:     r.Copied,
+			Counted:    r.Counted,
+			Added:      r.Added,
+			Removed:    r.Removed,
+			Binary:     r.Binary,
+		}
+	}), nil
+}
+
 func (s *HistoryService) GetChangedFiles(repoPath, sha string) ([]ChangedFile, error) {
 	ctx := context.Background()
 	files, err := git.ChangedFiles(ctx, repoPath, sha)
@@ -155,6 +222,25 @@ func (s *HistoryService) GetChangedFiles(repoPath, sha string) ([]ChangedFile, e
 		return nil, err
 	}
 	return withLineCounts(files, stats), nil
+}
+
+type CommitSizeInfo struct {
+	Added   int `json:"added"`
+	Removed int `json:"removed"`
+	Files   int `json:"files"`
+}
+
+// GetCommitSizes leaves out merges, and everything in a partial clone.
+func (s *HistoryService) GetCommitSizes(ctx context.Context, repoPath string, shas []string) (map[string]CommitSizeInfo, error) {
+	sizes, err := git.CommitSizes(ctx, repoPath, shas)
+	if err != nil {
+		return nil, err
+	}
+	infos := make(map[string]CommitSizeInfo, len(sizes))
+	for sha, size := range sizes {
+		infos[sha] = CommitSizeInfo(size)
+	}
+	return infos, nil
 }
 
 func withLineCounts(files []git.ChangedFile, stats []git.NumstatEntry) []ChangedFile {
@@ -175,6 +261,8 @@ func withLineCounts(files []git.ChangedFile, stats []git.NumstatEntry) []Changed
 type CommitRef struct {
 	SHA        string   `json:"sha"`
 	ParentSHAs []string `json:"parentShas"`
+	// Uncommitted is a worktree's changes, drawn on the commit they're on.
+	Uncommitted bool `json:"uncommitted,omitempty"`
 }
 
 type GraphNode struct {

@@ -13,6 +13,15 @@
   box-shadow: var(--elev-modal);
 }
 
+// Not before it's measured and placed.
+.context-menu-below {
+  @include patterns.menu-below;
+}
+
+.context-menu-above {
+  @include patterns.menu-above;
+}
+
 .context-menu-item {
   @include patterns.menu-item;
 
@@ -21,6 +30,8 @@
   gap: var(--space-sm);
 
   svg {
+    @include patterns.eased;
+
     flex-shrink: 0;
     color: var(--outline);
   }

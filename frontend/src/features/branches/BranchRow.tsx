@@ -13,11 +13,14 @@ import { rowKeyDown } from '../../components/controls/ContextMenu'
 import BranchPill from '../../components/git/BranchPill'
 import ChangeMarker from '../../components/git/ChangeMarker'
 import { ciLabel } from '../../components/git/CIIcon'
+import KeptLocalMark from '../../components/git/KeptLocalMark'
 import CIMark from '../host-changes/CIMark'
 import { NoteMark } from '../notes/notes'
 import { operationBadge } from '../../lib/conflictWords'
+import { KEPT_LOCAL } from '../../lib/keepLocal'
 import { relativeTime } from '../../lib/relativeTime'
 import type { ReferenceCards } from '../../lib/useReferenceCards'
+import CheckingOut from './CheckingOut'
 import ConflictsBadge from './ConflictsBadge'
 import './BranchRow.scss'
 
@@ -36,6 +39,7 @@ interface BranchRowProps {
   // The environments the tip is deployed to.
   reached: string[]
   overlap?: OverlapInfo
+  checkingOut: boolean
   onCheckout: () => void
   onOpenWorktree: () => void
   onMenu: (e: MouseEvent | KeyboardEvent) => void
@@ -56,6 +60,7 @@ function BranchRow({
   ciMark,
   reached,
   overlap,
+  checkingOut,
   onCheckout,
   onOpenWorktree,
   onMenu,
@@ -70,7 +75,7 @@ function BranchRow({
     else if (!b.current && !blocked) onCheckout()
   }
   // What the row has no room for: where the tip is deployed, beside CI and age.
-  const summary = [
+  const facts = [
     b.name,
     ciMark?.status && ciLabel(ciMark.status),
     reached.length > 0 && `on ${reached.join(', ')}`,
@@ -78,6 +83,7 @@ function BranchRow({
   ]
     .filter(Boolean)
     .join(' · ')
+  const summary = b.keptLocal ? `${facts}\n${KEPT_LOCAL}` : facts
   const incoming = !!conflict && b.name === conflict.theirs
   return (
     <li
@@ -105,6 +111,7 @@ function BranchRow({
         hostLinks={hostLinks}
         referenceCards={referenceCards}
       />
+      {b.keptLocal && <KeptLocalMark />}
       <NoteMark kind="branch" target={b.name} />
       {conflict && b.current && <span className="branch-row-mode">{operationBadge(conflict.operation)}</span>}
       {incoming && !b.current && <span className="branch-row-mode branch-row-mode-incoming">incoming</span>}
@@ -120,9 +127,15 @@ function BranchRow({
         </span>
       )}
       <span className="branch-row-meta">
-        {b.ahead > 0 && <span className="branch-row-ahead">↑{b.ahead}</span>}
-        {b.behind > 0 && <span className="branch-row-behind">↓{b.behind}</span>}
-        {b.lastCommitDate && <span className="branch-row-time">{relativeTime(new Date(b.lastCommitDate))}</span>}
+        {checkingOut ? (
+          <CheckingOut />
+        ) : (
+          <>
+            {b.ahead > 0 && <span className="branch-row-ahead">↑{b.ahead}</span>}
+            {b.behind > 0 && <span className="branch-row-behind">↓{b.behind}</span>}
+            {b.lastCommitDate && <span className="branch-row-time">{relativeTime(new Date(b.lastCommitDate))}</span>}
+          </>
+        )}
       </span>
       <span className="branch-row-actions">
         <button type="button" onClick={onMenu} aria-label={`More actions for ${b.name}`} title="More actions">

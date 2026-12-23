@@ -1,11 +1,11 @@
 # Runs the checks in CONTRIBUTING.md on Windows, where the tests once stopped
-# building without anyone noticing. Standard runners are free for public
-# repositories.
+# building without anyone noticing. Git is slow there, so this follows a merge
+# instead of holding up a pull request, which linux.yml checks. Run it by hand on
+# a branch that touches paths, line endings or processes. Standard runners are
+# free for public repositories.
 name: Windows
 
 on:
-  pull_request:
-    branches: [develop]
   push:
     branches: [develop]
   workflow_dispatch:
@@ -13,10 +13,10 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request replaces its run still in progress.
+# A run always finishes. Of the merges that wait for it, only the newest runs next.
 concurrency:
   group: windows-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -76,4 +76,5 @@ jobs:
         run: go vet . ./app/... ./core/... ./guide/... ./internal/...
 
       - name: Go tests
-        run: go test . ./app/... ./core/... ./guide/... ./internal/...
+        # core/git takes 6 to 10 minutes here, and Go stops a package at 10.
+        run: go test -timeout 20m . ./app/... ./core/... ./guide/... ./internal/...

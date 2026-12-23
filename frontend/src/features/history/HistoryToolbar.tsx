@@ -1,10 +1,12 @@
 import { arrowIntoList } from '../../lib/useRovingRows'
-import { BookOpen, Check, Copy, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
+import CopyIcon from '../../components/controls/CopyIcon'
 import type { HistoryFilterInfo } from '@current-client-bindings/app'
 import Checkbox from '../../components/forms/Checkbox'
 import { BREAKING_FILTER, COMMIT_TYPES } from '../../lib/conventionalCommit'
 import { useDismissibleDetails } from '../../lib/useDismissibleDetails'
-import { ALL_BRANCHES } from './branchFilter'
+import { shortSha } from '../../lib/text'
+import { ALL_BRANCHES, isBranchName } from './branchFilter'
 import type { FilterKey } from './typedFilters'
 import './HistoryToolbar.scss'
 
@@ -76,6 +78,11 @@ function HistoryToolbar({
       >
         <option value="">Current branch</option>
         <option value={ALL_BRANCHES}>All branches</option>
+        {isBranchName(filter.ref) && !branches.includes(filter.ref) && (
+          <option value={filter.ref}>
+            {/^[0-9a-f]{40,}$/.test(filter.ref) ? `From ${shortSha(filter.ref)}` : filter.ref}
+          </option>
+        )}
         {branches.map((name) => (
           <option key={name} value={name}>
             {name}
@@ -168,7 +175,7 @@ function HistoryToolbar({
         aria-label="Copy as ASCII graph"
         title="Copy as ASCII graph"
       >
-        {copied ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.5} />}
+        <CopyIcon copied={copied} />
       </button>
       <button
         type="button"

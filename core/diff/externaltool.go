@@ -20,7 +20,7 @@ func OpenInExternalTool(ctx context.Context, repoPath, path string, cached bool)
 	if cached {
 		args = append(args, "--cached")
 	}
-	args = append(args, "--", path)
+	args = append(args, "--", ":(literal)"+path)
 	_, err := gitexec.RunIn(ctx, repoPath, args...)
 	return err
 }

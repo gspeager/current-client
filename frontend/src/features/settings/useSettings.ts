@@ -96,6 +96,8 @@ export function useSettings() {
     setSnapshotLimit: setter('snapshotLimit', SettingsService.SetSnapshotLimit),
     setTerminalShell: setter('terminalShell', SettingsService.SetTerminalShell),
     setHistoryBranchFilter: setter('historyBranchFilter', SettingsService.SetHistoryBranchFilter),
+    setHistoryCommitSizes: setter('historyCommitSizes', SettingsService.SetHistoryCommitSizes),
+    setHistoryHideWorktrees: setter('historyHideWorktrees', SettingsService.SetHistoryHideWorktrees),
     setHistoryFirstParent: setter('historyFirstParent', SettingsService.SetHistoryFirstParent),
     setDisableConventionalCommits: setter('disableConventionalCommits', SettingsService.SetDisableConventionalCommits),
     setChangelogPrefs: setter('changelog', SettingsService.SetChangelogPrefs),

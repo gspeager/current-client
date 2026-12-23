@@ -3,7 +3,7 @@ import { errorMessage } from './errors'
 import { withSignIn, type SignIn } from './signIn'
 import { useDialogs } from './useDialogs'
 
-interface Cancellable<T> extends Promise<T> {
+export interface Cancellable<T> extends Promise<T> {
   cancel(): Promise<void>
 }
 
@@ -13,6 +13,8 @@ interface OperationState {
 }
 
 const IDLE: OperationState = { running: false, error: null }
+
+export const cancellation = () => Object.assign(new Error('Cancelled.'), { name: 'CancelError' })
 
 function isCancellation(err: unknown): boolean {
   return err instanceof Error && err.name === 'CancelError'

@@ -18,10 +18,13 @@ const appRefNamespace = "refs/current-client/"
 // the app's local refs beside them.
 const hostRefPrefix = appRefNamespace + "hosts/"
 
-// allRefs is --all without what isn't history: stash entries and the app's own
-// refs. An --exclude only applies to the --all after it, and it needs the * to
-// reach nested refs.
-var allRefs = []string{"--exclude=refs/stash", "--exclude=" + appRefNamespace + "*", "--all"}
+// allRefs is --all without what isn't history: stash entries, the app's own refs,
+// coding agents' checkpoints and what git maintenance fetched ahead. An --exclude
+// only applies to the --all after it, and it needs the * to reach nested refs.
+var allRefs = []string{
+	"--exclude=refs/stash", "--exclude=" + appRefNamespace + "*",
+	"--exclude=refs/agents/*", "--exclude=refs/prefetch/*", "--all",
+}
 
 func HostChangeRef(remote string, number int) string {
 	return hostRefPrefix + remote + "/mr/" + strconv.Itoa(number)

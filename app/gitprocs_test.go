@@ -90,7 +90,7 @@ func TestGitProcesses(t *testing.T) {
 		func() { _, _ = (&SubmoduleService{}).List(repo) },
 		// Activity
 		func() { _, _ = (&DashboardService{}).GetRepoStats(repo) },
-		func() { _, _ = (&DashboardService{}).GetRepoDiskUsage(repo) },
+		// Asked for twice, but the two share a process only if they overlap.
 		func() { _, _ = (&DashboardService{}).GetRepoDiskUsage(repo) },
 		func() { _, _ = (&BranchService{}).ListLocal(repo) },
 		func() { _, _ = (&BranchService{}).CurrentBranchStatus(repo) },

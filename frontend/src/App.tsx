@@ -8,7 +8,10 @@ import {
   PlatformService,
   type NoteInfo,
   type PushResult,
+  type OpenRequestInfo,
 } from '@current-client-bindings/app'
+import { useDialogs } from './lib/useDialogs'
+import { allowKeptLocal, type AllowPush } from './lib/keepLocal'
 import ConflictBanner from './features/branches/ConflictBanner'
 import HeaderBar from './features/shell/HeaderBar'
 import KeepAlive from './components/chrome/KeepAlive'
@@ -68,8 +71,14 @@ import { useWorkingTree } from './features/working-copy/useWorkingTree'
 import ActivityView from './features/activity/ActivityView'
 import ChangelogView from './features/changelog/ChangelogView'
 import ChangesView from './features/working-copy/ChangesView'
+import FixupDialog, { type FixupRequest } from './features/working-copy/FixupDialog'
+import ProposalsDialog from './features/conflicts/ProposalsDialog'
+import BlameView from './features/history/BlameView'
+import FileHistoryPanel from './features/history/FileHistoryPanel'
 import HistoryView from './features/history/HistoryView'
+import { useOtherChanges } from './features/worktrees/useOtherChanges'
 import ExploreView from './features/explore/ExploreView'
+import type { AddedWorktree } from './features/worktrees/WorktreesPanel'
 import HandoffView, { type HandoffRequest, type HandoffTabView } from './features/handoff/HandoffView'
 import { openingOf, type ReadThroughOpening } from './lib/readThrough'
 import { useCurrentClientRoot } from './lib/currentClientRoot'
@@ -123,7 +132,11 @@ function App({
     setSettingsOpen(true)
   }
   const [standupOpen, setStandupOpen] = useState(false)
-  const [createChangeFor, setCreateChangeFor] = useState<string | null>(null)
+  const [addedWorktrees, setAddedWorktrees] = useState<Record<string, AddedWorktree | null>>({})
+  const worktreeAdded = (path: string) => (added: AddedWorktree | null) =>
+    setAddedWorktrees((all) => ({ ...all, [path]: added }))
+  const { confirm } = useDialogs()
+  const [createChange, setCreateChange] = useState<{ branch: string; allow: AllowPush } | null>(null)
 
   // Hidden behind a host app's view and never shown, nothing reads the repository
   // for the screen: viewPath stays null. Restoring tabs, the fetch timer and the
@@ -136,7 +149,7 @@ function App({
   const host = useHostState(repo.repoPath, viewPath)
   const { integration, changesLabel, issuesOn } = host
   const hostLinks = useHostLinks(viewPath ?? '')
-  const { repoVersion, bumpRepoVersion, justBumped } = useRepoVersion()
+  const { repoVersion, bumpRepoVersion, refreshRepoVersion, justBumped } = useRepoVersion()
   // The branch's known change, to offer a create link only while it has none.
   const changes = useBranchChanges(viewPath ?? '', repoVersion)
   const { lastFetchedAt, reloadLastFetchTime } = useLastFetchTime(viewPath)
@@ -150,6 +163,8 @@ function App({
   const [openIssueKey, setOpenIssueKey] = usePerRepository<string | null>(repo.repoPath, null)
   const [newIssueDraft, setNewIssueDraft] = usePerRepository<IssueDraft | null>(repo.repoPath, null)
   const [handoffRequest, setHandoffRequest] = usePerRepository<HandoffRequest | null>(repo.repoPath, null)
+  const [fixupRequest, setFixupRequest] = usePerRepository<FixupRequest | null>(repo.repoPath, null)
+  const [proposalPaths, setProposalPaths] = usePerRepository<string[] | null>(repo.repoPath, null)
   const [issueFocus, setIssueFocus] = usePerRepository<string | null>(repo.repoPath, null)
 
   const onFetched = () => {
@@ -160,6 +175,10 @@ function App({
 
   const terminalsOff = hideTerminal || prefs.localCommandsOff
   const tasks = useTasks(terminalsOff ? null : viewPath, repoVersion)
+  const onCommitted = (result?: string) => {
+    void tasks.runChecklist('commit')
+    if (result) setActionResult({ text: result, undoable: true })
+  }
   // A pull fetches too, so it moves "fetched … ago" as well as the branch.
   const { pull, pullMerge, pullRebase, push, forcePush, pushTags, pushSetUpstream, pullOp, pushOp } = useRemoteSync(
     repo.repoPath,
@@ -241,7 +260,7 @@ function App({
     if (!refChanged) {
       reloadConflictState()
     } else if (!justBumped()) {
-      bumpRepoVersion()
+      refreshRepoVersion()
       reloadLastFetchTime()
     }
   }
@@ -309,7 +328,9 @@ function App({
     void terminals.confirmCloseRepo(path).then((closed) => {
       if (closed) repo.closeTab(path)
     })
-  useOpenRequests(repo)
+  // As with the Inbox, the jump waits until the repository is the open one.
+  const [outsideTarget, setOutsideTarget] = useState<OpenRequestInfo | null>(null)
+  useOpenRequests(repo, setOutsideTarget)
   useHostPrompt(host.hostIntegration && hostPrompt ? viewPath : null, host.bumpHostsVersion)
 
   // Settings may have changed the git executable path.
@@ -394,6 +415,11 @@ function App({
     (rememberedTab === 'explore' && hideExplore)
       ? 'working-copy'
       : rememberedTab
+  const otherChanges = useOtherChanges(
+    viewPath,
+    active && activeTab === 'history' && !prefs.historyHideWorktrees,
+    repoVersion,
+  )
   const narrowWindow = useWindowNarrowerThan(NARROW_SIDEBAR_WIDTH)
   // Views with their own lists give the sidebar's width to their content; its
   // rail stays, and opening it there lasts until the app closes.
@@ -411,6 +437,10 @@ function App({
     setInboxOpen(false)
     setInboxTarget(target)
     if (target.path !== repo.repoPath) repo.openRecent(target.path)
+  }
+  const openWorktreeChanges = async (path: string) => {
+    const opened = await repo.openRecent(path)
+    if (opened) setInboxTarget({ path: opened, kind: 'changes' })
   }
   const openInboxTarget = useEventCallback((target: InboxTarget) => {
     switch (target.kind) {
@@ -445,8 +475,41 @@ function App({
     openInboxTarget(inboxTarget)
   }, [inboxTarget, repo.repoPath, openInboxTarget])
 
+  const [outsideFile, setOutsideFile] = usePerRepository<OpenRequestInfo | null>(repo.repoPath, null)
+  const openOutsideTarget = useEventCallback((request: OpenRequestInfo) => {
+    const { path, view, target } = request
+    setOutsideFile(null)
+    setInboxOpen(false)
+    setSettingsOpen(false)
+    switch (view) {
+      case 'history':
+        if (target) void openRevision(path, target, target.replace(/^refs\/(heads|remotes)\//, ''))
+        else changeTab('history')
+        break
+      case 'commit':
+        // From the commit on: it may be in no branch, or not in the one shown last.
+        void openRevision(path, target, target)
+        break
+      case 'handoff':
+        openHandoff('summary', target ? { ref: target } : { path })
+        break
+      default:
+        setOutsideFile(request)
+    }
+  })
+  useEffect(() => {
+    if (!outsideTarget || outsideTarget.path !== repo.repoPath) return
+    setOutsideTarget(null)
+    openOutsideTarget(outsideTarget)
+  }, [outsideTarget, repo.repoPath, openOutsideTarget])
+
   // With the host on, the in-app form; otherwise the host's pre-filled page.
-  const requestCreateChange = integration ? (branch: string) => setCreateChangeFor(branch) : undefined
+  const requestCreateChange = integration
+    ? (branch: string) =>
+        void allowKeptLocal(confirm, repo.repoPath ?? '', 'branches', [branch]).then((allow) => {
+          if (allow) setCreateChange({ branch, allow })
+        })
+    : undefined
   // After a merge from the app whose branch is local, the sidebar opens
   // Clean up merged branches; the palette asks for its forms the same way.
   const [sidebarCommands] = useState(createSidebarCommands)
@@ -466,7 +529,7 @@ function App({
   }, [shown, inboxOpen, repo.tabs, host.hostRefresh])
 
   const onChangeCreated = (number: number) => {
-    setCreateChangeFor(null)
+    setCreateChange(null)
     setPushed(null)
     onBranchChanged()
     openChange(number)
@@ -619,6 +682,7 @@ function App({
         />
         {shortcutsOpen && <ShortcutSheet onClose={() => setShortcutsOpen(false)} />}
         <TabBar
+          repoPath={repo.repoPath}
           active={activeTab}
           onChange={changeTab}
           changesLabel={changesLabel}
@@ -653,13 +717,45 @@ function App({
             onClose={() => setNewIssueDraft(null)}
           />
         )}
-        {createChangeFor && repo.repoPath && (
+        {outsideFile?.view === 'blame' && (
+          <BlameView repoPath={outsideFile.path} path={outsideFile.target} onClose={() => setOutsideFile(null)} />
+        )}
+        {outsideFile?.view === 'file-history' && (
+          <FileHistoryPanel
+            repoPath={outsideFile.path}
+            path={outsideFile.target}
+            onClose={() => setOutsideFile(null)}
+          />
+        )}
+        {createChange && repo.repoPath && (
           <CreateChangeDialog
             repoPath={repo.repoPath}
-            branch={createChangeFor}
+            branch={createChange.branch}
+            allowPush={createChange.allow}
             kind={changeKind}
             onCreated={onChangeCreated}
-            onClose={() => setCreateChangeFor(null)}
+            onClose={() => setCreateChange(null)}
+          />
+        )}
+
+        {fixupRequest && repo.repoPath && (
+          <FixupDialog
+            {...fixupRequest}
+            repoPath={repo.repoPath}
+            onFixedUp={(result) => {
+              onBranchChanged()
+              onCommitted(result)
+            }}
+            onClose={() => setFixupRequest(null)}
+          />
+        )}
+
+        {proposalPaths && repo.repoPath && (
+          <ProposalsDialog
+            repoPath={repo.repoPath}
+            paths={proposalPaths}
+            onAccepted={workingTree.loadStatus}
+            onClose={() => setProposalPaths(null)}
           />
         )}
 
@@ -706,6 +802,9 @@ function App({
             onCreateChange={requestCreateChange}
             onOpenRepository={repo.openRecent}
             onOpenWorktreeBoard={() => openHandoff('worktrees')}
+            addedWorktree={addedWorktrees[repo.repoPath] ?? null}
+            tasks={terminalsOff ? undefined : tasks}
+            onWorktreeAdded={worktreeAdded(repo.repoPath)}
             width={navWidth.width}
             collapsed={navCollapsed}
             onCollapsedChange={setNavCollapsed}
@@ -721,10 +820,10 @@ function App({
                   workingTree={workingTree}
                   onPushRequested={push}
                   onBranchChanged={onBranchChanged}
-                  onCommitted={(result) => {
-                    void tasks.runChecklist('commit')
-                    if (result) setActionResult({ text: result, undoable: true })
-                  }}
+                  onCommitted={onCommitted}
+                  onTidyUp={() => requestSidebar('tidy-up')}
+                  onFixUpHunks={setFixupRequest}
+                  onReviewProposals={setProposalPaths}
                   diffExpanded={prefs.diffExpanded}
                   onDiffExpandedChange={settings.setDiffExpanded}
                   initialSelectedPath={restored.selectedFilePath}
@@ -744,18 +843,25 @@ function App({
                   repoPath={repo.repoPath}
                   conventional={conventional ?? false}
                   initialSelectedSha={restored.selectedCommitSha}
+                  initialRangeEnd={restored.selectedRangeEnd}
                   initialLoadThrough={focus?.position ?? null}
                   initialRef={focus?.ref ?? null}
                   defaultRef={refFromSaved(prefs.historyBranchFilter)}
                   onRefChange={(ref) => settings.setHistoryBranchFilter(savedFromRef(ref))}
                   firstParent={prefs.historyFirstParent}
                   onFirstParentChange={settings.setHistoryFirstParent}
+                  commitSizes={prefs.historyCommitSizes}
                   changedFiles={changedCount}
                   onOpenChanges={() => setActiveTab('working-copy')}
+                  worktrees={prefs.historyHideWorktrees ? undefined : otherChanges}
+                  onOpenWorktree={(path) => void openWorktreeChanges(path)}
                   onBranchChanged={onBranchChanged}
                   previousTopSha={restored.historyTopSha}
-                  onTopShaChange={(sha) => remember({ historyTopSha: sha })}
-                  onSelectedShaChange={(sha) => remember({ selectedCommitSha: sha })}
+                  // A list from an older commit on would make every one above it new.
+                  onTopShaChange={(sha) => sha !== focus?.ref && remember({ historyTopSha: sha })}
+                  onSelectedShaChange={(sha, rangeEnd) =>
+                    remember({ selectedCommitSha: sha, selectedRangeEnd: rangeEnd })
+                  }
                   currentBranch={currentBranch}
                 />
               </KeepAlive>

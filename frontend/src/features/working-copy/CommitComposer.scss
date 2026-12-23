@@ -127,6 +127,8 @@
 }
 
 .commit-composer-coauthors-toggle {
+  @include patterns.eased;
+
   @include patterns.hit-target;
   display: inline-flex;
   align-items: center;
@@ -162,6 +164,8 @@
 }
 
 .commit-composer-coauthors-menu {
+  @include patterns.menu-above;
+
   position: absolute;
   right: 0;
   bottom: calc(100% + var(--space-xs));
@@ -218,6 +222,8 @@
   font: var(--ui-xs);
 
   button {
+    @include patterns.eased;
+
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -252,6 +258,8 @@
 }
 
 .commit-composer-menu-checkbox {
+  @include patterns.eased;
+
   display: flex;
   align-items: center;
   gap: var(--space-xs);
@@ -264,6 +272,10 @@
 
   &:hover {
     background: var(--surface-container);
+  }
+
+  &:active {
+    @include patterns.pressed;
   }
 }
 

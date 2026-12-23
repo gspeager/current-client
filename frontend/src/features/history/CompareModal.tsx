@@ -4,6 +4,7 @@ import ChangedFilesBrowser from '../diff/ChangedFilesBrowser'
 import RefSelect, { useRefGroups } from '../../components/git/RefSelect'
 import { useAsyncData } from '../../lib/useAsyncData'
 import DiffSheet from '../../components/chrome/DiffSheet'
+import { revisionDiff } from './revisionDiff'
 import './CompareModal.scss'
 
 interface CompareModalProps {
@@ -47,8 +48,9 @@ function CompareModal({ repoPath, initialFromRef, initialToRef, initialPath, onC
           before: { kind: 'commit', rev: fromRef },
           after: { kind: 'commit', rev: toRef },
         })}
+        loadMoves={() => DiffService.GetMoves(repoPath, fromRef, toRef)}
         loadDiff={(file, force, ignoreWhitespace) =>
-          DiffService.GetRefDiff(repoPath, file.path, fromRef, toRef, force, ignoreWhitespace)
+          revisionDiff(repoPath, file, fromRef, toRef, force, ignoreWhitespace)
         }
       />
     </DiffSheet>

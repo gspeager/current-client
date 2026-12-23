@@ -26,6 +26,11 @@
   font: var(--ui-sm);
 }
 
+.explore-pause {
+  @include patterns.micro-button(var(--h-chip));
+  color: var(--on-surface-variant);
+}
+
 .explore-shown {
   display: flex;
   flex-wrap: wrap;
@@ -34,6 +39,8 @@
 }
 
 .explore-save {
+  @include patterns.eased;
+
   @include patterns.hit-target(1px);
 
   display: inline-flex;

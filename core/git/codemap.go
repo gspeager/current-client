@@ -22,14 +22,14 @@ const largestCounted = 10 << 20
 // LineCounts is every file at rev with its number of lines, from one diff against
 // nothing. Submodules aren't files.
 func LineCounts(ctx context.Context, repoPath, rev string) ([]FileLines, error) {
-	empty, err := gitexec.RunIn(ctx, repoPath, "hash-object", "-t", "tree", "--stdin")
+	empty, err := emptyTree(ctx, repoPath)
 	if err != nil {
 		return nil, err
 	}
 	result, err := gitexec.RunIn(ctx, repoPath,
 		"-c", "core.bigFileThreshold="+strconv.Itoa(largestCounted),
 		"diff", "--numstat", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", "--no-relative", "--ignore-submodules",
-		strings.TrimSpace(empty.Stdout), rev)
+		empty, rev)
 	if err != nil {
 		return nil, err
 	}

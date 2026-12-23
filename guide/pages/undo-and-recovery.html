@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html" aria-current="page"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -179,7 +179,7 @@
 <p>Deleting a branch shows its own <strong>Undo</strong> beside the delete action, which recreates the branch at its old tip. It lasts until another branch is deleted. To get a deleted branch back later, use <strong>Recover</strong>, or the Reflog panel if it was checked out.</p>
 <h2 id="recover-discarded-work">Recover discarded work</h2>
 <p>Undo takes back Git operations. <strong>Recover</strong> in the Toolbox (<strong>Recover discarded work</strong> in Go to anything) takes back uncommitted work.</p>
-<p>Before a discard, checkout, stash, hard reset or undo that Current Client runs, it saves your tracked and untracked changes as a snapshot. Ignored files aren&#39;t included, and untracked files of 10 MB or more are left out, which the list says. Each snapshot shows its time, branch and the action that took it, with <strong>Restore</strong> for all of it or <strong>Restore one file</strong>. Restoring first saves what it overwrites, so it can be taken back too.</p>
+<p>Before a discard, checkout, stash, hard reset or undo that Current Client runs, and before it settles conflicts by rule or takes that back, it saves your tracked and untracked changes as a snapshot. Ignored files aren&#39;t included, and untracked files of 10 MB or more are left out, which the list says. Each snapshot shows its time, branch and the action that took it, with <strong>Restore</strong> for all of it or <strong>Restore one file</strong>. Restoring first saves what it overwrites, so it can be taken back too.</p>
 <p>Force-pushing, or deleting a branch whose commits nothing else reaches, keeps those commits too. Recover has <strong>Create branch</strong> to get them back.</p>
 <p>Snapshots stay on this computer. They&#39;re never pushed or shown as branches. <strong>Settings → Git → Snapshots kept</strong> sets how many each repository keeps, and they&#39;re deleted when you remove the repository from the recent list. Work done in a terminal outside the app isn&#39;t covered.</p>
 
@@ -193,7 +193,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

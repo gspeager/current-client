@@ -141,7 +141,7 @@ func CountCommits(ctx context.Context, repoPath string, revs ...string) (int, er
 }
 
 func FileHistory(ctx context.Context, repoPath, path string, limit, skip int) ([]HistoryEntry, error) {
-	return logHistory(ctx, repoPath, append(append([]string{"--follow"}, pageArgs(limit, skip)...), "--", path)...)
+	return logHistory(ctx, repoPath, append(append([]string{"--follow"}, pageArgs(limit, skip)...), "--", literal(path))...)
 }
 
 // An empty repository has no history rather than an error.

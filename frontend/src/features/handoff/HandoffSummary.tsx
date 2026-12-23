@@ -17,6 +17,7 @@ import { plural } from '../../lib/plural'
 import { RISK_RULES } from '../../lib/riskRules'
 import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
+import { movedText } from '../diff/moves'
 import { folderAreas, slotFinder } from '../explore/folderAreas'
 import { STATE_LABEL, summarizeResults } from '../tasks/taskResult'
 import type { HandoffScope, HandoffTabView } from './HandoffView'
@@ -61,6 +62,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
     [range, whole],
     keep,
   )
+  const { data: moves } = useAsyncData(() => (range.base ? ReadThroughService.Moves(range) : null), [range], keep)
   const { data: tasks } = useAsyncData(
     () =>
       range.checkedOut
@@ -99,6 +101,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
               </>
             )}
             {scope === 'uncommitted' && ' · since the last commit'}
+            {!!moves?.moved && ` · ${movedText(moves)}`}
           </span>
         </div>
         <button type="button" className="handoff-reading" onClick={() => onView('files')}>

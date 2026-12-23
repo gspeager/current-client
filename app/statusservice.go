@@ -130,6 +130,10 @@ func (s *StatusService) ListFiles(repoPath string) ([]string, error) {
 	return git.WatchedPaths(context.Background(), repoPath)
 }
 
+func (s *StatusService) AddFileToGitignore(repoPath, path string) error {
+	return repository.AddFileToGitignore(repoPath, path)
+}
+
 func (s *StatusService) AddToGitignore(repoPath, pattern string) error {
 	return repository.AddToGitignore(repoPath, pattern)
 }

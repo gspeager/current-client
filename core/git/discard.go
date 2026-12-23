@@ -35,12 +35,12 @@ func DiscardFiles(ctx context.Context, repoPath string, paths []string) error {
 	}
 
 	if len(toClean) > 0 {
-		if _, err := gitexec.RunIn(ctx, repoPath, append([]string{"clean", "-f", "--"}, toClean...)...); err != nil {
+		if _, err := gitexec.RunIn(ctx, repoPath, append([]string{"clean", "-f", "--"}, literals(toClean)...)...); err != nil {
 			return err
 		}
 	}
 	if len(toRestore) > 0 {
-		if _, err := gitexec.RunIn(ctx, repoPath, append([]string{"restore", "--"}, toRestore...)...); err != nil {
+		if _, err := gitexec.RunIn(ctx, repoPath, append([]string{"restore", "--"}, literals(toRestore)...)...); err != nil {
 			return err
 		}
 	}

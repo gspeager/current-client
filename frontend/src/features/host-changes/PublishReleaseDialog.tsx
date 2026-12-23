@@ -3,6 +3,7 @@ import { HostService, TagService, type ReleaseDraft } from '@current-client-bind
 import type { PublishedRelease } from '@current-client-bindings/core/hostapi'
 import Modal from '../../components/chrome/Modal'
 import { openWebPage } from '../../lib/hostPages'
+import { allowKeptLocal } from '../../lib/keepLocal'
 import { withSignIn } from '../../lib/signIn'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
@@ -42,7 +43,7 @@ function PublishReleaseForm({
   draft: ReleaseDraft
   onClose: () => void
 }) {
-  const { signIn } = useDialogs()
+  const { confirm, signIn } = useDialogs()
   const [name, setName] = useState(draft.name)
   const [notes, setNotes] = useState(draft.notes)
   const HostIcon = useHostLogo(repoPath)
@@ -52,12 +53,16 @@ function PublishReleaseForm({
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (running) return
-    void run(() =>
-      withSignIn(async (auth) => {
-        await TagService.PushTag(repoPath, draft.remote, draft.tag, auth)
-        return HostService.PublishRelease(repoPath, { tag: draft.tag, name, notes })
-      }, signIn).then(setPublished),
-    )
+    void run(async () => {
+      const allow = await allowKeptLocal(confirm, repoPath, 'tags', [draft.tag], draft.remote)
+      if (!allow) return
+      setPublished(
+        await withSignIn(async (auth) => {
+          await allow(() => TagService.PushTag(repoPath, draft.remote, draft.tag, auth))
+          return HostService.PublishRelease(repoPath, { tag: draft.tag, name, notes })
+        }, signIn),
+      )
+    })
   }
 
   if (published) {

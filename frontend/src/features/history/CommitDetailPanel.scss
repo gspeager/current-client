@@ -64,6 +64,8 @@
 }
 
 .commit-detail-copy-sha {
+  @include patterns.eased;
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -177,6 +179,8 @@
 }
 
 .commit-detail-more-menu {
+  @include patterns.menu-below;
+
   position: absolute;
   left: 0;
   right: 0;
@@ -192,6 +196,8 @@
   box-shadow: var(--elev-modal);
 
   button {
+    @include patterns.eased;
+
     display: flex;
     align-items: center;
     justify-content: flex-start;

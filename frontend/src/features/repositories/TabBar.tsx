@@ -1,6 +1,8 @@
 import { ChartColumn, CircleDot, FileDiff, GitCommitVertical, Handshake, GitPullRequest, Map, Tag } from 'lucide-react'
+import { useCallback } from 'react'
 import Tab from '../../components/controls/Tab'
 import { useRovingRows } from '../../lib/useRovingRows'
+import { useSlidingMarker } from '../../components/controls/useSlidingMarker'
 import { plural } from '../../lib/plural'
 import './TabBar.scss'
 
@@ -8,6 +10,7 @@ export type AppTab =
   'working-copy' | 'history' | 'activity' | 'changelog' | 'changes' | 'issues' | 'explore' | 'handoff'
 
 interface TabBarProps {
+  repoPath: string
   active: AppTab
   onChange: (tab: AppTab) => void
   // "Merge requests" or "Pull requests" while a host is on for the repository; null hides the tab.
@@ -27,6 +30,7 @@ interface TabBarProps {
 
 // Core views first, the host's next, then views of the repository.
 function TabBar({
+  repoPath,
   active,
   onChange,
   changesLabel = null,
@@ -38,11 +42,22 @@ function TabBar({
   hideExplore = false,
 }: TabBarProps) {
   const rovingTabs = useRovingRows('.tab', { horizontal: true })
+  // A tab that comes or goes can change the view too, and nobody picked that.
+  const marker = useSlidingMarker<HTMLElement>(active, {
+    scope: [repoPath, changesLabel, issueCount === null].join('\0'),
+  })
+  const container = useCallback(
+    (nav: HTMLElement | null) => {
+      rovingTabs(nav)
+      marker.current = nav
+    },
+    [rovingTabs, marker],
+  )
   const hostTabs = (changesLabel ? 1 : 0) + (issueCount === null ? 0 : 1)
   const handoffKey = (hideExplore ? 4 : 5) + hostTabs
   const offTitle = offHost ? `${offHost.hostname} is off · Integration settings` : undefined
   return (
-    <nav ref={rovingTabs} className="tab-bar" aria-label="Views" data-pane="views">
+    <nav ref={container} className="tab-bar" aria-label="Views" data-pane="views">
       <Tab
         active={active === 'working-copy'}
         onClick={() => onChange('working-copy')}
