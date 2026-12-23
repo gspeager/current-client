@@ -124,7 +124,7 @@
 <li><a href="committing.html"><svg class="icon"><use href="#i-commit"/></svg><span>Committing changes</span></a></li>
 <li><a href="branches.html"><svg class="icon"><use href="#i-branch"/></svg><span>Branches</span></a></li>
 <li><a href="remotes-and-syncing.html"><svg class="icon"><use href="#i-cloud"/></svg><span>Remotes and syncing</span></a></li>
-<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span><span class="nav-badge">New</span></a></li>
+<li><a href="push-preview.html"><svg class="icon"><use href="#i-shield"/></svg><span>Push preview</span></a></li>
 <li><a href="signing-in.html"><svg class="icon"><use href="#i-key"/></svg><span>Signing in to remotes</span></a></li>
 <li><a href="worktrees-and-submodules.html"><svg class="icon"><use href="#i-folders"/></svg><span>Worktrees and submodules</span></a></li>
 <li><a href="terminal-panel.html"><svg class="icon"><use href="#i-terminal"/></svg><span>The terminal panel</span></a></li>
@@ -138,7 +138,7 @@
 </ul>
 <p class="nav-group" id="nav-group-5">When things go wrong</p>
 <ul aria-labeledby="nav-group-5">
-<li><a href="resolving-conflicts.html" aria-current="page"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span></a></li>
+<li><a href="resolving-conflicts.html" aria-current="page"><svg class="icon"><use href="#i-merge"/></svg><span>Resolving conflicts</span><span class="nav-badge">New</span></a></li>
 <li><a href="undo-and-recovery.html"><svg class="icon"><use href="#i-undo"/></svg><span>Undo and recovering work</span></a></li>
 </ul>
 <p class="nav-group" id="nav-group-6">Your Git host</p>
@@ -165,7 +165,7 @@
     <h1>Resolving conflicts</h1>
     <p class="lead">When a merge, rebase, cherry-pick or revert stops on a conflict, the app shows what stopped, which files conflict, and each side by branch name.</p>
     <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#resolving-a-conflict">Resolving a conflict</a></li><li><a href="#conflict-by-conflict">Conflict by conflict</a></li><li><a href="#backing-out">Backing out</a></li></ul></details></nav>
-<figure class="shot full" style="--fx:19.4;--fy:8.7"><a class="zoom" href="images/conflict.webp" title="Open full size" aria-label="Open full size: Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, the two sides named by branch, and Keep pro-plan-price's version and Keep pro-plan-wording's version."><img src="images/conflict.webp" width="2800" height="1668" loading="lazy" alt="Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, the two sides named by branch, and Keep pro-plan-price's version and Keep pro-plan-wording's version."></a><figcaption>A merge stopped on a conflict: the banner, the conflicted file, and each side named after its branch.</figcaption></figure><p>The same happens when <code>git am</code> stops on one. While the operation is unfinished:</p>
+<figure class="shot full" style="--fx:19.4;--fy:8.7"><a class="zoom" href="images/conflict.webp" title="Open full size" aria-label="Open full size: Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, and Resolve, with the conflict in three columns: pro-plan-price's version, the result and pro-plan-wording's version."><img src="images/conflict.webp" width="2800" height="1668" loading="lazy" alt="Merging pro-plan-wording into pro-plan-price: the conflict banner with Abort, the conflicted file in Changes, and Resolve, with the conflict in three columns: pro-plan-price's version, the result and pro-plan-wording's version."></a><figcaption>A merge stopped on a conflict: the banner, the conflicted file, and the conflict in Resolve, with each side named after its branch.</figcaption></figure><p>The same happens when <code>git am</code> stops on one. While the operation is unfinished:</p>
 <ul>
 <li>A banner across the top says what is happening (&quot;Merging feature into main&quot;), how many files are still conflicted, and lists them as chips. Clicking one opens it in Changes. <strong>Abort</strong> is there too.</li>
 <li>The repository chip in the header and the checked-out branch in the sidebar read <strong>merging</strong> (or rebasing, cherry-picking, reverting, applying); the branch coming in reads <strong>incoming</strong>.</li>
@@ -200,6 +200,7 @@
 <p>Once every conflicted file is resolved, <strong>Continue merge</strong> in the composer becomes enabled. Edit the message if you like, then continue; the operation finishes with that message.</p>
 <h3 id="conflicts-that-need-no-decision">Conflicts that need no decision</h3>
 <p>Some conflicts can be settled by a fixed rule. The strip under the file list counts them (&quot;4 of 6 conflicts need no decision&quot;), and <strong>Review…</strong> lists each with its reason and both sides:</p>
+<figure class="shot"><a class="zoom" href="images/conflicts-no-decision.webp" title="Open full size" aria-label="Open full size: Conflicts that need no decision, for src/checkout/cart.ts: the same lines in a different order, a difference in whitespace, and the same change with different line endings, each checked with both sides shown, and Accept 3."><img src="images/conflicts-no-decision.webp" width="1616" height="988" loading="lazy" alt="Conflicts that need no decision, for src/checkout/cart.ts: the same lines in a different order, a difference in whitespace, and the same change with different line endings, each checked with both sides shown, and Accept 3."></a><figcaption>Review lists each conflict with its reason. The checked ones keep your branch&#39;s lines.</figcaption></figure>
 <ul>
 <li>Both sides made the same change, such as with different line endings.</li>
 <li>The sides differ only in whitespace at the start or end of lines, or in blank lines.</li>
@@ -223,7 +224,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.8.2</span>
+    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>
