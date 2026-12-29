@@ -35,7 +35,15 @@
 .diff-side-headers {
   display: flex;
   gap: 1px;
-  margin-bottom: 1px;
+  border: var(--border-line);
+  border-bottom: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+
+  + .diff-viewer {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
 }
 
 .diff-side-header {
@@ -137,21 +145,7 @@
 }
 
 .diff-review-bar-button {
-  @include patterns.eased;
-
-  height: var(--control-sm);
-  padding: 0 var(--space-2);
-  background: none;
-  border: var(--border-line);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  font: var(--label);
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--hover);
-  }
+  @include patterns.secondary-button-sm;
 }
 
 .review-threads-outdated {

@@ -349,6 +349,10 @@
   }
 }
 
+.handoff-check-ok .handoff-check-value > svg {
+  color: var(--success);
+}
+
 .handoff-check-attention .handoff-check-value {
   color: var(--danger);
 

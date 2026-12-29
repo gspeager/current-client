@@ -5,6 +5,7 @@
 .fact-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
   gap: var(--space-1) var(--space-3);
   margin: 0;
   font: var(--body-compact);
@@ -18,6 +19,10 @@
     min-width: 0;
     color: var(--ink);
   }
+}
+
+.fact-list-hash {
+  color: var(--accent-text);
 }
 
 .fact-list-data {

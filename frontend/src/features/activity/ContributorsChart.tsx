@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { personColors } from '../../lib/personColor'
 import {
   ContributorsService,
   IdentityService,
@@ -78,7 +79,7 @@ function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
                       </span>
                     </span>
                     <span className="contributors-row-bar" aria-hidden="true">
-                      <span style={{ width: `${share}%`, background: c.color }} />
+                      <span style={{ width: `${share}%`, background: personColors(c.color).fill }} />
                     </span>
                   </div>
                 </li>

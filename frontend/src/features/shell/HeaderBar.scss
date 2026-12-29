@@ -136,7 +136,6 @@
   // Flex boxes get no ellipsis.
   display: block;
   flex: 0 0 auto;
-  min-width: 56px;
   // Not a percentage: the tab is sized by its text, so a short branch would clip the name.
   max-width: 148px;
   @include patterns.truncate;
@@ -225,7 +224,7 @@
   }
 
   > .header-bar-sync-due.header-bar-sync-more {
-    border-left-color: color-mix(in srgb, var(--on-accent) 25%, transparent);
+    border-left: 1px solid color-mix(in srgb, var(--on-accent) 25%, transparent);
   }
 }
 

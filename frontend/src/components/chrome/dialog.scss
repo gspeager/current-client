@@ -56,6 +56,10 @@
   font: var(--mono);
 }
 
+textarea.dialog-input {
+  padding-block: var(--space-1);
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
@@ -78,14 +82,11 @@
     background: var(--surface-sunken);
   }
 
-  @include patterns.disabled;
+  @include patterns.disabled-neutral;
 }
 
 .dialog-button-primary {
   background: var(--accent);
-
-  @include patterns.disabled-primary;
-
   border-color: transparent;
   color: var(--on-accent);
 
@@ -96,9 +97,6 @@
 
 .dialog-button-destructive {
   background: var(--danger);
-
-  @include patterns.disabled-primary;
-
   border-color: transparent;
   color: var(--on-danger);
 

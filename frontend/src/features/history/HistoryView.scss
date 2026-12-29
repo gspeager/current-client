@@ -53,6 +53,11 @@
   font: var(--mono-sm);
 }
 
+// The inspector's own border is the line here.
+.resize-handle:has(+ .history-inspector):not(:hover, :active)::after {
+  content: none;
+}
+
 // Gives way first at narrow widths, so the toolbar and the rows keep their room.
 .history-inspector {
   flex-shrink: 0;

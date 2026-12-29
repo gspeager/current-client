@@ -14,6 +14,14 @@
   font: var(--meta-compact);
 }
 
+.host-change-reviewer-state-approved {
+  color: var(--success);
+}
+
+.host-change-reviewer-state-changes-requested {
+  color: var(--danger);
+}
+
 .host-change-reviewers ul {
   display: flex;
   flex-direction: column;

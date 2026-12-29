@@ -6,6 +6,7 @@
   gap: var(--space-1);
   height: 22px;
   padding: 0 var(--space-2);
+  border: var(--border-line);
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
   color: var(--branch-pill-ink, var(--ink));
@@ -34,6 +35,7 @@
   height: auto;
   padding: 0;
   background: none;
+  border: none;
   border-radius: 0;
 }
 

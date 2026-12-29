@@ -14,15 +14,7 @@
 
   // Secondary styling: the composer's Commit button stays the pane's one primary action.
   button {
-    height: var(--control-md);
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-md);
-    color: var(--ink);
-    font: var(--body-compact-strong);
-    cursor: pointer;
-
-    @include patterns.disabled;
+    @include patterns.secondary-button;
   }
 }
 

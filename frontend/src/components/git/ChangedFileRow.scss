@@ -10,6 +10,17 @@
   li:not(:last-child) {
     border-bottom: var(--border-line);
   }
+
+  // So a focused row's ring follows the list's corners, which cut it.
+  li:first-child > .changed-file {
+    border-top-left-radius: calc(var(--radius-lg) - 1px);
+    border-top-right-radius: calc(var(--radius-lg) - 1px);
+  }
+
+  li:last-child > .changed-file {
+    border-bottom-left-radius: calc(var(--radius-lg) - 1px);
+    border-bottom-right-radius: calc(var(--radius-lg) - 1px);
+  }
 }
 
 .changed-file {

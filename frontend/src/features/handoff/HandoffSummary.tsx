@@ -287,7 +287,7 @@ function Check({ label, value, detail, attention = false, ok = false, onOpen }: 
       {onOpen && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="handoff-check-go" />}
     </>
   )
-  const className = clsx('handoff-check', attention && 'handoff-check-attention')
+  const className = clsx('handoff-check', attention ? 'handoff-check-attention' : ok && 'handoff-check-ok')
   return (
     <li>
       {onOpen ? (

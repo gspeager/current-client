@@ -118,7 +118,7 @@ function NetChange({
       </div>
       <FactList>
         <Fact label="Compared with" className="fact-list-data">
-          {fromRoot ? 'Nothing (from the root commit)' : shortSha(base)}
+          {fromRoot ? 'Nothing (from the root commit)' : <span className="fact-list-hash">{shortSha(base)}</span>}
         </Fact>
         <Fact label="Authors">
           <span title={authors}>{authors}</span>

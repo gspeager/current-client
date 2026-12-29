@@ -27,7 +27,7 @@ const ARROWS: Record<string, Arrow> = {
 }
 // The most characters of a label in a card that wide, fewer beside a side's new or
 // removed word.
-const CHARACTER_WIDTH = 7.2
+const CHARACTER_WIDTH = 7.42
 const CARD_PADDING = 22
 const MARKED_CHARACTERS = 8
 // The least the graph is scaled to fit: its 12px text is drawn no smaller than 9.6px.

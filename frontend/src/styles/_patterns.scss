@@ -87,9 +87,9 @@
   }
 }
 
-// A primary with nothing to do steps back to a neutral fill, so the accent only
+// A button with nothing to do steps back to a neutral fill, so the accent only
 // ever marks an action that is available.
-@mixin disabled-primary {
+@mixin disabled-neutral {
   &:disabled {
     background: var(--surface-sunken);
     color: var(--ink-subtle);
@@ -123,7 +123,7 @@
     background: var(--accent-hover);
   }
 
-  @include disabled-primary;
+  @include disabled-neutral;
 }
 
 @mixin subgroup-label {
@@ -246,7 +246,7 @@
     background: var(--surface-sunken);
   }
 
-  @include disabled;
+  @include disabled-neutral;
 }
 
 // The same in a toolbar or beside a row's text.

@@ -150,7 +150,7 @@ export function readFileTimelineColors(element: Element): FileTimelineColors {
     grid: token('--line'),
     muted: token('--ink-muted'),
     outline: token('--ink-subtle'),
-    folder: token('--surface-raised'),
+    tag: token('--surface-sunken'),
     name: token('--ink'),
     fill: token('--ink-muted'),
     added: token('--diff-add-rule'),

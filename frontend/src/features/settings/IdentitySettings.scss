@@ -10,7 +10,10 @@
   .settings-field {
     flex: 1;
     min-width: 0;
-    font: var(--mono-sm);
+
+    &:not(.settings-field-text) {
+      font: var(--mono-sm);
+    }
   }
 }
 

@@ -11,6 +11,7 @@ export interface TimelineColors extends MapColors {
   outline: string
   grid: string
   rule: string
+  tag: string
   // Resolves a person's color, which may be a token.
   resolve: (color: string) => string
 }
@@ -34,7 +35,8 @@ export function readTimelineColors(element: Element): TimelineColors {
     now: token('--ink-muted'),
     outline: token('--ink-subtle'),
     grid: token('--line'),
-    rule: token('--surface-raised'),
+    rule: token('--line'),
+    tag: token('--surface-sunken'),
     resolve: colorsAt(element),
   }
 }

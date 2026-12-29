@@ -69,11 +69,11 @@
   min-width: 0;
   @include patterns.truncate;
   color: var(--ink-muted);
-  font: var(--mono-sm);
+  font: var(--meta-compact);
 }
 
 .file-history-row-sha {
-  color: var(--ink-muted);
+  color: var(--accent-text);
   font: var(--mono-sm);
 }
 
@@ -105,6 +105,13 @@
 
   > .diff-view-fill {
     flex: 1 0 240px;
+  }
+
+  // The pane's edges are the diff's here.
+  .diff-side-headers,
+  .diff-viewer {
+    border: none;
+    border-radius: 0;
   }
 }
 

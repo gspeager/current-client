@@ -26,4 +26,8 @@
   width: auto;
   height: 5px;
   cursor: row-resize;
+
+  &::after {
+    content: none;
+  }
 }

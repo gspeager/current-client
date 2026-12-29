@@ -1,13 +1,16 @@
 import './StatusBadge.scss'
 
-const COLOR_BY_STATUS: Record<string, string> = {
-  A: 'var(--success)',
-  M: 'var(--warning)',
-  D: 'var(--danger)',
-  U: 'var(--danger)',
-  R: 'var(--accent-text)',
-  '?': 'var(--ink-subtle)',
-  '!': 'var(--ink-subtle)',
+const WARNING = { color: 'var(--warning)', background: 'var(--warning-soft)' }
+const DANGER = { color: 'var(--danger)', background: 'var(--danger-soft)' }
+const NEUTRAL = { color: 'var(--ink-muted)', background: 'var(--surface-sunken)' }
+
+const COLORS_BY_STATUS: Record<string, typeof WARNING> = {
+  A: { color: 'var(--success)', background: 'var(--success-soft)' },
+  D: DANGER,
+  U: DANGER,
+  R: { color: 'var(--accent-text)', background: 'var(--accent-soft)' },
+  '?': NEUTRAL,
+  '!': NEUTRAL,
 }
 
 const LABEL_BY_STATUS: Record<string, string> = {
@@ -24,13 +27,8 @@ const LABEL_BY_STATUS: Record<string, string> = {
 // Renames and copies arrive with a similarity score ("R100"); only the letter matters here.
 function StatusBadge({ status }: { status: string }) {
   const letter = status.charAt(0)
-  const color = COLOR_BY_STATUS[letter] ?? 'var(--warning)'
   return (
-    <span
-      className="status-badge"
-      title={LABEL_BY_STATUS[letter]}
-      style={{ color, background: `color-mix(in srgb, ${color} 10%, transparent)` }}
-    >
+    <span className="status-badge" title={LABEL_BY_STATUS[letter]} style={COLORS_BY_STATUS[letter] ?? WARNING}>
       {letter}
     </span>
   )

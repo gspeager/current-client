@@ -231,6 +231,15 @@
   font: var(--body-compact);
 }
 
+.inbox-row-branch,
+.inbox-row-number {
+  font: var(--mono-sm);
+}
+
+.inbox-row-number {
+  color: var(--accent-text);
+}
+
 .inbox-row-reason {
   min-width: 0;
   text-align: right;

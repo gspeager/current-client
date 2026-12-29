@@ -44,7 +44,10 @@
 .settings-rail-item-active {
   @include patterns.selected-row;
 
-  color: var(--accent-text);
+  &,
+  &:hover {
+    color: var(--accent-text);
+  }
 }
 
 .settings-body {

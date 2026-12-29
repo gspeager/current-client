@@ -43,7 +43,9 @@
   gap: var(--space-1);
   @include patterns.primary-button;
   height: var(--control-sm);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
+  font: var(--label);
 }
 
 .host-changes-error {
@@ -150,6 +152,10 @@
 .host-change-detail-number {
   color: var(--ink-muted);
   font: var(--mono-sm);
+}
+
+.host-change-detail-number {
+  color: var(--accent-text);
 }
 
 .host-change-row-branches {
@@ -275,14 +281,11 @@
   @include patterns.truncate;
 }
 
-.host-change-reviewer-state-approved {
-  color: var(--success);
-}
-
-.host-change-reviewer-state-changes-requested {
-  color: var(--danger);
-}
-
 .host-change-button-quiet {
+  background: none;
   border-color: transparent;
+
+  &:hover:not(:disabled) {
+    background: var(--hover);
+  }
 }

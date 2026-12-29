@@ -54,25 +54,14 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-1);
-  height: var(--control-sm);
 }
 
-.next-release-button,
+.next-release-button {
+  @include patterns.secondary-button-sm;
+}
+
 .next-release-step:not(.next-release-step-primary) {
   @include patterns.secondary-button;
-}
-
-.next-release-step {
-  height: var(--control-md);
-
-  &:not(:disabled, .next-release-step-primary) {
-    border-color: var(--line-strong);
-    color: var(--ink);
-  }
-
-  &:disabled {
-    opacity: 0.45;
-  }
 }
 
 .next-release-hint,

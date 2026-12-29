@@ -17,9 +17,9 @@ export const LANE = 52
 const MOST_LANE = LANE * 3
 const MOST_TAG_ROWS = 2
 export const TICK_ROW = 28
-const AXIS = 28
+export const AXIS = 34
 // The "More below" cue under the axis, while lanes are past the view's end.
-export const CUE = 20
+export const CUE = 24
 const GUTTER = { least: 120, most: 260 }
 const RIGHT = 16
 

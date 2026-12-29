@@ -13,7 +13,7 @@
   width: 100%;
   height: var(--control-xs);
   padding: 0;
-  background: var(--surface);
+  background: var(--cue-ground, var(--background));
   border: none;
   border-top: var(--border-line);
   color: var(--ink-subtle);

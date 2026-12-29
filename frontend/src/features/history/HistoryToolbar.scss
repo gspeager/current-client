@@ -65,10 +65,10 @@
   height: var(--control-md);
   padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   color: var(--ink);
-  font: var(--body-compact);
+  font: var(--body-compact-strong);
   list-style: none;
   cursor: pointer;
 
@@ -143,16 +143,13 @@
   justify-content: center;
   width: var(--control-md);
   height: var(--control-md);
-  background: var(--surface);
+  background: var(--surface-raised);
   border: var(--border-line);
   border-radius: var(--radius-md);
   color: var(--ink-muted);
   cursor: pointer;
 
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
+  @include patterns.disabled-neutral;
 
   &:hover:not(:disabled) {
     background: var(--surface-sunken);

@@ -210,7 +210,11 @@ function CommitDetailPanel({
         <FactList>
           <Fact label="Committed">{relativeTime(new Date(commit.date))}</Fact>
           <Fact label="Parent" className="fact-list-data">
-            {commit.parentShas.length > 0 ? commit.parentShas.map((p) => shortSha(p)).join(', ') : 'None (root commit)'}
+            {commit.parentShas.length > 0 ? (
+              <span className="fact-list-hash">{commit.parentShas.map((p) => shortSha(p)).join(', ')}</span>
+            ) : (
+              'None (root commit)'
+            )}
           </Fact>
           <Fact label="On branches" className="fact-list-data">
             <span title={branches?.join(', ')}>

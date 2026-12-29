@@ -100,7 +100,7 @@
   opacity: 0;
   background: var(--accent);
 
-  @include patterns.disabled-primary;
+  @include patterns.disabled-neutral;
 
   border: none;
   border-radius: var(--radius-sm);

@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Palette } from 'lucide-react'
+import { personColors } from '../../lib/personColor'
 import './ColorInput.scss'
 
 interface ColorInputProps {
@@ -27,7 +28,7 @@ function ColorInput({ color, onChange, ariaLabel, title, children }: ColorInputP
   return (
     <label className="color-input" title={title}>
       <Palette size={14} strokeWidth={1.75} />
-      <span className="color-input-swatch" style={{ background: shown }} />
+      <span className="color-input-swatch" style={{ background: personColors(shown).fill }} />
       {children}
       <input type="color" aria-label={ariaLabel} value={shown} onChange={(e) => pick(e.target.value)} />
     </label>

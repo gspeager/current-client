@@ -87,7 +87,7 @@
     color: var(--ink-subtle);
     cursor: pointer;
 
-    &.conflict-grid-band {
+    &.conflict-grid-band:not(.conflict-grid-conflict) {
       background: var(--accent-soft);
     }
 
@@ -214,6 +214,8 @@
   overflow-y: auto;
 
   > .scroll-cue {
+    --cue-ground: var(--surface);
+
     bottom: 0;
   }
 }

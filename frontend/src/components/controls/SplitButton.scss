@@ -28,7 +28,12 @@
     background: var(--accent-hover);
   }
 
-  @include patterns.disabled-primary;
+  .kbd {
+    border-color: color-mix(in srgb, currentcolor 40%, transparent);
+    color: inherit;
+  }
+
+  @include patterns.disabled-neutral;
 }
 
 .split-button:has(.split-button-main:disabled) .split-button-toggle {

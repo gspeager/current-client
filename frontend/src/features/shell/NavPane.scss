@@ -1,11 +1,18 @@
 @use '../../styles/patterns';
 
 .nav-pane {
+  --cue-ground: var(--surface-sunken);
+
   flex-shrink: 0;
   height: 100%;
   background: var(--surface-sunken);
   display: flex;
   flex-direction: column;
+}
+
+// So the pane's ground reaches the handle's line.
+.nav-pane + .resize-handle {
+  margin-left: -2px;
 }
 
 .nav-pane-head {

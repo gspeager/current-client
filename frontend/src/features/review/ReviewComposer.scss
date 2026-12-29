@@ -21,7 +21,7 @@
   resize: vertical;
 
   &:focus-visible {
-    outline: 1px solid var(--focus);
+    outline: 2px solid var(--focus);
     outline-offset: -1px;
   }
 }
@@ -37,25 +37,7 @@
 }
 
 .review-composer-button {
-  @include patterns.eased;
-
-  height: var(--control-sm);
-  padding: 0 var(--space-2);
-  background: none;
-  border: var(--border-line);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  font: var(--label);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--hover);
-  }
-
-  &:disabled {
-    color: var(--ink-subtle);
-    cursor: default;
-  }
+  @include patterns.secondary-button-sm;
 }
 
 // The one primary action, filled as a dialog's is.
@@ -69,5 +51,5 @@
     background: var(--accent-hover);
   }
 
-  @include patterns.disabled-primary;
+  @include patterns.disabled-neutral;
 }

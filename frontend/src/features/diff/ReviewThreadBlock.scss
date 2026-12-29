@@ -17,6 +17,10 @@
   }
 }
 
+.review-thread-where {
+  font: var(--mono-sm);
+}
+
 .review-thread-head {
   display: flex;
   align-items: center;
@@ -63,20 +67,7 @@
 }
 
 .review-thread-action {
-  @include patterns.eased;
-
-  height: var(--control-sm);
-  padding: 0 var(--space-2);
-  background: none;
-  border: var(--border-line);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  font: var(--label);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--hover);
-  }
+  @include patterns.secondary-button-sm;
 }
 
 .review-thread-error {

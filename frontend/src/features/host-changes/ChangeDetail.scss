@@ -51,6 +51,7 @@
 .host-change-tabs {
   isolation: isolate;
   display: flex;
+  flex-shrink: 0;
   height: var(--tab-bar);
   border-bottom: var(--border-line);
 }

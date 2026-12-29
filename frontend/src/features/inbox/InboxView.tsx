@@ -96,9 +96,18 @@ const GROUPS: { name: string; kinds: string[] }[] = [
 
 const groupOf = (kind: string) => GROUPS.find((g) => g.kinds.includes(kind)) ?? GROUPS[1]
 
+interface RowText {
+  // A pull request's or issue's.
+  number?: string
+  subject: string
+  isBranch?: boolean
+  reason: string
+}
+
 // What the row says, and why it is here.
-function describe(row: InboxRow): { subject: string; reason: string } {
-  const change = `${row.prefix}${row.number} ${row.title}`
+function describe(row: InboxRow): RowText {
+  const change = { number: `${row.prefix}${row.number}`, subject: row.title }
+  const branch = { subject: row.branch, isBranch: true }
   switch (row.kind) {
     case 'dirty':
       return { subject: plural(row.count, 'changed file'), reason: 'uncommitted' }
@@ -108,29 +117,30 @@ function describe(row: InboxRow): { subject: string; reason: string } {
         reason: row.count > 0 ? plural(row.count, 'conflicted file') : 'ready to continue',
       }
     case 'unpushed':
-      return { subject: row.branch, reason: plural(row.count, 'unpushed commit') }
+      return { ...branch, reason: plural(row.count, 'unpushed commit') }
     case 'stale':
-      return { subject: row.branch, reason: `no commits in ${plural(row.count, 'day')}` }
+      return { ...branch, reason: `no commits in ${plural(row.count, 'day')}` }
     case 'merged':
-      return { subject: row.branch, reason: `merged into ${row.detail}` }
+      return { ...branch, reason: `merged into ${row.detail}` }
     case 'conflict':
-      return { subject: row.branch, reason: `would conflict in ${row.detail}` }
+      return { ...branch, reason: `would conflict in ${row.detail}` }
     case 'review':
-      return { subject: change, reason: 'review requested' }
+      return { ...change, reason: 'review requested' }
     case 'changes-requested':
-      return { subject: change, reason: `changes requested by ${row.detail}` }
+      return { ...change, reason: `changes requested by ${row.detail}` }
     case 'ci-failed':
-      return { subject: change, reason: 'CI failed' }
+      return { ...change, reason: 'CI failed' }
     case 'undeployed':
-      return { subject: change, reason: `merged, not on ${row.detail} yet` }
+      return { ...change, reason: `merged, not on ${row.detail} yet` }
     case 'assigned':
       return {
-        subject: `${/^\d+$/.test(row.key) ? '#' : ''}${row.key} ${row.title}`,
+        number: `${/^\d+$/.test(row.key) ? '#' : ''}${row.key}`,
+        subject: row.title,
         reason: row.detail ? `assigned, ${row.detail}` : 'assigned',
       }
     case 'todo':
       return {
-        subject: row.number > 0 ? change : row.key ? `#${row.key} ${row.title}` : row.title,
+        ...(row.number > 0 ? change : { number: row.key && `#${row.key}`, subject: row.title }),
         reason: row.detail,
       }
     default:
@@ -285,19 +295,22 @@ function InboxRepoSection({ repo, open, onToggle, onGo, onRefreshed }: InboxRepo
               <ul className="inbox-rows">
                 {rows.map((row, i) => {
                   const Icon = ICONS[row.kind] ?? CircleDot
-                  const { subject, reason } = describe(row)
+                  const { number, subject, isBranch, reason } = describe(row)
+                  const label = [number, subject].filter(Boolean).join(' ')
                   return (
                     <li key={`${row.kind}-${row.branch}-${row.number}-${row.key}-${i}`} className="inbox-item">
                       <button
                         type="button"
                         className={`inbox-row inbox-row-${row.kind}`}
                         onClick={() => onGo(targetOf(repo.path, row))}
-                        title={`${subject} · ${reason}`}
+                        title={`${label} · ${reason}`}
                       >
                         {row.new && <span className="inbox-row-new" role="img" aria-label="new" />}
                         <Icon size={14} strokeWidth={1.75} className="inbox-row-icon" />
                         <span className="inbox-row-text">
-                          <span className="inbox-row-subject">{subject}</span>
+                          <span className={clsx('inbox-row-subject', isBranch && 'inbox-row-branch')}>
+                            {number && <span className="inbox-row-number">{number}</span>} {subject}
+                          </span>
                           <span className="inbox-row-reason" title={reason}>
                             {reason}
                           </span>
@@ -308,7 +321,7 @@ function InboxRepoSection({ repo, open, onToggle, onGo, onRefreshed }: InboxRepo
                           type="button"
                           className="inbox-row-done"
                           onClick={() => markDone(row)}
-                          aria-label={`Mark done: ${subject}`}
+                          aria-label={`Mark done: ${label}`}
                           title="Mark done on the host"
                         >
                           <Check size={12} strokeWidth={1.75} />

@@ -254,3 +254,9 @@
   color: var(--ink-subtle);
   font: var(--meta-compact);
 }
+
+// The overview's row stands alone, outside a list's card.
+.read-through-row > .changed-file {
+  border-radius: var(--radius-sm);
+  font: var(--body-compact);
+}
