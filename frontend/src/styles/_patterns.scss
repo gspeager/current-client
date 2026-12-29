@@ -101,7 +101,7 @@
   height: var(--control-md);
   padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   color: var(--ink);
   font: var(--mono-sm);
@@ -127,9 +127,9 @@
 }
 
 @mixin subgroup-label {
-  font: var(--label);
-  letter-spacing: normal;
-  text-transform: none;
+  font: var(--overline);
+  letter-spacing: var(--overline-tracking);
+  text-transform: uppercase;
 }
 
 // A 24px target around a smaller control, with no change to how it looks.
@@ -285,7 +285,11 @@
 // Quieter while focus is in another pane. Without a focused pane, as after a click on
 // empty space or with a dialog open, every selection stays as it is.
 @mixin selected-row {
-  background: var(--accent-soft);
+  &,
+  &:hover,
+  &:focus-within {
+    background: var(--accent-soft);
+  }
 
   html:has([data-pane]:focus-within) [data-pane]:not(:focus-within) & {
     background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
@@ -344,7 +348,7 @@
   height: var(--control-md);
   padding: 0 var(--space-2) 0 calc(var(--space-2) * 2 + 14px);
   background: var(--surface);
-  border: var(--border-line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   color: var(--ink);
   font: var(--body-compact);

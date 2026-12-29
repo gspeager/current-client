@@ -1,8 +1,7 @@
 import { operationNoun } from '../../lib/conflictWords'
-import { BookOpen, CloudOff, Keyboard, SquareTerminal, Undo2 } from 'lucide-react'
+import { BookOpen, CircleCheck, CloudOff, Keyboard, SquareTerminal, TriangleAlert, Undo2 } from 'lucide-react'
 import { System } from '@wailsio/runtime'
 import { PlatformService, type HostStatusInfo } from '@current-client-bindings/app'
-import WaveMark from './WaveMark'
 import type { ActionResult } from '../../lib/actionResult'
 import { baseName, tildePath } from '../../lib/paths'
 import { relativeTime } from '../../lib/relativeTime'
@@ -72,7 +71,7 @@ function StatusBar({
   return (
     <footer className="status-bar">
       <span className="status-bar-ready" role="status">
-        <WaveMark width={16} />
+        {operation ? <TriangleAlert size={13} /> : <CircleCheck size={13} />}
         {operation ? (
           `${capitalize(operationNoun(operation))} in progress`
         ) : result ? (

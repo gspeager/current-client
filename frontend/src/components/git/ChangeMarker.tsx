@@ -11,8 +11,6 @@ interface ChangeMarkerProps {
   change: BranchChange | undefined
   // No state square or left inset, where the state is said beside it.
   plain?: boolean
-  // Passing CI in outline, for a list.
-  quiet?: boolean
 }
 
 const STATE_LABELS: Record<string, string> = { open: 'open', merged: 'merged', closed: 'closed' }
@@ -20,7 +18,7 @@ const STATE_LABELS: Record<string, string> = { open: 'open', merged: 'merged', c
 // The square marker for a branch's merge request / pull request: number,
 // state and CI result when the host is on, the number alone when only Git
 // supplied it. Read from the cache; nothing here makes a request.
-function ChangeMarker({ change, plain = false, quiet = false }: ChangeMarkerProps) {
+function ChangeMarker({ change, plain = false }: ChangeMarkerProps) {
   if (!change) return null
   const number = `${change.prefix}${change.number}`
   const state = change.draft ? 'draft' : (STATE_LABELS[change.state] ?? '')
@@ -40,7 +38,7 @@ function ChangeMarker({ change, plain = false, quiet = false }: ChangeMarkerProp
       >
         {!plain && <span className="change-marker-square" />}
         <span className="change-marker-number">{number}</span>
-        {change.ci && <CIIcon status={change.ci} size={12} quiet={quiet} />}
+        {change.ci && <CIIcon status={change.ci} size={12} />}
       </button>
     </HoverCard>
   )

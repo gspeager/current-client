@@ -21,10 +21,17 @@
   max-width: 40cqi;
   @include patterns.truncate;
 
-  .wave-mark {
+  > svg {
     margin-right: var(--space-1);
+    vertical-align: text-bottom;
+  }
+
+  .lucide-circle-check {
     color: var(--success);
-    vertical-align: middle;
+  }
+
+  .lucide-triangle-alert {
+    color: var(--warning);
   }
 }
 

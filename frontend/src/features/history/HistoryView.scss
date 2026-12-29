@@ -60,5 +60,8 @@
   flex-direction: column;
   max-width: 46%;
   min-height: 0;
+  overflow: hidden;
   background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 }

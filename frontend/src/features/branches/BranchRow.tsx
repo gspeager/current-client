@@ -115,7 +115,7 @@ function BranchRow({
       <NoteMark kind="branch" target={b.name} />
       {conflict && b.current && <span className="branch-row-mode">{operationBadge(conflict.operation)}</span>}
       {incoming && !b.current && <span className="branch-row-mode branch-row-mode-incoming">incoming</span>}
-      {!b.current && <ChangeMarker change={change} quiet />}
+      {!b.current && <ChangeMarker change={change} />}
       {!change && ciMark?.status !== 'success' && <CIMark repoPath={repoPath} mark={ciMark} />}
       {!incoming && <ConflictsBadge overlap={overlap} />}
       {elsewhere && (

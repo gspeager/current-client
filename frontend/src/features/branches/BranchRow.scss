@@ -23,6 +23,14 @@
   }
 }
 
+.branch-row-current {
+  &,
+  &:hover,
+  .branch-row-actions {
+    background: var(--accent-soft);
+  }
+}
+
 .branch-row-blocked {
   opacity: 0.75;
   cursor: default;

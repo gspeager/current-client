@@ -13,6 +13,8 @@
   padding: 0 var(--space-3);
   cursor: pointer;
   color: var(--ink);
+  // A border would cut the lanes at every row.
+  box-shadow: inset 0 -1px 0 0 var(--line);
 
   &:hover,
   &:focus-within {
