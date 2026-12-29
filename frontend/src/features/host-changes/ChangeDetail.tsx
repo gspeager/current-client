@@ -8,6 +8,7 @@ import {
   BookOpen,
   CircleCheck,
   CircleHelp,
+  CircleX,
   ClipboardCheck,
   GitBranch,
   GitMerge,
@@ -62,6 +63,7 @@ interface ChangeDetailProps {
 const FACT_ICONS: Record<string, LucideIcon> = {
   ok: CircleCheck,
   warn: TriangleAlert,
+  failed: CircleX,
   info: Info,
   unknown: CircleHelp,
 }
@@ -95,6 +97,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
     [tab, marks, repoPath, change.headSha],
   )
   const mark = marks?.[change.headSha] ?? fetchedMarks?.[change.headSha]
+  const checksFailed = (mark?.status ?? change.ci) === 'failed'
   const conflict = forecast?.conflicts?.find((c) => c.number === change.number)
   const checkout = useCancellableOperation(`${repoPath}:${change.number}`)
   const [checkedOut, setCheckedOut] = useState<string | null>(null)
@@ -267,11 +270,12 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
       <dl className="host-change-facts">
         {readiness && readiness.facts.length > 0 ? (
           tileFacts.map((f) => {
-            const Icon = FACT_ICONS[f.level] ?? CircleHelp
+            const level = f.label === 'Checks' && checksFailed ? 'failed' : f.level
+            const Icon = FACT_ICONS[level] ?? CircleHelp
             return (
-              <div key={f.label} className={`host-change-tile host-change-tile-${f.level}`}>
+              <div key={f.label} className={`host-change-tile host-change-tile-${level}`}>
                 <dt>{f.label}</dt>
-                <dd className={`host-change-fact host-change-fact-${f.level}`}>
+                <dd className={`host-change-fact host-change-fact-${level}`}>
                   {f.label === 'Checks' && mark ? (
                     <CIMark repoPath={repoPath} mark={mark} />
                   ) : (

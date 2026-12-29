@@ -132,11 +132,7 @@
   @include patterns.truncate;
 }
 
-.repo-card-ahead {
-  flex-shrink: 0;
-  color: var(--success);
-}
-
+.repo-card-ahead,
 .repo-card-behind {
   flex-shrink: 0;
   color: var(--warning);

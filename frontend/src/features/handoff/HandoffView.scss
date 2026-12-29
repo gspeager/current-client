@@ -287,12 +287,12 @@
 .handoff-commit-written {
   display: block;
   min-height: 1px;
-  background: var(--line);
+  background: var(--line-strong);
   border-radius: var(--radius-2xs) var(--radius-2xs) 0 0;
 }
 
 .handoff-commit:hover .handoff-commit-written {
-  background: var(--ink-subtle);
+  background: var(--ink-muted);
 }
 
 .handoff-commit-rewritten {

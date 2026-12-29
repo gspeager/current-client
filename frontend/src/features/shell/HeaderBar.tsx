@@ -243,7 +243,7 @@ function HeaderBar({
   ) => {
     const name = capitalize(id)
     const blocked = operation ? `Finish the ${operationNoun(operation)} first` : null
-    const className = count > 0 ? 'header-bar-sync header-bar-sync-due' : 'header-bar-sync'
+    const className = count > 0 && !blocked ? 'header-bar-sync header-bar-sync-due' : 'header-bar-sync'
     return (
       <span className={`header-bar-sync-group header-bar-sync-${id}`}>
         <button

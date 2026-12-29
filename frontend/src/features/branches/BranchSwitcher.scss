@@ -98,14 +98,8 @@
   font: var(--mono-sm);
 }
 
-.branch-switcher-ahead {
-  color: var(--success);
-}
-
-.branch-switcher-behind {
-  color: var(--warning);
-}
-
+.branch-switcher-ahead,
+.branch-switcher-behind,
 .branch-switcher-dirty {
   color: var(--warning);
 }

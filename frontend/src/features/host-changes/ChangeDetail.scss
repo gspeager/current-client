@@ -131,6 +131,10 @@
   border-color: color-mix(in srgb, var(--warning) 45%, var(--line));
 }
 
+.host-change-tile-failed {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+}
+
 .host-change-tile .ci-mark {
   min-width: 0;
   min-height: 0;

@@ -226,6 +226,10 @@
   color: var(--warning);
 }
 
+.host-change-fact-failed > svg {
+  color: var(--danger);
+}
+
 .host-change-fact-info > svg,
 .host-change-fact-unknown > svg {
   color: var(--ink-subtle);

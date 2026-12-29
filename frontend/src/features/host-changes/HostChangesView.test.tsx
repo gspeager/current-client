@@ -347,6 +347,26 @@ describe('HostChangesView', () => {
     expect(onOpenSettings).toHaveBeenCalled()
   })
 
+  it('marks failed checks as failed, not as something still to wait for', async () => {
+    vi.mocked(HostService.Changes).mockResolvedValue({
+      ...list(),
+      changes: [change({ ci: CIStatus.CIFailed })],
+    } as never)
+    vi.mocked(HostService.MergeReadiness).mockResolvedValue({
+      facts: [
+        { label: 'Checks', value: 'failed', level: 'warn' },
+        { label: 'Threads', value: '1 unresolved', level: 'warn' },
+      ],
+      fetchedAt: new Date().toISOString(),
+    } as never)
+    renderView()
+
+    const detail = await screen.findByRole('article', { name: '!138' })
+    const iconOf = async (value: string) => (await within(detail).findByText(value)).closest('dd')?.querySelector('svg')
+    expect(await iconOf('failed')).toHaveClass('lucide-circle-x')
+    expect(await iconOf('1 unresolved')).toHaveClass('lucide-triangle-alert')
+  })
+
   it('shows what the last refresh knows about merging, merges on the host, and reports a refusal', async () => {
     vi.mocked(HostService.Changes).mockResolvedValue(list())
     vi.mocked(HostService.ChangeDetails).mockResolvedValue({

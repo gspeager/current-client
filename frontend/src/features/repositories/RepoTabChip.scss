@@ -88,11 +88,7 @@
   font: var(--mono-sm);
 }
 
-.header-bar-tab-ahead {
-  flex-shrink: 0;
-  color: var(--success);
-}
-
+.header-bar-tab-ahead,
 .header-bar-tab-behind {
   flex-shrink: 0;
   color: var(--warning);

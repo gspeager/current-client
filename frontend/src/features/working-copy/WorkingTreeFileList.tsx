@@ -56,7 +56,6 @@ type ListRow =
 
 // Must match --control-xs and --control-md.
 const HEADER_ROW_HEIGHT = 24
-const FOLDER_ROW_HEIGHT = 32
 const TREE_INDENT_PX = 12
 
 function label(f: FileStatus): string {
@@ -195,7 +194,6 @@ function WorkingTreeFileList({
     estimateSize: (i) => {
       const row = listRows[i]
       if (row.kind === 'header') return HEADER_ROW_HEIGHT
-      if (row.kind === 'folder') return FOLDER_ROW_HEIGHT
       return fileHeight
     },
     // A new function when the rows change, which is what makes it measure them again:

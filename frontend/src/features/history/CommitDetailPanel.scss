@@ -131,7 +131,8 @@
 .commit-detail-subject {
   margin: 0;
   color: var(--ink);
-  font: var(--pane-heading);
+  font: var(--pane-title);
+  letter-spacing: var(--pane-title-tracking);
 }
 
 .commit-detail-body {

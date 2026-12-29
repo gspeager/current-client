@@ -107,10 +107,7 @@
   display: none;
 }
 
-.branch-row-ahead {
-  color: var(--success);
-}
-
+.branch-row-ahead,
 .branch-row-behind {
   color: var(--warning);
 }

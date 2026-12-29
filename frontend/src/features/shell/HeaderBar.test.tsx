@@ -279,6 +279,8 @@ describe('HeaderBar sync cluster during a merge', () => {
     expect(fetch).toBeDisabled()
     expect(fetch).toHaveAttribute('title', 'Finish the merge first')
     expect(screen.getByRole('button', { name: 'Push options' })).toBeDisabled()
+    // Blue is for something that can be done now.
+    expect(await screen.findByRole('button', { name: 'Push 2' })).not.toHaveClass('header-bar-sync-due')
   })
 })
 
