@@ -32,15 +32,16 @@
   }
 }
 
-// Six columns at 1400px, all of one height, which is the height the rest leaves.
+// Six columns at 1400px, all of one height, which is the height the rest leaves,
+// and never less than a task and a file need.
 .worktree-board > .worktree-board-columns {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: grid;
   grid-auto-columns: minmax(212px, 1fr);
   grid-auto-flow: column;
   grid-template-rows: minmax(0, 1fr);
   gap: var(--space-2);
-  min-height: calc(var(--control-xl) * 3);
+  min-height: calc(var(--control-md) * 7 + 2px);
   overflow-x: auto;
 }
 
@@ -251,9 +252,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  flex-shrink: 1;
+  min-height: 0;
   max-height: 45vh;
   padding-top: var(--space-3);
   border-top: var(--border-line);
+
+  > h3 {
+    flex: none;
+  }
 
   > .conflict-grid {
     flex-shrink: 1;
