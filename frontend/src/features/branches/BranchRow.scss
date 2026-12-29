@@ -1,21 +1,21 @@
 @use '../../styles/patterns';
 
 [data-density='compact'] .branch-row {
-  height: var(--h-chip);
+  height: var(--control-sm);
 }
 
 .branch-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius);
+  gap: var(--space-1);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .branch-row-actions {
       opacity: 1;
@@ -33,10 +33,10 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding-right: var(--space-xs);
-  color: var(--outline);
-  font: var(--data-sm);
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .branch-row:hover .branch-row-time,
@@ -62,7 +62,7 @@
 .branch-row-remote-name {
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono-sm);
 }
 
 .branch-row-head {
@@ -77,24 +77,24 @@
 .branch-row-mode,
 .branch-conflicts-badge {
   flex-shrink: 0;
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--error);
-  border-radius: var(--radius-sm);
-  color: var(--error);
-  font: var(--ui-xs);
+  padding: 1px var(--space-2);
+  background: var(--danger-soft);
+  border-radius: var(--radius-pill);
+  color: var(--danger);
+  font: var(--label);
 }
 
 .branch-row-mode-incoming {
-  border-color: var(--outline-variant);
-  color: var(--on-surface-variant);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
 }
 
 // Rows are the shape here; a pill on each would only add noise.
 .branch-row {
-  --branch-pill-ink: var(--on-surface-variant);
+  --branch-pill-ink: var(--ink-muted);
 
   &:hover {
-    --branch-pill-ink: var(--on-surface);
+    --branch-pill-ink: var(--ink);
   }
 }
 
@@ -109,7 +109,7 @@
 }
 
 .branch-row-ahead {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .branch-row-behind {
@@ -118,6 +118,6 @@
 
 .branch-row-worktree {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

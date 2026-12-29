@@ -5,14 +5,14 @@
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto auto auto 20px;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-row-table);
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius);
+  gap: var(--space-1);
+  height: var(--row-file);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .file-row-actions {
       width: auto;
@@ -26,7 +26,7 @@
 }
 
 [data-density='compact'] .file-row {
-  height: var(--h-row-tree);
+  height: var(--control-sm);
 }
 
 .file-row-actions {
@@ -59,19 +59,19 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--on-surface);
-  font: var(--data-md);
+  color: var(--ink);
+  font: var(--mono-sm);
   cursor: pointer;
 }
 
 .file-row-actions .file-row-discard:hover:not(:disabled) {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .file-row-stats {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   grid-column: 5;
   grid-row: 1;
 }
@@ -81,13 +81,13 @@
 .file-row-owners {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .file-row-tag {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 // The filename gets the room: owners show on hover, and always in the diff's header.

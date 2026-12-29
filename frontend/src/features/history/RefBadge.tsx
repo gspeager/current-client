@@ -7,6 +7,7 @@ import './RefBadge.scss'
 interface RefBadgeProps {
   refInfo: RefInfo
   color: string
+  current?: boolean
   onClick?: (sha: string) => void
   active?: boolean
   change?: BranchChange
@@ -15,10 +16,12 @@ interface RefBadgeProps {
 
 // With `upstream`, the pill stands for the branch and its remote-tracking
 // branch together, marked with a cloud and both named on hover.
-function RefBadge({ refInfo, color, onClick, active, change, upstream }: RefBadgeProps) {
+function RefBadge({ refInfo, color, current, onClick, active, change, upstream }: RefBadgeProps) {
   const classes = ['ref-badge']
   const isBranch = refInfo.kind === 'branch' || refInfo.kind === 'remote'
   if (isBranch) classes.push('ref-badge-pill')
+  if (refInfo.kind === 'remote') classes.push('ref-badge-remote')
+  if (current) classes.push('ref-badge-current')
   if (onClick) classes.push('ref-badge-clickable')
   if (active) classes.push('ref-badge-active')
   const handleClick = onClick

@@ -12,7 +12,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding-right: var(--space-md);
+  padding-right: var(--space-3);
 
   // Kept mounted while the diff is expanded, so its scroll and selection survive.
   &[hidden] {
@@ -24,20 +24,20 @@
 .changes-diff-external-tool {
   @include patterns.hit-target;
   @include patterns.icon-button;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
 }
 
 .changes-error {
-  margin: 0 0 var(--space-sm);
-  padding: var(--space-xs) var(--space-sm);
-  color: var(--error);
-  font: var(--ui-xs);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--danger);
+  font: var(--meta-compact);
 }
 
 .changes-empty {
   @include patterns.panel-hint;
-  padding: var(--space-sm);
+  padding: var(--space-2);
 }
 
 .changes-diff {
@@ -45,8 +45,8 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding-left: var(--space-md);
+  gap: var(--space-2);
+  padding-left: var(--space-3);
   overflow-y: auto;
 }
 
@@ -54,12 +54,12 @@
   container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-table);
+  gap: var(--space-2);
+  height: var(--row-file);
   // Room for the last button's hit area (patterns.hit-target reaches 2px out),
   // which would otherwise overflow the pane by 2px and show a classic
   // scrollbar (Windows) under every diff.
-  padding-right: var(--space-2xs);
+  padding-right: var(--space-half);
 }
 
 .changes-diff-header-spacer {
@@ -71,39 +71,41 @@
   flex: 0 1 auto;
   min-width: 96px;
   overflow: hidden;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 // The folder gives way, from its start, so the filename stays whole.
 .changes-diff-path-dir {
   flex: 0 1000 auto;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .changes-diff-path-file {
   flex: 0 1 auto;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface);
-  font-weight: 600;
+  color: var(--ink);
 }
 
 .changes-diff-owners {
   flex: 0 1000 auto;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   @include patterns.truncate;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .changes-conflict-actions .changes-conflict-primary {
-  background: var(--primary-container);
+  background: var(--accent);
   border-color: transparent;
-  color: var(--on-primary-container);
-  font-weight: 600;
+  color: var(--on-accent);
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
 }
 
 .changes-diff-owners-names {
@@ -117,9 +119,9 @@
 .changes-diff-stats {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex-shrink: 0;
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 // The line under the conflicts has the count too.
@@ -131,7 +133,7 @@
 
 @container (max-width: 480px) {
   .changes-diff-header .segmented-control-option {
-    padding: 0 var(--space-xs);
+    padding: 0 var(--space-1);
 
     > svg {
       display: none;
@@ -140,52 +142,51 @@
 }
 
 .changes-diff-stat-added {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .changes-diff-stat-removed {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .changes-diff-stat-hunks {
-  margin-left: var(--space-sm);
-  color: var(--outline);
-  font: var(--ui-xs);
+  margin-left: var(--space-2);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .changes-diff-staged-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex-shrink: 0;
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
-  border: 1px solid var(--tertiary);
-  border-radius: var(--radius);
-  color: var(--tertiary);
-  font: var(--ui-xs);
-  font-weight: 600;
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  background: var(--success-soft);
+  border-radius: var(--radius-pill);
+  color: var(--success);
+  font: var(--label);
 }
 
 .changes-conflict-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 
   button {
     @include patterns.eased;
 
-    height: var(--h-chip);
-    padding: 0 var(--space-sm);
+    height: var(--control-sm);
+    padding: 0 var(--space-2);
     background: none;
-    border: var(--border-structure);
-    border-radius: var(--radius);
-    color: var(--on-surface);
-    font: var(--ui-xs);
+    border: var(--border-line);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font: var(--label);
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: var(--surface-container);
+      background: var(--hover);
     }
 
     @include patterns.disabled;
@@ -196,15 +197,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
   color: var(--warning);
-  font: var(--ui-sm);
+  font: var(--body-compact);
 
   button {
-    @include patterns.micro-button(var(--h-chip));
+    @include patterns.micro-button(var(--control-sm));
 
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
@@ -212,24 +213,24 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-md);
-  padding: 18vh var(--space-md) var(--space-lg);
-  color: var(--outline-variant);
+  gap: var(--space-3);
+  padding: 18vh var(--space-3) var(--space-4);
+  color: var(--line-strong);
   text-align: center;
 
   p {
     margin: 0;
-    color: var(--outline);
-    font: var(--ui-md);
+    color: var(--ink-subtle);
+    font: var(--body-compact-strong);
   }
 }
 
 .changes-clean .changes-clean-commit {
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 
   span {
-    font: var(--data-sm);
+    font: var(--mono-sm);
   }
 }
 

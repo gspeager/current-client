@@ -1,29 +1,28 @@
-// design-system.md §2.2. Each token is a `font` shorthand; tracked styles add a `-tracking` property.
+// Linen's type scale. Each token is a `font` shorthand; tracked styles add a `-tracking` property.
 .current-client {
-  --headline-lg: 600 32px/40px var(--font-chrome);
-  --headline-lg-tracking: -0.02em;
-  --headline-md: 600 20px/28px var(--font-chrome);
-  --headline-md-tracking: -0.015em;
-  --headline-sm: 600 16px/24px var(--font-chrome);
-  --headline-sm-tracking: -0.01em;
-  --title-md: 500 14px/20px var(--font-chrome);
-  --title-sm: 600 13px/18px var(--font-chrome);
-  --ui-md: 500 13px/18px var(--font-chrome);
-  --ui-sm: 400 13px/18px var(--font-chrome);
-  --ui-xs: 400 12px/16px var(--font-chrome);
-  --prose: 400 14px/22px var(--font-chrome);
-  --eyebrow: 600 11px/14px var(--font-chrome);
-  --eyebrow-tracking: 0.07em;
+  // Friendly surfaces: the welcome screen, dialogs, empty states.
+  --display: 800 34px/40px var(--font-sans);
+  --display-tracking: -0.025em;
+  --title: 700 20px/27px var(--font-sans);
+  --title-tracking: -0.01em;
+  --body: 400 15px/22px var(--font-sans);
 
-  --body-lg: 400 14px/22px var(--font-mono);
-  --body-md: 400 13px/20px var(--font-mono);
-  --code: 400 13px/20px var(--font-mono);
-  --data-md: 400 12px/18px var(--font-mono);
-  --data-sm: 400 12px/16px var(--font-mono);
-  --label-md: 500 13px/18px var(--font-mono);
-  --label-md-tracking: 0.02em;
-  --kbd: 600 11px/14px var(--font-mono);
-  --kbd-tracking: 0.04em;
+  // The Git view.
+  --pane-title: 800 18px/24px var(--font-sans);
+  --pane-title-tracking: -0.01em;
+  --pane-heading: 700 15px/20px var(--font-sans);
+  --body-compact: 400 13.5px/19px var(--font-sans);
+  --body-compact-strong: 600 13.5px/19px var(--font-sans);
+  --label: 600 12.5px/16px var(--font-sans);
+  --meta-compact: 400 12.5px/16px var(--font-sans);
+  --overline: 700 11.5px/14px var(--font-sans);
+  --overline-tracking: 0.06em;
+
+  // Data and code. Fragment Mono has one weight; color carries the emphasis.
+  --mono: 400 13px/18px var(--font-mono);
+  --mono-diff: 400 12.5px/22px var(--font-mono);
+  --mono-sm: 400 12px/16px var(--font-mono);
+  --mono-xs: 400 11px/14px var(--font-mono);
 }
 
 // Aligned digits; include it after the `font` shorthand, which resets it.

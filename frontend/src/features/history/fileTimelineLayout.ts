@@ -147,12 +147,12 @@ export function readFileTimelineColors(element: Element): FileTimelineColors {
   const style = getComputedStyle(element)
   const token = (name: string) => style.getPropertyValue(name).trim()
   return {
-    grid: token('--surface-high'),
-    muted: token('--on-surface-variant'),
-    outline: token('--outline'),
-    folder: token('--surface-container'),
-    name: token('--on-surface'),
-    fill: token('--on-surface-variant'),
+    grid: token('--line'),
+    muted: token('--ink-muted'),
+    outline: token('--ink-subtle'),
+    folder: token('--surface-raised'),
+    name: token('--ink'),
+    fill: token('--ink-muted'),
     added: token('--diff-add-rule'),
     removed: token('--diff-del-rule'),
   }

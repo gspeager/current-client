@@ -3,36 +3,36 @@
 .head-commit-panel {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   width: 100%;
   min-width: 0;
-  height: var(--h-row-table);
-  padding: 0 var(--space-xs);
-  background: none;
-  border: none;
-  border-radius: var(--radius);
+  height: var(--row-file);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--surface-raised);
   }
 }
 
 .head-commit-panel-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 // In the row's name and tooltip; at the sidebar's width the subject needs the room.
 .head-commit-panel-sha {
   display: none;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .head-commit-panel-subject {
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }

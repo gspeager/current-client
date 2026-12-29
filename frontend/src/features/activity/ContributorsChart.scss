@@ -8,7 +8,7 @@
 
 .contributors-header {
   @include card.card-header;
-  min-height: var(--h-row-double);
+  min-height: var(--control-xl);
 }
 
 .contributors-title {
@@ -18,13 +18,13 @@
 
 .contributors-date-filter {
   flex-shrink: 0;
-  height: var(--h-field);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .contributors-body {
@@ -33,8 +33,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--space-3);
+  padding: var(--space-3);
 }
 
 .contributors-list {
@@ -42,13 +42,13 @@
   @include patterns.list-reset;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .contributors-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .contributors-row-identity {
@@ -56,33 +56,32 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .contributors-row-line {
   display: flex;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .contributors-row-name {
   @include patterns.truncate;
-  color: var(--on-surface);
-  font: var(--ui-sm);
-  font-weight: 500;
+  color: var(--ink);
+  font: var(--body-compact-strong);
 }
 
 .contributors-row-commits {
   flex-shrink: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .contributors-row-bar {
   display: block;
   height: 4px;
-  background: var(--surface-high);
-  border-radius: var(--radius-xs);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-2xs);
   overflow: hidden;
 
   > span {

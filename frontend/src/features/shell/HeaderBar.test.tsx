@@ -353,7 +353,7 @@ describe('HeaderBar user menu', () => {
   it('changes and resets the badge color, and shows it at once', async () => {
     vi.mocked(IdentityService.GetCurrentUser)
       .mockResolvedValueOnce(ada('#111111'))
-      .mockResolvedValueOnce(ada('#74dc74'))
+      .mockResolvedValueOnce(ada('#b4bd72'))
       .mockResolvedValueOnce(ada('#111111'))
     vi.mocked(IdentityService.SetIdentityColor).mockResolvedValue()
     vi.mocked(SettingsService.RemoveIdentityColorOverride).mockResolvedValue()
@@ -362,10 +362,10 @@ describe('HeaderBar user menu', () => {
     await userEvent.click(badge)
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Badge color…' }))
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Green' }))
-    expect(IdentityService.SetIdentityColor).toHaveBeenCalledWith('Ada', 'ada@example.com', '#74dc74')
-    await waitFor(() => expect(badge).toHaveStyle({ background: '#74dc74' }))
-    expect(screen.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(await screen.findByRole('button', { name: 'Olive' }))
+    expect(IdentityService.SetIdentityColor).toHaveBeenCalledWith('Ada', 'ada@example.com', '#b4bd72')
+    await waitFor(() => expect(badge).toHaveStyle({ background: 'var(--person-6)' }))
+    expect(screen.getByRole('button', { name: 'Olive' })).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(SettingsService.RemoveIdentityColorOverride).toHaveBeenCalledWith('ada@example.com')

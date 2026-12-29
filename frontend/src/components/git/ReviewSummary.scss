@@ -2,15 +2,15 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 
   &.review-summary-approved {
-    color: var(--tertiary);
+    color: var(--success);
   }
 
   &.review-summary-changes {
-    color: var(--error);
+    color: var(--danger);
   }
 }

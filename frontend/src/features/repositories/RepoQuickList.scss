@@ -3,7 +3,7 @@
 .repo-quick-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 
   ul {
     @include patterns.panel-list;
@@ -14,7 +14,7 @@
 
 .repo-quick-list-label {
   @include patterns.eyebrow;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .repo-quick-list-hint {
@@ -24,56 +24,56 @@
 .repo-quick-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   width: 100%;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 
   @include patterns.disabled;
 }
 
 .repo-quick-row-current {
-  box-shadow: inset 2px 0 0 0 var(--on-surface-variant);
+  background: var(--accent-soft);
 }
 
 .repo-quick-row-name {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .repo-quick-row-meta {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--outline);
-  font: var(--data-sm);
+  gap: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .repo-quick-row-open {
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--outline);
-  border-radius: var(--radius-sm);
-  font: var(--ui-xs);
+  padding: 0 var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-xs);
+  font: var(--meta-compact);
 }
 
 .repo-quick-list-another {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-action);
-  margin-top: var(--space-xs);
+  gap: var(--space-1);
+  height: var(--control-md);
+  margin-top: var(--space-1);
   @include patterns.secondary-button;
 }

@@ -4,6 +4,6 @@
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--data-md);
+  color: var(--ink-muted);
+  font: var(--mono);
 }

@@ -5,25 +5,26 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: var(--space-md);
+  gap: var(--space-3);
 }
 
 .host-changes-header {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-3);
 }
 
 .host-changes-title {
   margin: 0;
-  font: var(--title-md);
-  color: var(--on-surface);
+  font: var(--pane-title);
+  letter-spacing: var(--pane-title-tracking);
+  color: var(--ink);
 }
 
 .host-changes-fetched {
   flex: 1;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   @include patterns.truncate;
 }
 
@@ -31,18 +32,18 @@
 .host-change-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  @include patterns.secondary-button;
+  gap: var(--space-1);
+  @include patterns.secondary-button-sm;
 }
 
 // The pane's one primary action, as tall as the chip buttons beside it.
 .host-changes-new {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   @include patterns.primary-button;
-  height: var(--h-chip);
+  height: var(--control-sm);
+  border-radius: var(--radius-sm);
 }
 
 .host-changes-error {
@@ -52,7 +53,7 @@
 .host-changes-body {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
-  gap: var(--space-md);
+  gap: var(--space-3);
   flex: 1;
   min-height: 0;
 }
@@ -61,7 +62,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .host-changes-list {
@@ -70,18 +71,18 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .host-changes-empty {
-  padding: var(--space-sm) var(--space-md);
-  color: var(--outline);
-  font: var(--ui-sm);
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .host-changes-privacy {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 
   p {
     margin: 0;
@@ -91,11 +92,11 @@
 .host-changes-privacy-link {
   padding: 0;
   @include patterns.link-button;
-  color: var(--secondary);
+  color: var(--accent-text);
   @include patterns.hit-target(4px);
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
@@ -104,18 +105,18 @@
 .host-change-row {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   width: 100%;
-  padding: var(--space-sm);
+  padding: var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-high);
+    background: var(--hover);
   }
 
   &.host-change-row-selected {
@@ -127,15 +128,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .host-change-row-title {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-width: 0;
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }
 
 .host-change-row-title-text {
@@ -147,8 +148,8 @@
 .host-change-row-branches,
 .host-change-facts-branches,
 .host-change-detail-number {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .host-change-row-branches {
@@ -157,32 +158,31 @@
 
 .host-change-row-time {
   flex-shrink: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .host-change-detail-title {
   flex: 1 1 320px;
   margin: 0;
   min-width: 0;
-  font: var(--headline-sm);
-  color: var(--on-surface);
+  font: var(--pane-title);
+  color: var(--ink);
 }
 
 .host-change-state {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--space-xs);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--secondary);
-  color: var(--secondary);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  @include patterns.status-chip;
+
+  background: var(--success-soft);
+  color: var(--success);
 
   &.host-change-state-closed {
-    border-color: var(--outline);
-    color: var(--outline);
+    background: var(--danger-soft);
+    color: var(--danger);
   }
 }
 
@@ -190,13 +190,13 @@
 .host-change-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
-  font: var(--ui-sm);
+  font: var(--body-compact);
 
   dt {
-    margin-bottom: var(--space-2xs);
-    color: var(--on-surface-variant);
+    margin-bottom: var(--space-half);
+    color: var(--ink-muted);
     @include patterns.eyebrow;
   }
 
@@ -204,22 +204,21 @@
     margin: 0;
     min-width: 0;
     overflow-wrap: anywhere;
-    color: var(--on-surface);
-    font-weight: 500;
+    color: var(--ink);
   }
 }
 
 .host-change-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 // One fact per line; a warning in the warning color, an unknown in outline.
 .host-change-fact {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 
   > svg,
   > .ci-mark {
@@ -229,7 +228,7 @@
 }
 
 .host-change-fact-ok > svg {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .host-change-fact-warn > svg {
@@ -238,12 +237,12 @@
 
 .host-change-fact-info > svg,
 .host-change-fact-unknown > svg {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .host-change-actions .host-change-button,
 .host-change-actions .host-changes-new {
-  height: var(--h-field);
+  height: var(--control-md);
 }
 
 .host-change-flow-dot {
@@ -252,20 +251,20 @@
 }
 
 .host-change-overview-heading {
-  margin: 0 0 var(--space-sm);
-  color: var(--outline);
+  margin: 0 0 var(--space-2);
+  color: var(--ink-subtle);
   @include patterns.eyebrow;
 }
 
 .host-change-verdict-text {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  font: var(--title-md);
+  gap: var(--space-1);
+  font: var(--pane-heading);
 }
 
 .host-change-verdict-ok .host-change-verdict-text {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .host-change-verdict-warn .host-change-verdict-text {
@@ -277,11 +276,11 @@
 }
 
 .host-change-reviewer-state-approved {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .host-change-reviewer-state-changes-requested {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .host-change-button-quiet {

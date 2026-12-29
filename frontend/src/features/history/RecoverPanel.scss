@@ -11,51 +11,51 @@
 }
 
 .recover-row {
-  padding: var(--space-sm) 0;
-  border-top: var(--border-structure);
+  padding: var(--space-2) 0;
+  border-top: var(--border-line);
 }
 
 .recover-row-line {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .recover-row-action {
   flex-shrink: 0;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .recover-row-branch {
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .recover-row-time {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .recover-row-actions {
   flex-shrink: 0;
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   margin-left: auto;
 }
 
 .recover-row-note {
-  margin: var(--space-xs) 0 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .recover-files {
-  margin: var(--space-sm) 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -64,8 +64,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
-  min-height: var(--h-row-table);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  gap: var(--space-3);
+  min-height: var(--row-file);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }

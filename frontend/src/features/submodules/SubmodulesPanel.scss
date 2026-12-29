@@ -3,13 +3,13 @@
 .submodules-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .submodules-panel-update-all {
   @include patterns.micro-button;
 
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .submodules-panel-error {
@@ -24,7 +24,7 @@
   @include patterns.sidebar-row;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .submodule-row-actions {
       opacity: 1;
@@ -34,26 +34,26 @@
 
 .submodule-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .submodule-row-path {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .submodule-row-commit {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .submodule-row-state {
   flex-shrink: 0;
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .submodule-row-actions {

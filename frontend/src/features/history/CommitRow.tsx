@@ -138,6 +138,7 @@ function CommitRow({
                 key={`${r.kind}-${r.name}`}
                 refInfo={r}
                 upstream={upstream}
+                current={r.kind === 'branch' && r.name === currentBranch}
                 color={branchColor(withoutRemote(r), r.kind === 'branch' && r.name === currentBranch)}
                 onClick={onFocusRef}
                 active={focusedSha === r.sha}

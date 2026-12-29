@@ -1,13 +1,13 @@
 .note-editor {
   width: 100%;
   min-height: 120px;
-  padding: var(--space-sm);
+  padding: var(--space-2);
   resize: vertical;
-  background: var(--surface-container);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .notes-panel {
@@ -18,9 +18,9 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-sm) 0;
-  border-top: var(--border-structure);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: var(--border-line);
 }
 
 .notes-row-main {
@@ -31,24 +31,24 @@
 .notes-row-where {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .notes-row-stale {
   flex-shrink: 0;
-  padding: 0 var(--space-xs);
-  border: var(--border-structure);
-  border-radius: var(--radius);
+  padding: 0 var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .notes-row-text {
-  margin: var(--space-xs) 0 0;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  margin: var(--space-1) 0 0;
+  color: var(--ink);
+  font: var(--body-compact);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -56,5 +56,5 @@
 .notes-row-actions {
   flex-shrink: 0;
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }

@@ -3,13 +3,13 @@
 .step-footer {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  margin-top: var(--space-xs);
-  color: var(--outline);
-  font: var(--data-sm);
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 
   > span {
-    margin-right: var(--space-xs);
+    margin-right: var(--space-1);
   }
 
   button {
@@ -18,17 +18,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--h-chip);
-    height: var(--h-chip);
+    width: var(--control-sm);
+    height: var(--control-sm);
     background: none;
-    border: var(--border-structure);
-    border-radius: var(--radius);
-    color: var(--outline);
+    border: var(--border-line);
+    border-radius: var(--radius-sm);
+    color: var(--ink-subtle);
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: var(--surface-container);
-      color: var(--on-surface);
+      background: var(--hover);
+      color: var(--ink);
     }
 
     @include patterns.disabled;

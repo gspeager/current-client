@@ -1,7 +1,7 @@
 .switch {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   cursor: pointer;
 
   input {
@@ -21,42 +21,41 @@
 .switch-track {
   position: relative;
   width: 36px;
-  height: var(--h-micro);
-  border-radius: var(--radius-full);
-  background: var(--surface-highest);
+  height: 20px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
   transition: background var(--dur-fast) var(--ease);
 }
 
 .switch-knob {
   position: absolute;
-  top: var(--space-2xs);
-  left: var(--space-2xs);
+  top: var(--space-half);
+  left: var(--space-half);
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--on-surface-variant);
+  background: var(--on-accent);
   transition:
     transform var(--dur-fast) var(--ease),
     background var(--dur-fast) var(--ease);
 }
 
 .switch input:checked + .switch-track {
-  background: var(--on-surface-variant);
+  background: var(--accent);
 
   .switch-knob {
     transform: translateX(16px);
-    background: var(--surface);
   }
 }
 
 .switch input:focus-visible + .switch-track {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 .switch-label {
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .switch input:disabled ~ .switch-track {

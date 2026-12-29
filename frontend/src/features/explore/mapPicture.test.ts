@@ -45,13 +45,13 @@ describe.each(Object.entries(themeTokens()))('the saved map, %s theme', (_theme,
   it("is in the theme's own colors", async () => {
     const svg = await save(tokens)
     const fills = [...svg.querySelectorAll('rect')].map((el) => el.getAttribute('fill'))
-    expect(fills[0]).toBe(tokens.get('--surface-lowest'))
+    expect(fills[0]).toBe(tokens.get('--surface-sunken'))
     expect(fills).toContain(tokens.get('--folder-1-2'))
     expect(fills).toContain(tokens.get('--folder-other-4'))
     expect(fills).toContain('#123456')
     // Deleted is outlined and crossed, and a conflict framed.
     expect(svg.querySelector('line')?.getAttribute('stroke')).toBe(tokens.get('--folder-1-2'))
-    expect(svg.querySelector('rect[stroke-width="3"]')?.getAttribute('stroke')).toBe(tokens.get('--error'))
+    expect(svg.querySelector('rect[stroke-width="3"]')?.getAttribute('stroke')).toBe(tokens.get('--danger'))
     expect(svg.documentElement.outerHTML).not.toMatch(/var\(|undefined|""/)
   })
 

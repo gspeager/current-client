@@ -7,23 +7,23 @@
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  padding: 0 var(--space-xs);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--outline);
-  font: var(--ui-sm);
+  gap: var(--space-1);
+  height: var(--control-sm);
+  padding: 0 var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink-subtle);
+  font: var(--label);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 
   // The input itself is invisible.
   &:has(:focus-visible) {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--focus);
   }
 
   input {
@@ -39,5 +39,5 @@
 .color-input-swatch {
   width: 12px;
   height: 12px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-2xs);
 }

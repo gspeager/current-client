@@ -71,11 +71,11 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
     (marker: OverviewMarkerInfo): string => {
       switch (marker.kind) {
         case 'head':
-          return 'var(--primary)'
+          return 'var(--accent-mark)'
         case 'branch':
           return branchColor(marker.name, false)
         case 'tag':
-          return 'var(--secondary)'
+          return 'var(--accent-text)'
         default:
           return 'var(--warning)'
       }

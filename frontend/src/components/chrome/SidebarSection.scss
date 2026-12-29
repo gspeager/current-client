@@ -3,8 +3,8 @@
 .sidebar-section-header {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 }
 
 .sidebar-section-header-flush,
@@ -19,8 +19,8 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-micro);
+  gap: var(--space-1);
+  height: var(--control-xs);
   padding: 0;
   background: none;
   border: none;
@@ -29,12 +29,12 @@
 
   &:hover .sidebar-section-label,
   &:hover .sidebar-section-chevron {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .sidebar-section-chevron {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 // In a narrow pane the label gives way, so the count stays clear of the
@@ -43,7 +43,7 @@
   @include patterns.eyebrow;
   @include patterns.truncate;
   min-width: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .sidebar-section-header-subgroup .sidebar-section-label {
@@ -52,8 +52,8 @@
 
 .sidebar-section-count {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-xs);
 }
 
 .sidebar-section-actions {

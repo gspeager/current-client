@@ -5,17 +5,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-xs);
-  border-top: var(--border-structure);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border-top: var(--border-line);
 }
 
 .fixup-strip-waiting {
   margin-right: auto;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .fixup-strip-button {
-  @include patterns.micro-button(var(--h-chip));
+  @include patterns.micro-button(var(--control-sm));
 }

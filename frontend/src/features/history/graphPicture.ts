@@ -1,5 +1,6 @@
 import type { CommitInfo, GraphNode, IdentityInfo, RefInfo } from '@current-client-bindings/app'
 import { cut, textWidth, type Painter, type Picture } from '../../lib/picture'
+import { personColors } from '../../lib/personColor'
 import { shortSha } from '../../lib/text'
 import { GRAPH_LINE, graphShapes, LANE_WIDTH } from './graphShapes'
 import type { RowLaneColors } from './laneOwners'
@@ -28,7 +29,7 @@ export interface GraphPictureOptions {
   upstreams: Record<string, string>
   laneColor: (lane: number) => string
   refColor: (ref: RefInfo) => string
-  // Resolves a color, which may be a var(--token), to its value.
+  // Resolves a color, which may be a token, to its value.
   color: (color: string) => string
 }
 
@@ -37,15 +38,13 @@ const GAP = 8
 const AUTHOR = 124
 const HASH = 64
 const TIME = 72
-const PILL = 18
+const PILL = 20
 const UI = { face: 'ui', size: 13 } as const
 const DATA = { face: 'data' } as const
-const SMALL = { face: 'data', size: 10, weight: 600 } as const
+const SMALL = { face: 'ui', size: 10, weight: 800 } as const
 // The subject keeps at least this much of its column.
 const REFS_SHARE = 0.36
 const MOST_REFS = 6
-// As IdentityBadge.scss has it, which doesn't follow the theme.
-const BADGE_INK = '#0a0e16'
 
 const isBranch = (ref: RefInfo) => ref.kind === 'branch' || ref.kind === 'remote'
 
@@ -75,26 +74,27 @@ function drawRow(painter: Painter, row: GraphPictureRow, options: GraphPictureOp
   const end = author - GAP
   if (!row.commit) {
     const text = cut(row.text ?? '', end - x, UI, 'right')
-    painter.text(x, baseline, text, { ...UI, color: color('var(--on-surface-variant)') })
+    painter.text(x, baseline, text, { ...UI, color: color('var(--ink-muted)') })
     return
   }
   if (row.head) x += drawHead(painter, x, rowHeight, options) + 4
   x = drawRefs(painter, row.refs ?? [], x, x + (end - x) * REFS_SHARE, options)
   const subject = cut(row.commit.subject, end - x, UI, 'right')
-  painter.text(x, baseline, subject, { ...UI, color: color('var(--on-surface)') })
-  const quiet = color('var(--on-surface-variant)')
+  painter.text(x, baseline, subject, { ...UI, color: color('var(--ink)') })
+  const quiet = color('var(--ink-muted)')
   if (names) {
     if (row.identity) {
-      painter.circle(author + 10, rowHeight / 2, 10, { fill: row.identity.color })
+      const { fill, ink } = personColors(row.identity.color)
+      painter.circle(author + 10, rowHeight / 2, 10, { fill: color(fill) })
       painter.text(author + 10, rowHeight / 2 + 3.5, row.identity.initials, {
         ...SMALL,
         align: 'center',
-        color: BADGE_INK,
+        color: color(ink),
       })
     }
     painter.text(author + 26, baseline, cut(row.commit.authorName, AUTHOR - 26, UI, 'right'), { ...UI, color: quiet })
   }
-  painter.text(hash, baseline, shortSha(row.commit.sha), { ...DATA, color: quiet })
+  painter.text(hash, baseline, shortSha(row.commit.sha), { ...DATA, color: color('var(--accent-text)') })
   painter.text(right, baseline, row.time ?? '', { face: 'ui', color: quiet, align: 'right' })
 }
 
@@ -124,8 +124,8 @@ function drawGraph(painter: Painter, row: GraphPictureRow, { rowHeight, laneColo
 
 function drawHead(painter: Painter, x: number, rowHeight: number, { color }: GraphPictureOptions): number {
   const width = textWidth('HEAD', SMALL) + 8
-  painter.rect(x, (rowHeight - PILL) / 2 + 1, width, PILL - 2, color('var(--primary)'), 3)
-  painter.text(x + 4, rowHeight / 2 + 3.5, 'HEAD', { ...SMALL, color: color('var(--on-primary)') })
+  painter.rect(x, (rowHeight - PILL) / 2 + 1, width, PILL - 2, color('var(--accent)'), 6)
+  painter.text(x + 4, rowHeight / 2 + 3.5, 'HEAD', { ...SMALL, color: color('var(--on-accent)') })
   return width
 }
 
@@ -150,18 +150,18 @@ function drawRefs(
     const name = cut(ref.name, room, DATA, 'right', 4)
     if (!name) break
     const width = before + textWidth(name, DATA) + 8
-    painter.rect(x, top, width, PILL, color('var(--surface-high)'), branch ? PILL / 2 : 3)
+    painter.rect(x, top, width, PILL, color('var(--surface-raised)'), branch ? PILL / 2 : 6)
     if (branch) painter.circle(x + 9, rowHeight / 2, 3, { fill: color(refColor(ref)) })
     painter.text(x + before, baseline, name, {
       ...DATA,
-      color: color(branch ? 'var(--on-surface)' : 'var(--on-surface-variant)'),
+      color: color(branch ? 'var(--ink)' : 'var(--ink-muted)'),
     })
     x += width + 4
     left--
   }
   if (left > 0 && pills.length > 0) {
     const more = `+${left}`
-    painter.text(x, baseline, more, { ...DATA, color: color('var(--outline)') })
+    painter.text(x, baseline, more, { ...DATA, color: color('var(--ink-subtle)') })
     x += textWidth(more, DATA) + 6
   }
   return x === from ? from : x + 2

@@ -1,6 +1,6 @@
 @use '../../styles/patterns';
 
-// design-system.md §5.4 commit row grid contract: graph, commit, author,
+// The commit row's grid: graph, commit, author,
 // hash, CI, time. Refs, the PR marker and the deployment glyph live inside
 // the commit cell and shorten with it, so nothing is drawn over the subject.
 // The More actions button takes the time's cell while the row is hovered or
@@ -9,14 +9,14 @@
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr) 124px 64px 20px 60px;
   align-items: center;
-  gap: var(--space-sm);
-  padding: 0 var(--space-md);
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
   cursor: pointer;
-  color: var(--on-surface);
+  color: var(--ink);
 
   &:hover,
   &:focus-within {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .commit-row-time {
       display: none;
@@ -104,16 +104,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--h-row-tree);
+    width: var(--control-sm);
     height: 100%;
     background: none;
     border: none;
-    color: var(--outline);
+    color: var(--ink-subtle);
     cursor: pointer;
 
     &:hover {
-      background: var(--surface-high);
-      color: var(--on-surface);
+      background: var(--hover);
+      color: var(--ink);
     }
   }
 }
@@ -136,7 +136,7 @@
 .commit-row-commit {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -147,7 +147,7 @@
   display: flex;
   flex: 0 0 auto;
   max-width: 36%;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
 
@@ -166,33 +166,33 @@
 .commit-row-refs-more {
   display: none;
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .commit-row-subject {
   flex: 1 1 0;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--title-md);
+  font: var(--body-compact);
 }
 
 .commit-row-author {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .commit-row-author-name {
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .commit-row-sha {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .commit-row-head {
@@ -209,7 +209,7 @@
 .commit-row-time {
   grid-column: -2;
   text-align: right;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   white-space: nowrap;
 }

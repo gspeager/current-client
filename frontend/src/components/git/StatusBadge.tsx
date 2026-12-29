@@ -1,13 +1,13 @@
 import './StatusBadge.scss'
 
 const COLOR_BY_STATUS: Record<string, string> = {
-  A: 'var(--tertiary)',
-  M: 'var(--on-surface-variant)',
-  D: 'var(--error)',
-  U: 'var(--error)',
-  R: 'var(--secondary)',
-  '?': 'var(--outline)',
-  '!': 'var(--outline)',
+  A: 'var(--success)',
+  M: 'var(--warning)',
+  D: 'var(--danger)',
+  U: 'var(--danger)',
+  R: 'var(--accent-text)',
+  '?': 'var(--ink-subtle)',
+  '!': 'var(--ink-subtle)',
 }
 
 const LABEL_BY_STATUS: Record<string, string> = {

@@ -12,7 +12,7 @@ describe('writeSvg', () => {
     const svg = parse(
       await writeSvg(
         picture((painter) => {
-          painter.text(1, 2, 'HEAD', { color: '#fff', size: 10, weight: 600 })
+          painter.text(1, 2, 'HEAD', { color: '#fff', size: 10, weight: 700 })
           painter.text(1, 20, 'a subject', { color: '#fff', face: 'ui' })
         }),
         [],
@@ -20,7 +20,7 @@ describe('writeSvg', () => {
     )
     const [head, subject] = svg.querySelectorAll('text')
     expect(head.getAttribute('font-size')).toBe('10')
-    expect(head.getAttribute('font-weight')).toBe('600')
+    expect(head.getAttribute('font-weight')).toBe('700')
     expect(subject.getAttribute('font-size')).toBeNull()
     expect(svg.documentElement.getAttribute('font-size')).toBe('12')
     // A rule would win over the attributes.
@@ -98,14 +98,14 @@ describe('cut', () => {
 
 describe('textWidth', () => {
   it('measures what the data face does not have', () => {
-    expect(textWidth('main…', { size: 10 })).toBe(30)
+    expect(textWidth('main…', { size: 10 })).toBeCloseTo(30.9)
     vi.resetModules()
     return import('./picture').then((fresh) => {
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
         measureText: (text: string) => ({ width: text.length * 10 }),
       } as never)
       expect(fresh.textWidth('修正', { size: 10 })).toBe(20)
-      expect(fresh.textWidth('main', { size: 10 })).toBe(24)
+      expect(fresh.textWidth('main', { size: 10 })).toBeCloseTo(24.72)
     })
   })
 })

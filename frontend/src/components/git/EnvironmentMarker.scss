@@ -9,15 +9,15 @@
   padding: 0;
   background: none;
   border: none;
-  color: var(--outline);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 
   &:focus-visible {
-    outline: 1px solid var(--primary);
+    outline: 1px solid var(--focus);
   }
 }
 
@@ -26,13 +26,13 @@
 
   li {
     display: flex;
-    gap: var(--space-sm);
+    gap: var(--space-2);
   }
 }
 
 .environment-reach-name {
-  font: var(--data-sm);
-  color: var(--on-surface);
+  font: var(--mono-sm);
+  color: var(--ink);
 }
 
 .environment-reach-out {
@@ -40,5 +40,5 @@
 }
 
 .environment-reach-unknown {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }

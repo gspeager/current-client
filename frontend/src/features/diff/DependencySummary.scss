@@ -3,14 +3,14 @@
 .dependency-summary {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
+  gap: var(--space-2);
+  padding: var(--space-3);
 }
 
 .dependency-summary-counts {
   margin: 0;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .dependency-summary-list {
@@ -20,12 +20,12 @@
 .dependency-summary-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) 72px minmax(0, 2fr);
-  gap: var(--space-sm);
+  gap: var(--space-2);
   align-items: center;
-  height: var(--h-row-table);
-  border-top: var(--border-structure);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  height: var(--row-file);
+  border-top: var(--border-line);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 
   > span {
     @include patterns.truncate;
@@ -33,11 +33,11 @@
 }
 
 .dependency-summary-name {
-  color: var(--on-surface);
+  color: var(--ink);
 }
 
 .dependency-summary-note {
   margin: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

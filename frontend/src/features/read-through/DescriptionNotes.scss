@@ -9,7 +9,7 @@
 
 .description-notes-list {
   max-height: 140px;
-  margin: var(--space-xs) 0 var(--space-sm);
+  margin: var(--space-1) 0 var(--space-2);
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -17,19 +17,19 @@
   li {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    min-height: var(--h-chip);
+    gap: var(--space-2);
+    min-height: var(--control-sm);
   }
 }
 
 .description-notes-where {
   flex-shrink: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .description-notes-text {
   @include patterns.truncate;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
 }

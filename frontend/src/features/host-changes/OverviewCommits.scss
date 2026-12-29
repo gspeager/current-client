@@ -1,11 +1,11 @@
 .host-change-overview-commits {
-  margin-top: var(--space-lg);
+  margin-top: var(--space-4);
 }
 
 // The change's commits on one line, as the graph draws them.
 .host-change-overview-commits .host-change-commit {
   position: relative;
-  padding-left: var(--space-lg);
+  padding-left: var(--space-4);
   border-bottom: none;
 
   &::before {
@@ -15,7 +15,7 @@
     bottom: 0;
     left: 3px;
     width: 2px;
-    background: var(--lane, var(--surface-highest));
+    background: var(--lane, var(--line));
   }
 
   &::after {
@@ -26,7 +26,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--lane, var(--on-surface-variant));
+    background: var(--lane, var(--ink-muted));
     transform: translateY(-50%);
   }
 

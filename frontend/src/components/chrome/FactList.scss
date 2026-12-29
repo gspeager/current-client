@@ -5,22 +5,22 @@
 .fact-list {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-xs) var(--space-md);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
-  font: var(--ui-sm);
+  font: var(--body-compact);
 
   dt {
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 
   dd {
     margin: 0;
     min-width: 0;
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .fact-list-data {
-  font: var(--data-sm);
+  font: var(--mono-sm);
   @include patterns.truncate;
 }

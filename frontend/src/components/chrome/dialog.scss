@@ -8,14 +8,14 @@
 .dialog-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--space-3);
+  padding: var(--space-4);
 }
 
 .dialog-message {
   margin: 0;
-  font: var(--ui-md);
-  color: var(--on-surface-variant);
+  font: var(--body-compact);
+  color: var(--ink-muted);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
@@ -23,13 +23,13 @@
 .dialog-folder {
   display: flex;
   align-items: baseline;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
 .dialog-result {
-  font: var(--data-md);
-  color: var(--on-surface);
+  font: var(--mono);
+  color: var(--ink);
 }
 
 // A command can run to several lines, such as config to be written.
@@ -43,70 +43,67 @@
 .dialog-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .dialog-input {
-  height: var(--h-field);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--data-md);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .dialog-button {
   @include patterns.eased;
 
-  height: var(--h-action);
-  padding: 0 var(--space-md);
-  background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-md);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact-strong);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-high);
+    background: var(--surface-sunken);
   }
 
   @include patterns.disabled;
 }
 
 .dialog-button-primary {
-  background: var(--primary-container);
+  background: var(--accent);
 
   @include patterns.disabled-primary;
 
   border-color: transparent;
-  color: var(--on-primary-container);
-  font-weight: 600;
+  color: var(--on-accent);
 
   &:hover:not(:disabled) {
-    background: var(--primary-container);
-    box-shadow: var(--glow-action);
+    background: var(--accent-hover);
   }
 }
 
 .dialog-button-destructive {
-  background: var(--error);
+  background: var(--danger);
 
   @include patterns.disabled-primary;
 
   border-color: transparent;
-  color: var(--on-error);
-  font-weight: 600;
+  color: var(--on-danger);
 
   &:hover:not(:disabled) {
-    background: var(--error);
+    background: var(--danger);
     opacity: 0.9;
   }
 }

@@ -1,13 +1,14 @@
-// design-system.md §2.1. Bundled via @fontsource in CurrentClientApp.tsx; system stacks are fallbacks.
+// Bundled via @fontsource in CurrentClientApp.tsx; system stacks are fallbacks.
 .current-client {
-  --font-chrome: 'Geist Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, sfmono-regular, menlo, monospace;
+  --font-sans: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Fragment Mono', ui-monospace, menlo, consolas, monospace;
 }
 
-// JetBrains Mono's contextual alternates draw `<-` as an arrow and `!=` as ≠;
-// code must read as typed. Every `font` shorthand resets the property, so it
-// only holds with !important.
+// Code must read as typed, so no operator ligatures, and Fragment Mono has one weight,
+// so no smeared bold. Every `font` shorthand resets the first, so it only holds with
+// !important.
 .current-client,
 .current-client * {
   font-variant-ligatures: no-contextual !important;
+  font-synthesis-weight: none;
 }

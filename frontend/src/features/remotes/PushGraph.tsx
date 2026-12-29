@@ -7,8 +7,8 @@ import { assignLaneColors } from '../history/laneOwners'
 import { useLaneColors } from '../../lib/laneColor'
 import './PushGraph.scss'
 
-// Matches --h-row-table, so each row's lanes meet the next row's.
-const ROW_HEIGHT = 28
+// Matches --row-file, so each row's lanes meet the next row's.
+const ROW_HEIGHT = 34
 
 interface Row {
   commit: PushCommit

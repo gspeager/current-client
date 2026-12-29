@@ -8,8 +8,8 @@ export type GraphShape =
   | { kind: 'circle'; x: number; y: number; radius: number; fill?: string; stroke?: string; dash?: number }
 
 export const LANE_WIDTH = 18
-export const GRAPH_LINE = 1.5
-const NODE_RADIUS = 4
+export const GRAPH_LINE = 2.5
+const NODE_RADIUS = 5
 
 export interface GraphRow {
   node: GraphNode
@@ -19,7 +19,7 @@ export interface GraphRow {
   dashed?: boolean
   // Who owns each lane at this row; without it, lanes color by position.
   colors?: RowLaneColors
-  // HEAD's node: ringed, the graph's one cyan mark.
+  // HEAD's node: hollow, in the accent.
   head?: boolean
 }
 
@@ -64,6 +64,6 @@ export function graphShapes(
     )
   }
   if (dashed) return [...shapes, { kind: 'circle', x: ownX, y: mid, radius: NODE_RADIUS, stroke: nodeColor, dash: 2 }]
-  if (head) shapes.push({ kind: 'circle', x: ownX, y: mid, radius: NODE_RADIUS + 3, stroke: 'var(--primary)' })
-  return [...shapes, { kind: 'circle', x: ownX, y: mid, radius: NODE_RADIUS, fill: nodeColor }]
+  const paint = head ? { fill: 'var(--background)', stroke: 'var(--accent-mark)' } : { fill: nodeColor }
+  return [...shapes, { kind: 'circle', x: ownX, y: mid, radius: NODE_RADIUS, ...paint }]
 }

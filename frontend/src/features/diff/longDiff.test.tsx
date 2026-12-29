@@ -38,7 +38,7 @@ function renderDiff(
 
 const heightOf = (pane: HTMLElement) =>
   [...pane.children].reduce(
-    (sum, el) => sum + (el.classList.contains('diff-gap') ? parseFloat((el as HTMLElement).style.height) : 20),
+    (sum, el) => sum + (el.classList.contains('diff-gap') ? parseFloat((el as HTMLElement).style.height) : 22),
     0,
   )
 
@@ -47,7 +47,7 @@ const scrollTo = (scroller: HTMLElement, top: number) => fireEvent.scroll(scroll
 beforeEach(() => {
   giveElementsLayout()
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000)
-  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue((LINES + 1) * 20)
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue((LINES + 1) * 22)
   Element.prototype.scrollTo = vi.fn(function (this: Element, options?: ScrollToOptions | number) {
     if (typeof options === 'object') scrollTo(this as HTMLElement, options.top ?? 0)
   }) as typeof Element.prototype.scrollTo
@@ -57,19 +57,19 @@ describe('a 50,000-line diff', () => {
   it('draws only the rows near the screen, at its full height', () => {
     const { pane } = renderDiff()
     expect(pane.querySelectorAll('.diff-row').length).toBeLessThan(200)
-    expect(heightOf(pane)).toBe((LINES + 1) * 20)
+    expect(heightOf(pane)).toBe((LINES + 1) * 22)
   })
 
   it('draws the rows it is scrolled to', () => {
     const { scroller } = renderDiff()
-    scrollTo(scroller, 600_000)
+    scrollTo(scroller, 660_000)
     expect(screen.getByText('line 30000')).toBeInTheDocument()
     expect(screen.queryByText('line 1')).toBeNull()
   })
 
   it('draws the same rows on both sides of a split view with wrapping off', () => {
     const { container, scroller } = renderDiff({}, { viewMode: 'split' })
-    scrollTo(scroller, 600_000)
+    scrollTo(scroller, 660_000)
     const [left, right] = [...container.querySelectorAll('.diff-side-content')].map((side) =>
       [...side.children].map((el) => el.getAttribute('data-index') ?? (el as HTMLElement).style.height),
     )
@@ -82,7 +82,7 @@ describe('a 50,000-line diff', () => {
     const line = screen.getByRole('button', { name: 'Select added line 3' })
     fireEvent.click(line)
     line.focus()
-    scrollTo(scroller, 600_000)
+    scrollTo(scroller, 660_000)
     expect(screen.getByRole('button', { name: 'Select added line 3' })).toHaveFocus()
     expect(screen.getByText('line 30000')).toBeInTheDocument()
     scrollTo(scroller, 0)
@@ -92,7 +92,7 @@ describe('a 50,000-line diff', () => {
   it('moves from the focused line to the one after it, wherever it is scrolled', async () => {
     const { scroller } = renderDiff()
     screen.getByRole('button', { name: 'Select added line 3' }).focus()
-    scrollTo(scroller, 600_000)
+    scrollTo(scroller, 660_000)
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
     // By role, two looks can outlast the wait on a slow machine.
     await waitFor(() => expect(screen.getByLabelText('Select added line 4')).toHaveFocus())
@@ -127,7 +127,7 @@ describe('a 50,000-line diff', () => {
     const start = screen.getByText('line 2')
     document.getSelection()!.setBaseAndExtent(start, 0, start, 0)
     document.getSelection()!.setBaseAndExtent(start, 0, screen.getByText('line 3'), 1)
-    scrollTo(scroller, 600_000)
+    scrollTo(scroller, 660_000)
     document.getSelection()!.setBaseAndExtent(screen.getByText('line 2'), 0, screen.getByText('line 30000'), 1)
     const setData = vi.fn()
     fireEvent.copy(pane, { clipboardData: { setData } })

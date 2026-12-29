@@ -1,21 +1,21 @@
 @use '../../styles/patterns';
 
-// design-system.md: PRs are squares, --secondary is PR/review state. The lane
-// color of the pill beside it is untouched.
+// PRs are squares, in the color of their state. The lane color of the pill beside it
+// is untouched.
 .change-marker {
   @include patterns.eased;
 
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   flex-shrink: 0;
-  height: var(--h-chip);
-  padding: 0 var(--space-xs);
+  height: 22px;
+  padding: 0 var(--space-1);
   background: none;
   border: none;
   border-radius: var(--radius-xs);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
   white-space: nowrap;
   cursor: pointer;
 
@@ -25,8 +25,7 @@
   }
 
   &:not(.change-marker-static):hover {
-    background: var(--surface-high);
-    color: var(--on-surface);
+    background: var(--hover);
   }
 }
 
@@ -37,19 +36,20 @@
 .change-marker-square {
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--secondary);
+  border-radius: 25%;
+  border: 1.5px solid var(--ink-subtle);
 
   [data-state='open'] & {
-    background: var(--secondary);
+    background: var(--success);
+    border-color: var(--success);
   }
 
   [data-state='merged'] & {
-    background: var(--secondary);
-    opacity: 0.55;
+    background: var(--accent-mark);
+    border-color: var(--accent-mark);
   }
 
   [data-state='closed'] & {
-    border-color: var(--outline);
+    border-color: var(--danger);
   }
 }

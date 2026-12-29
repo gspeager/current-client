@@ -3,7 +3,7 @@
 .tags-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .tags-panel-add {
@@ -13,8 +13,8 @@
 .tags-panel-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 
   input {
     @include patterns.text-field;
@@ -41,7 +41,7 @@
   @include patterns.sidebar-row;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .tag-row-actions {
       opacity: 1;
@@ -56,20 +56,20 @@
 .tag-row-chevron,
 .tag-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .tag-row-name {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .tag-row-time {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .tag-row-actions {
@@ -77,19 +77,18 @@
 }
 
 .tag-row-message {
-  padding: var(--space-xs) var(--space-sm) var(--space-xs) calc(var(--space-xs) + 14px + var(--space-xs));
+  padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--space-1) + 14px + var(--space-1));
 }
 
 .tag-row-message-subject {
   margin: 0;
-  color: var(--on-surface);
-  font: var(--data-sm);
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .tag-row-message-body {
-  margin: var(--space-xs) 0 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font: var(--mono-sm);
   white-space: pre-wrap;
 }

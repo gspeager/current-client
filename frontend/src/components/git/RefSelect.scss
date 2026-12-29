@@ -1,17 +1,17 @@
 .ref-select {
   min-width: 0;
   max-width: 160px;
-  height: var(--h-field);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--data-sm);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--mono-sm);
 
   &:focus {
     outline: none;
-    border-color: var(--primary);
+    border-color: var(--focus);
     box-shadow: var(--focus-ring);
   }
 }

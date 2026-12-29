@@ -1,13 +1,13 @@
 @use '../../styles/tokens/typography';
 
 .reference-link {
-  color: var(--secondary);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   @include typography.mono-numeric;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentcolor 50%, transparent);
   text-underline-offset: 2px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-2xs);
   cursor: pointer;
 
   &:hover {
@@ -16,6 +16,6 @@
 }
 
 .reference-logo {
-  margin-right: var(--space-2xs);
+  margin-right: var(--space-half);
   vertical-align: -2px;
 }

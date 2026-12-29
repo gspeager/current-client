@@ -60,7 +60,7 @@ function FileRow({
   owners,
   landed = false,
 }: FileRowProps) {
-  const rowStyle = indent > 0 ? { ...style, paddingLeft: `calc(var(--space-sm) + ${indent}px)` } : style
+  const rowStyle = indent > 0 ? { ...style, paddingLeft: `calc(var(--space-2) + ${indent}px)` } : style
 
   return (
     <div

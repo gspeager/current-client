@@ -12,52 +12,52 @@
 .push-preview-destination {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .push-preview-kind {
   flex-shrink: 0;
-  margin-left: var(--space-sm);
-  padding: 1px var(--space-xs);
-  border: var(--border-structure);
-  border-radius: var(--radius-xs);
-  color: var(--on-surface-variant);
+  margin-left: var(--space-2);
+  padding: 1px var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-2xs);
+  color: var(--ink-muted);
   white-space: nowrap;
   @include patterns.eyebrow;
 }
 
 .push-preview-kind-force {
-  border-color: var(--error);
-  color: var(--error);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .push-preview-address,
 .push-preview-tags {
   margin: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
   overflow-wrap: anywhere;
 }
 
 .push-preview-callouts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   margin: 0;
-  padding-left: var(--space-md);
+  padding-left: var(--space-3);
   color: var(--warning);
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }
 
 .push-preview-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .push-preview-heading {
   margin: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
   @include patterns.eyebrow;
 }
 
@@ -67,22 +67,22 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 
   li {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
+    gap: var(--space-2);
     min-width: 0;
-    height: var(--h-row-table);
+    height: var(--row-file);
   }
 }
 
 .push-preview-sha,
 .push-preview-size {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .push-preview-sha-link {
@@ -90,14 +90,14 @@
   @include patterns.link-button;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .push-preview-subject {
   flex: 1;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
   @include patterns.truncate;
 }
 
@@ -109,7 +109,7 @@
 
 .push-preview-hook {
   flex-shrink: 0;
-  color: var(--on-surface);
+  color: var(--ink);
 }
 
 .push-preview-command {
@@ -119,8 +119,7 @@
 
 .push-preview-link {
   align-self: flex-start;
-  height: var(--h-chip);
-  @include patterns.secondary-button;
+  @include patterns.secondary-button-sm;
 }
 
 .push-preview-object .path-text {
@@ -131,6 +130,6 @@
 .push-preview-empty,
 .push-preview-note {
   margin: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

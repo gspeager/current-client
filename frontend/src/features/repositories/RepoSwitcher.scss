@@ -3,15 +3,15 @@
 .repo-switcher {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  font: var(--ui-sm);
-  color: var(--on-surface);
+  gap: var(--space-3);
+  font: var(--body-compact);
+  color: var(--ink);
 }
 
 .repo-switcher-centered {
   align-items: center;
   width: min(420px, 100%);
-  padding: 0 var(--space-lg);
+  padding: 0 var(--space-4);
   text-align: center;
 
   .repo-switcher-open-row {
@@ -26,54 +26,53 @@
 .repo-switcher-primary {
   @include patterns.eased;
 
-  height: var(--h-action);
-  padding: 0 var(--space-sm);
-  background: var(--primary-container);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  background: var(--accent);
 
   @include patterns.disabled-primary;
 
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-primary-container);
-  font: var(--ui-sm);
-  font-weight: 600;
+  border-radius: var(--radius-md);
+  color: var(--on-accent);
+  font: var(--body-compact-strong);
   white-space: nowrap;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    box-shadow: var(--glow-action);
+    background: var(--accent-hover);
   }
 
   @include patterns.disabled;
 }
 
 .repo-switcher-secondary {
-  height: var(--h-action);
+  height: var(--control-md);
   @include patterns.secondary-button;
 }
 
 .repo-switcher-clone {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   input {
-    height: var(--h-field);
-    padding: 0 var(--space-sm);
+    height: var(--control-md);
+    padding: 0 var(--space-2);
     background: var(--surface);
-    border: var(--border-structure);
-    border-radius: var(--radius);
-    color: var(--on-surface);
-    font: var(--data-md);
+    border: var(--border-line);
+    border-radius: var(--radius-md);
+    color: var(--ink);
+    font: var(--mono);
 
     &:focus {
       outline: none;
-      border-color: var(--primary);
+      border-color: var(--focus);
       box-shadow: var(--focus-ring);
     }
 
     &::placeholder {
-      color: var(--outline);
+      color: var(--ink-subtle);
     }
   }
 
@@ -85,7 +84,7 @@
 .repo-switcher-clone-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   button,
   input {
@@ -96,7 +95,7 @@
 
 .repo-switcher-clone-target {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   @include patterns.panel-hint;
   white-space: nowrap;
@@ -104,16 +103,16 @@
 
 .repo-switcher-clone-path {
   min-width: 0;
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 // Open · Clone · New, with the tab strip in the dialog's own row.
 .repo-switcher-tabs {
   isolation: isolate;
   display: flex;
-  gap: var(--space-xs);
-  border-bottom: var(--border-structure);
+  gap: var(--space-1);
+  border-bottom: var(--border-line);
 }
 
 .repo-switcher-open {
@@ -121,12 +120,12 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .repo-switcher-open-row {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   input {
     flex: 1;
@@ -138,14 +137,14 @@
 .repo-switcher-footer {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   margin: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 
   .repo-switcher-default-location {
-    color: var(--on-surface-variant);
-    font: var(--data-sm);
+    color: var(--ink-muted);
+    font: var(--mono-sm);
   }
 
   button {
@@ -153,13 +152,13 @@
     padding: 0;
     background: none;
     border: none;
-    color: var(--on-surface-variant);
-    font: var(--ui-xs);
+    color: var(--ink-muted);
+    font: var(--meta-compact);
     text-decoration: underline;
     cursor: pointer;
 
     &:hover {
-      color: var(--on-surface);
+      color: var(--ink);
     }
   }
 }
@@ -167,12 +166,12 @@
 .repo-switcher-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   p {
     margin: 0;
-    color: var(--on-surface-variant);
-    font: var(--ui-sm);
+    color: var(--ink-muted);
+    font: var(--body-compact);
   }
 
   button {

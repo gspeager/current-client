@@ -4,9 +4,7 @@ const numbered = (palette: string) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(-
 
 // Tokens, so each palette follows the dark or light theme.
 export const LANE_THEMES = {
-  default: ['main', 'feature', 'release', 'hotfix', 'experimental', 'integration', 'spare', 'sand'].map(
-    (b) => `var(--branch-${b})`,
-  ),
+  default: ['var(--lane-main)', ...[1, 2, 3, 4, 5, 6, 7].map((n) => `var(--person-${n})`)],
   vivid: numbered('vivid'),
   muted: numbered('muted'),
 }
@@ -54,7 +52,7 @@ export function assignLaneSlots(names: string[]): Map<string, number> {
   return slots
 }
 
-// HEAD always uses --primary. The trunk has the palette's first color, which no
+// HEAD always uses --accent-mark. The trunk has the palette's first color, which no
 // other branch shares.
 export function branchColor(
   theme: LaneThemeName,
@@ -63,7 +61,7 @@ export function branchColor(
   slots?: Map<string, number>,
 ): string {
   if (isCurrent) {
-    return 'var(--primary)'
+    return 'var(--accent-mark)'
   }
   if (TRUNK_NAMES.has(name)) return laneColor(theme, 0)
   const palette = LANE_THEMES[theme]

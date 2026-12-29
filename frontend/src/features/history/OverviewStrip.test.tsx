@@ -33,7 +33,7 @@ describe('OverviewStrip', () => {
     expect(onJump).toHaveBeenLastCalledWith(0)
   })
 
-  it('colors each kind of marker, with HEAD alone in cyan', () => {
+  it('colors each kind of marker, with HEAD alone in the accent', () => {
     const markers = [
       { kind: 'head', name: 'HEAD', date: iso('2026-01-20') },
       { kind: 'branch', name: 'main', date: iso('2026-01-20') },
@@ -46,12 +46,12 @@ describe('OverviewStrip', () => {
     const fills = (kind: string) =>
       [...container.querySelectorAll(`[data-marker="${kind}"]`)].map((tick) => tick.getAttribute('fill'))
 
-    expect(fills('head')).toEqual(['var(--primary)'])
-    expect(fills('branch')[0]).not.toContain('--primary')
+    expect(fills('head')).toEqual(['var(--accent-mark)'])
+    expect(fills('branch')[0]).not.toContain('--accent-mark')
     expect(fills('stash')).toEqual(['var(--warning)'])
     expect(fills('match')).toEqual(['var(--warning)'])
     // A marker outside the listed range isn't drawn.
-    expect(fills('tag')).toEqual(['var(--secondary)'])
+    expect(fills('tag')).toEqual(['var(--accent-text)'])
   })
 
   it('draws activity as an open line, not a filled area', () => {

@@ -22,8 +22,8 @@
   position: absolute;
   top: 0;
   transform: translateY(-20px);
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .structure-line {
@@ -32,8 +32,8 @@
 }
 
 .structure-mark {
-  fill: var(--on-surface);
-  font: var(--data-sm);
+  fill: var(--ink);
+  font: var(--mono-sm);
   text-anchor: middle;
 }
 
@@ -42,28 +42,28 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: var(--space-2xs);
-  padding: 0 var(--space-sm) 0 var(--space-md);
+  gap: var(--space-half);
+  padding: 0 var(--space-2) 0 var(--space-3);
   overflow: hidden;
-  background: var(--surface-container);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-high);
+    background: var(--surface-raised);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
 }
 
 .structure-card-side {
-  background: var(--surface);
+  background: var(--background);
 }
 
 .structure-card-removed {
@@ -80,45 +80,45 @@
   bottom: 0;
   left: 0;
   width: 3px;
-  background: var(--outline-variant);
+  background: var(--line);
 }
 
 .structure-card-name {
-  font: var(--data-sm);
+  font: var(--mono-sm);
   white-space: nowrap;
 }
 
 .structure-card-facts {
   @include patterns.truncate;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .structure-card-count {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .structure-card-state {
   position: absolute;
-  right: var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  right: var(--space-2);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 // Stepped back in ink, never in opacity, so a dimmed name still reads.
 .structure-card.structure-dim {
   background: none;
-  color: var(--outline);
+  color: var(--ink-subtle);
 
   .structure-card-state {
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 }
 
 .structure-line.structure-dim {
-  stroke: var(--outline-variant);
+  stroke: var(--line);
 
   .structure-mark {
-    fill: var(--outline);
+    fill: var(--ink-subtle);
   }
 }

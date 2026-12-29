@@ -11,73 +11,73 @@
 }
 
 .rebase-preview-commit {
-  padding: var(--space-xs) 0;
-  border-top: var(--border-structure);
+  padding: var(--space-1) 0;
+  border-top: var(--border-line);
 }
 
 .rebase-preview-commit-line {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .rebase-preview-sha {
   flex-shrink: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .rebase-preview-subject {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .rebase-preview-outcome {
   flex-shrink: 0;
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .rebase-preview-outcome-conflict {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .rebase-preview-outcome-empty {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .rebase-preview-files {
-  margin: var(--space-xs) 0 0;
+  margin: var(--space-1) 0 0;
   overflow-wrap: anywhere;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .rebase-preview-command {
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .restack-layer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .restack-layer-title {
   display: flex;
   align-items: baseline;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .restack-layer-branch {
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }

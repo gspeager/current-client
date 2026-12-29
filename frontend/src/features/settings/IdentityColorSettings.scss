@@ -2,8 +2,8 @@
 
 .settings-identity-swatch {
   flex-shrink: 0;
-  width: var(--space-md);
-  height: var(--space-md);
+  width: var(--space-3);
+  height: var(--space-3);
   border-radius: 50%; // Same circle as the identity badge it previews.
 }
 
@@ -15,8 +15,8 @@
   li {
     display: flex;
     align-items: center;
-    gap: var(--space-sm);
-    height: var(--h-row-table);
+    gap: var(--space-2);
+    height: var(--row-file);
   }
 }
 
@@ -24,6 +24,6 @@
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }

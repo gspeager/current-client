@@ -2,14 +2,14 @@
 // alone, and never HEAD's cyan.
 .ci-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 
   &.ci-icon-success {
-    color: var(--tertiary);
+    color: var(--success);
   }
 
   &.ci-icon-failed {
-    color: var(--error);
+    color: var(--danger);
   }
 
   &.ci-icon-canceled {
@@ -17,6 +17,6 @@
   }
 
   &.ci-icon-quiet.ci-icon-success {
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 }

@@ -25,8 +25,8 @@ describe('toLaneThemeName', () => {
 })
 
 describe('branchColor', () => {
-  it('uses --primary for the current branch', () => {
-    expect(branchColor('default', 'main', true)).toBe('var(--primary)')
+  it('uses --accent-mark for the current branch', () => {
+    expect(branchColor('default', 'main', true)).toBe('var(--accent-mark)')
   })
 
   it('maps a name to the same palette color every time', () => {
@@ -62,11 +62,13 @@ describe('LANE_THEMES', () => {
     }
   })
 
-  // Ref badges write names in --on-lane on a lane color: WCAG AA for small text.
-  it('keeps --on-lane readable on every lane color in both themes', () => {
+  // The default lanes are the identity badges' colors, under initials: WCAG AA for small text.
+  it('keeps --on-person readable on every default lane color in both themes', () => {
     for (const [theme, tokens] of Object.entries(themes)) {
-      for (const token of laneTokens) {
-        expect(contrast(tokens.get('--on-lane')!, tokens.get(token)!), `${theme} ${token}`).toBeGreaterThanOrEqual(4.5)
+      for (const token of LANE_THEMES.default.map(tokenOf)) {
+        expect(contrast(tokens.get('--on-person')!, tokens.get(token)!), `${theme} ${token}`).toBeGreaterThanOrEqual(
+          4.5,
+        )
       }
     }
   })

@@ -28,13 +28,13 @@ export function readMapColors(element: Element): MapColors {
   const token = (name: string) => style.getPropertyValue(name).trim()
   const steps = (folder: string) => [1, 2, 3, 4].map((step) => token(`--folder-${folder}-${step}`))
   return {
-    ground: token('--surface-lowest'),
-    folder: token('--surface-container'),
-    name: token('--on-surface'),
-    muted: token('--on-surface-variant'),
+    ground: token('--surface-sunken'),
+    folder: token('--surface-raised'),
+    name: token('--ink'),
+    muted: token('--ink-muted'),
     onFolder: token('--on-folder'),
     onQuiet: token('--on-folder-1'),
-    conflict: token('--error'),
+    conflict: token('--danger'),
     shared: token('--warning'),
     steps: [steps('other'), ...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => steps(String(slot)))],
   }
@@ -66,7 +66,7 @@ function drawTile(painter: Painter, tile: Tile, colors: MapColors) {
   if (mark && badge <= room) {
     const left = tile.x1 - PAD / 2 - badge
     painter.rect(left, y0 + 4, badge, BADGE, colors.folder, 2)
-    painter.text(left + badge / 2, baseline, mark, { color: colors.name, weight: 600, align: 'center' })
+    painter.text(left + badge / 2, baseline, mark, { color: colors.name, align: 'center' })
   }
   const name = cut(tile.name, mark ? room - badge - PAD / 2 : room, DATA, 'right', SHORTEST)
   if (name) painter.text(x0 + PAD, baseline, name, { color: ink })

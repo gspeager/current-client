@@ -5,15 +5,14 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-lg);
+  gap: var(--space-4);
 }
 
 .activity-view-standup {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  @include patterns.secondary-button;
+  gap: var(--space-1);
+  @include patterns.secondary-button-sm;
 }
 
 .activity-view-pair {
@@ -21,7 +20,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--space-lg);
+  gap: var(--space-4);
 }
 
 .activity-view-pair > * {

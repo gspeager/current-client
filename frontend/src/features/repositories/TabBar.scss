@@ -1,12 +1,12 @@
 .tab-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-lg);
-  height: var(--h-tab-bar);
-  padding: 0 var(--space-md);
-  background: var(--surface-low);
+  gap: var(--space-4);
+  height: var(--tab-bar);
+  padding: 0 var(--space-3);
+  background: var(--background);
   isolation: isolate;
-  border-bottom: var(--border-structure);
+  border-bottom: var(--border-line);
 }
 
 // Between the core views and the reports.
@@ -14,16 +14,16 @@
   flex-shrink: 0;
   width: 1px;
   height: 16px;
-  background: var(--outline-variant);
+  background: var(--line);
 }
 
 .tab-count {
-  margin-left: var(--space-xs);
-  color: var(--outline);
-  font: var(--data-sm);
+  margin-left: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
   font-weight: 400;
 }
 
 .tab-count-conflict {
-  color: var(--error);
+  color: var(--danger);
 }

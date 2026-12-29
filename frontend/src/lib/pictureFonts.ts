@@ -16,31 +16,17 @@ const font = (
 
 // The parts each font is split into, as the app bundles them, by the letters they hold.
 const LATIN_EXT = { needs: /[Ā-ʺḀ-ỿ]/, range: 'U+0100-02BA,U+1E00-1EFF' }
-const CYRILLIC = { needs: /[Ѐ-ӿ]/, range: 'U+0400-04FF' }
-const GREEK = { needs: /[Ͱ-Ͽ]/, range: 'U+0370-03FF' }
 
 // Loaded when a picture is saved, so they're no part of starting the app.
 export const PICTURE_FONTS: PictureFont[] = [
-  font('data', 400, () => import('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?inline')),
-  font('data', 600, () => import('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2?inline')),
+  font('data', 400, () => import('@fontsource/fragment-mono/files/fragment-mono-latin-400-normal.woff2?inline')),
   font(
     'data',
     400,
-    () => import('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-400-normal.woff2?inline'),
+    () => import('@fontsource/fragment-mono/files/fragment-mono-latin-ext-400-normal.woff2?inline'),
     LATIN_EXT,
   ),
-  font(
-    'data',
-    400,
-    () => import('@fontsource/jetbrains-mono/files/jetbrains-mono-cyrillic-400-normal.woff2?inline'),
-    CYRILLIC,
-  ),
-  font(
-    'data',
-    400,
-    () => import('@fontsource/jetbrains-mono/files/jetbrains-mono-greek-400-normal.woff2?inline'),
-    GREEK,
-  ),
-  font('ui', 400, () => import('@fontsource/geist-sans/files/geist-sans-latin-400-normal.woff2?inline')),
-  font('ui', 600, () => import('@fontsource/geist-sans/files/geist-sans-latin-600-normal.woff2?inline')),
+  font('ui', 400, () => import('@fontsource/figtree/files/figtree-latin-400-normal.woff2?inline')),
+  font('ui', 700, () => import('@fontsource/figtree/files/figtree-latin-700-normal.woff2?inline')),
+  font('ui', 800, () => import('@fontsource/figtree/files/figtree-latin-800-normal.woff2?inline')),
 ]

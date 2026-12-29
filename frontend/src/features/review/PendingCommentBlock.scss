@@ -3,23 +3,23 @@
 // Sits between diff rows like a thread, in the warning color: not sent yet.
 .pending-comment {
   grid-column: 1 / -1;
-  margin: var(--space-2xs) var(--space-sm);
-  padding: 0 var(--space-sm) var(--space-sm);
+  margin: var(--space-half) var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
+  border: var(--border-line);
   border-left: 2px solid var(--warning);
-  border-radius: var(--radius);
-  font: var(--ui-sm);
+  border-radius: var(--radius-sm);
+  font: var(--body-compact);
   white-space: pre-wrap;
 }
 
 .pending-comment-head {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--h-chip);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  min-height: var(--control-sm);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .pending-comment-remove {
@@ -27,27 +27,27 @@
 
   display: inline-flex;
   margin-left: auto;
-  padding: var(--space-2xs);
+  padding: var(--space-half);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--outline);
+  border-radius: var(--radius-sm);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
 .pending-comment-body {
   margin: 0;
-  color: var(--on-surface);
+  color: var(--ink);
 }
 
 // Kept here and never sent, so without the warning color.
 .review-note {
-  border-left-color: var(--on-surface-variant);
+  border-left-color: var(--ink-muted);
 }
 
 .review-note-remove {
@@ -55,16 +55,16 @@
 }
 
 .review-note-outdated {
-  padding: 0 var(--space-xs);
-  border: var(--border-structure);
-  border-radius: var(--radius);
+  padding: 0 var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
   color: var(--warning);
 }
 
 .review-note-line {
-  margin: 0 0 var(--space-xs);
+  margin: 0 0 var(--space-1);
   overflow-x: auto;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
   white-space: pre;
 }

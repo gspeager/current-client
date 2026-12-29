@@ -162,7 +162,7 @@ function StackSection({
                 <li
                   key={layer.branch}
                   className="branch-row stack-row"
-                  style={{ paddingLeft: `calc(var(--space-md) * ${layer.depth})` }}
+                  style={{ paddingLeft: `calc(var(--space-3) * ${layer.depth})` }}
                   role="button"
                   tabIndex={0}
                   onClick={() => !isCurrent && !layer.missing && onCheckout(layer.branch)}

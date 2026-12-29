@@ -54,9 +54,9 @@ type ListRow =
   | { kind: 'folder'; section: WorkingTreeSection; path: string; name: string; depth: number }
   | { kind: 'file'; section: WorkingTreeSection; file: FileStatus; depth: number }
 
-// Must match --h-micro and --h-row-tree.
-const HEADER_ROW_HEIGHT = 20
-const FOLDER_ROW_HEIGHT = 26
+// Must match --control-xs and --control-md.
+const HEADER_ROW_HEIGHT = 24
+const FOLDER_ROW_HEIGHT = 32
 const TREE_INDENT_PX = 12
 
 function label(f: FileStatus): string {
@@ -381,7 +381,7 @@ function WorkingTreeFileList({
           key={`folder-${row.section}-${row.path}`}
           type="button"
           className="changes-folder-row"
-          style={{ ...style, paddingLeft: `calc(var(--space-sm) + ${row.depth * TREE_INDENT_PX}px)` }}
+          style={{ ...style, paddingLeft: `calc(var(--space-2) + ${row.depth * TREE_INDENT_PX}px)` }}
           onClick={() => toggleFolder(row.section, row.path)}
         >
           <Chevron open={!collapsed} />

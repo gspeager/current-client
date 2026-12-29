@@ -5,16 +5,16 @@
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(80px, 1fr) 64px 64px;
   align-items: center;
-  gap: var(--space-sm);
-  padding: 0 var(--space-sm);
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
 }
 
 .rework-file {
   width: 100%;
-  height: var(--h-row-tree);
+  height: var(--control-md);
   background: none;
   border: none;
-  border-top: var(--border-structure);
+  border-top: var(--border-line);
   text-align: left;
 
   &:not(:disabled) {
@@ -22,7 +22,7 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
@@ -30,8 +30,8 @@
 // start begins where the others do.
 .rework-path {
   width: calc(round(down, 100% - 1px, 1ch) + 1px);
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .rework-bar {
@@ -40,7 +40,7 @@
 }
 
 .rework-kept {
-  background: var(--outline-variant);
+  background: var(--line);
 }
 
 .rework-rewritten {
@@ -49,20 +49,20 @@
 
 .rework-count {
   color: var(--warning);
-  font: var(--data-sm);
+  font: var(--mono-sm);
   text-align: right;
 }
 
 .rework-commit-total {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
   text-align: right;
 }
 
 .rework-heads {
   margin: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 
   :nth-child(n + 3) {
     text-align: right;
@@ -70,11 +70,11 @@
 }
 
 .rework-uncounted {
-  margin-top: var(--space-sm);
+  margin-top: var(--space-2);
 }
 
 .rework-left-out {
-  padding: var(--space-xs) var(--space-sm);
-  color: var(--outline);
-  font: var(--ui-xs);
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

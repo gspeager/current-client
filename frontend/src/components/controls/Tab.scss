@@ -6,29 +6,29 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   height: 100%;
-  padding: 0 var(--space-sm);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  color: var(--outline);
-  font: var(--ui-md);
+  color: var(--ink-muted);
+  font: var(--pane-heading);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface-variant);
+    color: var(--ink);
   }
 
   .sliding-marker {
     inset: auto 0 0;
     height: 2px;
-    background: var(--on-surface);
+    background: var(--accent-mark);
     border-radius: 0;
   }
 }
 
 .tab-active {
-  color: var(--on-surface);
+  color: var(--ink);
 }
 
 // Dimmed less than a disabled control (45%), since a click still goes somewhere.
@@ -41,7 +41,7 @@
 }
 
 .tab-off-label {
-  margin-left: var(--space-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
+  margin-left: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

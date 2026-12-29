@@ -12,7 +12,7 @@
   z-index: var(--z-overlay);
   display: flex;
   width: var(--pane-inspector);
-  border-left: var(--border-structure);
+  border-left: var(--border-line);
   background: var(--surface);
 
   // It takes focus when it opens, and is its own frame.
@@ -37,13 +37,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-md) var(--space-md) 0;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) 0;
 }
 
 .issue-detail-reference {
-  color: var(--on-surface-variant);
-  font: var(--data-md);
+  color: var(--accent-text);
+  font: var(--mono);
 }
 
 .issue-panel-body {
@@ -51,22 +51,22 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--space-3);
+  padding: var(--space-3);
   overflow-y: auto;
 }
 
 .issue-detail-error {
   margin: 0;
-  padding: 0 var(--space-md) var(--space-sm);
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 .issue-detail-footer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
-  border-top: var(--border-structure);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: var(--border-line);
 }
 
 .issue-detail-comment {
@@ -80,14 +80,14 @@
 .issue-panel-labels {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .issue-panel-tasks {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  font: var(--data-sm);
+  gap: var(--space-2);
+  font: var(--mono-sm);
 
   progress {
     width: 96px;
@@ -95,34 +95,34 @@
     overflow: hidden;
     appearance: none;
     border: none;
-    border-radius: var(--radius-sm);
-    background: var(--surface-highest);
+    border-radius: var(--radius-xs);
+    background: var(--line);
   }
 
   progress::-webkit-progress-bar {
-    background: var(--surface-highest);
+    background: var(--line);
   }
 
   progress::-webkit-progress-value {
-    background: var(--tertiary);
+    background: var(--success);
   }
 
   progress::-moz-progress-bar {
-    background: var(--tertiary);
+    background: var(--success);
   }
 }
 
 .issue-panel-comments {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding-top: var(--space-sm);
-  border-top: var(--border-structure);
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: var(--border-line);
 }
 
 .issue-panel-comments-title {
   margin: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
   @include patterns.eyebrow;
 }
 
@@ -130,7 +130,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   padding-left: 28px;
 
   // The thread's rail, from each author's badge down to the next.
@@ -138,10 +138,10 @@
     content: '';
     position: absolute;
     top: 24px;
-    bottom: calc(-1 * var(--space-sm));
+    bottom: calc(-1 * var(--space-2));
     left: 9.5px;
     width: 1px;
-    background: var(--outline-variant);
+    background: var(--line);
   }
 
   .identity-badge {
@@ -153,23 +153,23 @@
 
 .issue-panel-comment-head {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .issue-panel-comment-author {
-  color: var(--on-surface);
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--label);
 }
 
 .issue-panel-comment-time {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .dialog-input.issue-panel-reply-input {
   height: auto;
-  min-height: var(--h-field);
+  min-height: var(--control-md);
 
   &:focus,
   &:not(:placeholder-shown) {
@@ -177,13 +177,13 @@
   }
 
   resize: vertical;
-  font: var(--prose);
+  font: var(--body);
 }
 
 @media (max-height: 700px) {
   .issue-detail-footer {
-    gap: var(--space-xs);
-    padding: var(--space-sm);
+    gap: var(--space-1);
+    padding: var(--space-2);
   }
 }
 
@@ -195,13 +195,13 @@
 .issue-panel-columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
-  gap: var(--space-xl);
+  gap: var(--space-6);
 }
 
 .issue-panel-main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -211,7 +211,7 @@
 
 .issue-inspector .issue-panel-columns {
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-md);
+  gap: var(--space-3);
 }
 
 .issue-inspector .issue-panel-aside {
@@ -221,7 +221,7 @@
 @media (max-width: 1100px) {
   .issue-panel-columns {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-md);
+    gap: var(--space-3);
   }
 
   .issue-panel-aside {

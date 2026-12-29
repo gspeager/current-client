@@ -1,16 +1,8 @@
-// design-system.md §7. Cyan glows are functional only: focus, execution, HEAD.
+// Only floating things have a shadow.
 .current-client {
-  --elev-panel: none;
-  --elev-popover: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
-  --elev-modal: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
-  --elev-window: 0 28px 64px -24px rgba(0, 0, 0, 0.9);
-  --scrim: rgba(10, 14, 22, 0.5);
-  --press: rgba(0, 0, 0, 0.2);
-
-  --focus-ring: 0 0 0 2px var(--primary);
-  --glow-action: 0 0 12px rgba(76, 215, 246, 0.35);
-  --glow-node: 0 0 12px rgba(76, 215, 246, 0.5);
-  --keycap-shadow: 0 1px 0 0 var(--outline-variant);
+  --shadow-card: none;
+  --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.55);
+  --focus-ring: 0 0 0 2px var(--focus);
 
   // Stacking, lowest first. A popover can open from a modal, so it sits above one.
   --z-behind: -1; // Under its siblings in a component

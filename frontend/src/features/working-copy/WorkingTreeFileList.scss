@@ -11,10 +11,10 @@
 .changes-files-header {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-table);
-  margin-bottom: var(--space-sm);
-  padding: 0 var(--space-sm);
+  gap: var(--space-2);
+  height: var(--row-file);
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-2);
 }
 
 .changes-files-header-spacer {
@@ -23,8 +23,8 @@
 
 .changes-files-title {
   margin: 0;
-  font: var(--title-md);
-  color: var(--on-surface);
+  font: var(--pane-heading);
+  color: var(--ink);
   white-space: nowrap;
 }
 
@@ -34,16 +34,16 @@
 
 .changes-filter-wrap {
   position: relative;
-  margin-bottom: var(--space-sm);
-  padding: 0 var(--space-sm);
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-2);
 }
 
 .changes-filter-icon {
   position: absolute;
   top: 50%;
-  left: calc(var(--space-sm) + var(--space-sm));
+  left: calc(var(--space-2) + var(--space-2));
   transform: translateY(-50%);
-  color: var(--outline);
+  color: var(--ink-subtle);
   pointer-events: none;
 }
 
@@ -51,38 +51,38 @@
   @include patterns.search-field;
 
   &::placeholder {
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 }
 
 .changes-refresh,
 .changes-export-patch {
   @include patterns.icon-button;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
 }
 
 .changes-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-sm);
+  padding: 0 var(--space-2);
 }
 
 .changes-section-toggle {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   height: 100%;
   padding: 0;
   background: none;
   border: none;
-  color: var(--outline);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
@@ -91,57 +91,57 @@
 }
 
 .changes-section-label-conflicted {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .changes-section-label-staged,
 .changes-section-label-unstaged {
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .changes-section-count {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .changes-section-bulk {
   @include patterns.eased;
 
   @include patterns.hit-target(2px);
-  height: var(--h-micro);
+  height: var(--control-xs);
   background: none;
   border: none;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .changes-folder-row {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   width: 100%;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--data-md);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
   cursor: pointer;
   text-align: left;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .changes-folder-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .changes-folder-row-name {

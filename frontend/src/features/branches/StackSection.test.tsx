@@ -91,7 +91,7 @@ describe('StackSection', () => {
     expect(screen.getByRole('group', { name: 'Stack on main' })).toBeInTheDocument()
     expect(screen.getByText('Merged')).toBeInTheDocument()
     expect(screen.getByText('Behind')).toBeInTheDocument()
-    expect(screen.getByText('top').closest('li')).toHaveStyle({ paddingLeft: 'calc(var(--space-md) * 1)' })
+    expect(screen.getByText('top').closest('li')).toHaveStyle({ paddingLeft: 'calc(var(--space-3) * 1)' })
   })
 
   it('previews the whole stack, then restacks and reports what stopped and left', async () => {

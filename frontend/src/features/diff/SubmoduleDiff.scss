@@ -2,16 +2,16 @@
 
 .submodule-diff-shas,
 .submodule-diff-sha {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .submodule-diff-commits li {
   display: flex;
-  gap: var(--space-sm);
-  height: var(--h-micro);
+  gap: var(--space-2);
+  height: var(--control-xs);
   align-items: center;
-  font: var(--data-sm);
-  color: var(--on-surface-variant);
+  font: var(--mono-sm);
+  color: var(--ink-muted);
 }
 
 .submodule-diff-marker {
@@ -27,7 +27,7 @@
 }
 
 .submodule-diff-sha {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .submodule-diff-commits {

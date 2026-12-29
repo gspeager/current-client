@@ -187,8 +187,8 @@ describe('ChangesView staging', () => {
       await screen.findByRole('checkbox', { name: 'Unstage b.ts' })
       const top = (row: Element) => Number(/translateY\((\d+)px\)/.exec((row as HTMLElement).style.transform)![1])
       const tops = [...document.querySelectorAll('.changes-section-header, .file-row')].map(top)
-      // Two headers of 20 px and three files of 28 px, in the new order.
-      expect(tops).toEqual([0, 20, 48, 76, 96])
+      // Two headers of 24 px and three files of 34 px, in the new order.
+      expect(tops).toEqual([0, 24, 58, 92, 116])
     })
 
     it('waits for a slow status to show the row', async () => {

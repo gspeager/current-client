@@ -3,7 +3,7 @@
 .remotes-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .remotes-panel-add {
@@ -13,8 +13,8 @@
 .remotes-panel-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 
   input {
     @include patterns.text-field;
@@ -36,20 +36,20 @@
 .remotes-panel-fetch-all {
   @include patterns.eased;
 
-  height: var(--h-micro);
-  padding: 0 var(--space-xs);
-  margin-bottom: var(--space-2xs);
+  height: var(--control-xs);
+  padding: 0 var(--space-1);
+  margin-bottom: var(--space-half);
   background: none;
   border: none;
   border-radius: var(--radius-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   text-align: left;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
@@ -61,7 +61,7 @@
   @include patterns.sidebar-row;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .remote-row-actions {
       opacity: 1;
@@ -71,27 +71,27 @@
 
 .remote-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .remote-row-name {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .remote-row-host {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .remote-row-unchecked {
   flex-shrink: 1;
   min-width: 0;
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
   @include patterns.truncate;
 }
 
@@ -99,8 +99,8 @@
   flex-shrink: 1;
   min-width: 0;
   max-width: 50%;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .remote-row-actions {

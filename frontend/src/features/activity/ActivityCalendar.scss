@@ -7,9 +7,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: var(--surface-low);
+  background: var(--surface);
+  border: var(--border-line);
   border-radius: var(--radius-lg);
-  color: var(--on-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
 }
 
 .activity-header {
@@ -17,55 +19,55 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm) var(--space-md);
-  padding: var(--space-md) var(--space-md) 0;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-3) 0;
 }
 
 .activity-title {
-  font: var(--title-md);
-  color: var(--on-surface);
+  font: var(--pane-heading);
+  color: var(--ink);
 }
 
 .activity-badge {
-  padding: var(--space-2xs) var(--space-sm);
-  background: var(--surface-high);
-  border-radius: var(--radius-full);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  padding: var(--space-half) var(--space-2);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
   @include typography.mono-numeric;
 }
 
 .activity-header-meta {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-3);
   margin-left: auto;
 }
 
 .activity-legend {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .activity-legend-label {
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .activity-legend-swatch {
   width: 10px;
   height: 10px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-2xs);
 }
 
 .activity-range {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .activity-body {
-  padding: var(--space-md);
+  padding: var(--space-3);
   overflow-x: auto;
 }
 
@@ -75,33 +77,33 @@
 
 .activity-grid {
   display: grid;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   justify-content: space-between;
 }
 
 .activity-cell {
   aspect-ratio: 1;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-2xs);
 }
 
 .activity-month {
   grid-row: 1;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   white-space: nowrap;
 }
 
 .activity-weekday {
   grid-column: 1;
-  padding-right: var(--space-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
+  padding-right: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   line-height: 1;
   align-self: center;
 }
 
 .activity-cell-active {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
 

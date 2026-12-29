@@ -3,7 +3,7 @@
 .worktrees-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .worktrees-panel-add {
@@ -13,8 +13,8 @@
 .worktrees-panel-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 
   input,
   select {
@@ -25,22 +25,22 @@
 .worktrees-panel-folder {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   margin: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .worktrees-panel-folder-path {
   flex: 1;
   min-width: 0;
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .worktrees-panel-choose {
   @include patterns.micro-button;
 
   flex-shrink: 0;
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .worktrees-panel-create {
@@ -51,10 +51,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 
   > span {
     min-width: 0;
@@ -65,21 +65,21 @@
     @include patterns.micro-button;
 
     flex-shrink: 0;
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .worktrees-panel-note {
-  margin: var(--space-2xs) 0 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  margin: var(--space-half) 0 0;
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   overflow-wrap: anywhere;
 }
 
 .copy-note {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-xs);
+  gap: 0 var(--space-1);
 }
 
 .copy-notes {
@@ -93,7 +93,7 @@
   }
 
   li {
-    font: var(--data-sm);
+    font: var(--mono-sm);
   }
 
   p {
@@ -117,7 +117,7 @@
   @include patterns.sidebar-row;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .worktree-row-actions {
       opacity: 1;
@@ -127,27 +127,27 @@
 
 .worktree-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .worktree-row-name {
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .worktree-row-branch {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .worktree-row-badge {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .worktree-row-badge-missing {

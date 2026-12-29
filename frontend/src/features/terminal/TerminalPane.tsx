@@ -15,10 +15,10 @@ function themeFrom(element: HTMLElement): ITheme {
   const style = getComputedStyle(element)
   const token = (name: string) => style.getPropertyValue(name).trim() || undefined
   return {
-    background: token('--surface-lowest') ?? token('--surface'),
-    foreground: token('--on-surface'),
-    cursor: token('--on-surface'),
-    selectionBackground: token('--surface-container-high') ?? token('--surface-container'),
+    background: token('--surface-sunken'),
+    foreground: token('--ink'),
+    cursor: token('--ink'),
+    selectionBackground: token('--accent-soft'),
   }
 }
 

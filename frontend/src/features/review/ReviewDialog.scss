@@ -5,7 +5,7 @@
 .review-dialog-verdicts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   border: none;
@@ -14,9 +14,9 @@
 .review-dialog-verdict {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-sm);
-  font: var(--ui-sm);
-  color: var(--on-surface);
+  gap: var(--space-2);
+  font: var(--body-compact);
+  color: var(--ink);
 
   input {
     flex-shrink: 0;
@@ -26,13 +26,13 @@
 
 .review-dialog-hint {
   display: block;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .dialog-input.review-dialog-summary {
   height: auto;
   min-height: 80px;
   resize: vertical;
-  font: var(--prose);
+  font: var(--body);
 }

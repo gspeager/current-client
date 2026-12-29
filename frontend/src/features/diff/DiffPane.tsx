@@ -421,7 +421,7 @@ interface DiffPaneProps extends HunkActions {
   onScrollTopChange?: (top: number) => void
 }
 
-const ROW_HEIGHT = 20
+const ROW_HEIGHT = 22
 // Only for rows that haven't been drawn; a drawn row is measured.
 const BLOCKS_ESTIMATE = 120
 const CHARACTER_WIDTH = 7.8

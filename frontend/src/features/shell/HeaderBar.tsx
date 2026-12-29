@@ -97,10 +97,10 @@ interface HeaderBarProps {
 
 // What a chip needs: the name in mono, its margins, and room for dirty or ahead marks.
 const chipWidth = (path: string, summary?: { ahead?: number; behind?: number }) =>
-  baseName(path).length * 7.3 + 30 + (summary?.ahead || summary?.behind ? 24 : 0)
+  baseName(path).length * 7.5 + 30 + (summary?.ahead || summary?.behind ? 24 : 0)
 const RESERVED_TAB_WIDTH = 72
 const UNDO_LABEL = 'Undo last operation'
-const NO_USER: CurrentUserInfo = { name: '', email: '', initials: '', color: 'var(--outline)' }
+const NO_USER: CurrentUserInfo = { name: '', email: '', initials: '', color: 'var(--ink-subtle)' }
 
 function HeaderBar({
   repoPath,

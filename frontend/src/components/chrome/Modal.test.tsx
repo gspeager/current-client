@@ -48,7 +48,7 @@ it('dims the window once, for a dialog over another and for one that takes its p
   const overlay = (title: string) => getComputedStyle(screen.getByRole('dialog', { name: title }).parentElement!)
   const { rerender } = render(dialog('First'))
   expect(overlay('First').animation).not.toBe('none')
-  expect(overlay('First').background).toContain('--scrim')
+  expect(overlay('First').background).toContain('--overlay')
   rerender(
     <>
       {dialog('First')}
@@ -56,7 +56,7 @@ it('dims the window once, for a dialog over another and for one that takes its p
     </>,
   )
   const above = document.querySelectorAll('.modal-overlay')[1]
-  expect(getComputedStyle(above).background).not.toContain('--scrim')
+  expect(getComputedStyle(above).background).not.toContain('--overlay')
 
   rerender(dialog('Instead'))
   expect(overlay('Instead').animation).toBe('none')

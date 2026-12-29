@@ -1,13 +1,13 @@
 .commit-row-working-name {
   overflow: hidden;
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .commit-row-working-label {
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
   white-space: nowrap;
 }

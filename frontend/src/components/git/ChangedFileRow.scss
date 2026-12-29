@@ -4,28 +4,29 @@
   @include patterns.list-reset;
   overflow: hidden;
   background: var(--surface);
-  border-radius: var(--radius);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 
   li:not(:last-child) {
-    border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
+    border-bottom: var(--border-line);
   }
 }
 
 .changed-file {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   width: 100%;
-  height: var(--h-row-table);
-  padding: 0 var(--space-sm);
+  height: var(--row-file);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  color: var(--on-surface);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
@@ -36,13 +37,13 @@
 
 .changed-file-path {
   flex: 1;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .changed-file-tickable {
   display: flex;
   align-items: center;
-  padding-left: var(--space-sm);
+  padding-left: var(--space-2);
 
   .changed-file {
     flex: 1;
@@ -51,29 +52,29 @@
 }
 
 .changed-file-read .changed-file-path {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .changed-file-again {
   flex-shrink: 0;
-  padding: 0 var(--space-xs);
-  border: var(--border-structure);
-  border-radius: var(--radius);
+  padding: 0 var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-xs);
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .changed-file-moved {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--secondary);
+  color: var(--accent-text);
 }
 
 .changed-file-rewritten {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   flex-shrink: 0;
   color: var(--warning);
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }

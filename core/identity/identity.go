@@ -2,8 +2,6 @@ package identity
 
 import (
 	"crypto/sha256"
-	"fmt"
-	"math"
 	"strings"
 )
 
@@ -55,39 +53,12 @@ func IdentityKey(name, email string) string {
 	return name
 }
 
-// Tuned so every hue clears MinContrastRatio against BadgeInk.
-const (
-	defaultSaturation = 0.60
-	defaultLightness  = 0.66
-)
+// defaultColors are the app's --person colors in its dark theme, which it follows with
+// its light ones. lib/personColor.ts must list the same, and each clears
+// MinContrastRatio against BadgeInk.
+var defaultColors = [...]string{"#6fb3a5", "#c48fb3", "#89aad8", "#d9a26a", "#a99bdc", "#b4bd72", "#70b3cc"}
 
 func DefaultColor(name, email string) string {
 	sum := sha256.Sum256([]byte(IdentityKey(name, email)))
-	hue := float64(sum[0]) * 360 / 256
-	return hslToHex(hue, defaultSaturation, defaultLightness)
-}
-
-func hslToHex(h, s, l float64) string {
-	c := (1 - math.Abs(2*l-1)) * s
-	x := c * (1 - math.Abs(math.Mod(h/60, 2)-1))
-	m := l - c/2
-
-	var r, g, b float64
-	switch {
-	case h < 60:
-		r, g, b = c, x, 0
-	case h < 120:
-		r, g, b = x, c, 0
-	case h < 180:
-		r, g, b = 0, c, x
-	case h < 240:
-		r, g, b = 0, x, c
-	case h < 300:
-		r, g, b = x, 0, c
-	default:
-		r, g, b = c, 0, x
-	}
-
-	toByte := func(v float64) int { return int(math.Round((v + m) * 255)) }
-	return fmt.Sprintf("#%02x%02x%02x", toByte(r), toByte(g), toByte(b))
+	return defaultColors[int(sum[0])%len(defaultColors)]
 }

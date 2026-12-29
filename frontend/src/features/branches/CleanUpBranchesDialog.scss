@@ -13,24 +13,24 @@
 .clean-up-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-height: 28px;
 }
 
 .clean-up-name {
-  font: var(--data-sm);
+  font: var(--mono-sm);
   @include patterns.truncate;
 }
 
 .clean-up-reason {
   flex: 1;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
   white-space: nowrap;
 }
 
 .clean-up-newer {
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
   white-space: nowrap;
 }

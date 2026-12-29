@@ -3,13 +3,13 @@
 .branch-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-  color: var(--branch-pill-ink, var(--on-surface));
-  font: var(--data-md);
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--branch-pill-ink, var(--ink));
+  font: var(--mono-sm);
   @include patterns.truncate;
 }
 
@@ -27,7 +27,7 @@
 }
 
 .branch-pill-current {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 .branch-pill-bare {

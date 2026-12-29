@@ -2,18 +2,18 @@
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  font: var(--data-sm);
+  gap: var(--space-1);
+  font: var(--mono-sm);
 }
 
 .diff-stat-added {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .diff-stat-removed {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .diff-stat-binary {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }

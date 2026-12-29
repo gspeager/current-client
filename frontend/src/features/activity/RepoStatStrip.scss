@@ -9,14 +9,16 @@
   grid-template-columns: repeat(auto-fit, minmax(88px, auto));
   justify-content: space-between;
   align-items: start;
-  gap: var(--space-md) var(--space-lg);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--surface-low);
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: var(--border-line);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
 }
 
 .repo-stat-strip-value.repo-stat-strip-branch {
-  font: var(--body-lg);
+  font: var(--mono);
   letter-spacing: 0;
 }
 
@@ -24,36 +26,35 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-xl);
+  gap: var(--space-6);
 }
 
 .repo-stat-strip-item {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   min-width: 0;
 }
 
 .repo-stat-strip-label {
   @include patterns.eyebrow;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .repo-stat-strip-value {
   min-height: 28px;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  font: var(--headline-md);
-  letter-spacing: var(--headline-md-tracking);
-  color: var(--on-surface);
+  gap: var(--space-1);
+  font: var(--title);
+  letter-spacing: var(--title-tracking);
+  color: var(--ink);
   white-space: nowrap;
   @include typography.mono-numeric;
 }
 
 .repo-stat-strip-branch {
   max-width: 240px;
-  font-weight: 600;
 }
 
 .repo-stat-strip-branch-name {
@@ -71,7 +72,7 @@
 }
 
 .repo-stat-strip-dot-clean {
-  background: var(--tertiary);
+  background: var(--success);
 }
 
 .repo-stat-strip-hint {
@@ -79,11 +80,11 @@
 }
 
 .repo-stat-strip-spark {
-  margin-left: var(--space-xs);
-  fill: var(--tertiary);
+  margin-left: var(--space-1);
+  fill: var(--success);
 }
 
 .repo-stat-strip-note {
   color: var(--warning);
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }

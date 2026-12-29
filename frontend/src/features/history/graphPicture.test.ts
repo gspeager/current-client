@@ -50,8 +50,8 @@ const save = async (tokens: Map<string, string>, over: Partial<GraphPictureOptio
     laneCount: 2,
     names: true,
     upstreams: { main: 'origin/main' },
-    laneColor: (lane) => ['var(--branch-main)', 'var(--branch-feature)'][lane],
-    refColor: () => 'var(--branch-main)',
+    laneColor: (lane) => ['var(--lane-main)', 'var(--person-1)'][lane],
+    refColor: () => 'var(--lane-main)',
     color: (color) => (color.startsWith('var(') ? tokens.get(tokenOf(color))! : color),
     ...over,
   }
@@ -69,16 +69,15 @@ describe.each(Object.entries(themeTokens()))('the saved graph, %s theme', (_them
     expect(svg.documentElement.outerHTML).not.toMatch(/var\(|undefined/)
     const row = [...svg.documentElement.children].filter((el) => el.tagName === 'g')
     expect(row).toHaveLength(4)
-    // HEAD's ring, then its node.
+    // HEAD's node is hollow.
     const circles = [...row[1].querySelectorAll(':scope > g circle')]
     expect(circles.map((el) => [el.getAttribute('stroke'), el.getAttribute('fill')])).toEqual([
-      [tokens.get('--primary'), 'none'],
-      [null, tokens.get('--branch-main')],
+      [tokens.get('--accent-mark'), tokens.get('--background')],
     ])
-    expect(row[1].querySelector('path')?.getAttribute('stroke')).toBe(tokens.get('--branch-feature'))
+    expect(row[1].querySelector('path')?.getAttribute('stroke')).toBe(tokens.get('--person-1'))
     expect(row[0].querySelector('circle')?.getAttribute('stroke-dasharray')).toBe('2')
     const subject = [...row[2].querySelectorAll('text')].find((el) => el.textContent === 'Add x < y & z')
-    expect(subject?.getAttribute('fill')).toBe(tokens.get('--on-surface'))
+    expect(subject?.getAttribute('fill')).toBe(tokens.get('--ink'))
     expect(row[3].getAttribute('opacity')).toBe('0.4')
   })
 
