@@ -59,7 +59,7 @@
   flex: 0 1 40%;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--mono);
+  font: var(--mono-sm);
 }
 
 .reflog-row-subject {
@@ -111,8 +111,6 @@
   &:hover:not(:disabled) {
     background: var(--accent-hover);
   }
-
-  @include patterns.disabled;
 }
 
 .reflog-hint {

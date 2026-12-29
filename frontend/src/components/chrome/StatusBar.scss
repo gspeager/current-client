@@ -62,6 +62,13 @@
 }
 
 .status-bar-repo-path,
+.status-bar-host {
+  --ring-offset: 1px;
+
+  border-radius: var(--radius-xs);
+}
+
+.status-bar-repo-path,
 .status-bar-button {
   @include patterns.eased;
 

@@ -20,6 +20,10 @@
     @include patterns.text-field;
   }
 
+  .tags-panel-message {
+    font: var(--body-compact);
+  }
+
   button {
     @include patterns.primary-button;
   }

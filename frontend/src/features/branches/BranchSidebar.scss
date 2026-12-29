@@ -80,8 +80,6 @@
     @include patterns.primary-button;
     flex-shrink: 0;
     white-space: nowrap;
-
-    @include patterns.disabled;
   }
 }
 

@@ -42,8 +42,6 @@
   &:hover:not(:disabled) {
     background: var(--accent-hover);
   }
-
-  @include patterns.disabled;
 }
 
 .repo-switcher-secondary {
@@ -131,6 +129,7 @@
     flex: 1;
     min-width: 0;
     @include patterns.text-field;
+    font: var(--body-compact);
   }
 }
 

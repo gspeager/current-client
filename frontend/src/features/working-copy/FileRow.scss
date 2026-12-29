@@ -21,6 +21,16 @@
   }
 }
 
+// The path is the row's button, so its ring is the row's.
+.file-row:has(.file-row-path:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+
+  .file-row-path {
+    outline: none;
+  }
+}
+
 .file-row-landed {
   @include patterns.arrived;
 }

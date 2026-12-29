@@ -121,6 +121,11 @@
   align-items: center;
   gap: var(--space-1);
   flex-shrink: 0;
+  font: var(--meta-compact);
+}
+
+.changes-diff-stat-added,
+.changes-diff-stat-removed {
   font: var(--mono-sm);
 }
 

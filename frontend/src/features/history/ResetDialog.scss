@@ -29,7 +29,11 @@
 }
 
 .reset-dialog-mode-on {
-  border-color: var(--ink-subtle);
+  &,
+  &:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-mark);
+  }
 }
 
 .reset-dialog-mode-text {

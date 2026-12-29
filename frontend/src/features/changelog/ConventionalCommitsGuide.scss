@@ -47,6 +47,8 @@
 }
 
 .conventional-guide-link {
+  --ring-offset: 1px;
+
   padding: 0;
   background: none;
   border: none;
@@ -57,10 +59,5 @@
 
   &:hover {
     opacity: 0.8;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
   }
 }

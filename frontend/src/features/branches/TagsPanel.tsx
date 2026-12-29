@@ -233,6 +233,7 @@ function TagsPanel({ repoPath, sections, onTagChanged }: TagsPanelProps) {
                 autoFocus
               />
               <input
+                className="tags-panel-message"
                 aria-label="new tag message"
                 placeholder="Message (blank = lightweight tag)"
                 value={newMessage}

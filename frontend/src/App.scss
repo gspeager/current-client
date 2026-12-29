@@ -38,6 +38,7 @@
   margin: 0;
   padding: var(--space-2) var(--space-3);
   background: var(--danger-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
   color: var(--danger);
   font: var(--body-compact);
 }

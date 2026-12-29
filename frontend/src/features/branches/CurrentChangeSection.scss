@@ -187,9 +187,12 @@
 }
 
 .current-change-threads-link {
+  --ring-offset: 1px;
+
   padding: 0;
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   color: var(--warning);
   font: var(--meta-compact);
   cursor: pointer;

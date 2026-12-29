@@ -13,6 +13,8 @@
 }
 
 .sidebar-section-toggle {
+  --ring-offset: 0;
+
   @include patterns.hit-target(2px);
 
   flex: 1;
@@ -24,6 +26,7 @@
   padding: 0;
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   color: inherit;
   cursor: pointer;
 

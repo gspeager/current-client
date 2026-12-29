@@ -2,7 +2,7 @@
 .current-client {
   --shadow-card: none;
   --shadow-popover: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --focus-ring: 0 0 0 2px var(--focus);
+  --focus-ring: 0 0 0 1px var(--focus); // Around a field's border in the same color, so 2px in all
 
   // Stacking, lowest first. A popover can open from a modal, so it sits above one.
   --z-behind: -1; // Under its siblings in a component

@@ -50,6 +50,7 @@
 
 .conflict-header-name {
   @include patterns.truncate;
+  font: var(--mono-sm);
 }
 
 .conflict-field pre,
@@ -164,6 +165,7 @@
 .conflict-use {
   @include patterns.micro-button;
 
+  background: var(--surface);
   color: var(--ink);
 
   &:hover:not(:disabled) {
