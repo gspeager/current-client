@@ -164,7 +164,7 @@
   }
 
   // Our side is HEAD's version, so it takes HEAD's accent; markers use the
-  // conflict color from design-system.md.
+  // conflict color.
   &-conflict-ours {
     @include tinted-row(var(--accent-text));
   }

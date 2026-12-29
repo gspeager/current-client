@@ -79,7 +79,7 @@ function npmPackages() {
 // Files a package ships under a license other than its own, with no license
 // file of their own. The OFL text is taken from a package that ships it.
 function bundledAssets() {
-  const ofl = readFileSync(join(root, 'frontend', 'node_modules', '@fontsource', 'jetbrains-mono', 'LICENSE'), 'utf8')
+  const ofl = readFileSync(join(root, 'frontend', 'node_modules', '@fontsource', 'figtree', 'LICENSE'), 'utf8')
   const oflBody = ofl.replace(/\r\n/g, '\n').split('\n').slice(1).join('\n')
   return [
     {

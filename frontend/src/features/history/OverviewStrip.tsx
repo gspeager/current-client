@@ -75,7 +75,7 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
         case 'branch':
           return branchColor(marker.name, false)
         case 'tag':
-          return 'var(--accent-text)'
+          return 'var(--person-5)'
         default:
           return 'var(--warning)'
       }

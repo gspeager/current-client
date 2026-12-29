@@ -51,7 +51,7 @@ describe('OverviewStrip', () => {
     expect(fills('stash')).toEqual(['var(--warning)'])
     expect(fills('match')).toEqual(['var(--warning)'])
     // A marker outside the listed range isn't drawn.
-    expect(fills('tag')).toEqual(['var(--accent-text)'])
+    expect(fills('tag')).toEqual(['var(--person-5)'])
   })
 
   it('draws activity as an open line, not a filled area', () => {

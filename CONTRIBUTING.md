@@ -85,16 +85,19 @@ All Git commands go through `core/gitexec`. Arguments are always passed as a lis
 
 ## Design rules
 
-- Geist for interface text; JetBrains Mono for data (paths, hashes, diffs, counts, branch names).
-- The cyan accent means only three things: keyboard focus, `HEAD`, and the one primary action in a pane.
+- The theme is **Linen**, light and dark. Its tokens are in `frontend/src/styles/tokens/`; use the one named for the job, not the one whose color fits.
+- Figtree for interface text; Fragment Mono for data (paths, hashes, diffs, counts, branch names). Fragment Mono has one weight, so color carries the emphasis.
+- The page is `--background`; cards, panes, fields and menus are `--surface` with a `--line` border; the title bar, sidebar, status bar and code wells are `--surface-sunken`.
+- One filled `--accent` button per view, for its primary action. Links, hashes and PR numbers are `--accent-text`, a selected row is `--accent-soft`, and your own branch is `--accent-mark`.
+- A status is an icon and a word on its soft color, never color alone. A filled red button only confirms something destructive.
 - Controls use the existing height tokens; don't add new sizes.
 - **Motion explains a change.** Something moves only to show what changed, where it went, or that it's happening now. Never as decoration, and never on load.
-- **Short, and once.** A control answers within 140 ms (`--dur-base`). Something that opens, folds or changes place may take up to 180 ms (`--dur-move`). No bounce, overshoot, shimmer or items arriving one after another.
+- **Short, and once.** A control answers within 150 ms (`--dur-base`). Something that opens, folds or changes place may take up to 180 ms (`--dur-move`). No bounce, overshoot, shimmer or items arriving one after another.
 - **One thing at a time.** A change moves one part of the window, as a whole. When many elements change together, such as a map redrawn or a long list reordered, they switch at once.
 - **One live mark on screen.** Only something happening now may keep moving, such as the file being written this second. It's one small mark that brightens and dims over two seconds or more, and it stops when the activity does, when the window is hidden, and when it's paused. An action someone started may also show one working sign, a turning icon or a thin moving line, where it was started. It stops when the action does.
 - **Motion never makes anyone wait.** Text, diffs and lists appear at once, scrolling isn't animated, and a click or key takes effect while something is still moving.
 - **It's never the only sign.** What motion shows is also there in words, shape or color once it stops. With `prefers-reduced-motion`, everything changes at once, and a live mark or working sign holds still.
-- **Dragging:** a row being dragged follows the pointer, and rows it passes move out of its way within 140 ms. A drop has no settle animation.
+- **Dragging:** a row being dragged follows the pointer, and rows it passes move out of its way within 150 ms. A drop has no settle animation.
 - File paths truncate from the left so the file name stays visible.
 - Labels are short and factual ("Unstage hunk", "Discard"), sentence case, no exclamation marks.
 - **Data pictures only.** A picture is drawn from the repository's data, such as the commit graph, the activity calendar or a map of the code. No illustration, photography, empty-state art, gradients or avatars. The product mark is the one exception, used small on first run and when a clean repository has nothing to show.

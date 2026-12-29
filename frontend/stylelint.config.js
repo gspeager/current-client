@@ -11,7 +11,7 @@ export default {
     // WebKit still needs -webkit-user-select and -webkit-text-size-adjust.
     'property-no-vendor-prefix': null,
     'value-no-vendor-prefix': null,
-    // Colors are written as design-system.md lists them, which the theme tests read.
+    // Colors are written as Linen lists them, which the theme tests read.
     'color-hex-length': null,
     'color-function-notation': null,
     'color-function-alias-notation': null,
@@ -21,7 +21,7 @@ export default {
       '^[a-z][a-z0-9]*(-[a-z0-9]+)*$',
       { message: 'Class names are lowercase words joined by single hyphens' },
     ],
-    // Tokens over literals: design-system.md's scales live in styles/tokens.
+    // Tokens over literals: Linen's scales live in styles/tokens.
     'declaration-property-value-allowed-list': {
       'z-index': ['/^var\\(--z-/', 'auto', '0'],
     },
