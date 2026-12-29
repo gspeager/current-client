@@ -13,6 +13,7 @@
   border: none;
   color: var(--ink-muted);
   font: var(--pane-heading);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 
@@ -30,6 +31,7 @@
 
 .tab-active {
   color: var(--ink);
+  font-weight: 700;
 }
 
 // Dimmed less than a disabled control (45%), since a click still goes somewhere.

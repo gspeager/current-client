@@ -15,7 +15,7 @@ function shapeElement(shape: GraphShape, i: number) {
     case 'path':
       return <path key={i} d={shape.d} fill="none" style={{ stroke: shape.color }} strokeWidth={GRAPH_LINE} />
     case 'circle': {
-      const { x, y, radius, fill = 'none', stroke, dash } = shape
+      const { x, y, radius, fill = 'none', stroke, width = GRAPH_LINE, dash } = shape
       return (
         <circle
           key={i}
@@ -23,7 +23,7 @@ function shapeElement(shape: GraphShape, i: number) {
           cy={y}
           r={radius}
           style={{ fill, stroke }}
-          strokeWidth={stroke && GRAPH_LINE}
+          strokeWidth={stroke && width}
           strokeDasharray={dash && `${dash} ${dash}`}
         />
       )

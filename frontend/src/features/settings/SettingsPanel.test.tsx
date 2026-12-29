@@ -84,6 +84,14 @@ describe('SettingsPanel', () => {
     expect((await open('Support')).getByRole('button', { name: 'Copy diagnostics' })).toBeInTheDocument()
   })
 
+  it("shows a chosen badge color as the badge does, in the theme's own shade", async () => {
+    vi.mocked(SettingsService.GetIdentityColorOverrides).mockResolvedValue({ 'ada@example.com': '#6fb3a5' })
+    renderPanel(settingsWith(), true, 'Identity colors')
+
+    const row = (await screen.findByText('ada@example.com')).closest('li')
+    expect(row?.firstElementChild).toHaveStyle({ background: 'var(--person-1)' })
+  })
+
   it('shows a managed background fetch disabled, with the label', () => {
     renderPanel(settingsWith({ autoFetchIntervalMinutes: 5, autoFetchManaged: true }), true, 'Network')
 

@@ -176,22 +176,6 @@
   color: var(--ink);
 }
 
-.host-change-state {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-1);
-  @include patterns.status-chip;
-
-  background: var(--success-soft);
-  color: var(--success);
-
-  &.host-change-state-closed {
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
-}
-
 // What stands between the change and merging, as tiles to read at a glance.
 .host-change-facts {
   display: grid;

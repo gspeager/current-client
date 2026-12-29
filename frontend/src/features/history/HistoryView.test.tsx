@@ -318,7 +318,7 @@ describe('HistoryView', () => {
     const row = await screen.findByRole('row', { name: /3 uncommitted files/ })
     expect(row.querySelector('circle')).toHaveAttribute('stroke-dasharray')
     // The lane line starts at the node's rim, not its centre.
-    expect(row.querySelector('line')).toHaveAttribute('y1', String(38 / 2 + 5))
+    expect(row.querySelector('line')).toHaveAttribute('y1', String(38 / 2 + 4.5))
     expect(await within(row).findByText('Grace Hopper')).toBeInTheDocument()
     expect(within(row).getByText('GH')).toBeInTheDocument()
     expect(vi.mocked(HistoryService.ComputeGraphLayout).mock.lastCall?.[0][0]).toEqual({

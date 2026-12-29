@@ -3,6 +3,7 @@ import { PanelRight, TriangleAlert } from 'lucide-react'
 import { HostService } from '@current-client-bindings/app'
 import { useDialogs } from '../../lib/useDialogs'
 import ChangeMarker from '../../components/git/ChangeMarker'
+import ChangeStateLabel from '../../components/git/ChangeStateLabel'
 import CIMark from '../host-changes/CIMark'
 import { ciLabel } from '../../components/git/CIIcon'
 import { createChangeFor } from '../../lib/createChange'
@@ -148,9 +149,7 @@ function CurrentChangeSection({
         )}
       </div>
       <div className="current-change-facts">
-        {state && state !== 'open' && (
-          <span className={`current-change-state current-change-state-${state}`}>{state}</span>
-        )}
+        {state && state !== 'open' && <ChangeStateLabel state={state} />}
         {data.ci && (
           <span className="current-change-ci">
             <CIMark repoPath={repoPath} mark={data.ci} />

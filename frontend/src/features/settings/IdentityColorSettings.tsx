@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react'
 import { SettingsService } from '@current-client-bindings/app'
 import { resetBadgeColor } from '../../lib/identities'
 import { errorMessage } from '../../lib/errors'
+import { personColors } from '../../lib/personColor'
 import { useAsyncData } from '../../lib/useAsyncData'
 import SettingsRow from './SettingsRow'
 import './settings.scss'
@@ -42,7 +43,7 @@ function IdentityColorSettings() {
         <ul className="settings-identity-list">
           {entries.map(([key, color]) => (
             <li key={key}>
-              <span className="settings-identity-swatch" style={{ background: color }} />
+              <span className="settings-identity-swatch" style={{ background: color && personColors(color).fill }} />
               <span className="settings-identity-key">{key}</span>
               <button type="button" className="settings-button settings-button-small" onClick={() => remove(key)}>
                 <RotateCcw size={12} strokeWidth={1.75} />

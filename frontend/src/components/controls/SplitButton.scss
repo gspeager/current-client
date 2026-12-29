@@ -9,6 +9,7 @@
 
 .split-button-main {
   @include patterns.eased;
+  @include patterns.filled-ring;
 
   display: inline-flex;
   align-items: center;
@@ -50,6 +51,9 @@
 .split-button-secondary {
   .split-button-main,
   .split-button-toggle {
+    --ring-color: initial;
+    --ring-offset: initial;
+
     background: var(--surface-raised);
     border: var(--border-line);
     color: var(--ink);
@@ -74,6 +78,7 @@
 
 .split-button-toggle {
   @include patterns.eased;
+  @include patterns.filled-ring;
 
   display: inline-flex;
   align-items: center;

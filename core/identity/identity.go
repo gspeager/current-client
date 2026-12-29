@@ -2,6 +2,7 @@ package identity
 
 import (
 	"crypto/sha256"
+	"slices"
 	"strings"
 )
 
@@ -59,6 +60,33 @@ func IdentityKey(name, email string) string {
 var defaultColors = [...]string{"#6fb3a5", "#c48fb3", "#89aad8", "#d9a26a", "#a99bdc", "#b4bd72", "#70b3cc"}
 
 func DefaultColor(name, email string) string {
-	sum := sha256.Sum256([]byte(IdentityKey(name, email)))
-	return defaultColors[int(sum[0])%len(defaultColors)]
+	return defaultColors[defaultSlot(IdentityKey(name, email))]
+}
+
+func defaultSlot(key string) int {
+	sum := sha256.Sum256([]byte(key))
+	return int(sum[0]) % len(defaultColors)
+}
+
+// AssignColors spreads a repository's people, given by IdentityKey, across the default
+// colors: each, in key order, takes their DefaultColor unless another is less used.
+// Stable for a given set of people, and someone new moves few others.
+func AssignColors(keys []string) map[string]string {
+	colors := make(map[string]string, len(keys))
+	var uses [len(defaultColors)]int
+	for _, key := range slices.Sorted(slices.Values(keys)) {
+		if _, ok := colors[key]; ok {
+			continue
+		}
+		start := defaultSlot(key)
+		best := start
+		for i := range uses {
+			if slot := (start + i) % len(uses); uses[slot] < uses[best] {
+				best = slot
+			}
+		}
+		uses[best]++
+		colors[key] = defaultColors[best]
+	}
+	return colors
 }

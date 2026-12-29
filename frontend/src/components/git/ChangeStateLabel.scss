@@ -1,0 +1,18 @@
+@use '../../styles/patterns';
+
+.change-state {
+  @include patterns.status-chip;
+
+  background: var(--success-soft);
+  color: var(--success);
+
+  &.change-state-draft {
+    background: var(--surface-sunken);
+    color: var(--ink);
+  }
+
+  &.change-state-closed {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+}

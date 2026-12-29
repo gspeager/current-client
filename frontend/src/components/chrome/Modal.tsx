@@ -94,7 +94,7 @@ function Modal({
             onOpenAutoFocus={(e) => {
               // The first real control, rather than the header's Close.
               const first = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
-                '[autofocus], input:not([type=hidden]), textarea, select, .modal-body button, button:not(.modal-close)',
+                '[autofocus], input:not([type=hidden]), textarea, select, .modal-body button, button:not(.modal-close, [tabindex="-1"])',
               )
               if (first) {
                 e.preventDefault()

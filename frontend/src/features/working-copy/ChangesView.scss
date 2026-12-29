@@ -99,6 +99,8 @@
 }
 
 .changes-conflict-actions .changes-conflict-primary {
+  @include patterns.filled-ring;
+
   background: var(--accent);
   border-color: transparent;
   color: var(--on-accent);

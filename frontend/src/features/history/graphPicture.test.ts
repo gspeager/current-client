@@ -81,6 +81,25 @@ describe.each(Object.entries(themeTokens()))('the saved graph, %s theme', (_them
     expect(row[3].getAttribute('opacity')).toBe('0.4')
   })
 
+  it('tells the current branch, a remote one and a tag apart', async () => {
+    const refs = [ref('main', 'branch'), ref('next', 'branch'), ref('origin/old', 'remote'), ref('v1', 'tag')]
+    const { svg } = await save(tokens, {
+      rows: [{ ...ROWS[1], head: false, refs }],
+      width: 1400,
+      currentBranch: 'main',
+    })
+    const fills = [...svg.querySelectorAll('rect[rx]')].map((el) => el.getAttribute('fill'))
+    const token = (name: string) => tokens.get(name)!
+    expect(fills).toEqual([
+      ...[token('--accent-mark'), token('--accent-soft')],
+      ...[token('--line'), token('--surface-raised')],
+      ...[token('--line'), token('--background')],
+      ...[token('--line-strong'), token('--background')],
+    ])
+    const main = [...svg.querySelectorAll('text')].find((el) => el.textContent === 'main')
+    expect(main?.getAttribute('fill')).toBe(token('--accent-text'))
+  })
+
   it('says what each row does', async () => {
     const { said } = await save(tokens)
     expect(said).toEqual([

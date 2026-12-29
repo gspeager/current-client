@@ -27,6 +27,7 @@ export interface GraphPictureOptions {
   // False leaves out who made each commit.
   names: boolean
   upstreams: Record<string, string>
+  currentBranch?: string
   laneColor: (lane: number) => string
   refColor: (ref: RefInfo) => string
   // Resolves a color, which may be a token, to its value.
@@ -47,6 +48,15 @@ const REFS_SHARE = 0.36
 const MOST_REFS = 6
 
 const isBranch = (ref: RefInfo) => ref.kind === 'branch' || ref.kind === 'remote'
+
+// As RefBadge.scss draws them.
+function pillColors(ref: RefInfo, currentBranch?: string): { ground: string; border: string; ink: string } {
+  if (ref.kind === 'branch' && ref.name === currentBranch)
+    return { ground: 'var(--accent-soft)', border: 'var(--accent-mark)', ink: 'var(--accent-text)' }
+  if (ref.kind === 'branch') return { ground: 'var(--surface-raised)', border: 'var(--line)', ink: 'var(--ink)' }
+  const border = ref.kind === 'remote' ? 'var(--line)' : 'var(--line-strong)'
+  return { ground: 'var(--background)', border, ink: 'var(--ink-muted)' }
+}
 
 // The commit list as one picture: what's a small SVG and HTML for each row on screen.
 export function graphPicture(options: GraphPictureOptions): Picture {
@@ -110,11 +120,11 @@ function drawGraph(painter: Painter, row: GraphPictureRow, { rowHeight, laneColo
       } else if (shape.kind === 'path') {
         painter.path(shape.d, { stroke: color(shape.color), width: GRAPH_LINE })
       } else {
-        const { x, y, radius, fill, stroke, dash } = shape
+        const { x, y, radius, fill, stroke, width = GRAPH_LINE, dash } = shape
         painter.circle(x, y, radius, {
           fill: fill && color(fill),
           stroke: stroke && color(stroke),
-          width: GRAPH_LINE,
+          width,
           dash,
         })
       }
@@ -136,7 +146,7 @@ function drawRefs(
   refs: RefInfo[],
   from: number,
   edge: number,
-  { rowHeight, upstreams, refColor, color }: GraphPictureOptions,
+  { rowHeight, upstreams, currentBranch, refColor, color }: GraphPictureOptions,
 ): number {
   const pills = pairUpstreams(refs, upstreams)
   const top = (rowHeight - PILL) / 2
@@ -150,12 +160,12 @@ function drawRefs(
     const name = cut(ref.name, room, DATA, 'right', 4)
     if (!name) break
     const width = before + textWidth(name, DATA) + 8
-    painter.rect(x, top, width, PILL, color('var(--surface-raised)'), branch ? PILL / 2 : 6)
+    const { ground, border, ink } = pillColors(ref, currentBranch)
+    const radius = branch ? PILL / 2 : 6
+    painter.rect(x, top, width, PILL, color(border), radius)
+    painter.rect(x + 1, top + 1, width - 2, PILL - 2, color(ground), radius - 1)
     if (branch) painter.circle(x + 9, rowHeight / 2, 3, { fill: color(refColor(ref)) })
-    painter.text(x + before, baseline, name, {
-      ...DATA,
-      color: color(branch ? 'var(--ink)' : 'var(--ink-muted)'),
-    })
+    painter.text(x + before, baseline, name, { ...DATA, color: color(ink) })
     x += width + 4
     left--
   }

@@ -8,7 +8,14 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4) var(--space-6);
+  min-height: 0;
   padding: var(--space-4);
+  overflow-y: auto;
+
+  .scroll-cue {
+    bottom: calc(var(--space-4) * -1);
+    grid-column: 1 / -1;
+  }
 }
 
 .shortcut-sheet-name {

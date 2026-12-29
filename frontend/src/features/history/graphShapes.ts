@@ -5,11 +5,21 @@ import type { RowLaneColors } from './laneOwners'
 export type GraphShape =
   | { kind: 'line'; x1: number; y1: number; x2: number; y2: number; color: string }
   | { kind: 'path'; d: string; color: string }
-  | { kind: 'circle'; x: number; y: number; radius: number; fill?: string; stroke?: string; dash?: number }
+  | {
+      kind: 'circle'
+      x: number
+      y: number
+      radius: number
+      fill?: string
+      stroke?: string
+      width?: number
+      dash?: number
+    }
 
-export const LANE_WIDTH = 18
+export const LANE_WIDTH = 22
 export const GRAPH_LINE = 2.5
-const NODE_RADIUS = 5
+const OWN_RADIUS = 5.5
+const OTHER_RADIUS = 4.5
 
 export interface GraphRow {
   node: GraphNode
@@ -31,10 +41,12 @@ export function graphShapes(
   const beneath = (lane: number) => colors?.after.get(lane) ?? laneColor(lane)
   const laneX = (lane: number) => lane * laneWidth + laneWidth / 2
   const nodeColor = colors?.node ?? laneColor(node.lane)
+  const own = head || nodeColor === 'var(--accent-mark)'
+  const radius = own ? OWN_RADIUS : OTHER_RADIUS
   const mid = rowHeight / 2
   const ownX = laneX(node.lane)
   // An outlined node has no fill to hide the line, so it starts at the rim.
-  const below = dashed ? mid + NODE_RADIUS : mid
+  const below = dashed ? mid + radius : mid
   const down = (x: number, y1: number, y2: number, color: string): GraphShape => ({
     kind: 'line',
     x1: x,
@@ -63,7 +75,11 @@ export function graphShapes(
           },
     )
   }
-  if (dashed) return [...shapes, { kind: 'circle', x: ownX, y: mid, radius: NODE_RADIUS, stroke: nodeColor, dash: 2 }]
-  const paint = head ? { fill: 'var(--background)', stroke: 'var(--accent-mark)' } : { fill: nodeColor }
-  return [...shapes, { kind: 'circle', x: ownX, y: mid, radius: NODE_RADIUS, ...paint }]
+  const circle = { kind: 'circle', x: ownX, y: mid, radius } as const
+  if (dashed) return [...shapes, { ...circle, stroke: nodeColor, dash: 2 }]
+  if (own) {
+    return [...shapes, { ...circle, fill: head ? 'var(--background)' : nodeColor, stroke: 'var(--accent-mark)' }]
+  }
+  // Set apart from the line it's on.
+  return [...shapes, { ...circle, fill: nodeColor, stroke: 'var(--background)', width: 2 }]
 }

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import Modal from './Modal'
+import ScrollCue from './ScrollCue'
 
 const dialog = (title: string) => (
   <Modal key={title} title={title} onClose={() => {}} className="test-panel">
@@ -40,6 +41,17 @@ it('gives the focus back when it closes, unless what closed it opened something 
   rerender(view(null))
   await wait(10)
   expect(screen.getByRole('button', { name: 'Opener' })).toHaveFocus()
+})
+
+it('opens on Close when nothing inside takes the focus', () => {
+  render(
+    <Modal title="Shortcuts" onClose={() => {}} className="test-panel">
+      <div>
+        <ScrollCue />
+      </div>
+    </Modal>,
+  )
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
 })
 
 it('dims the window once, for a dialog over another and for one that takes its place', async () => {

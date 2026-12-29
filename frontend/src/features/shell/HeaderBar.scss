@@ -139,7 +139,7 @@
   // Not a percentage: the tab is sized by its text, so a short branch would clip the name.
   max-width: 148px;
   @include patterns.truncate;
-  font: var(--mono-sm);
+  font: var(--mono);
   line-height: calc(var(--control-md) - 2px);
   color: var(--ink);
 }
@@ -176,24 +176,29 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: var(--space-1);
+  gap: var(--space-2);
   height: var(--control-md);
   padding: 0 var(--space-3);
   background: var(--surface-raised);
   border: var(--border-line);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  font: var(--label);
+  font: var(--body-compact-strong);
   cursor: pointer;
 
   @include patterns.disabled;
+}
+
+.header-bar-sync-count {
+  margin-left: var(--space-1);
+  font: var(--mono-xs);
 }
 
 .header-bar-sync-cluster {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .header-bar-sync-group {
@@ -214,6 +219,8 @@
 .header-bar-sync-pull,
 .header-bar-sync-cluster:not(:has(.header-bar-sync-pull > .header-bar-sync-due)) .header-bar-sync-push {
   > .header-bar-sync-due {
+    @include patterns.filled-ring;
+
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);

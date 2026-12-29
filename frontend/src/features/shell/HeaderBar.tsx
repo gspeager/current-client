@@ -229,7 +229,7 @@ function HeaderBar({
       ? `Fetched ${relativeTime(lastFetchedAt)}`
       : 'Not fetched yet'
 
-  // `due` colors it while there is something to pull or push.
+  // `count` is how many commits there are to pull or push, and colors it.
   const syncButton = (
     id: 'fetch' | 'pull' | 'push',
     label: string,
@@ -238,12 +238,12 @@ function HeaderBar({
     onClick: (e: React.MouseEvent) => void,
     items: ContextMenuItem[],
     disabled = false,
-    due = false,
+    count = 0,
     working = false,
   ) => {
     const name = capitalize(id)
     const blocked = operation ? `Finish the ${operationNoun(operation)} first` : null
-    const className = due ? 'header-bar-sync header-bar-sync-due' : 'header-bar-sync'
+    const className = count > 0 ? 'header-bar-sync header-bar-sync-due' : 'header-bar-sync'
     return (
       <span className={`header-bar-sync-group header-bar-sync-${id}`}>
         <button
@@ -254,7 +254,15 @@ function HeaderBar({
           title={blocked ?? title}
         >
           <WorkingIcon icon={Icon} working={working} strokeWidth={1.5} />
-          <span className="header-bar-sync-label">{label}</span>
+          <span className="header-bar-sync-label">
+            {label}
+            {count > 0 && (
+              <>
+                {' '}
+                <span className="header-bar-sync-count">{count}</span>
+              </>
+            )}
+          </span>
         </button>
         <button
           type="button"
@@ -469,12 +477,12 @@ function HeaderBar({
             { label: 'Fetch all remotes', onClick: fetchAllOp.fetchAll },
           ],
           syncing,
-          false,
+          0,
           fetchAllOp.running,
         )}
         {syncButton(
           'pull',
-          branchStatus && branchStatus.behind > 0 ? `Pull ${branchStatus.behind}` : 'Pull',
+          'Pull',
           ArrowDown,
           `${withShortcut('Pull', 'mod+shift+L')}, shift-click to rebase`,
           (e?: React.MouseEvent) => (e?.shiftKey ? onPullRebase() : onPull()),
@@ -483,11 +491,11 @@ function HeaderBar({
             { label: 'Pull (rebase)', onClick: onPullRebase },
           ],
           syncing,
-          !!branchStatus && branchStatus.behind > 0,
+          branchStatus?.behind,
         )}
         {syncButton(
           'push',
-          branchStatus && branchStatus.ahead > 0 ? `Push ${branchStatus.ahead}` : 'Push',
+          'Push',
           ArrowUp,
           `${withShortcut('Push', 'mod+shift+K')}, shift-click to force-push`,
           (e?: React.MouseEvent) => (e?.shiftKey ? onForcePush() : onPush()),
@@ -497,7 +505,7 @@ function HeaderBar({
             { label: 'Force-push (with lease)…', onClick: onForcePush, destructive: true },
           ],
           syncing,
-          !!branchStatus && branchStatus.ahead > 0,
+          branchStatus?.ahead,
         )}
         {fetchAllOp.error && (
           <div className="header-bar-fetch-error" role="alert">
@@ -546,7 +554,7 @@ function HeaderBar({
           setUserMenu(userMenu ? null : { x: rect.right, y: rect.bottom + 4, items: userMenuItems, align: 'end' })
         }}
       >
-        <IdentityBadge identity={user} name={user.name} email={user.email} />
+        <IdentityBadge identity={user} name={user.name} email={user.email} size={30} />
         {inboxUnseen > 0 && <span className="header-bar-user-count">{inboxUnseen}</span>}
       </button>
       {userMenu && <ContextMenu state={userMenu} onClose={() => setUserMenu(null)} />}

@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  height: var(--control-md);
+  height: var(--row-file);
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -70,7 +70,7 @@
 .branch-row-remote-name {
   min-width: 0;
   @include patterns.truncate;
-  font: var(--mono-sm);
+  font: var(--mono);
 }
 
 .branch-row-head {
@@ -95,15 +95,6 @@
 .branch-row-mode-incoming {
   background: var(--surface-raised);
   color: var(--ink-muted);
-}
-
-// Rows are the shape here; a pill on each would only add noise.
-.branch-row {
-  --branch-pill-ink: var(--ink-muted);
-
-  &:hover {
-    --branch-pill-ink: var(--ink);
-  }
 }
 
 .branch-row-current {

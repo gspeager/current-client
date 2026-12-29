@@ -109,8 +109,16 @@
   font: var(--mono-sm);
 }
 
+// The focus ring's own blue is lost against a fill, so there it takes the text's color,
+// with the fill on both sides of it.
+@mixin filled-ring($ink: var(--on-accent)) {
+  --ring-color: #{$ink};
+  --ring-offset: -4px;
+}
+
 @mixin primary-button {
   @include eased;
+  @include filled-ring;
 
   height: var(--control-md);
   padding: 0 var(--space-3);

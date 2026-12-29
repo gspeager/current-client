@@ -9,7 +9,7 @@
   border: var(--border-line);
   border-radius: var(--radius-pill);
   background: var(--surface-raised);
-  color: var(--branch-pill-ink, var(--ink));
+  color: var(--ink);
   font: var(--mono-sm);
   @include patterns.truncate;
 }
@@ -32,11 +32,13 @@
 }
 
 .branch-pill-bare {
+  gap: var(--space-2);
   height: auto;
   padding: 0;
   background: none;
   border: none;
   border-radius: 0;
+  font: var(--mono);
 }
 
 .branch-pill-dirty {

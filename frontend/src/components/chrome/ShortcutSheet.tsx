@@ -1,12 +1,13 @@
 import Kbd from '../controls/Kbd'
 import Modal from './Modal'
+import ScrollCue from './ScrollCue'
 import { SHORTCUT_GROUPS, shortcutLabel } from '../../lib/shortcuts'
 import './ShortcutSheet.scss'
 
 function ShortcutSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Keyboard shortcuts" onClose={onClose} className="shortcut-sheet-modal">
-      <div className="shortcut-sheet">
+      <div className="shortcut-sheet" role="group" aria-label="Shortcuts" tabIndex={0}>
         {SHORTCUT_GROUPS.map((group) => (
           <section key={group.name} className="shortcut-sheet-group">
             <h3 className="shortcut-sheet-name">{group.name}</h3>
@@ -22,6 +23,7 @@ function ShortcutSheet({ onClose }: { onClose: () => void }) {
             </dl>
           </section>
         ))}
+        <ScrollCue />
       </div>
     </Modal>
   )

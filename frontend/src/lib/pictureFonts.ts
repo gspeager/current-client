@@ -29,4 +29,7 @@ export const PICTURE_FONTS: PictureFont[] = [
   font('ui', 400, () => import('@fontsource/figtree/files/figtree-latin-400-normal.woff2?inline')),
   font('ui', 700, () => import('@fontsource/figtree/files/figtree-latin-700-normal.woff2?inline')),
   font('ui', 800, () => import('@fontsource/figtree/files/figtree-latin-800-normal.woff2?inline')),
+  font('ui', 400, () => import('@fontsource/figtree/files/figtree-latin-ext-400-normal.woff2?inline'), LATIN_EXT),
+  font('ui', 700, () => import('@fontsource/figtree/files/figtree-latin-ext-700-normal.woff2?inline'), LATIN_EXT),
+  font('ui', 800, () => import('@fontsource/figtree/files/figtree-latin-ext-800-normal.woff2?inline'), LATIN_EXT),
 ]

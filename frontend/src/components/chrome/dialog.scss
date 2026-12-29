@@ -86,6 +86,8 @@ textarea.dialog-input {
 }
 
 .dialog-button-primary {
+  @include patterns.filled-ring;
+
   background: var(--accent);
   border-color: transparent;
   color: var(--on-accent);
@@ -96,6 +98,8 @@ textarea.dialog-input {
 }
 
 .dialog-button-destructive {
+  @include patterns.filled-ring(var(--on-danger));
+
   background: var(--danger);
   border-color: transparent;
   color: var(--on-danger);

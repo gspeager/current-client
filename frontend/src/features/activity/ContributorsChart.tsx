@@ -23,7 +23,7 @@ type Contributor = ContributorStatInfo & IdentityInfo
 async function loadContributors(repoPath: string, since: string): Promise<Contributor[]> {
   const stats = await ContributorsService.GetContributors(repoPath, since, '')
   const list = [...stats].sort((a, b) => b.commits - a.commits)
-  const identities = await IdentityService.GetIdentities(list)
+  const identities = await IdentityService.GetIdentities(repoPath, list)
   return list.map((s, i) => ({ ...s, ...identities[i] }))
 }
 

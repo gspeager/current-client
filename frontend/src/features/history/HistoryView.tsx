@@ -172,7 +172,7 @@ function HistoryView({
   const changes = useBranchChanges(repoPath)
   const commitTexts = useMemo(() => commits.map((c) => c.subject + '\n' + c.body), [commits])
   const referenceCards = useReferenceCards(repoPath, commitTexts, changes)
-  const { identities, colorError, setAuthorColor } = useIdentities(commits)
+  const { identities, colorError, setAuthorColor } = useIdentities(repoPath, commits)
   const commitActions = useCommitActions(repoPath, onBranchChanged, hostLinks)
 
   const [selectedSha, setSelectedSha] = useState<string | null>(initialSelectedSha)
@@ -681,6 +681,7 @@ function HistoryView({
             rowHeight,
             laneCount,
             upstreams,
+            currentBranch,
             laneColor,
             refColor: (ref) => branchColor(withoutRemote(ref), ref.kind === 'branch' && ref.name === currentBranch),
             color: saving.color,

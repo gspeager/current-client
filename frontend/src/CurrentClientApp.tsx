@@ -7,6 +7,7 @@ import { ReviewDraftProvider } from './lib/reviewDraft'
 import { CurrentClientRootContext } from './lib/currentClientRoot'
 // Bundled locally so fonts never load from a CDN.
 import '@fontsource/figtree/400.css'
+import '@fontsource/figtree/500.css'
 import '@fontsource/figtree/600.css'
 import '@fontsource/figtree/700.css'
 import '@fontsource/figtree/800.css'

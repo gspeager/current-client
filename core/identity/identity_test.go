@@ -1,7 +1,9 @@
 package identity
 
 import (
+	"maps"
 	"regexp"
+	"slices"
 	"testing"
 )
 
@@ -67,5 +69,27 @@ func TestDefaultColorEmptyIdentityIsStable(t *testing.T) {
 	b := DefaultColor("", "")
 	if a != b || !hexColorPattern.MatchString(a) {
 		t.Fatalf("empty identity color = %q / %q, want equal valid hex colors", a, b)
+	}
+}
+
+func TestAssignColorsUsesEveryColorBeforeRepeatingOne(t *testing.T) {
+	// Bob and Dan have the same DefaultColor.
+	keys := []string{"dan@example.com", "bob@example.com", "dan@example.com", "eve@example.com", "f", "g", "h", "i"}
+	colors := AssignColors(keys)
+	if reordered := AssignColors(slices.Sorted(slices.Values(keys))); !maps.Equal(reordered, colors) {
+		t.Errorf("the order they're listed in changes the colors: %v and %v", colors, reordered)
+	}
+	people := map[string]string{}
+	for key, color := range colors {
+		if other, taken := people[color]; taken {
+			t.Errorf("%s and %s are both %s", key, other, color)
+		}
+		people[color] = key
+	}
+	if want := DefaultColor("", "bob@example.com"); colors["bob@example.com"] != want {
+		t.Errorf("the first by key is %s, want their DefaultColor %s", colors["bob@example.com"], want)
+	}
+	if len(AssignColors(append(keys, "j"))) != len(defaultColors)+1 {
+		t.Error("more people than colors leaves someone without one")
 	}
 }

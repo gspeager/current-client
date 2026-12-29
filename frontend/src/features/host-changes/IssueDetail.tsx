@@ -18,7 +18,7 @@ import '../../components/chrome/dialog.scss'
 import './IssuePanel.scss'
 import { hostLogo, issueProvider } from '../../components/git/hostLogos'
 import { useHostLinks } from '../../lib/useHostLinks'
-import ChangeStateLabel from './ChangeStateLabel'
+import ChangeStateLabel from '../../components/git/ChangeStateLabel'
 import DialogError from '../../components/chrome/DialogError'
 import { useAction } from '../../lib/useAction'
 

@@ -63,7 +63,7 @@ function WorkingChangesRow({
       </div>
       {user?.name && (
         <div className="commit-row-author">
-          <IdentityBadge identity={user} name={user.name} email={user.email} size={20} muted />
+          <IdentityBadge identity={user} name={user.name} email={user.email} size={20} />
           <span className="commit-row-author-name">{user.name}</span>
         </div>
       )}

@@ -42,6 +42,8 @@
 
 // The one primary action, filled as a dialog's is.
 .review-composer-send {
+  @include patterns.filled-ring;
+
   background: var(--accent);
   border-color: transparent;
   color: var(--on-accent);

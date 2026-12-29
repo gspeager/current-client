@@ -90,6 +90,7 @@
 
 .reflog-row-recover {
   @include patterns.eased;
+  @include patterns.filled-ring;
 
   flex-shrink: 0;
   display: inline-flex;

@@ -4,6 +4,8 @@
   display: flex;
   flex: 1;
   min-height: 0;
+  // Rows run to the pane's edges, through .app-main's padding.
+  margin: calc(-1 * var(--space-3));
 }
 
 .history-empty-state {
@@ -65,6 +67,7 @@
   flex-direction: column;
   max-width: 46%;
   min-height: 0;
+  margin: var(--space-3) var(--space-3) var(--space-3) 0;
   overflow: hidden;
   background: var(--surface);
   border: var(--border-line);

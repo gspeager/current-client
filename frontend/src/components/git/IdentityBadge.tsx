@@ -12,12 +12,10 @@ interface IdentityBadgeProps {
   // With onClick the badge is a button and the click stays off the row.
   onClick?: () => void
   pressed?: boolean
-  // Toned down where a column of them sits beside text.
-  muted?: boolean
 }
 
-function IdentityBadge({ identity, name, email, size = 22, onClick, pressed, muted = false }: IdentityBadgeProps) {
-  const className = clsx('identity-badge', onClick && 'identity-badge-button', muted && 'identity-badge-muted')
+function IdentityBadge({ identity, name, email, size = 22, onClick, pressed }: IdentityBadgeProps) {
+  const className = clsx('identity-badge', onClick && 'identity-badge-button')
   const { fill, ink } = personColors(identity.color)
   const style = { '--badge-size': `${size}px`, background: fill, color: ink } as CSSProperties
   const title = email ? `${name} <${email}>` : name

@@ -267,8 +267,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--control-xs);
-  height: var(--control-xs);
+  width: var(--row-height);
+  height: var(--row-height);
   padding: 0;
   background: var(--surface);
   border: var(--border-line);
@@ -299,7 +299,7 @@
   justify-self: end;
   gap: var(--space-1);
   max-width: 100%;
-  height: var(--control-xs);
+  height: calc(var(--row-height) - 2px);
   padding: 0 var(--space-1);
   background: var(--surface-raised);
   border: var(--border-line);

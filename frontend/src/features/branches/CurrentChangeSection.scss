@@ -81,18 +81,6 @@
   color: var(--ink-subtle);
 }
 
-.current-change-state {
-  @include patterns.status-chip;
-
-  background: var(--success-soft);
-  color: var(--success);
-
-  &.current-change-state-closed {
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
-}
-
 .current-change-title {
   display: flex;
   align-items: center;

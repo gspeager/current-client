@@ -9,7 +9,7 @@
   padding: 0 var(--space-3);
   background: var(--surface-sunken);
   border-top: var(--border-line);
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   font: var(--meta-compact);
   overflow: hidden;
 }
@@ -189,6 +189,5 @@
 
 .status-bar-api-label {
   flex-shrink: 0;
-  color: var(--ink-subtle);
   font: inherit;
 }
