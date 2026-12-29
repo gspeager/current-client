@@ -165,6 +165,8 @@
 }
 
 .current-change-conflict {
+  @include patterns.outer-ring;
+
   padding: 0;
   background: none;
   border: none;
@@ -187,12 +189,11 @@
 }
 
 .current-change-threads-link {
-  --ring-offset: 1px;
+  @include patterns.outer-ring;
 
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--radius-xs);
   color: var(--warning);
   font: var(--meta-compact);
   cursor: pointer;

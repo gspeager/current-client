@@ -206,6 +206,8 @@
   }
 
   > summary {
+    @include patterns.outer-ring;
+
     display: flex;
     align-items: center;
     gap: var(--space-1);

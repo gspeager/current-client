@@ -177,6 +177,11 @@
   min-width: 0;
   @include patterns.truncate;
   font: var(--body-compact);
+
+  // All the subject's line has room for.
+  .reference-link {
+    --ring-offset: -1px;
+  }
 }
 
 .commit-row-author {

@@ -1,13 +1,15 @@
+@use '../../styles/patterns';
 @use '../../styles/tokens/typography';
 
 .reference-link {
+  @include patterns.outer-ring;
+
   color: var(--accent-text);
   font-family: var(--font-mono);
   @include typography.mono-numeric;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentcolor 50%, transparent);
   text-underline-offset: 2px;
-  border-radius: var(--radius-2xs);
   cursor: pointer;
 
   &:hover {

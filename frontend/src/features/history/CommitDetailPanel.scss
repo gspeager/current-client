@@ -161,7 +161,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: var(--control-md);
   @include patterns.secondary-button;
 }
 
@@ -222,6 +221,8 @@
 
 // The section's header is its toggle: the jobs are asked for when it opens.
 .commit-detail-checks-toggle {
+  @include patterns.outer-ring;
+
   justify-content: flex-start;
   gap: var(--space-1);
   padding: 0;

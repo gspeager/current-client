@@ -92,6 +92,7 @@
 @mixin disabled-neutral {
   &:disabled {
     background: var(--surface-sunken);
+    // Its shape, on a ground as sunken as its fill.
     border-color: var(--line);
     color: var(--ink-subtle);
     cursor: default;
@@ -114,7 +115,7 @@
   height: var(--control-md);
   padding: 0 var(--space-3);
   background: var(--accent);
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   color: var(--on-accent);
   font: var(--body-compact-strong);
@@ -125,11 +126,6 @@
   }
 
   @include disabled-neutral;
-
-  // Its shape, on a ground as sunken as its fill.
-  &:disabled {
-    box-shadow: inset 0 0 0 1px var(--line);
-  }
 }
 
 @mixin subgroup-label {
@@ -235,10 +231,10 @@
   @include disabled;
 }
 
-// Callers set the height.
 @mixin secondary-button {
   @include eased;
 
+  height: var(--control-md);
   padding: 0 var(--space-3);
   background: var(--surface);
   border: 1px solid var(--line-strong);
@@ -411,8 +407,17 @@
   border-radius: 50%;
 }
 
+// For a button with no padding, whose ring would otherwise cross its words.
+@mixin outer-ring {
+  --ring-offset: 1px;
+
+  border-radius: var(--radius-xs);
+}
+
 // A button that reads as a link in running text. Callers set the color.
 @mixin link-button {
+  @include outer-ring;
+
   background: none;
   border: none;
   font: inherit;

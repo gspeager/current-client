@@ -295,6 +295,11 @@
   opacity: 1;
 }
 
+// The button takes the reason's place.
+.inbox-rows li:has(> .inbox-row-done):is(:hover, :focus-within) .inbox-row-reason {
+  visibility: hidden;
+}
+
 .inbox-group:not(.inbox-group-quiet) > .inbox-group-label {
   color: var(--ink);
 }

@@ -269,7 +269,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
   const header = (label: string, color?: string) => (
     <span className="conflict-header" title={label}>
       <span className="conflict-header-dot" style={color ? { background: color } : undefined} />
-      <span className="conflict-header-name">{label}</span>
+      <span className={clsx('conflict-header-name', color && 'conflict-header-branch')}>{label}</span>
     </span>
   )
 

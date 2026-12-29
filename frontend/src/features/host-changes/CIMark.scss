@@ -11,6 +11,7 @@
   justify-content: center;
   padding: 0;
   border: none;
+  border-radius: var(--radius-xs);
   background: none;
   cursor: pointer;
 }
@@ -19,7 +20,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   min-width: 360px;
 }
 
@@ -32,7 +33,7 @@
 .ci-job,
 .ci-job-row {
   display: grid;
-  grid-template-columns: 14px minmax(96px, 1fr) minmax(0, 128px) minmax(0, 64px) minmax(26px, max-content);
+  grid-template-columns: 14px minmax(64px, 1fr) minmax(0, 128px) minmax(0, 64px) minmax(26px, max-content);
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-md);
@@ -121,8 +122,12 @@
   gap: var(--space-2);
 }
 
-.ci-job-name {
+.ci-job-name,
+.ci-job-stage {
   @include patterns.truncate;
+}
+
+.ci-job-name {
   font: var(--mono-sm);
 }
 

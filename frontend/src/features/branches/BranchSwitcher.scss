@@ -137,7 +137,6 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    height: var(--control-md);
     @include patterns.secondary-button;
   }
 

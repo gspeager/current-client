@@ -40,6 +40,8 @@
 }
 
 .structure-place {
+  @include patterns.outer-ring;
+
   padding: 0;
   background: none;
   border: none;
@@ -95,7 +97,7 @@
 }
 
 .structure-sha {
-  color: var(--ink-subtle);
+  color: var(--accent-text);
   font: var(--mono-sm);
 }
 

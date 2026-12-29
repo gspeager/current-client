@@ -18,7 +18,8 @@
   height: var(--split-button-height);
   padding: 0 var(--space-3);
   background: var(--accent);
-  border: none;
+  border: 1px solid transparent;
+  border-right: none;
   border-radius: var(--radius-md) 0 0 var(--radius-md);
   color: var(--on-accent);
   font: var(--body-compact-strong);
@@ -38,7 +39,7 @@
 
 .split-button:has(.split-button-main:disabled) .split-button-toggle {
   background: var(--surface-sunken);
-  border-left-color: var(--line);
+  border-color: var(--line);
   color: var(--ink-muted);
 }
 
@@ -80,7 +81,8 @@
   width: 26px;
   height: var(--split-button-height);
   background: var(--accent);
-  border-left: 1px solid color-mix(in srgb, var(--on-accent) 25%, transparent);
+  border: 1px solid transparent;
+  border-left-color: color-mix(in srgb, var(--on-accent) 25%, transparent);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
   color: var(--on-accent);
   cursor: pointer;

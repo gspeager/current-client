@@ -42,6 +42,8 @@
     }
 
     button {
+      @include patterns.outer-ring;
+
       padding: 0;
       background: none;
       border: none;

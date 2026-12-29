@@ -63,9 +63,7 @@
 
 .status-bar-repo-path,
 .status-bar-host {
-  --ring-offset: 1px;
-
-  border-radius: var(--radius-xs);
+  @include patterns.outer-ring;
 }
 
 .status-bar-repo-path,
@@ -181,6 +179,12 @@
 .status-bar-host {
   align-items: center;
   height: var(--control-xs);
+}
+
+// Short enough for the bar to hold the ring around them.
+.status-bar-repo-path,
+.status-bar-host {
+  height: 20px;
 }
 
 .status-bar-api-label {

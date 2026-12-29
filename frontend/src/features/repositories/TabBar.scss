@@ -1,7 +1,8 @@
 .tab-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  // Tightens before the last tab would leave a narrow window.
+  gap: clamp(var(--space-2), 1.2vw, var(--space-4));
   height: var(--tab-bar);
   padding: 0 var(--space-3);
   background: var(--background);

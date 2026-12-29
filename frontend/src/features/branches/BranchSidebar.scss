@@ -108,6 +108,8 @@
   }
 
   button {
+    @include patterns.outer-ring;
+
     flex-shrink: 0;
     padding: 0;
     background: none;

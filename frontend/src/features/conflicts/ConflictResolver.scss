@@ -50,6 +50,9 @@
 
 .conflict-header-name {
   @include patterns.truncate;
+}
+
+.conflict-header-branch {
   font: var(--mono-sm);
 }
 

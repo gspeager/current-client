@@ -70,14 +70,20 @@
 }
 
 .changes-section-toggle {
+  // Within the header's row, which clips.
+  --ring-offset: 0;
+
+  @include patterns.hit-target(2px);
+
   display: flex;
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  height: 100%;
-  padding: 0;
+  height: 20px;
+  padding: 0 var(--space-half) 0 0;
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   color: var(--ink-subtle);
   cursor: pointer;
 
@@ -110,6 +116,7 @@
   height: var(--control-xs);
   background: none;
   border: none;
+  border-radius: var(--radius-xs);
   color: var(--ink-subtle);
   font: var(--meta-compact);
   cursor: pointer;

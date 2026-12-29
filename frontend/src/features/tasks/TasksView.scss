@@ -59,6 +59,8 @@
 }
 
 .tasks-name {
+  @include patterns.outer-ring;
+
   flex: 1;
   min-width: 0;
   display: flex;
@@ -153,6 +155,8 @@
   color: var(--warning);
 
   button {
+    @include patterns.outer-ring;
+
     padding: 0;
     background: none;
     border: none;

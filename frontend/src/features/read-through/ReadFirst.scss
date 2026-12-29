@@ -1,3 +1,5 @@
+@use '../../styles/patterns';
+
 .read-first-list li {
   display: flex;
   flex-wrap: wrap;
@@ -7,6 +9,8 @@
 }
 
 .read-first-place {
+  @include patterns.outer-ring;
+
   padding: 0;
   background: none;
   border: none;

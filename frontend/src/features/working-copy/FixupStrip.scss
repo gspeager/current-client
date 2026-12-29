@@ -17,5 +17,5 @@
 }
 
 .fixup-strip-button {
-  @include patterns.micro-button(var(--control-sm));
+  @include patterns.secondary-button-sm;
 }

@@ -89,6 +89,7 @@
   min-width: 0;
   color: var(--ink-muted);
   font: var(--mono-sm);
+  white-space: nowrap;
 }
 
 // The diff takes the pane's full height, as in Compare and Stash.

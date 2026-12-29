@@ -34,6 +34,7 @@
 
 .diff-side-headers {
   display: flex;
+  flex-shrink: 0;
   gap: 1px;
   border: var(--border-line);
   border-bottom: none;
@@ -80,7 +81,8 @@
 
 .diff-side-header-sha {
   margin-left: var(--space-1);
-  color: var(--ink-muted);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .diff-side-header-count {

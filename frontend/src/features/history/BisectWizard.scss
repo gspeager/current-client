@@ -55,7 +55,7 @@
 }
 
 .bisect-candidate-sha {
-  color: var(--ink-muted);
+  color: var(--accent-text);
   font: var(--mono-sm);
 }
 
@@ -82,27 +82,14 @@
   gap: var(--space-2);
 
   button {
-    @include patterns.eased;
+    @include patterns.secondary-button;
 
     flex: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    height: var(--control-md);
     padding: 0 var(--space-2);
-    background: var(--surface-sunken);
-    border: none;
-    border-radius: var(--radius-sm);
-    color: var(--ink);
-    font: var(--body-compact-strong);
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: var(--surface-raised);
-    }
-
-    @include patterns.disabled;
   }
 
   .bisect-good {
@@ -117,6 +104,8 @@
 }
 
 .bisect-reset-link {
+  @include patterns.outer-ring;
+
   align-self: flex-start;
   background: none;
   border: none;

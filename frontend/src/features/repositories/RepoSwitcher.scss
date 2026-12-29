@@ -24,28 +24,12 @@
 }
 
 .repo-switcher-primary {
-  @include patterns.eased;
+  @include patterns.primary-button;
 
-  height: var(--control-md);
-  padding: 0 var(--space-2);
-  background: var(--accent);
-
-  @include patterns.disabled-neutral;
-
-  border: none;
-  border-radius: var(--radius-md);
-  color: var(--on-accent);
-  font: var(--body-compact-strong);
   white-space: nowrap;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
 }
 
 .repo-switcher-secondary {
-  height: var(--control-md);
   @include patterns.secondary-button;
 }
 
@@ -147,14 +131,11 @@
   }
 
   button {
+    @include patterns.link-button;
+
     flex-shrink: 0;
     padding: 0;
-    background: none;
-    border: none;
     color: var(--ink-muted);
-    font: var(--meta-compact);
-    text-decoration: underline;
-    cursor: pointer;
 
     &:hover {
       color: var(--ink);

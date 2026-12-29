@@ -73,6 +73,8 @@
 }
 
 .explore-crumb {
+  @include patterns.outer-ring;
+
   padding: 0;
   background: none;
   border: none;
@@ -110,7 +112,9 @@
 
   input {
     width: 180px;
-    accent-color: var(--accent-mark);
+    // Light enough in the dark theme for the browser to draw a dark track.
+    accent-color: var(--accent-text);
+    border-radius: var(--radius-sm);
   }
 }
 

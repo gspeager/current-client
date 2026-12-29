@@ -104,7 +104,13 @@ function TimelineView({
     <>
       <p className="hover-card-title">{entry.subject}</p>
       <p className="hover-card-line hover-card-data">
-        {entry.sha ? `${shortSha(entry.sha)} · ${when(entry.time)}` : 'Not committed'}
+        {entry.sha ? (
+          <>
+            <span className="hover-card-hash">{shortSha(entry.sha)}</span> · {when(entry.time)}
+          </>
+        ) : (
+          'Not committed'
+        )}
       </p>
       {entry.author && <p className="hover-card-line">{authorName(entry.author)}</p>}
       <p className="hover-card-line">{linesIn(entry)}</p>

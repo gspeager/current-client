@@ -50,6 +50,8 @@
   margin: calc(var(--space-2) * -1) 0;
 
   button {
+    @include patterns.outer-ring;
+
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -263,6 +265,8 @@
 }
 
 .worktree-column-reading {
+  @include patterns.outer-ring;
+
   display: flex;
   align-items: center;
   gap: var(--space-1);

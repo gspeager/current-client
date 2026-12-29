@@ -30,10 +30,19 @@
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--radius-2xs);
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+// The name is the tab's button, so its ring is the tab's.
+.header-bar-tab:has(.header-bar-tab-open:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+
+  .header-bar-tab-open {
+    outline: none;
+  }
 }
 
 .header-bar-tab-dot {
