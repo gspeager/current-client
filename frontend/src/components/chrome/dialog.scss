@@ -32,6 +32,12 @@
   color: var(--ink);
 }
 
+// A command's flag, which never breaks at its hyphens.
+.dialog-flag {
+  font: var(--mono-sm);
+  white-space: nowrap;
+}
+
 // A command can run to several lines, such as config to be written.
 .dialog-command {
   max-height: 240px;

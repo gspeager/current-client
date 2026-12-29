@@ -683,7 +683,7 @@ function HistoryView({
             upstreams,
             currentBranch,
             laneColor,
-            refColor: (ref) => branchColor(withoutRemote(ref), ref.kind === 'branch' && ref.name === currentBranch),
+            refColor: (ref) => branchColor(withoutRemote(ref), withoutRemote(ref) === currentBranch),
             color: saving.color,
           }}
           onClose={() => setSaving(null)}

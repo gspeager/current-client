@@ -192,6 +192,10 @@
 .header-bar-sync-count {
   margin-left: var(--space-1);
   font: var(--mono-xs);
+
+  .header-bar-sync-due & {
+    color: var(--accent-text);
+  }
 }
 
 .header-bar-sync-cluster {
@@ -215,15 +219,20 @@
   }
 }
 
-// The one thing to do next takes the accent: a pull before a push.
-.header-bar-sync-pull,
-.header-bar-sync-cluster:not(:has(.header-bar-sync-pull > .header-bar-sync-due)) .header-bar-sync-push {
+// The one thing to do next takes the accent: a pull before a push. Quiet, Commit has it.
+.header-bar-sync-cluster:not(.header-bar-sync-cluster-quiet) .header-bar-sync-pull,
+.header-bar-sync-cluster:not(.header-bar-sync-cluster-quiet, :has(.header-bar-sync-pull > .header-bar-sync-due))
+  .header-bar-sync-push {
   > .header-bar-sync-due {
     @include patterns.filled-ring;
 
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on-accent);
+
+    .header-bar-sync-count {
+      color: inherit;
+    }
 
     &:hover:not(:disabled) {
       background: var(--accent-hover);

@@ -2,9 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   ChangeList,
+  ContributorsService,
   CurrentChange,
   ForecastReport,
   HostService,
+  IdentityService,
   PlatformService,
   RemoteService,
 } from '@current-client-bindings/app'
@@ -30,6 +32,8 @@ function change(overrides: Partial<Change>): Change {
     ...overrides,
   })
 }
+
+const reviewer = (username: string, state: ReviewState) => ({ reviewer: { name: username, username }, state })
 
 function list(overrides: Partial<ChangeList> = {}): ChangeList {
   return new ChangeList({
@@ -103,7 +107,6 @@ describe('HostChangesView', () => {
   })
 
   it('shows where reviews stand and filters to the changes waiting on mine', async () => {
-    const reviewer = (username: string, state: ReviewState) => ({ reviewer: { name: username, username }, state })
     vi.mocked(HostService.Changes).mockResolvedValue(
       list({
         changes: [
@@ -368,7 +371,15 @@ describe('HostChangesView', () => {
   })
 
   it('shows what the last refresh knows about merging, merges on the host, and reports a refusal', async () => {
-    vi.mocked(HostService.Changes).mockResolvedValue(list())
+    vi.mocked(HostService.Changes).mockResolvedValue(
+      list({ changes: [change({ reviews: [reviewer('bob', ReviewState.ReviewRequested)] })] }),
+    )
+    vi.mocked(ContributorsService.GetContributors).mockResolvedValue([
+      { name: 'Bob Reyes', email: 'bob@example.com', count: 1 },
+    ] as never)
+    vi.mocked(IdentityService.GetIdentities).mockImplementation(
+      (_, refs) => Promise.resolve((refs ?? []).map(() => ({ initials: 'X', color: '#336699' }))) as never,
+    )
     vi.mocked(HostService.ChangeDetails).mockResolvedValue({
       change: change({}),
       descriptionHtml: '',
@@ -378,7 +389,7 @@ describe('HostChangesView', () => {
     vi.mocked(HostService.MergeReadiness).mockResolvedValue({
       facts: [
         { label: 'Checks', value: 'passed', level: 'ok' },
-        { label: 'Reviews', value: 'waiting on Bob', level: 'warn' },
+        { label: 'Reviews', value: 'waiting on bob', level: 'warn' },
         { label: 'Conflicts', value: 'not known until the change is opened on the host', level: 'unknown' },
       ],
       fetchedAt: new Date().toISOString(),
@@ -401,8 +412,8 @@ describe('HostChangesView', () => {
 
     const detail = await screen.findByRole('article', { name: '!138' })
     // Readiness is the facts table itself: one row per fact, its icon by level, no restated block.
-    await within(detail).findByText('waiting on Bob')
-    expect(within(detail).getByText('waiting on Bob').closest('dd')).toHaveClass('host-change-fact-warn')
+    await within(detail).findByText('waiting on Bob Reyes')
+    expect(within(detail).getByText('waiting on Bob Reyes').closest('dd')).toHaveClass('host-change-fact-warn')
     expect(within(detail).getByText('passed').closest('dd')).toHaveClass('host-change-fact-ok')
     expect(within(detail).queryByText('Merge')).toBeNull()
     // Something stands in the way, so Merge… is there but not the primary.
@@ -414,7 +425,7 @@ describe('HostChangesView', () => {
     // Only the facts that stand in the way are repeated in the dialog.
     const warnings = await within(dialog).findByRole('list', { name: 'Before merging' })
     expect(within(warnings).queryByText(/Checks/)).toBeNull()
-    expect(within(warnings).getByText(/Reviews: waiting on Bob/)).toBeInTheDocument()
+    expect(within(warnings).getByText(/Reviews: waiting on Bob Reyes/)).toBeInTheDocument()
     expect(within(dialog).getByRole('radio', { name: 'Squash and merge' })).toBeChecked()
     expect(within(dialog).getByRole('checkbox', { name: /Delete feature on gitlab.example.com/ })).toBeChecked()
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Merge commit' }))

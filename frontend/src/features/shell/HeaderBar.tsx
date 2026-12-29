@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { HistoryService, UndoService, type CurrentUserInfo, type NoteInfo } from '@current-client-bindings/app'
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
@@ -87,6 +88,8 @@ interface HeaderBarProps {
   // Repositories with a shell open in the terminal panel, marked on their tabs.
   terminalsRunning?: string[]
   syncing: boolean
+  // There is work to commit on screen, so Commit is the view's one filled button.
+  committing?: boolean
   // "merge", "rebase", "cherry-pick", "revert" or "am" while one is in progress.
   operation?: string | null
   // Settings' default repository location, shown in the Open repository dialog.
@@ -134,6 +137,7 @@ function HeaderBar({
   onCloseTab,
   terminalsRunning,
   syncing,
+  committing = false,
   operation = null,
   defaultRepoLocation = '',
   accessory,
@@ -463,7 +467,7 @@ function HeaderBar({
         </button>
       </div>
 
-      <div className="header-bar-sync-cluster">
+      <div className={clsx('header-bar-sync-cluster', committing && 'header-bar-sync-cluster-quiet')}>
         {syncButton(
           'fetch',
           fetchAllOp.running ? 'Cancel' : 'Fetch',

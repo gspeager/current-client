@@ -676,6 +676,7 @@ function App({
           onCloseTab={closeRepoTab}
           terminalsRunning={terminals.running}
           syncing={pullOp.running || pushOp.running}
+          committing={activeTab === 'working-copy' && changedCount > 0}
           operation={operation}
           defaultRepoLocation={prefs.defaultRepoLocation}
           accessory={headerAccessory}

@@ -165,7 +165,6 @@
   // Enough of a name to tell the pills apart.
   .ref-badge {
     min-width: 32px;
-    @include patterns.truncate;
   }
 }
 

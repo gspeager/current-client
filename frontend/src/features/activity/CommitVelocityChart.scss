@@ -69,11 +69,11 @@
   width: 100%;
   min-height: 4px;
   border-radius: var(--radius-2xs) var(--radius-2xs) 0 0;
-  background: color-mix(in srgb, var(--success) 60%, var(--surface));
+  background: color-mix(in srgb, var(--accent-mark) 60%, var(--surface));
 }
 
 .commit-velocity-bar-current {
-  background: var(--success);
+  background: var(--accent-mark);
 }
 
 .commit-velocity-average {

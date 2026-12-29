@@ -3,7 +3,8 @@
 // Tags are outlined and squarer than branches, which are pills: local ones raised, with
 // the lane dot the sidebar uses, remote ones only outlined, and HEAD's in the accent.
 .ref-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   height: 22px;
   padding: 0 var(--space-2);
   border: 1px solid var(--line-strong);
@@ -33,22 +34,26 @@
 }
 
 .ref-badge-dot {
-  display: inline-block;
+  flex-shrink: 0;
   @include patterns.dot;
   margin-right: var(--space-1);
   background: var(--lane);
-  vertical-align: 1px;
 }
 
 .ref-badge-tag-icon {
+  flex-shrink: 0;
   margin-right: var(--space-half);
-  vertical-align: -1.5px;
+}
+
+// The name gives way, never the mark that says it's on the remote too.
+.ref-badge-name {
+  min-width: 0;
+  @include patterns.truncate;
 }
 
 .ref-badge-upstream {
   flex-shrink: 0;
   margin-left: var(--space-half);
-  vertical-align: -1px;
 }
 
 .ref-badge-clickable {

@@ -21,7 +21,8 @@ export function ownerBranch(refs: RefInfo[], currentBranch?: string): string | n
 // A lane carries the color of the nearest branch tip above it, so a branch
 // has one color across the sidebar, its pill, its nodes and its line. Lanes
 // with no tip in the list, such as a merged branch that was deleted, take a
-// color by position.
+// color by position. The trunk's line keeps its color to the bottom: a branch
+// merged into it or forked from it colors only its own commits.
 export function assignLaneColors(
   nodes: GraphNode[],
   refsFor: (sha: string) => RefInfo[] | undefined,
@@ -30,15 +31,27 @@ export function assignLaneColors(
   laneColor: (lane: number) => string,
 ): RowLaneColors[] {
   const owners = new Map<number, string>()
+  const trunkLanes = new Set<number>()
   return nodes.map((node) => {
     const before = new Map(owners)
     const owner = ownerBranch(refsFor(node.sha) ?? [], currentBranch)
-    const color = owner ? branchColor(owner, owner === currentBranch) : (owners.get(node.lane) ?? laneColor(node.lane))
-    node.convergingLanes.forEach((lane) => owners.delete(lane))
-    owners.set(node.lane, color)
+    const ownerColor = owner ? branchColor(owner, owner === currentBranch) : undefined
+    const isTrunkTip = owner !== null && MAIN_NAMES.has(owner)
+    const trunkLane = [node.lane, ...node.convergingLanes].find((lane) => trunkLanes.has(lane))
+    const line =
+      trunkLane !== undefined && !isTrunkTip
+        ? owners.get(trunkLane)!
+        : (ownerColor ?? owners.get(node.lane) ?? laneColor(node.lane))
+    node.convergingLanes.forEach((lane) => {
+      owners.delete(lane)
+      trunkLanes.delete(lane)
+    })
+    owners.set(node.lane, line)
+    if ((isTrunkTip || trunkLane !== undefined) && node.parentLanes.length > 0) trunkLanes.add(node.lane)
+    else trunkLanes.delete(node.lane)
     for (const lane of node.parentLanes) {
       if (!owners.has(lane)) owners.set(lane, laneColor(lane))
     }
-    return { before, after: new Map(owners), node: color }
+    return { before, after: new Map(owners), node: ownerColor ?? line }
   })
 }

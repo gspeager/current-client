@@ -44,6 +44,24 @@ describe('assignLaneColors', () => {
     expect(rows[1].after.has(1)).toBe(false)
   })
 
+  it("keeps the trunk's line one color past a merged branch and a fork", () => {
+    const refs: Record<string, RefInfo[]> = {
+      a: [ref('branch', 'cur')],
+      b: [ref('branch', 'main')],
+      d: [ref('branch', 'merged')],
+    }
+    const rows = assignLaneColors(
+      [node('a', 0, [0]), node('b', 1, [1]), node('c', 0, [0], [1]), node('d', 0, [0]), node('e', 0, [])],
+      (sha) => refs[sha],
+      'cur',
+      branchColor,
+      laneColor,
+    )
+    expect(rows.map((r) => r.node)).toEqual(['head', 'branch:main', 'branch:main', 'branch:merged', 'branch:main'])
+    expect(rows[2].before.get(0)).toBe('head')
+    expect(rows.slice(2).map((r) => r.after.get(0))).toEqual(['branch:main', 'branch:main', 'branch:main'])
+  })
+
   it('falls back to the lane position for a lane with no tip', () => {
     const rows = assignLaneColors([node('a', 0, [0, 2])], () => undefined, undefined, branchColor, laneColor)
     expect(rows[0].node).toBe('lane:0')

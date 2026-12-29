@@ -127,15 +127,19 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
   }, [])
   const state = change.draft ? 'draft' : change.state
   const protection = readiness?.facts.find((f) => f.label === 'Protection')
-  // What stands in the way first; protection is a standing fact, not a check.
-  const tileFacts = (readiness?.facts ?? [])
-    .filter((f) => f.label !== 'Protection')
-    .sort((a, b) => Number(b.level === 'warn') - Number(a.level === 'warn'))
   const reviews = reviewGroups(change.reviews, change.state === 'open')
   const reviewerIdentities = useNameIdentities(
     (change.reviews ?? []).map((r) => hostUserName(r.reviewer)),
     repoPath,
   )
+  // The host's facts name reviewers by username; the pane uses commit names.
+  const facts = (readiness?.facts ?? []).map((f) =>
+    f.label === 'Reviews' ? { ...f, value: withDisplayNames(f.value, reviewerIdentities) } : f,
+  )
+  // What stands in the way first; protection is a standing fact, not a check.
+  const tileFacts = facts
+    .filter((f) => f.label !== 'Protection')
+    .sort((a, b) => Number(b.level === 'warn') - Number(a.level === 'warn'))
   const threadCount = counts.threads ?? (change.unresolvedThreads > 0 ? change.unresolvedThreads : undefined)
   // The pane's one primary follows the state: the user's review when it is
   // asked for, Merge once nothing stands in the way, otherwise none.
@@ -282,7 +286,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
                     <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
                   )}
                   <span>
-                    {f.label === 'Reviews' ? withDisplayNames(f.value, reviewerIdentities) : f.value}
+                    {f.value}
                     {f.label === 'Conflicts' && !change.hasConflicts && conflict && forecast && (
                       <>
                         ; would conflict with {forecast.branch} in{' '}
@@ -376,7 +380,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
           change={change}
           prefix={list.prefix}
           host={list.host}
-          facts={readiness?.facts ?? []}
+          facts={facts}
           onMerged={(result) => {
             setMerging(false)
             setMerged(
@@ -442,7 +446,6 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
   )
 }
 
-// A readiness fact names reviewers as the host does; the pane uses commit names.
 function withDisplayNames(text: string, identities: Map<string, HostIdentity>): string {
   return [...identities].reduce(
     (out, [name, identity]) => out.replace(new RegExp(`\\b${name}\\b`, 'g'), identity.displayName),

@@ -33,7 +33,7 @@ function monthLabels(cells: { date: string; weekIndex: number }[]) {
 }
 
 function intensityColor(intensity: number) {
-  return `color-mix(in srgb, var(--success) ${intensity}%, var(--line))`
+  return `color-mix(in srgb, var(--accent-mark) ${intensity}%, var(--line))`
 }
 
 function ActivityCalendar({ repoPath, repoVersion }: ActivityCalendarProps) {

@@ -67,7 +67,7 @@ export function graphShapes(
     const x = laneX(lane)
     shapes.push(
       lane === node.lane
-        ? down(ownX, below, rowHeight, nodeColor)
+        ? down(ownX, below, rowHeight, beneath(lane))
         : {
             kind: 'path',
             d: `M ${ownX} ${below} C ${ownX} ${mid}, ${x} ${mid}, ${x} ${rowHeight}`,
