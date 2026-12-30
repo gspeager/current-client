@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useEventCallback } from 'usehooks-ts'
 import { useDialogs } from '../../lib/useDialogs'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { hostUserName, useNameIdentities } from '../../lib/useNameIdentities'
@@ -9,10 +8,10 @@ import { HostService, type ChangeList, type MergeResult } from '@current-client-
 import { reviewRequestedOf } from '../../components/git/ReviewSummary'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { createChangeFor } from '../../lib/createChange'
-import { errorMessage } from '../../lib/errors'
 import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useClockTick } from '../../lib/useClockTick'
+import { useHostRefresh } from '../../lib/useHostRefresh'
 import './HostChangesView.scss'
 import { changeNoun } from '../../lib/changeNoun'
 import ChangeDetail from './ChangeDetail'
@@ -54,8 +53,6 @@ function HostChangesView({
     reload,
   } = useAsyncData(() => HostService.Changes(repoPath), [repoPath], { keepData: true })
   const rovingRows = useRovingRows('.host-change-row', { selectOnMove: true })
-  const [refreshing, setRefreshing] = useState(false)
-  const [refreshError, setRefreshError] = useState<string | null>(null)
   const [refreshCount, setRefreshCount] = useState(0)
   const [filter, setFilter] = useState<Filter>('open')
   const { data: closedList, error: closedError } = useAsyncData(
@@ -76,17 +73,12 @@ function HostChangesView({
   }, [selectedNumber])
   useClockTick()
 
-  const refresh = useEventCallback(() => {
-    setRefreshing(true)
-    setRefreshError(null)
-    HostService.Refresh(repoPath)
-      .then(() => {
-        reload()
-        setRefreshCount((n) => n + 1)
-        onRefreshed?.()
-      })
-      .catch((err: unknown) => setRefreshError(errorMessage(err)))
-      .finally(() => setRefreshing(false))
+  // Opening the panel is a refresh trigger, once: later opens read the cache.
+  const neverFetched = list?.enabled === true && list.fetchedAt === null
+  const { refresh, refreshing, refreshError } = useHostRefresh(repoPath, neverFetched, () => {
+    reload()
+    setRefreshCount((n) => n + 1)
+    onRefreshed?.()
   })
 
   const identities = useNameIdentities(
@@ -96,11 +88,6 @@ function HostChangesView({
     ]),
     repoPath,
   )
-  // Opening the panel is a refresh trigger, once: later opens read the cache.
-  const neverFetched = list?.enabled === true && list.fetchedAt === null
-  useEffect(() => {
-    if (neverFetched) refresh()
-  }, [neverFetched, repoPath, refresh])
 
   if (!list?.enabled) return null
 
@@ -171,7 +158,9 @@ function HostChangesView({
                     ? filter === 'review'
                       ? 'No reviews waiting.'
                       : 'None open.'
-                    : 'Refresh to load.'}
+                    : refreshing
+                      ? 'Loading…'
+                      : 'Nothing loaded yet.'}
               </li>
             )}
             {shown.map((change) => (
@@ -195,7 +184,7 @@ function HostChangesView({
                 type="button"
                 className="host-changes-privacy-link"
                 onClick={onOpenSettings}
-                title={`${list.host} is contacted on Refresh, when this tab first opens, and when a detail tab needs more.`}
+                title={`${list.host} is contacted on Refresh, when this tab first opens (again while it can't be reached), and when a detail tab needs more.`}
               >
                 Integration settings
               </button>

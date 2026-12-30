@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useEventCallback } from 'usehooks-ts'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { Plus, RefreshCw } from 'lucide-react'
 import WorkingIcon from '../../components/controls/WorkingIcon'
@@ -7,12 +6,12 @@ import { HostService, type ListedIssue } from '@current-client-bindings/app'
 import IssueDetail from '../host-changes/IssueDetail'
 import { hostLogo, issueProvider } from '../../components/git/hostLogos'
 import SegmentedControl from '../../components/controls/SegmentedControl'
-import { errorMessage } from '../../lib/errors'
 import { useNewIssue, useTracker } from '../../lib/issuePanel'
 import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useClockTick } from '../../lib/useClockTick'
 import { useHostLinks } from '../../lib/useHostLinks'
+import { useHostRefresh } from '../../lib/useHostRefresh'
 import '../host-changes/HostChangesView.scss'
 import './IssuesView.scss'
 
@@ -53,8 +52,6 @@ function IssuesView({
   const rovingRows = useRovingRows('.host-change-row', { selectOnMove: true })
   const [selected, setSelected] = useState<string | null>(selectedKey)
   useEffect(() => setSelected(selectedKey), [selectedKey])
-  const [refreshing, setRefreshing] = useState(false)
-  const [refreshError, setRefreshError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('mine')
   // All and Closed ask the services the first time each is chosen and are
   // kept until a refresh, as the Pull requests tab's Closed is.
@@ -68,24 +65,13 @@ function IssuesView({
     { refreshKey },
   )
 
-  const refresh = useEventCallback(() => {
-    setRefreshing(true)
-    setRefreshError(null)
-    HostService.Refresh(repoPath)
-      .then(() => {
-        reload()
-        reloadProject()
-        onRefreshed?.()
-      })
-      .catch((err: unknown) => setRefreshError(errorMessage(err)))
-      .finally(() => setRefreshing(false))
-  })
-
   // Like the Pull requests tab, the first open refreshes once; later opens read the cache.
   const neverFetched = !!list?.enabled && list.sources.every((s) => !s.fetchedAt)
-  useEffect(() => {
-    if (neverFetched) refresh()
-  }, [neverFetched, repoPath, refresh])
+  const { refresh, refreshing, refreshError } = useHostRefresh(repoPath, neverFetched, () => {
+    reload()
+    reloadProject()
+    onRefreshed?.()
+  })
 
   if (!list?.enabled) return null
 
@@ -145,7 +131,9 @@ function IssuesView({
                 {filter !== 'mine' && !projectList
                   ? 'Loading…'
                   : !fetched
-                    ? 'Refresh to load.'
+                    ? refreshing
+                      ? 'Loading…'
+                      : 'Nothing loaded yet.'
                     : { mine: 'None assigned.', all: 'None open.', closed: 'None closed.' }[filter]}
               </li>
             )}
