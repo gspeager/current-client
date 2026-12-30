@@ -10,13 +10,9 @@ import { toggled } from '../../lib/sets'
 import { useAsyncData } from '../../lib/useAsyncData'
 import '../../components/chrome/dialog.scss'
 import { unsavedDraft } from './drafts'
+import { languageForPath } from '../diff/syntaxHighlight'
 import Lines from './Lines'
 import './ProposalsDialog.scss'
-
-// Tabs and spaces at the ends of lines, where nothing else differs.
-const spacesShown = (text: string) =>
-  text.replace(/^[ \t]+|[ \t]+$/gm, (run) => run.replace(/ /g, '·').replace(/\t/g, '→\t'))
-const withoutSpaces = (text: string) => text.replace(/\s/g, '')
 
 // Of conflicts that are the same, the one left out may now be an earlier one, since those
 // before it can be settled.
@@ -64,9 +60,6 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
     .filter((file) => file.parts.length > 0)
   const picked = picks.reduce((sum, file) => sum + file.parts.length, 0)
 
-  const shown = ({ ours, theirs }: ProposedConflictInfo, text: string) =>
-    withoutSpaces(ours) === withoutSpaces(theirs) ? spacesShown(text) : text
-
   const accept = () => {
     setRunning(true)
     setRunError(null)
@@ -82,7 +75,11 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
   }
 
   return (
-    <Modal title="Conflicts that need no decision" onClose={onClose} className="dialog-panel proposals-panel">
+    <Modal
+      title="Conflicts that can be settled automatically"
+      onClose={onClose}
+      className="dialog-panel proposals-panel"
+    >
       <div className="dialog-body">
         <p className="dialog-note">
           Fixed rules found these. Accepting keeps {ours}’s lines for each, and marks a file resolved once it has no
@@ -108,11 +105,11 @@ function ProposalsDialog({ repoPath, paths, onAccepted, onClose }: ProposalsDial
                   <div className="proposals-sides">
                     <div role="group" aria-label={ours} tabIndex={0}>
                       <span className="proposals-side">{ours}, kept</span>
-                      <Lines text={shown(p, p.ours)} />
+                      <Lines text={p.ours} other={p.theirs} language={languageForPath(file.path)} />
                     </div>
                     <div role="group" aria-label={theirs} tabIndex={0}>
                       <span className="proposals-side">{theirs}</span>
-                      <Lines text={shown(p, p.theirs)} />
+                      <Lines text={p.theirs} other={p.ours} language={languageForPath(file.path)} />
                     </div>
                   </div>
                 </div>

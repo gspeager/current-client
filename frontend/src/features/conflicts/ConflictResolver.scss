@@ -20,7 +20,8 @@
 .conflict-headers,
 .conflict-columns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  // The result is most often one of the sides, or not chosen yet.
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr);
 }
 
 .conflict-headers {
@@ -41,11 +42,8 @@
   font: var(--meta-compact);
 }
 
-.conflict-header-dot {
-  @include patterns.dot;
-
-  flex-shrink: 0;
-  background: var(--ink-subtle);
+.conflict-header-tinted {
+  background: color-mix(in srgb, var(--side) 13%, transparent);
 }
 
 .conflict-header-side {
@@ -74,7 +72,7 @@
   overflow-wrap: anywhere;
 }
 
-// The hidden text gives the field its height.
+// The text behind gives the field its height.
 .conflict-field {
   flex: 1;
   display: grid;
@@ -88,15 +86,16 @@
   }
 
   pre {
-    visibility: hidden;
     overflow: hidden;
+    color: var(--ink);
   }
 
   textarea {
     width: 100%;
     height: 100%;
     background: none;
-    color: var(--ink);
+    color: transparent;
+    caret-color: var(--ink);
     resize: none;
     overflow-y: hidden;
 
@@ -114,7 +113,7 @@
 }
 
 // Quieter than the conflicts it surrounds.
-.conflict-text :is(textarea, .conflict-lines) {
+.conflict-text :is(pre, .conflict-lines) {
   color: var(--ink-muted);
 }
 
@@ -155,15 +154,26 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: var(--row-file);
-  padding: 0 var(--space-2);
+  min-height: var(--row-file);
+  padding: var(--space-half) var(--space-2);
   background: var(--surface-sunken);
   color: var(--ink-muted);
   font: var(--meta-compact);
 }
 
-.conflict-part-current .conflict-part-bar {
-  box-shadow: inset 2px 0 0 0 var(--accent-mark);
+// Room for the mark on the current conflict.
+.conflict-headers,
+.conflict-text,
+.conflict-part {
+  border-left: 2px solid transparent;
+}
+
+.conflict-part-current {
+  border-left-color: var(--accent-mark);
+}
+
+.conflict-part-name {
+  flex-shrink: 0;
 }
 
 .conflict-part-settled {
@@ -192,14 +202,7 @@
 }
 
 .conflict-proposal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
-  background: var(--surface-sunken);
-  color: var(--ink-muted);
-  font: var(--meta-compact);
+  min-width: 0;
 }
 
 .conflict-base {
@@ -217,7 +220,6 @@
 .conflict-column-ours,
 .conflict-column-theirs {
   background: color-mix(in srgb, var(--side) 13%, transparent);
-  box-shadow: inset 2px 0 0 0 var(--side);
 }
 
 .conflict-column-actions {

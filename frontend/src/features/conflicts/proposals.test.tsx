@@ -112,7 +112,7 @@ describe('conflicts that need no decision', () => {
       files: [{ ...PROPOSALS.files[1], proposals: [spaced] }],
     })
     dialog()
-    expect(await screen.findByText(/^··a b→/)).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'feature' })).toHaveTextContent('··a b→')
   })
 
   it('asks before Undo discards choices that are not saved', async () => {
@@ -151,7 +151,7 @@ describe('conflicts that need no decision', () => {
     vi.mocked(ConflictService.UndoAccepted).mockResolvedValue(['b.ts'])
     const onUndone = vi.fn()
     renderWithDialogs(<ProposalsStrip repoPath={REPO} paths={['a.ts']} refreshKey={0} onUndone={onUndone} />)
-    expect(await screen.findByText('3 of 6 conflicts need no decision')).toBeInTheDocument()
+    expect(await screen.findByText('3 of 6 conflicts can be settled automatically')).toBeInTheDocument()
     expect(screen.getByText('2 conflicts settled')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(

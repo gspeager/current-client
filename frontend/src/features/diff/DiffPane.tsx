@@ -22,6 +22,7 @@ import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
 import { useDiffWrap } from './diffWrap'
+import { renderTokens } from './renderTokens'
 import {
   buildPaneRows,
   columnsOf,
@@ -35,7 +36,7 @@ import {
   type UnifiedRow,
 } from './diffRows'
 import type { MoveEnd, MovedLines, OpenMove } from './moves'
-import { languageForPath, tokenizeLine } from './syntaxHighlight'
+import { languageForPath } from './syntaxHighlight'
 import { selectedRows, useDiffWindow } from './useDiffWindow'
 import { diffLineWords } from './wordDiff'
 import './DiffPane.scss'
@@ -160,18 +161,6 @@ function lineNumber(line: DiffLine | null, side: Side): string {
   if (!line) return ''
   const n = side === 'left' ? line.oldLine : line.newLine
   return n ? String(n) : ''
-}
-
-function renderTokens(text: string, language: string | null, keyPrefix: Key): ReactNode[] {
-  return tokenizeLine(text, language).map((span, i) =>
-    span.role ? (
-      <span key={`${keyPrefix}-${i}`} className={`token-${span.role}`}>
-        {span.text}
-      </span>
-    ) : (
-      span.text
-    ),
-  )
 }
 
 function DiffContent({ pair, side, language }: { pair: PairedLine; side: Side; language: string | null }) {

@@ -15,3 +15,9 @@
   font: var(--meta-compact);
   line-height: 22px;
 }
+
+.conflict-word {
+  background: color-mix(in srgb, var(--side, var(--accent-mark)) 26%, transparent);
+  border-radius: var(--radius-2xs);
+  color: inherit;
+}

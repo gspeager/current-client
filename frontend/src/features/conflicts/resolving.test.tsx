@@ -64,7 +64,7 @@ describe('resolving a conflicted file', () => {
     expect(result(1)).toHaveValue('A')
     await userEvent.click(within(first).getByRole('button', { name: /^Use both( |$|3)/ }))
     expect(result(1)).toHaveValue('A\nAA')
-    await userEvent.click(within(first).getByRole('button', { name: 'Use both, incoming first' }))
+    await userEvent.click(within(first).getByRole('button', { name: /^Incoming first/ }))
     expect(result(1)).toHaveValue('AA\nA')
     await userEvent.type(result(1), '!')
     expect(screen.getByText('1 of 2 conflicts left')).toBeInTheDocument()
@@ -135,11 +135,12 @@ describe('resolving a conflicted file', () => {
     show()
     const first = await region(1)
     expect(first).toHaveTextContent('The sides differ only in whitespace.')
+    expect(within(first).getByRole('group', { name: 'feature' })).toHaveTextContent('·a')
     expect(await region(2)).toHaveTextContent('Suggested: use both. Both sides only added lines. The order may matter.')
     expect(result(1)).toHaveValue('')
-    await userEvent.click(within(first).getByRole('button', { name: 'Accept' }))
+    await userEvent.click(within(first).getByRole('button', { name: /^Accept/ }))
     expect(result(1)).toHaveValue('a')
-    await userEvent.click(within(await region(2)).getByRole('button', { name: 'Accept' }))
+    await userEvent.click(within(await region(2)).getByRole('button', { name: /^Accept/ }))
     expect(result(2)).toHaveValue('b\nc')
   })
 
@@ -356,7 +357,8 @@ describe('resolving a conflicted file', () => {
   it('says that keeping a side drops the choices too', async () => {
     show()
     await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Use main for the whole file' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Use one side' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Use main for the whole file' }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('So is what was chosen and typed for it here.')
   })
 

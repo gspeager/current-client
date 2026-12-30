@@ -25,6 +25,10 @@
   color: var(--ink);
 }
 
+.conflict-banner-status code {
+  font: var(--mono-sm);
+}
+
 .conflict-banner-file {
   height: var(--control-sm);
   padding: 0 var(--space-2);
