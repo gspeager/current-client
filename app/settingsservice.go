@@ -13,32 +13,34 @@ import (
 type SettingsService struct{}
 
 type Settings struct {
-	Theme                       string   `json:"theme"`
-	GitExecutablePath           string   `json:"gitExecutablePath"`
-	DefaultRepoLocation         string   `json:"defaultRepoLocation"`
-	DiffIgnoreWhitespaceDefault bool     `json:"diffIgnoreWhitespaceDefault"`
-	EditorPath                  string   `json:"editorPath"`
-	AutoFetchIntervalMinutes    int      `json:"autoFetchIntervalMinutes"`
-	AutoFetchManaged            bool     `json:"autoFetchManaged"`
-	LaneColorTheme              string   `json:"laneColorTheme"`
-	NavCollapsed                bool     `json:"navCollapsed"`
-	DiffExpanded                bool     `json:"diffExpanded"`
-	DiffNoWrap                  bool     `json:"diffNoWrap"`
-	Density                     string   `json:"density"`
-	PruneOnFetch                bool     `json:"pruneOnFetch"`
-	PreviewEveryPush            bool     `json:"previewEveryPush"`
-	Offline                     bool     `json:"offline"`
-	OfflineManaged              bool     `json:"offlineManaged"`
-	HistoryBranchFilter         string   `json:"historyBranchFilter"`
-	HistoryFirstParent          bool     `json:"historyFirstParent"`
-	HistoryCommitSizes          bool     `json:"historyCommitSizes"`
-	HistoryHideWorktrees        bool     `json:"historyHideWorktrees"`
-	DisableConventionalCommits  bool     `json:"disableConventionalCommits"`
-	RiskRulesOff                []string `json:"riskRulesOff"`
-	SnapshotLimit               int      `json:"snapshotLimit"`
-	TerminalShell               string   `json:"terminalShell"`
-	LocalCommandsOff            bool     `json:"localCommandsOff"`
-	HasGuide                    bool     `json:"hasGuide"`
+	Theme                       string `json:"theme"`
+	GitExecutablePath           string `json:"gitExecutablePath"`
+	DefaultRepoLocation         string `json:"defaultRepoLocation"`
+	DiffIgnoreWhitespaceDefault bool   `json:"diffIgnoreWhitespaceDefault"`
+	EditorPath                  string `json:"editorPath"`
+	AutoFetchIntervalMinutes    int    `json:"autoFetchIntervalMinutes"`
+	AutoFetchManaged            bool   `json:"autoFetchManaged"`
+	LaneColorTheme              string `json:"laneColorTheme"`
+	NavCollapsed                bool   `json:"navCollapsed"`
+	DiffExpanded                bool   `json:"diffExpanded"`
+	DiffNoWrap                  bool   `json:"diffNoWrap"`
+	Density                     string `json:"density"`
+	// Percent; 100 is the normal size.
+	TextSize                   int      `json:"textSize"`
+	PruneOnFetch               bool     `json:"pruneOnFetch"`
+	PreviewEveryPush           bool     `json:"previewEveryPush"`
+	Offline                    bool     `json:"offline"`
+	OfflineManaged             bool     `json:"offlineManaged"`
+	HistoryBranchFilter        string   `json:"historyBranchFilter"`
+	HistoryFirstParent         bool     `json:"historyFirstParent"`
+	HistoryCommitSizes         bool     `json:"historyCommitSizes"`
+	HistoryHideWorktrees       bool     `json:"historyHideWorktrees"`
+	DisableConventionalCommits bool     `json:"disableConventionalCommits"`
+	RiskRulesOff               []string `json:"riskRulesOff"`
+	SnapshotLimit              int      `json:"snapshotLimit"`
+	TerminalShell              string   `json:"terminalShell"`
+	LocalCommandsOff           bool     `json:"localCommandsOff"`
+	HasGuide                   bool     `json:"hasGuide"`
 	// Why the organization's policy file isn't in effect; "" when it is, or
 	// there is none.
 	PolicyError string                `json:"policyError"`
@@ -50,6 +52,13 @@ func policyProblem() string {
 		return err.Error()
 	}
 	return ""
+}
+
+func normalizeTextSize(percent int) int {
+	if percent < 100 || percent > 200 {
+		return 100
+	}
+	return percent
 }
 
 func normalizeDensity(density string) string {
@@ -88,6 +97,7 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		DiffExpanded:                cfg.DiffExpanded,
 		DiffNoWrap:                  cfg.DiffNoWrap,
 		Density:                     normalizeDensity(cfg.Density),
+		TextSize:                    normalizeTextSize(cfg.TextSize),
 		PruneOnFetch:                cfg.PruneOnFetch,
 		PreviewEveryPush:            !cfg.PushPreviewNotableOnly,
 		Offline:                     offline,
@@ -218,6 +228,10 @@ func (s *SettingsService) SetDiffExpanded(expanded bool) error {
 
 func (s *SettingsService) SetDensity(density string) error {
 	return updateConfig(func(cfg *config.Config) { cfg.Density = normalizeDensity(density) })
+}
+
+func (s *SettingsService) SetTextSize(percent int) error {
+	return updateConfig(func(cfg *config.Config) { cfg.TextSize = normalizeTextSize(percent) })
 }
 
 func (s *SettingsService) SetDiffNoWrap(noWrap bool) error {

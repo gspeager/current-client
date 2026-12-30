@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Window } from '@wailsio/runtime'
 import { PlatformService, Settings, SettingsService } from '@current-client-bindings/app'
 import { useCurrentClientRoot } from '../../lib/currentClientRoot'
 import { errorMessage } from '../../lib/errors'
@@ -26,6 +27,7 @@ export function useSettings() {
   const { element: root, active } = useCurrentClientRoot()
   const theme = settings?.theme
   const density = settings?.density
+  const textSize = settings?.textSize
 
   useEffect(() => {
     SettingsService.GetSettings()
@@ -47,6 +49,10 @@ export function useSettings() {
   useEffect(() => {
     if (root && density) root.setAttribute('data-density', density)
   }, [root, density])
+
+  useEffect(() => {
+    if (active && textSize) Window.SetZoom(textSize / 100).catch(() => undefined)
+  }, [active, textSize])
 
   // Every setting with Go's zero value until they load, so callers need no fallbacks.
   const values = useMemo(() => new Settings(settings ?? {}), [settings])
@@ -85,6 +91,7 @@ export function useSettings() {
     setDiffExpanded: setter('diffExpanded', SettingsService.SetDiffExpanded),
     setDiffNoWrap: setter('diffNoWrap', SettingsService.SetDiffNoWrap),
     setDensity: setter('density', SettingsService.SetDensity),
+    setTextSize: setter('textSize', SettingsService.SetTextSize),
     setPruneOnFetch: setter('pruneOnFetch', SettingsService.SetPruneOnFetch),
     // Shown once saved: a switch that says Offline must be.
     setOffline: (on: boolean) =>

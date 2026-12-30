@@ -73,6 +73,8 @@ const PREVIEW_ROWS = [
   { branch: 'fix/login', subject: 'Keep the session after sign-in' },
 ]
 
+const TEXT_SIZES = [100, 110, 125, 150, 175, 200]
+
 // The lane colors and density in effect, on rows like History's.
 function AppearancePreview({ colors }: { colors: readonly string[] }) {
   return (
@@ -110,6 +112,7 @@ function SettingsPanel({
     setAutoFetchIntervalMinutes,
     setLaneColorTheme,
     setDensity,
+    setTextSize,
     setHistoryCommitSizes,
     setHistoryHideWorktrees,
     setDisableConventionalCommits,
@@ -191,6 +194,20 @@ function SettingsPanel({
                     { value: 'light', label: 'Light', icon: Sun },
                   ]}
                 />
+              </SettingsRow>
+              <SettingsRow label="Text size" hint="Enlarges the whole window. Views fold as they do in a narrower one.">
+                <select
+                  className="settings-field"
+                  aria-label="Text size"
+                  value={values.textSize || 100}
+                  onChange={(e) => setTextSize(Number(e.target.value))}
+                >
+                  {TEXT_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}%
+                    </option>
+                  ))}
+                </select>
               </SettingsRow>
               <SettingsRow label="Density" hint="How tightly History, the file list and the sidebar pack their rows.">
                 <SegmentedControl

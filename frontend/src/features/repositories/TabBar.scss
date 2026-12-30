@@ -10,6 +10,22 @@
   border-bottom: var(--border-line);
 }
 
+// Narrow, or enlarged by Text size: names alone, and past that the tabs scroll.
+@media (max-width: 880px) {
+  .tab-bar {
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    .tab {
+      flex-shrink: 0;
+    }
+
+    .tab > svg {
+      display: none;
+    }
+  }
+}
+
 // Between the core views and the reports.
 .tab-bar-divider {
   flex-shrink: 0;
