@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/gspeager/current-client/core/gitexec"
 )
@@ -73,13 +75,15 @@ func finishRange(ctx context.Context, repoPath, dir, command, head string, err e
 		last = stoppedAt
 		_, err = runStoppable(ctx, gitexec.Command{Dir: repoPath, Args: []string{command, "--skip"}, Env: []string{"GIT_EDITOR=true"}})
 	}
-	if err == nil || pickedCommit(dir) != "" || !dirExists(filepath.Join(dir, "sequencer")) {
+	waiting := filepath.Join(dir, "sequencer")
+	if err == nil || pickedCommit(dir) != "" || !dirExists(waiting) {
 		return err
 	}
-	ctx = context.WithoutCancel(ctx)
-	if _, quitErr := gitexec.RunIn(ctx, repoPath, command, "--quit"); quitErr != nil {
-		return errors.Join(err, quitErr)
+	// Not --quit, which also forgets a merge or rebase the range was started in.
+	if removeErr := os.RemoveAll(waiting); removeErr != nil {
+		return errors.Join(err, removeErr)
 	}
+	ctx = context.WithoutCancel(ctx)
 	revs := []string{"HEAD"}
 	if head != "" {
 		revs = append(revs, "^"+head)
@@ -96,6 +100,34 @@ func finishRange(ctx context.Context, repoPath, dir, command, head string, err e
 	}
 	stopped.Message += fmt.Sprintf(" %d %s applied first; the rest weren't.", applied, noun)
 	return &stopped
+}
+
+// hasUnstagedResolution says whether sha's changes may be in the working tree without
+// being staged, for a cherry-pick or revert of it with nothing staged.
+func hasUnstagedResolution(ctx context.Context, repoPath, sha string) (bool, error) {
+	touched, err := gitexec.RunIn(ctx, repoPath, "diff-tree", "--root", "-r", "-m", "-z", "--name-only", "--no-commit-id", sha)
+	if err != nil {
+		return false, err
+	}
+	tracked, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-z", "--full-name", ":/")
+	if err != nil {
+		return false, err
+	}
+	statuses, err := GetStatus(ctx, repoPath)
+	if err != nil {
+		return false, err
+	}
+	paths, known := nulFields(touched.Stdout), map[string]bool{}
+	for _, path := range nulFields(tracked.Stdout) {
+		known[path] = true
+	}
+	for _, path := range paths {
+		// Deleted, renamed or not added here, so its resolution can be in any file.
+		if !known[path] {
+			return len(statuses) > 0, nil
+		}
+	}
+	return slices.ContainsFunc(statuses, func(s Status) bool { return slices.Contains(paths, s.Path) }), nil
 }
 
 // Git needs -m for a merge commit; parent 1 is the branch it was merged into,

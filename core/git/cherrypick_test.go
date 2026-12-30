@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gspeager/current-client/core/gitexec"
 	"github.com/gspeager/current-client/internal/gittest"
 )
 
@@ -237,18 +238,79 @@ func TestARangeThatIsBlockedSaysWhatWasAppliedAndDoesNotBlockTheNext(t *testing.
 
 func TestContinuingKeepsAResolutionThatIsNotStaged(t *testing.T) {
 	ctx := context.Background()
+	for _, deletedHere := range []bool{false, true} {
+		dir := initConflictRepo(t)
+		if deletedHere {
+			gittest.Run(t, dir, "rm", "-rq", ".")
+			gittest.Run(t, dir, "commit", "-q", "-m", "delete")
+		}
+		if err := CherryPick(ctx, dir, gittest.Run(t, dir, "rev-parse", "theirs")); err != nil {
+			t.Fatal(err)
+		}
+		if !deletedHere {
+			gittest.Run(t, dir, "checkout", "--theirs", ".")
+		}
+		gittest.Run(t, dir, "add", ".")
+		gittest.Run(t, dir, "reset", "-q")
+		// A reset ends the cherry-pick, where unstaging in the app doesn't.
+		gittest.Run(t, dir, "update-ref", "CHERRY_PICK_HEAD", "theirs")
+		if err := ContinueConflictOperation(ctx, dir, ConflictCherryPick); err == nil {
+			t.Errorf("deleted here %v: reported success without committing the resolution", deletedHere)
+		}
+		if op, _ := OperationInProgress(ctx, dir); op != ConflictCherryPick {
+			t.Errorf("deleted here %v: operation = %q, want the cherry-pick still open", deletedHere, op)
+		}
+	}
+}
+
+func TestContinuingLeavesOutACommitSettledAsOursPastUnrelatedEdits(t *testing.T) {
+	ctx := context.Background()
 	dir := initConflictRepo(t)
+	gittest.CommitFile(t, dir, "other", "v1", "other")
+	gittest.WriteFile(t, dir, "other", "mine")
 	if err := CherryPick(ctx, dir, gittest.Run(t, dir, "rev-parse", "theirs")); err != nil {
 		t.Fatal(err)
 	}
+	state, err := DetectConflictState(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range state.ConflictedPaths {
+		if err := KeepConflictSide(ctx, dir, path, Ours); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ContinueConflictOperation(ctx, dir, ConflictCherryPick); err != nil {
+		t.Errorf("ContinueConflictOperation: %v", err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "other")); string(got) != "mine" {
+		t.Errorf("other = %q, want the edit kept", got)
+	}
+}
+
+func TestARangeRefusedDuringAMergeLeavesTheMerge(t *testing.T) {
+	ctx := context.Background()
+	dir := initConflictRepo(t)
+	gittest.CommitFile(t, dir, "x", "v1", "x")
+	gittest.CommitFile(t, dir, "y", "v1", "y")
+	shas := strings.Fields(gittest.Run(t, dir, "rev-list", "--reverse", "-2", "HEAD"))
+	gittest.Run(t, dir, "reset", "-q", "--hard", "HEAD~2")
+	if _, err := gitexec.RunIn(ctx, dir, "merge", "theirs"); err == nil {
+		t.Fatal("the merge didn't conflict")
+	}
 	gittest.Run(t, dir, "checkout", "--theirs", ".")
 	gittest.Run(t, dir, "add", ".")
-	gittest.Run(t, dir, "restore", "--staged", ".")
-	if err := ContinueConflictOperation(ctx, dir, ConflictCherryPick); err == nil {
-		t.Error("continuing reported success without committing the resolution")
+	if err := CherryPickAll(ctx, dir, shas); err == nil {
+		t.Error("cherry-picked over a merge with staged changes")
 	}
-	if op, _ := OperationInProgress(ctx, dir); op != ConflictCherryPick {
-		t.Errorf("operation = %q, want the cherry-pick still open", op)
+	if op, _ := OperationInProgress(ctx, dir); op != ConflictMerge {
+		t.Fatalf("operation = %q, want the merge still open", op)
+	}
+	if err := ContinueConflictOperation(ctx, dir, ConflictMerge); err != nil {
+		t.Fatal(err)
+	}
+	if parents := strings.Fields(gittest.Run(t, dir, "log", "-1", "--pretty=%P")); len(parents) != 2 {
+		t.Errorf("the commit has %d parents, want a merge", len(parents))
 	}
 }
 

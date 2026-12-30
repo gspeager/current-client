@@ -345,9 +345,8 @@ func ContinueConflictOperation(ctx context.Context, repoPath string, op Conflict
 		return err
 	}
 	if pickedCommit(dir) == stoppedAt {
-		// With nothing staged, the commit is only empty if its conflict wasn't settled
-		// in edits still to be staged.
-		if _, unstaged := gitexec.RunIn(ctx, repoPath, "diff", "--quiet"); unstaged != nil {
+		// With nothing staged it looks like a commit that would change nothing.
+		if unstaged, checkErr := hasUnstagedResolution(ctx, repoPath, stoppedAt); unstaged || checkErr != nil {
 			return err
 		}
 	}
