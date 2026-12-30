@@ -5,7 +5,9 @@ import { useLaneColors } from '../../lib/laneColor'
 import './OverviewStrip.scss'
 
 const HEIGHT = 44
-const PLOT_HEIGHT = 30
+// The dates have the room above it.
+const PLOT_TOP = 15
+const PLOT_BOTTOM = 30
 const MIN_POINT_SPACING = 12
 // Where a ref's short tick sits. Any other marker is a full-height line.
 const MARKER_ROW_TOP: Record<string, number> = { branch: 32, tag: 38, stash: 38 }
@@ -33,7 +35,7 @@ function activityLine(days: OverviewDayInfo[], x: (ms: number) => number, width:
     counts[Math.min(counts.length - 1, Math.max(0, index))] += day.commits
   }
   const peak = Math.sqrt(Math.max(...counts, 1))
-  const y = (count: number) => (PLOT_HEIGHT - (Math.sqrt(count) / peak) * (PLOT_HEIGHT - 4)).toFixed(1)
+  const y = (count: number) => (PLOT_BOTTOM - (Math.sqrt(count) / peak) * (PLOT_BOTTOM - PLOT_TOP)).toFixed(1)
   const points = counts.map((count, i) => ({ x: (i + 0.5) * spacing, y: y(count) }))
   const curves = points.slice(1).map((point, i) => {
     const middle = (points[i].x + point.x) / 2

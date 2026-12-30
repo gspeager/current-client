@@ -175,6 +175,7 @@ function HandoffView({
     <div className="handoff-view">
       <h2 className="visually-hidden">Handoff</h2>
       <div className="handoff-toolbar">
+        <p className="handoff-about">Read a branch and see what it could break, before you send it for review.</p>
         <select
           className="handoff-select"
           aria-label="Branch"

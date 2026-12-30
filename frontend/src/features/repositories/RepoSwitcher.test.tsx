@@ -123,7 +123,7 @@ describe('RepoSwitcher Open tab', () => {
     expect(screen.queryByText('app')).not.toBeInTheDocument()
     expect(screen.getByText('site')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Browse…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open a repository…' }))
     expect(r.openRepository).toHaveBeenCalled()
   })
 

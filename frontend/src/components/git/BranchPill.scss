@@ -26,10 +26,16 @@
   }
 }
 
-.branch-pill-dot,
-.branch-pill-dirty {
+.branch-pill-dot {
   @include patterns.dot;
   flex-shrink: 0;
+}
+
+// A shape of its own, so it isn't read as a second lane color.
+.branch-pill-dirty {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--warning);
 }
 
 .branch-pill-current {
@@ -44,8 +50,4 @@
   border: none;
   border-radius: 0;
   font: var(--mono);
-}
-
-.branch-pill-dirty {
-  background: var(--warning);
 }

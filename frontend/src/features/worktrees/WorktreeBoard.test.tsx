@@ -407,7 +407,7 @@ it('says how much of each worktree has been read, and opens its Read through', a
       ) as never,
   )
   await open(board())
-  const reading = col('one').getByRole('button', { name: '1 of 4 read · 2 again' })
+  const reading = col('one').getByRole('button', { name: '1 of 4 files read · 2 changed again' })
   expect(col('two').queryByText(/ read/)).not.toBeInTheDocument()
   expect(col('main').queryByText(/ read/)).not.toBeInTheDocument()
   fireEvent.click(reading)

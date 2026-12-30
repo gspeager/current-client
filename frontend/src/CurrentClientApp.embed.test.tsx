@@ -319,4 +319,13 @@ describe('CurrentClientApp embedding', () => {
       expect(vi.mocked(BranchService.ListLocal).mock.calls.length).toBe(reads)
     })
   })
+
+  it('opens the new-branch form from the keyboard, in any view', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    stubStartup(['/repos/app'], '/repos/app')
+    render(<CurrentClientApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Releases' }))
+    await userEvent.keyboard('{Control>}{Shift>}B{/Shift}{/Control}')
+    expect(await screen.findByPlaceholderText('New branch name')).toBeInTheDocument()
+  })
 })

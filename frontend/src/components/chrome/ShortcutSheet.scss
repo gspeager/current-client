@@ -1,19 +1,23 @@
 .shortcut-sheet-modal {
-  width: 640px;
+  width: 760px;
 }
 
 .shortcut-sheet {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-6);
+  columns: 2;
+  column-gap: var(--space-6);
   min-height: 0;
   padding: var(--space-4);
   overflow-y: auto;
 
   .scroll-cue {
     bottom: calc(var(--space-4) * -1);
-    grid-column: 1 / -1;
+    column-span: all;
   }
+}
+
+.shortcut-sheet-group {
+  margin-bottom: var(--space-4);
+  break-inside: avoid;
 }
 
 .shortcut-sheet-name {
@@ -39,6 +43,8 @@
   font: var(--body-compact);
 
   dd {
+    display: flex;
+    gap: var(--space-1);
     flex-shrink: 0;
     margin: 0;
   }

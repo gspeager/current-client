@@ -12,11 +12,13 @@ function ShortcutSheet({ onClose }: { onClose: () => void }) {
           <section key={group.name} className="shortcut-sheet-group">
             <h3 className="shortcut-sheet-name">{group.name}</h3>
             <dl className="shortcut-sheet-list">
-              {group.shortcuts.map(({ keys, label }) => (
+              {group.shortcuts.map(({ keys, also = [], label }) => (
                 <div key={label} className="shortcut-sheet-row">
                   <dt>{label}</dt>
                   <dd>
-                    <Kbd>{shortcutLabel(keys)}</Kbd>
+                    {[keys, ...also].map((k) => (
+                      <Kbd key={k}>{shortcutLabel(k)}</Kbd>
+                    ))}
                   </dd>
                 </div>
               ))}

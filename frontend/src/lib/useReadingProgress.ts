@@ -1,4 +1,5 @@
 import { ReadThroughRequest, ReadThroughService, type ReadThroughProgress } from '@current-client-bindings/app'
+import { plural } from './plural'
 import { useAsyncData } from './useAsyncData'
 import type { ReadThroughTarget } from './readThrough'
 
@@ -24,5 +25,5 @@ export function useReadingProgress(
 }
 
 export function readingText({ files, read, again }: ReadThroughProgress): string {
-  return `${read} of ${files} read${again > 0 ? ` · ${again} again` : ''}`
+  return `${read} of ${plural(files, 'file')} read${again > 0 ? ` · ${again} changed again` : ''}`
 }

@@ -86,17 +86,19 @@
   padding-right: var(--control-sm);
 }
 
-.repo-card-dot {
+.repo-card-dirty,
+.repo-card-clean {
+  display: inline-flex;
   flex-shrink: 0;
-  @include patterns.dot;
+  align-items: center;
+  gap: var(--space-half);
+  margin-left: auto;
+  color: var(--warning);
+  font: var(--meta-compact);
 }
 
-.repo-card-dot-dirty {
-  background: var(--warning);
-}
-
-.repo-card-dot-clean {
-  background: var(--success);
+.repo-card-clean {
+  color: var(--ink-subtle);
 }
 
 .repo-card-name {

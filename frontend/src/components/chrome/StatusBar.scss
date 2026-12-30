@@ -122,10 +122,11 @@
 
 .status-bar-host-dot {
   @include patterns.dot;
-  border: 1px solid var(--ink-muted);
+  background: var(--accent-mark);
 
-  .status-bar-host-busy & {
-    background: var(--ink-muted);
+  // Its room is kept, so the bar doesn't shift with each request.
+  .status-bar-host:not(.status-bar-host-busy) & {
+    visibility: hidden;
   }
 }
 
@@ -187,7 +188,10 @@
   height: 20px;
 }
 
-.status-bar-api-label {
+.status-bar > .status-bar-api-label {
+  display: inline-flex;
   flex-shrink: 0;
-  font: inherit;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react'
-import { RotateCw, type LucideIcon } from 'lucide-react'
+import { ChevronRight, RotateCw, type LucideIcon } from 'lucide-react'
 import { HostService, type CIMark as CIMarkInfo } from '@current-client-bindings/app'
 import type { Job } from '@current-client-bindings/core/hostapi'
 import HoverCard from '../../components/chrome/HoverCard'
@@ -201,10 +201,15 @@ function PipelineJobs({
 function JobCells({ job, withStatus = false }: { job: Job; withStatus?: boolean }) {
   return (
     <>
+      {withStatus && (
+        <span className="ci-job-chevron">
+          {job.status === 'failed' && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />}
+        </span>
+      )}
       <CIIcon status={job.status} />
       <span className="ci-job-name">{job.name}</span>
       <span className="ci-job-stage">{job.stage}</span>
-      {withStatus && <span className="ci-job-status">{job.status}</span>}
+      {withStatus && <span className={`ci-job-status ci-job-status-${job.status}`}>{job.status}</span>}
       <span className="ci-job-duration">{formatDuration(job.duration)}</span>
     </>
   )
@@ -255,28 +260,30 @@ function JobRow({
         <button type="button" className="ci-job-row" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           {row}
         </button>
-        {onRetry && (
+        <span className="ci-job-actions">
+          {onRetry && (
+            <button
+              type="button"
+              className="ci-job-action"
+              onClick={onRetry}
+              disabled={retrying}
+              aria-label={`Re-run ${job.name}`}
+              title="Re-run job"
+            >
+              <RotateCw size={14} strokeWidth={1.75} />
+            </button>
+          )}
           <button
             type="button"
             className="ci-job-action"
-            onClick={onRetry}
-            disabled={retrying}
-            aria-label={`Re-run ${job.name}`}
-            title="Re-run job"
+            onClick={() => openWebPage(job.webUrl)}
+            disabled={!job.webUrl}
+            aria-label={`Open ${job.name} on host`}
+            title="Open on host"
           >
-            <RotateCw size={14} strokeWidth={1.75} />
+            <HostIcon size={14} strokeWidth={1.75} />
           </button>
-        )}
-        <button
-          type="button"
-          className="ci-job-action"
-          onClick={() => openWebPage(job.webUrl)}
-          disabled={!job.webUrl}
-          aria-label={`Open ${job.name} on host`}
-          title="Open on host"
-        >
-          <HostIcon size={14} strokeWidth={1.75} />
-        </button>
+        </span>
       </div>
       {open && (
         <div className="ci-job-log" aria-label={`Log of ${job.name}`}>

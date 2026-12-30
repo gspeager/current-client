@@ -45,22 +45,16 @@
   }
 }
 
-.header-bar-tab-dot {
+.header-bar-tab-missing {
   flex-shrink: 0;
   @include patterns.dot;
   background: var(--line-strong);
 }
 
-.header-bar-tab-dot-dirty {
-  background: var(--warning);
-}
-
-.header-bar-tab-dot-clean {
-  background: var(--success);
-}
-
-.header-bar-tab-dot-unavailable {
-  background: var(--line-strong);
+.header-bar-tab-dirty {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--warning);
 }
 
 .header-bar-tab-name {
@@ -103,11 +97,6 @@
   width: 0;
   overflow: hidden;
   opacity: 0;
-}
-
-// A dot on a tab means uncommitted work, as it does beside a branch name. Clean needs no mark.
-.header-bar-tab-dot:not(.header-bar-tab-dot-dirty, .header-bar-tab-dot-unavailable) {
-  display: none;
 }
 
 // In a narrow header the branch and counts give way before the name does.

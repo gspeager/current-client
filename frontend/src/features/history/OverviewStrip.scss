@@ -19,10 +19,8 @@
 
 .overview-strip-date {
   position: absolute;
-  top: 2px;
+  top: 0;
   left: var(--space-3);
-  padding: 0 var(--space-half);
-  background: color-mix(in srgb, var(--background) 80%, transparent);
   color: var(--ink-subtle);
   font: var(--meta-compact);
   pointer-events: none;

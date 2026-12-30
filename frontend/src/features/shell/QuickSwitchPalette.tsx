@@ -223,6 +223,12 @@ function Row({ value, label, icon: Icon, action = false, onSelect, children }: R
   )
 }
 
+// What Enter does to the row it's on, whose value starts with its kind.
+const enterDoes = (value: string) => {
+  if (value.startsWith('branch:')) return 'check out'
+  return value.startsWith('action:') ? 'run' : 'open'
+}
+
 function QuickSwitchPalette({
   repoPath,
   repo,
@@ -766,7 +772,7 @@ function QuickSwitchPalette({
             <ArrowDown size={12} strokeWidth={1.5} /> navigate
           </span>
           <span className="quick-switch-hint">
-            <CornerDownLeft size={12} strokeWidth={1.5} /> select
+            <CornerDownLeft size={12} strokeWidth={1.5} /> {enterDoes(selectedValue)}
           </span>
           {selectedValue.startsWith('file:') && onBlameFile ? (
             <span className="quick-switch-hint">

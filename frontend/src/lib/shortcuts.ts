@@ -2,6 +2,8 @@ import { System } from '@wailsio/runtime'
 
 interface Shortcut {
   keys: string
+  // Other keys that do the same, for people used to another editor's.
+  also?: string[]
   label: string
 }
 
@@ -10,9 +12,7 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
   {
     name: 'Go to',
     shortcuts: [
-      { keys: 'mod+K', label: 'Go to anything' },
-      { keys: 'mod+P', label: 'Go to anything, editor quick open key' },
-      { keys: 'mod+shift+P', label: 'Go to anything, editor palette key' },
+      { keys: 'mod+K', also: ['mod+P', 'mod+shift+P'], label: 'Go to anything' },
       { keys: 'mod+shift+F', label: 'Search in files' },
       { keys: 'mod+1…8', label: 'Switch view' },
       { keys: 'F6', label: 'Next pane' },
@@ -28,22 +28,6 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'mod+shift+L', label: 'Pull' },
       { keys: 'mod+shift+K', label: 'Push' },
       { keys: 'mod+shift+Z', label: 'Undo last operation' },
-    ],
-  },
-  {
-    name: 'Commit',
-    shortcuts: [
-      { keys: 'mod+Enter', label: 'Commit staged files' },
-      { keys: 'Space', label: 'Stage or unstage the selected file' },
-      { keys: 'alt+↑ ↓', label: 'Previous or next hunk' },
-      { keys: 'F7', label: 'Next hunk' },
-      { keys: 'shift+F7', label: 'Previous hunk' },
-      { keys: 'S', label: 'Stage the hunk, from the diff' },
-      { keys: 'U', label: 'Unstage the hunk, from the diff' },
-      { keys: 'D', label: 'Discard the hunk, from the diff' },
-      { keys: '1', label: 'Take the left side of the conflict' },
-      { keys: '2', label: 'Take the right side of the conflict' },
-      { keys: '3', label: 'Take both sides of the conflict' },
     ],
   },
   {
@@ -64,6 +48,24 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'shift+↑ ↓', label: 'Select several commits, in History' },
       { keys: '← →', label: 'Controls in a row' },
       { keys: 'shift+F10', label: 'Open a row’s menu' },
+    ],
+  },
+  {
+    name: 'Commit',
+    shortcuts: [
+      { keys: 'mod+shift+B', label: 'New branch' },
+      { keys: 'mod+shift+S', label: 'Stash changes' },
+      { keys: 'mod+Enter', label: 'Commit staged files' },
+      { keys: 'Space', label: 'Stage or unstage the selected file' },
+      { keys: 'alt+↑ ↓', label: 'Previous or next hunk' },
+      { keys: 'F7', label: 'Next hunk' },
+      { keys: 'shift+F7', label: 'Previous hunk' },
+      { keys: 'S', label: 'Stage the hunk, from the diff' },
+      { keys: 'U', label: 'Unstage the hunk, from the diff' },
+      { keys: 'D', label: 'Discard the hunk, from the diff' },
+      { keys: '1', label: 'Take the left side of the conflict' },
+      { keys: '2', label: 'Take the right side of the conflict' },
+      { keys: '3', label: 'Take both sides of the conflict' },
     ],
   },
 ]

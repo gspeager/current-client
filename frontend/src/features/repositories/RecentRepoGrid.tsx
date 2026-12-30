@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Check, Pencil, X } from 'lucide-react'
 import PathText from '../../components/git/PathText'
 import type { useRepositoryLifecycle } from './useRepositoryLifecycle'
 import { useRecentSummaries } from './useRecentSummaries'
@@ -49,11 +49,6 @@ function RecentRepoGrid({ repo, query = '' }: RecentRepoGridProps) {
               title={summary.path}
             >
               <div className="repo-card-header">
-                <span
-                  className={
-                    summary.dirty > 0 ? 'repo-card-dot repo-card-dot-dirty' : 'repo-card-dot repo-card-dot-clean'
-                  }
-                />
                 <span className="repo-card-name">{summary.name}</span>
                 {open && <span className="repo-card-open">open</span>}
               </div>
@@ -64,6 +59,14 @@ function RecentRepoGrid({ repo, query = '' }: RecentRepoGridProps) {
                     <span className="repo-card-branch">{summary.currentBranch}</span>
                     {summary.ahead > 0 && <span className="repo-card-ahead">↑{summary.ahead}</span>}
                     {summary.behind > 0 && <span className="repo-card-behind">↓{summary.behind}</span>}
+                    <span className={summary.dirty > 0 ? 'repo-card-dirty' : 'repo-card-clean'}>
+                      {summary.dirty > 0 ? (
+                        <Pencil size={11} strokeWidth={2} aria-hidden="true" />
+                      ) : (
+                        <Check size={12} strokeWidth={2} aria-hidden="true" />
+                      )}
+                      {summary.dirty > 0 ? `${summary.dirty} uncommitted` : 'clean'}
+                    </span>
                   </div>
                   <Sparkline activity={summary.activity} />
                 </>

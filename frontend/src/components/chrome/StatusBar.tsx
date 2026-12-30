@@ -1,5 +1,5 @@
 import { operationNoun } from '../../lib/conflictWords'
-import { BookOpen, CircleCheck, CloudOff, Keyboard, SquareTerminal, TriangleAlert, Undo2 } from 'lucide-react'
+import { BookOpen, CircleCheck, CloudOff, Keyboard, Plug, SquareTerminal, TriangleAlert, Undo2 } from 'lucide-react'
 import { System } from '@wailsio/runtime'
 import { PlatformService, type HostStatusInfo } from '@current-client-bindings/app'
 import type { ActionResult } from '../../lib/actionResult'
@@ -139,7 +139,12 @@ function StatusBar({
       ) : (
         <span>{fetched}</span>
       )}
-      {(integration || trackerHost) && <span className="status-bar-api-label">API on</span>}
+      {(integration || trackerHost) && (
+        <span className="status-bar-api-label">
+          <Plug size={12} strokeWidth={1.75} aria-hidden="true" />
+          Integrations on
+        </span>
+      )}
       {integration && (
         <ServiceItem
           name={integration.apiHost}
@@ -171,8 +176,7 @@ function StatusBar({
   )
 }
 
-// One service that is on: its name and a dot, filled while a request is in
-// flight. The budget and when it was last asked are in the tooltip, so two
+// One service that is on: its name, and a dot while a request is in flight. The budget and when it was last asked are in the tooltip, so two
 // services fit a narrow window.
 function ServiceItem({
   name,
@@ -193,8 +197,8 @@ function ServiceItem({
       aria-label={`${name}, integration on`}
       title={`${about}\n${hostRequestLabel(status)}\nOpens this session's connections.`}
     >
-      <span className="status-bar-host-dot" />
       <span className="status-bar-host-name">{name}</span>
+      <span className="status-bar-host-dot" />
     </button>
   )
 }

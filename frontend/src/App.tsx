@@ -29,7 +29,7 @@ import type { ActionResult } from './lib/actionResult'
 import { assignLaneSlots, toLaneThemeName } from './lib/laneColor'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
-import { createSidebarCommands } from './lib/sidebarCommands'
+import { createSidebarCommands, type SidebarCommand } from './lib/sidebarCommands'
 import { useWindowKeydown } from './lib/useWindowKeydown'
 import { commandOnMac, isTypingTarget, matchesShortcut } from './lib/shortcuts'
 import { NARROW_SIDEBAR_WIDTH, useWindowNarrowerThan } from './lib/useWindowNarrowerThan'
@@ -109,6 +109,10 @@ export interface AppProps {
   hostPrompt?: boolean
   handle?: Ref<CurrentClientAppHandle>
 }
+const SIDEBAR_KEYS: [string, SidebarCommand][] = [
+  ['mod+shift+B', 'new-branch'],
+  ['mod+shift+S', 'new-stash'],
+]
 
 function App({
   headerAccessory,
@@ -153,7 +157,7 @@ function App({
   // The branch's known change, to offer a create link only while it has none.
   const changes = useBranchChanges(viewPath ?? '', repoVersion)
   const { lastFetchedAt, reloadLastFetchTime } = useLastFetchTime(viewPath)
-  const navWidth = useResizableWidth('pane-width-nav', 212, 180, 400)
+  const navWidth = useResizableWidth('pane-width-nav', 248, 180, 400)
   const settings = useSettings()
   const prefs = settings.values
 
@@ -316,6 +320,11 @@ function App({
     if (matchesShortcut(e, 'mod+B') && commandOnMac(e)) {
       e.preventDefault()
       setNavCollapsed(!navCollapsed)
+    }
+    const sidebar = SIDEBAR_KEYS.find(([keys]) => matchesShortcut(e, keys))
+    if (sidebar && repo.repoPath && !isTypingTarget(e.target)) {
+      e.preventDefault()
+      requestSidebar(sidebar[1])
     }
     const view = matchesShortcut(e, `mod+${e.key}`) && /^[1-9]$/.test(e.key) ? viewTabs[Number(e.key) - 1] : undefined
     if (view && repo.repoPath) {
@@ -592,10 +601,13 @@ function App({
         onCheckGitAgain={reloadGitVersion}
         defaultLocation={prefs.defaultRepoLocation}
         onOpenSettings={() => openSettings()}
+        onOpenGuide={prefs.hasGuide ? () => void PlatformService.OpenGuide() : undefined}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
         accessory={headerAccessory}
         notice={resetNotice}
       >
         {settingsPanel}
+        {shortcutsOpen && <ShortcutSheet onClose={() => setShortcutsOpen(false)} />}
       </WelcomeScreen>
     )
   }

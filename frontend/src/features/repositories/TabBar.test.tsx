@@ -27,7 +27,7 @@ describe('TabBar', () => {
       'Handoff',
       'Releases',
     ])
-    expect(screen.getByRole('button', { name: 'Releases' }).title).toMatch(/8$/)
+    expect(screen.getByRole('button', { name: 'Releases' }).title).toMatch(/8\)$/)
   })
 
   it("labels an off host's tabs off, and opens its settings on click", async () => {

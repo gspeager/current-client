@@ -96,9 +96,7 @@ function TabBar({
         >
           <CircleDot size={14} strokeWidth={1.75} aria-hidden="true" />
           Issues
-          <span className="tab-count" style={issueCount > 0 ? undefined : { visibility: 'hidden' }}>
-            {issueCount}
-          </span>
+          {issueCount > 0 && <span className="tab-count">{issueCount}</span>}
         </Tab>
       )}
       {changesLabel && (
@@ -117,21 +115,41 @@ function TabBar({
         </Tab>
       )}
       <span className="tab-bar-divider" aria-hidden="true" />
-      <Tab active={active === 'activity'} onClick={() => onChange('activity')} shortcut={`mod+${3 + hostTabs}`}>
+      <Tab
+        active={active === 'activity'}
+        onClick={() => onChange('activity')}
+        about="Who changed what, and when"
+        shortcut={`mod+${3 + hostTabs}`}
+      >
         <ChartColumn size={14} strokeWidth={1.75} aria-hidden="true" />
         Activity
       </Tab>
       {!hideExplore && (
-        <Tab active={active === 'explore'} onClick={() => onChange('explore')} shortcut={`mod+${4 + hostTabs}`}>
+        <Tab
+          active={active === 'explore'}
+          onClick={() => onChange('explore')}
+          about="Maps of the code and how it changed"
+          shortcut={`mod+${4 + hostTabs}`}
+        >
           <Map size={14} strokeWidth={1.75} aria-hidden="true" />
           Explore
         </Tab>
       )}
-      <Tab active={active === 'handoff'} onClick={() => onChange('handoff')} shortcut={`mod+${handoffKey}`}>
+      <Tab
+        active={active === 'handoff'}
+        onClick={() => onChange('handoff')}
+        about="Read a branch before you send it for review"
+        shortcut={`mod+${handoffKey}`}
+      >
         <Handshake size={14} strokeWidth={1.75} aria-hidden="true" />
         Handoff
       </Tab>
-      <Tab active={active === 'changelog'} onClick={() => onChange('changelog')} shortcut={`mod+${handoffKey + 1}`}>
+      <Tab
+        active={active === 'changelog'}
+        onClick={() => onChange('changelog')}
+        about="Tags, releases and their notes"
+        shortcut={`mod+${handoffKey + 1}`}
+      >
         <Tag size={14} strokeWidth={1.75} aria-hidden="true" />
         Releases
       </Tab>

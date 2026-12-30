@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import type { MouseEvent } from 'react'
+import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, type LucideIcon } from 'lucide-react'
 import type { BranchChange } from '@current-client-bindings/app'
 import { openWebPage } from '../../lib/hostPages'
 import { relativeTime } from '../../lib/relativeTime'
@@ -9,13 +10,19 @@ import './ChangeMarker.scss'
 
 interface ChangeMarkerProps {
   change: BranchChange | undefined
-  // No state square or left inset, where the state is said beside it.
+  // No state icon or left inset, where the state is said beside it.
   plain?: boolean
+}
+
+const STATE_ICONS: Record<string, LucideIcon> = {
+  draft: GitPullRequestDraft,
+  merged: GitMerge,
+  closed: GitPullRequestClosed,
 }
 
 const STATE_LABELS: Record<string, string> = { open: 'open', merged: 'merged', closed: 'closed' }
 
-// The square marker for a branch's merge request / pull request: number,
+// The marker for a branch's merge request / pull request: number,
 // state and CI result when the host is on, the number alone when only Git
 // supplied it. Read from the cache; nothing here makes a request.
 function ChangeMarker({ change, plain = false }: ChangeMarkerProps) {
@@ -23,6 +30,7 @@ function ChangeMarker({ change, plain = false }: ChangeMarkerProps) {
   const number = `${change.prefix}${change.number}`
   const state = change.draft ? 'draft' : (STATE_LABELS[change.state] ?? '')
   const title = [number, change.title, state, change.ci && ciLabel(change.ci)].filter(Boolean).join(' · ')
+  const StateIcon = STATE_ICONS[state] ?? GitPullRequest
   const open = (e: MouseEvent) => {
     e.stopPropagation()
     if (change.webUrl) openWebPage(change.webUrl)
@@ -36,7 +44,7 @@ function ChangeMarker({ change, plain = false }: ChangeMarkerProps) {
         aria-label={title}
         onClick={open}
       >
-        {!plain && <span className="change-marker-square" />}
+        {!plain && <StateIcon size={13} strokeWidth={1.75} className="change-marker-state" aria-hidden="true" />}
         <span className="change-marker-number">{number}</span>
         {change.ci && <CIIcon status={change.ci} size={12} />}
       </button>

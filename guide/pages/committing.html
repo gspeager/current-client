@@ -200,7 +200,7 @@
 <li><strong>Sweeping changes to generated files:</strong> 20 or more in folders like <code>dist/</code> and <code>vendor/</code>.</li>
 <li><strong>Fewer tests</strong> than before, or <strong>tests skipped</strong>. Moving or renaming a test doesn&#39;t count.</li>
 <li><strong>Test expectations changed with the code:</strong> an assertion or expected value removed or rewritten in a test file, such as <code>expect(total).toBe(30)</code> or <code>want := 30</code>, when the same change edits code. A test may pass because it changed, not the code. Changes to tests alone don&#39;t count.</li>
-<li><strong>A checker silenced,</strong> such as <code>eslint-disable</code>, <code>@ts-ignore</code>, <code>nolint</code> or <code>noqa</code>.</li>
+<li><strong>Lint or type checks turned off,</strong> such as <code>eslint-disable</code>, <code>@ts-ignore</code>, <code>nolint</code> or <code>noqa</code>.</li>
 <li><strong>Placeholders left in:</strong> a <code>TODO</code>, <code>FIXME</code>, <code>XXX</code> or <code>HACK</code> comment, or code that stops for lack of an implementation, such as <code>throw new Error(&#39;Not implemented&#39;)</code>, <code>raise NotImplementedError</code> or <code>todo!()</code>.</li>
 <li><strong>CI files</strong> and <strong>agent instructions</strong> changed, such as <code>.github/workflows/</code> or <code>AGENTS.md</code>.</li>
 <li><strong>Database migrations</strong> added, changed or deleted.</li>

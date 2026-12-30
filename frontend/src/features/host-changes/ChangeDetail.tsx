@@ -274,7 +274,11 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
       <dl className="host-change-facts">
         {readiness && readiness.facts.length > 0 ? (
           tileFacts.map((f) => {
-            const level = f.label === 'Checks' && checksFailed ? 'failed' : f.level
+            // Red as in the list, where the author has something to fix.
+            const failed =
+              (f.label === 'Checks' && checksFailed) ||
+              (f.label === 'Reviews' && f.value.startsWith('changes requested'))
+            const level = failed ? 'failed' : f.level
             const Icon = FACT_ICONS[level] ?? CircleHelp
             return (
               <div key={f.label} className={`host-change-tile host-change-tile-${level}`}>

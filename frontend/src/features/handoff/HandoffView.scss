@@ -22,6 +22,13 @@
   }
 }
 
+.handoff-about {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--body-compact);
+}
+
 .handoff-select {
   height: var(--control-md);
   max-width: 280px;
@@ -352,12 +359,14 @@
   color: var(--success);
 }
 
-.handoff-check-attention .handoff-check-value {
-  color: var(--danger);
+.handoff-check-attention .handoff-check-value,
+.handoff-check-attention .handoff-check-value > svg {
+  color: var(--warning);
+}
 
-  > svg {
-    color: var(--danger);
-  }
+.handoff-check-failed .handoff-check-value,
+.handoff-check-failed .handoff-check-value > svg {
+  color: var(--danger);
 }
 
 .handoff-check-detail {

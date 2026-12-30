@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { useMemo, type ReactNode } from 'react'
-import { ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleX, TriangleAlert } from 'lucide-react'
 import {
   ExploreService,
   ReadThroughInfo,
@@ -106,7 +106,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
         </div>
         <button type="button" className="handoff-reading" onClick={() => onView('files')}>
           <span className="handoff-reading-label">
-            {read} of {listed.length} read{again > 0 && ` · ${again} changed again`}
+            {read} of {plural(listed.length, 'file')} read{again > 0 && ` · ${again} changed again`}
           </span>
           <span className="handoff-meter" aria-hidden="true">
             <span style={{ width: `${listed.length ? Math.round((read / listed.length) * 100) : 0}%` }} />
@@ -130,7 +130,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
             <Panel title="How it was built" onOpen={() => onView('files')} open="Files">
               <Commits commits={rework.commits} />
               <p className="handoff-panel-note">
-                {plural(rework.commits.length, 'commit')}
+                Lines written in each of {plural(rework.commits.length, 'commit')}, oldest first
                 {rework.rewritten > 0 &&
                   ` · ${plural(rework.rewritten, 'line')} rewritten along the way, ${Math.round((rework.rewritten / rework.written) * 100)}% of what was written`}
                 {rework.capped && ' · the newest read'}
@@ -159,6 +159,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
               <Check
                 label="Other branches"
                 value={`Conflicts with ${conflicts.branches.length}`}
+                attention
                 detail={conflicts.branches.map((b) => b.branch).join(', ')}
                 onOpen={() => onView('conflicts')}
               />
@@ -270,12 +271,14 @@ interface CheckProps {
   value: string
   detail?: string
   attention?: boolean
+  // Something is wrong now, rather than likely to be later.
+  failed?: boolean
   ok?: boolean
   onOpen?: () => void
 }
 
-function Check({ label, value, detail, attention = false, ok = false, onOpen }: CheckProps) {
-  const Icon = attention ? TriangleAlert : ok ? CircleCheck : null
+function Check({ label, value, detail, attention = false, failed = false, ok = false, onOpen }: CheckProps) {
+  const Icon = failed ? CircleX : attention ? TriangleAlert : ok ? CircleCheck : null
   const content = (
     <>
       <span className="handoff-check-label">{label}</span>
@@ -287,7 +290,10 @@ function Check({ label, value, detail, attention = false, ok = false, onOpen }: 
       {onOpen && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="handoff-check-go" />}
     </>
   )
-  const className = clsx('handoff-check', attention ? 'handoff-check-attention' : ok && 'handoff-check-ok')
+  const className = clsx(
+    'handoff-check',
+    failed ? 'handoff-check-failed' : attention ? 'handoff-check-attention' : ok && 'handoff-check-ok',
+  )
   return (
     <li>
       {onOpen ? (
@@ -321,7 +327,7 @@ function TaskCheck({
           return `${task.name} ${result.passed ? 'passed' : 'failed'}${state}`
         })
         .join(' · ')}
-      attention={ran.some((task) => !results[task.id]!.passed)}
+      failed={ran.some((task) => !results[task.id]!.passed)}
       ok={value === 'Passed'}
     />
   )
@@ -346,9 +352,9 @@ function SecondLookCheck({
   ) : (
     <Check
       label="Second look"
-      value={plural(total, 'thing')}
-      detail={counts.map(({ label, count }) => `${label} ${count}`).join(' · ')}
-      attention={findings.some((f) => f.rule === 'secret')}
+      value={`${plural(total, 'place')} to check`}
+      detail={counts.map(({ label, count }) => `${label}: ${count}`).join(' · ')}
+      failed={findings.some((f) => f.rule === 'secret')}
       onOpen={onOpen}
     />
   )
@@ -363,9 +369,12 @@ function WorktreeCheck({ board, path, onOpen }: { board: BoardInfo; path: string
   return (
     <Check
       label="Worktrees"
-      value={`${count} in flight`}
-      detail={colliding > 0 ? `${colliding} colliding with this one` : 'None collide with this one'}
+      value={
+        colliding > 0 ? `${colliding} ${colliding === 1 ? 'changes' : 'change'} the same files` : 'No files in common'
+      }
+      detail={`${plural(count, 'other worktree')} with work in progress`}
       attention={colliding > 0}
+      ok={colliding === 0}
       onOpen={onOpen}
     />
   )

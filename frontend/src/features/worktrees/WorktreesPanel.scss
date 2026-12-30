@@ -145,6 +145,7 @@
 }
 
 .worktree-row-badge {
+  display: flex;
   flex-shrink: 0;
   color: var(--ink-subtle);
   font: var(--meta-compact);

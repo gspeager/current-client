@@ -1,7 +1,7 @@
 @use '../../styles/patterns';
 
-// PRs are squares, in the color of their state. The lane color of the pill beside it
-// is untouched.
+// The icon has the state's shape and color. The lane color of the pill beside it is
+// untouched.
 .change-marker {
   @include patterns.eased;
 
@@ -35,23 +35,18 @@
   padding-left: 0;
 }
 
-.change-marker-square {
-  width: 8px;
-  height: 8px;
-  border-radius: 25%;
-  border: 1.5px solid var(--ink-subtle);
+.change-marker-state {
+  color: var(--ink-subtle);
 
   [data-state='open'] & {
-    background: var(--success);
-    border-color: var(--success);
+    color: var(--success);
   }
 
   [data-state='merged'] & {
-    background: var(--accent-mark);
-    border-color: var(--accent-mark);
+    color: var(--accent-text);
   }
 
   [data-state='closed'] & {
-    border-color: var(--danger);
+    color: var(--danger);
   }
 }

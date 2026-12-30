@@ -1,5 +1,5 @@
-import clsx from 'clsx'
 import type { ReactNode } from 'react'
+import { Pencil } from 'lucide-react'
 import {
   ActivityService,
   DashboardService,
@@ -86,12 +86,14 @@ function RepoStatStrip({ repoPath, repoVersion, dirty, changedCount = 0, action 
               <span className="repo-stat-strip-label">Branch</span>
               <span className="repo-stat-strip-value repo-stat-strip-branch" title={data[0].currentBranch}>
                 <span className="repo-stat-strip-branch-name">{data[0].currentBranch}</span>
-                <span
-                  className={clsx(
-                    'repo-stat-strip-dot',
-                    dirty ? 'repo-stat-strip-dot-dirty' : 'repo-stat-strip-dot-clean',
-                  )}
-                />
+                {dirty && (
+                  <Pencil
+                    size={13}
+                    strokeWidth={2}
+                    className="repo-stat-strip-dirty"
+                    aria-label="Uncommitted changes"
+                  />
+                )}
               </span>
               {changedCount > 0 && (
                 <span className="repo-stat-strip-note">{plural(changedCount, 'uncommitted file')}</span>

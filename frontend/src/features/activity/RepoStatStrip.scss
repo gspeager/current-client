@@ -61,17 +61,9 @@
   @include patterns.truncate;
 }
 
-.repo-stat-strip-dot {
+.repo-stat-strip-dirty {
   flex-shrink: 0;
-  @include patterns.dot;
-}
-
-.repo-stat-strip-dot-dirty {
-  background: var(--warning);
-}
-
-.repo-stat-strip-dot-clean {
-  background: var(--success);
+  color: var(--warning);
 }
 
 .repo-stat-strip-hint {

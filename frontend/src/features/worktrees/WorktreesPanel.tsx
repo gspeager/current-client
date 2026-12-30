@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSidebarCommand } from '../../lib/sidebarCommands'
-import { BookOpen, Columns3, FolderGit2, FolderOpen, Plus, X } from 'lucide-react'
+import { BookOpen, Check, Columns3, FolderGit2, FolderOpen, Plus, X } from 'lucide-react'
 import { RowActionButtons, useRowMenu, type RowAction } from '../../components/controls/RowActions'
 import {
   BranchService,
@@ -336,7 +336,12 @@ function WorktreesPanel({
                 <FolderGit2 size={14} strokeWidth={1.5} className="worktree-row-icon" />
                 <span className="worktree-row-name">{baseName(w.path)}</span>
                 <span className="worktree-row-branch">{w.branch || `detached ${shortSha(w.head)}`}</span>
-                {w.current && <span className="worktree-row-badge">current</span>}
+                {w.current && (
+                  <span className="worktree-row-badge" title="Open here">
+                    <Check size={14} strokeWidth={2} aria-hidden="true" />
+                    <span className="visually-hidden">current</span>
+                  </span>
+                )}
                 {w.locked && <span className="worktree-row-badge">locked</span>}
                 {w.missing && <span className="worktree-row-badge worktree-row-badge-missing">missing</span>}
                 <RowActionButtons actions={worktreeActions(w)} className="worktree-row-actions" />
