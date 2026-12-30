@@ -3,6 +3,7 @@ package diff
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -60,6 +61,48 @@ func TestNearbyChangesAreStagedApart(t *testing.T) {
 		}
 		if got := gittest.Run(t, dir, "show", ":file.txt"); strings.TrimSpace(got) != original {
 			t.Errorf("unstaging hunk %d left:\n%s", stage, got)
+		}
+	}
+}
+
+// The edit above moves the repeated blocks by one block's height, so a hunk placed by
+// the wrong side's line numbers lands on the next block, which reads the same.
+func TestAHunkInRepeatedTextIsAppliedToItsOwnCopy(t *testing.T) {
+	ctx := context.Background()
+	block := func(on bool) string { return fmt.Sprintf("{\n a\n b\n c\n on: %v\n d\n e\n}\n", on) }
+	file := func(top string, on ...int) string {
+		for i := range 8 {
+			top += block(slices.Contains(on, i))
+		}
+		return top
+	}
+	top := strings.Repeat("top\n", 8)
+
+	for _, c := range []struct {
+		name, before, after, want string
+		apply                     func(ctx context.Context, dir, path, hunk string) error
+		staged                    bool
+	}{
+		{"stage", file(""), file(top, 3, 4), file("", 3), StageHunk, false},
+		{"unstage", file(top, 3, 4), file(""), file("", 3), UnstageHunk, true},
+	} {
+		dir := gittest.InitRepo(t)
+		gittest.CommitFile(t, dir, "f", c.before, "initial")
+		gittest.WriteFile(t, dir, "f", c.after)
+		get := func() (FileDiff, error) { return GetWorkingTreeDiff(ctx, dir, "f", false, false) }
+		if c.staged {
+			gittest.Run(t, dir, "add", "f")
+			get = func() (FileDiff, error) { return GetIndexDiff(ctx, dir, "f", false) }
+		}
+		fd, err := get()
+		if err != nil || len(fd.Hunks) != 3 {
+			t.Fatalf("%s: %d hunks, %v, want 3", c.name, len(fd.Hunks), err)
+		}
+		if err := c.apply(ctx, dir, "f", fd.Hunks[1].Raw); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := gittest.Run(t, dir, "show", ":f"); strings.TrimSpace(got) != strings.TrimSpace(c.want) {
+			t.Errorf("%s: index is\n%s\nwant\n%s", c.name, got, c.want)
 		}
 	}
 }

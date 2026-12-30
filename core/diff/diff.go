@@ -216,6 +216,7 @@ type applyOptions struct {
 }
 
 func applyHunk(ctx context.Context, repoPath, path, hunkText string, opts applyOptions) error {
+	hunkText = alignHunk(hunkText, opts.reverse)
 	oldPath, newPath := patchPaths(ctx, repoPath, path, hunkText, opts)
 	patch := "diff --git a/" + path + " b/" + path + "\n--- " + oldPath + "\n+++ " + newPath + "\n" + hunkText
 
@@ -237,6 +238,25 @@ func applyHunk(ctx context.Context, repoPath, path, hunkText string, opts applyO
 		Stdin: strings.NewReader(patch),
 	})
 	return err
+}
+
+// alignHunk starts both sides of a hunk where the side it's applied to has it. Git
+// looks from the other side's start and takes the nearest match, and that start counts
+// the file's other hunks, which aren't applied: in repeated text it finds the wrong copy.
+func alignHunk(hunkText string, reverse bool) string {
+	m := HunkHeader.FindStringSubmatchIndex(hunkText)
+	if m == nil {
+		return hunkText
+	}
+	oldStart, newStart := hunkText[m[2]:m[3]], hunkText[m[6]:m[7]]
+	// A side with no lines starts at 0.
+	if oldStart == "0" || newStart == "0" {
+		return hunkText
+	}
+	if reverse {
+		return hunkText[:m[2]] + newStart + hunkText[m[3]:]
+	}
+	return hunkText[:m[6]] + oldStart + hunkText[m[7]:]
 }
 
 // patchPaths names a side of the patch /dev/null when the file doesn't exist
