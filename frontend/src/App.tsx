@@ -114,6 +114,8 @@ export interface AppProps {
   hideExplore?: boolean
   // False for a host app that asks about turning on a host's integration in its own words.
   hostPrompt?: boolean
+  // For the app that has the window to itself: Settings then has a text size, which zooms all of it.
+  ownsWindow?: boolean
   handle?: Ref<CurrentClientAppHandle>
 }
 const SIDEBAR_KEYS: [string, SidebarCommand][] = [
@@ -129,6 +131,7 @@ const CHANGES_KEYS: [string, ChangesCommand][] = [
   ['mod+shift+Enter', 'commit-and-push'],
   ['mod+shift+E', 'open-in-editor'],
 ]
+const IN_COMPOSER: ChangesCommand[] = ['write-message', 'amend', 'commit-and-push']
 
 function App({
   headerAccessory,
@@ -138,6 +141,7 @@ function App({
   hideTerminal = false,
   hideExplore = false,
   hostPrompt = true,
+  ownsWindow = false,
   handle,
 }: AppProps = {}) {
   const {
@@ -174,7 +178,7 @@ function App({
   const changes = useBranchChanges(viewPath ?? '', repoVersion)
   const { lastFetchedAt, reloadLastFetchTime } = useLastFetchTime(viewPath)
   const navWidth = useResizableWidth('pane-width-nav', 248, 180, 400)
-  const settings = useSettings()
+  const settings = useSettings(ownsWindow)
   const prefs = settings.values
 
   // Per repository: another repository starts without them.
@@ -345,6 +349,7 @@ function App({
     // From another view only the message is gone to; the rest act on what Changes shows.
     if (
       command &&
+      commandOnMac(e) &&
       repo.repoPath &&
       (command === 'write-message' || activeTab === 'working-copy') &&
       !document.querySelector('.modal-panel')
@@ -556,6 +561,8 @@ function App({
   const [changesCommands] = useState(createChangesCommands)
   const requestChanges = (command: ChangesCommand) => {
     changeTab('working-copy')
+    // An expanded diff hides the commit message.
+    if (prefs.diffExpanded && IN_COMPOSER.includes(command)) settings.setDiffExpanded(false)
     requestAnimationFrame(() => changesCommands.run(command))
   }
   // Host rows the Inbox hasn't shown: counted after each refresh, and again
@@ -611,6 +618,7 @@ function App({
 
   const settingsPanel = settingsOpen && (
     <SettingsPanel
+      textSize={ownsWindow}
       settings={settings}
       repoPath={repo.repoPath}
       repoPaths={repo.tabs}

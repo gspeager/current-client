@@ -48,6 +48,7 @@ interface SettingsPanelProps {
   hostIntegration?: boolean
   // false when an embedding app has its own releases page and version.
   updateCheck?: boolean
+  textSize?: boolean
   // The group to open on, such as from the palette.
   initialGroup?: string | null
   onClose: () => void
@@ -97,6 +98,7 @@ function SettingsPanel({
   repoPaths = NO_REPOS,
   hostIntegration = true,
   updateCheck = true,
+  textSize = false,
   initialGroup = null,
   onClose,
   onHostsChanged,
@@ -195,20 +197,25 @@ function SettingsPanel({
                   ]}
                 />
               </SettingsRow>
-              <SettingsRow label="Text size" hint="Enlarges the whole window. Views fold as they do in a narrower one.">
-                <select
-                  className="settings-field"
-                  aria-label="Text size"
-                  value={values.textSize || 100}
-                  onChange={(e) => setTextSize(Number(e.target.value))}
+              {textSize && (
+                <SettingsRow
+                  label="Text size"
+                  hint="Enlarges the whole window. Views fold as they do in a narrower one."
                 >
-                  {TEXT_SIZES.map((size) => (
-                    <option key={size} value={size}>
-                      {size}%
-                    </option>
-                  ))}
-                </select>
-              </SettingsRow>
+                  <select
+                    className="settings-field"
+                    aria-label="Text size"
+                    value={values.textSize || 100}
+                    onChange={(e) => setTextSize(Number(e.target.value))}
+                  >
+                    {TEXT_SIZES.map((size) => (
+                      <option key={size} value={size}>
+                        {size}%
+                      </option>
+                    ))}
+                  </select>
+                </SettingsRow>
+              )}
               <SettingsRow label="Density" hint="How tightly History, the file list and the sidebar pack their rows.">
                 <SegmentedControl
                   label="Density"

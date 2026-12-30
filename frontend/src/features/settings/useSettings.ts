@@ -20,7 +20,7 @@ function applyTheme(root: HTMLElement, theme: string, titleBar: boolean) {
   if (titleBar) PlatformService.SetDarkTitleBar(!light).catch(() => undefined)
 }
 
-export function useSettings() {
+export function useSettings(ownsWindow = false) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [resetNotice, setResetNotice] = useState('')
@@ -51,8 +51,8 @@ export function useSettings() {
   }, [root, density])
 
   useEffect(() => {
-    if (active && textSize) Window.SetZoom(textSize / 100).catch(() => undefined)
-  }, [active, textSize])
+    if (ownsWindow && textSize) Window.SetZoom(textSize / 100).catch(() => undefined)
+  }, [ownsWindow, textSize])
 
   // Every setting with Go's zero value until they load, so callers need no fallbacks.
   const values = useMemo(() => new Settings(settings ?? {}), [settings])
