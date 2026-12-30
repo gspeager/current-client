@@ -257,6 +257,10 @@
   color: var(--success);
 }
 
+.host-change-verdict-failed .host-change-verdict-text {
+  color: var(--danger);
+}
+
 .host-change-verdict-warn .host-change-verdict-text {
   color: var(--warning);
 }

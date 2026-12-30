@@ -41,6 +41,8 @@ interface BranchRowProps {
   overlap?: OverlapInfo
   checkingOut: boolean
   onCheckout: () => void
+  // Selects the tip in History, while that is the view.
+  onShowTip?: () => void
   onOpenWorktree: () => void
   onMenu: (e: MouseEvent | KeyboardEvent) => void
 }
@@ -60,6 +62,7 @@ function BranchRow({
   overlap,
   checkingOut,
   onCheckout,
+  onShowTip,
   onOpenWorktree,
   onMenu,
 }: BranchRowProps) {
@@ -96,6 +99,7 @@ function BranchRow({
   return (
     <li
       className={clsx('branch-row', b.current && 'branch-row-current', isBlocked && 'branch-row-blocked')}
+      onClick={(e) => e.detail === 1 && !(e.target as Element).closest('button, a') && onShowTip?.()}
       onDoubleClick={activate}
       onContextMenu={onMenu}
       role="row"
@@ -107,8 +111,8 @@ function BranchRow({
         isBlocked
           ? blocked
           : b.current
-            ? summary
-            : `${summary}\nDouble-click to ${elsewhere ? 'open its worktree' : 'check out'}`
+            ? summary + (onShowTip ? '\nClick to find it in the graph' : '')
+            : `${summary}\n${onShowTip ? 'Click to find it in the graph, double-click' : 'Double-click'} to ${elsewhere ? 'open its worktree' : 'check out'}`
       }
       onKeyDown={rowKeyDown(activate, onMenu)}
     >

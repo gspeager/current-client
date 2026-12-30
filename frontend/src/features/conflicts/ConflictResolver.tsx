@@ -181,7 +181,7 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
     const takeButton = (value: Take, label: string, title?: string, key?: string) => (
       <button
         type="button"
-        className="conflict-use"
+        className={clsx('conflict-use', value === 'theirs-ours' && 'conflict-use-quiet')}
         aria-pressed={choice?.take === value}
         disabled={disabled}
         title={title}
@@ -229,7 +229,7 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
               </span>
               <button
                 type="button"
-                className="conflict-use"
+                className={clsx('conflict-use', isCurrent && 'conflict-accept')}
                 disabled={disabled}
                 onClick={() => take(i, part.proposal?.take as Take)}
               >

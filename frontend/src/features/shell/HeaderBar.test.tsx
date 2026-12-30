@@ -314,14 +314,17 @@ describe('HeaderBar user menu', () => {
   const labels = async () => [...(await menu()).querySelectorAll('button')].map((b) => b.textContent)
   const ada = (color: string) => ({ name: 'Ada', email: 'ada@example.com', initials: 'AD', color }) as never
 
-  it('opens the Inbox, Settings and the guide, with the Inbox count on the initials', async () => {
+  it('opens Settings and the guide, and the Inbox from its own button with its count', async () => {
     const handlers = { onOpenInbox: vi.fn(), onOpenSettings: vi.fn(), onOpenGuide: vi.fn() }
     renderHeader({ ...handlers, inboxUnseen: 3 })
-    const initials = screen.getByRole('button', { name: 'User menu, 3 new in the Inbox' })
-    expect(initials).toHaveTextContent('3')
+    const inbox = screen.getByRole('button', { name: 'Inbox, 3 new' })
+    expect(inbox).toHaveTextContent('3')
+    await userEvent.click(inbox)
+    expect(handlers.onOpenInbox).toHaveBeenCalledOnce()
+
+    const initials = screen.getByRole('button', { name: 'User menu' })
 
     for (const [item, opened] of [
-      ['Inbox (3 new)', handlers.onOpenInbox],
       ['Settings', handlers.onOpenSettings],
       ['User guide', handlers.onOpenGuide],
     ] as const) {
@@ -334,7 +337,7 @@ describe('HeaderBar user menu', () => {
   it('leaves out what it can’t open: the guide, and a color for nobody', async () => {
     renderHeader({ onOpenInbox: vi.fn() })
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }))
-    expect(await labels()).toEqual(['Inbox', 'Settings'])
+    expect(await labels()).toEqual(['Settings'])
   })
 
   it('closes on a second click', async () => {

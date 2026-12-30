@@ -55,7 +55,7 @@
     --ring-offset: initial;
 
     background: var(--surface-raised);
-    border: var(--border-line);
+    border: 1px solid var(--line-strong);
     color: var(--ink);
 
     &:hover:not(:disabled) {
@@ -64,7 +64,7 @@
   }
 
   .split-button-toggle {
-    border-left-color: var(--line);
+    border-left-color: var(--line-strong);
   }
 }
 

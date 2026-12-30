@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GraphNode, RefInfo } from '@current-client-bindings/app'
-import { assignLaneColors, laneNeighbors, ownerBranch } from './laneOwners'
+import { assignLaneColors, ownerBranch } from './laneOwners'
 
 const node = (sha: string, lane: number, parentLanes: number[], convergingLanes: number[] = []) =>
   ({ sha, lane, parentLanes, convergingLanes, passThrough: [], hasChild: false }) as unknown as GraphNode
@@ -78,20 +78,5 @@ describe('assignLaneColors', () => {
     const rows = assignLaneColors([node('a', 0, [0, 2])], () => undefined, undefined, branchColor, laneColor)
     expect(rows[0].node).toBe('lane:0')
     expect(rows[0].after.get(2)).toBe('lane:2')
-  })
-})
-
-describe('laneNeighbors', () => {
-  it('pairs branches on adjacent lanes, with null for HEAD', () => {
-    const refs: Record<string, RefInfo[]> = {
-      a: [ref('branch', 'cur')],
-      b: [ref('branch', 'x')],
-      c: [ref('branch', 'y')],
-    }
-    const nodes = [node('a', 0, [0]), node('b', 1, [1]), node('c', 2, [2])]
-    expect(laneNeighbors(nodes, (sha) => refs[sha], 'cur')).toEqual([
-      ['x', 'y'],
-      ['x', null],
-    ])
   })
 })

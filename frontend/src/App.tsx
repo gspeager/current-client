@@ -26,7 +26,8 @@ import { appPaletteActions } from './features/shell/appPaletteActions'
 import { useNavigation } from './features/shell/useNavigation'
 import { useWorkspaceActions } from './features/shell/useWorkspaceActions'
 import type { ActionResult } from './lib/actionResult'
-import { assignLaneSlots, toLaneThemeName, type LaneNeighbors } from './lib/laneColor'
+import { toLaneThemeName } from './lib/laneColor'
+import { useLaneSlots } from './lib/useLaneSlots'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
 import {
@@ -443,15 +444,7 @@ function App({
     'handoff',
     'changelog',
   ]
-  const [laneNeighbors, setLaneNeighbors] = useState<LaneNeighbors>([])
-  const laneSlots = useMemo(
-    () =>
-      assignLaneSlots(
-        (localBranches ?? []).map((b) => b.name),
-        laneNeighbors,
-      ),
-    [localBranches, laneNeighbors],
-  )
+  const laneSlots = useLaneSlots(repo.repoPath ?? '', localBranches)
   const activeTab =
     (rememberedTab === 'changes' && !changesLabel) ||
     (rememberedTab === 'issues' && !issuesOn) ||
@@ -674,6 +667,7 @@ function App({
     createIssue: issueActions.create,
     requestCreateChange,
     openShortcuts: () => setShortcutsOpen(true),
+    openHead: () => void openRevision(repoPath, 'HEAD', null).catch(() => undefined),
     openReadThrough: (ref) => openReadThrough({ ref }),
     openInbox: () => setInboxOpen(true),
     openStandup: () => setStandupOpen(true),
@@ -740,6 +734,7 @@ function App({
           active={activeTab}
           onChange={changeTab}
           changesLabel={changesLabel}
+          toReviewCount={host.toReviewCount}
           issueCount={host.issueCount}
           hideExplore={hideExplore}
           offHost={host.offHost}
@@ -854,6 +849,7 @@ function App({
             onOpenChange={openChange}
             onOpenFile={openWorkingFile}
             onCreateChange={requestCreateChange}
+            inHistory={activeTab === 'history'}
             onOpenRepository={repo.openRecent}
             onOpenWorktreeBoard={() => openHandoff('worktrees')}
             addedWorktree={addedWorktrees[repo.repoPath] ?? null}
@@ -919,7 +915,6 @@ function App({
                     remember({ selectedCommitSha: sha, selectedRangeEnd: rangeEnd })
                   }
                   currentBranch={currentBranch}
-                  onLaneNeighbors={setLaneNeighbors}
                 />
               </KeepAlive>
               {changesLabel && (
@@ -1069,6 +1064,7 @@ function App({
           integration={integration}
           lastFetchedAt={lastFetchedAt}
           offline={settings.values.offline}
+          policyError={prefs.policyError}
           onOpenSettings={openSettings}
         />
       </div>

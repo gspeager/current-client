@@ -72,6 +72,7 @@ interface NavPaneProps {
   onOpenChange?: (number: number) => void
   onOpenFile?: (path: string) => void
   onCreateChange?: (branch: string) => void
+  inHistory?: boolean
   commands: SidebarCommands
   // Opens a repository (such as a worktree or submodule) as a tab.
   onOpenRepository: (path: string) => Promise<string | void>
@@ -172,6 +173,7 @@ function NavPane({
   onOpenChange,
   onOpenFile,
   onCreateChange,
+  inHistory,
   commands,
 }: NavPaneProps) {
   const sections = useSidebarSections(repoPath)
@@ -273,6 +275,7 @@ function NavPane({
               onBranchChanged={onBranchChanged}
               onOpenRepository={onOpenRepository}
               onCreateChange={onCreateChange}
+              inHistory={inHistory}
             />
           </section>
 

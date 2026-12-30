@@ -97,7 +97,7 @@ const opened = async () => {
 describe('the overview', () => {
   it('totals the change and groups its files, tests beside their code', async () => {
     await opened()
-    expect(headline()).toHaveTextContent('3 files · +6 -3 · Added 1 · Modified 2 · Tests 1 · Lockfiles 1')
+    expect(headline()).toHaveTextContent('3 files · +6 −3 · Added 1 · Modified 2 · Tests 1 · Lockfiles 1')
     const src = within(screen.getByRole('region', { name: 'src' }))
     expect(src.getAllByRole('checkbox').map((c) => c.getAttribute('aria-label'))).toEqual([
       'Read src/a.ts',
@@ -184,7 +184,7 @@ describe('since last read', () => {
   it('counts the files changed again, and says so on each', async () => {
     vi.mocked(ReadThroughService.Open).mockResolvedValue(mixed())
     render(open())
-    expect(await screen.findByText('1 of 3 read · 2 changed again')).toBeInTheDocument()
+    expect(await screen.findByText('1 of 3 read · 2 changed')).toBeInTheDocument()
     expect(listedFiles()).toEqual(['Read src/a.ts', 'Read src/b.ts', 'Read src/c.ts'])
     expect(screen.getAllByText('again')).toHaveLength(1)
     expect(screen.getByTitle('Changed since it was read: +1 -0.')).toBeInTheDocument()
@@ -193,7 +193,7 @@ describe('since last read', () => {
   it('lists what is unread or changed since, with the lines that changed', async () => {
     await inSince()
     expect(listedFiles()).toEqual(['Read old.txt', 'Read src/a.ts', 'Read src/c.ts'])
-    expect(headline()).toHaveTextContent('3 files · +3 -5')
+    expect(headline()).toHaveTextContent('3 files · +3 −5')
     await userEvent.click(screen.getByRole('button', { name: /^a\.ts/ }))
     expect(await screen.findByText('added since')).toBeInTheDocument()
     expect(ReadThroughService.SinceDiff).toHaveBeenCalledWith(
@@ -403,7 +403,7 @@ describe('before it goes', () => {
 
   it('says when the change merges cleanly, and hides where Git cannot tell', async () => {
     const { unmount } = await opened()
-    expect(await screen.findByText('Merges into main cleanly')).toBeInTheDocument()
+    expect(await screen.findByText('Clean into main')).toBeInTheDocument()
     unmount()
     vi.mocked(ReadThroughService.Conflicts).mockResolvedValue(new ReadThroughConflicts({ supported: false }))
     await opened()
@@ -444,7 +444,7 @@ describe('before it goes', () => {
 
   it('has no tasks where the change is not checked out', async () => {
     await opened()
-    await screen.findByText('Merges into main cleanly')
+    await screen.findByText('Clean into main')
     expect(TaskService.List).not.toHaveBeenCalled()
     expect(screen.queryByRole('region', { name: 'Tasks' })).not.toBeInTheDocument()
   })

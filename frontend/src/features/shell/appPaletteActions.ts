@@ -59,6 +59,7 @@ interface AppPaletteOptions {
   createIssue: (() => void) | undefined
   requestCreateChange: ((branch: string) => void) | undefined
   openShortcuts: () => void
+  openHead: () => void
   openReadThrough: (ref: string) => void
   openInbox: () => void
   openStandup: () => void
@@ -87,6 +88,7 @@ export function appPaletteActions({
   createIssue,
   requestCreateChange,
   openShortcuts,
+  openHead,
   openReadThrough,
   openInbox,
   openStandup,
@@ -112,6 +114,14 @@ export function appPaletteActions({
       icon: GitCommitVertical,
       keywords: ['log', 'graph', 'commits', 'cherry-pick', 'revert', 'reset', 'blame', 'rebase'],
       run: () => changeTab('history'),
+    },
+    {
+      id: 'show-head',
+      label: 'Show HEAD in History',
+      section: 'Views',
+      icon: GitCommitVertical,
+      keywords: ['go to', 'current commit', 'tip', 'graph'],
+      run: openHead,
     },
     ...(currentBranch
       ? [

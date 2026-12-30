@@ -1,4 +1,5 @@
 import { CircleCheck, CircleDashed, CircleMinus, CircleSlash, CircleX, Clock, type LucideIcon } from 'lucide-react'
+import { capitalize } from '../../lib/text'
 import './CIIcon.scss'
 
 // One map for every place that shows a CI result, so the mark, the PR
@@ -14,6 +15,11 @@ const STATUSES: Record<string, { icon: LucideIcon; label: string }> = {
 
 export function ciLabel(status: string): string {
   return STATUSES[status]?.label ?? `CI ${status}`
+}
+
+// The status alone, for a list that is all checks.
+export function ciWord(status: string): string {
+  return capitalize(ciLabel(status).replace(/^CI /, ''))
 }
 
 export function CIIcon({ status, size = 14 }: { status: string; size?: number }) {

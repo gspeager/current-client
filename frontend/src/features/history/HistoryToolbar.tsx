@@ -65,6 +65,7 @@ function HistoryToolbar({
           className="history-toolbar-search"
           type="search"
           placeholder="Search commits"
+          aria-label="Search commits"
           aria-describedby="history-search-hint"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
@@ -109,7 +110,7 @@ function HistoryToolbar({
         </summary>
         <div className="history-toolbar-filters-menu">
           <label className="history-toolbar-filters-row">
-            <span>Time</span>
+            <span>Since</span>
             <select
               className="history-toolbar-filter"
               value={since}

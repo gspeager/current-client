@@ -39,9 +39,8 @@ function OverviewCommits({
           <li key={commit.sha} className="host-change-commit">
             <span className="host-change-commit-subject">{commit.subject}</span>
             <span className="host-change-commit-sha">{shortSha(commit.sha)}</span>
-            <span className="host-change-commit-meta">
-              {commit.authorName} · {relativeTime(new Date(commit.date))}
-            </span>
+            <span className="host-change-commit-author">{commit.authorName}</span>
+            <span className="host-change-commit-meta">{relativeTime(new Date(commit.date))}</span>
           </li>
         ))}
       </ul>

@@ -316,9 +316,6 @@ function HeaderBar({
   const closeTab = onCloseTab ?? repo.closeTab
 
   const userMenuItems: ContextMenuItem[] = [
-    ...(onOpenInbox
-      ? [{ label: inboxUnseen > 0 ? `Inbox (${inboxUnseen} new)` : 'Inbox', icon: Inbox, onClick: onOpenInbox }]
-      : []),
     { label: 'Settings', icon: Settings, onClick: () => onOpenSettings() },
     ...(onOpenGuide ? [{ label: 'User guide', icon: BookText, onClick: onOpenGuide }] : []),
     ...(user.name || user.email
@@ -555,10 +552,23 @@ function HeaderBar({
 
       {accessory}
 
+      {onOpenInbox && (
+        <button
+          type="button"
+          className="header-bar-icon-button"
+          aria-label={inboxUnseen > 0 ? `Inbox, ${inboxUnseen} new` : 'Inbox'}
+          title="Inbox"
+          onClick={onOpenInbox}
+        >
+          <Inbox size={16} strokeWidth={1.75} />
+          {inboxUnseen > 0 && <span className="header-bar-inbox-count">{inboxUnseen}</span>}
+        </button>
+      )}
+
       <button
         type="button"
         className="header-bar-user"
-        aria-label={inboxUnseen > 0 ? `User menu, ${inboxUnseen} new in the Inbox` : 'User menu'}
+        aria-label="User menu"
         aria-haspopup="menu"
         aria-expanded={userMenu !== null}
         // Or the menu closes itself on the press, and the click opens it again.
@@ -569,7 +579,6 @@ function HeaderBar({
         }}
       >
         <IdentityBadge identity={user} name={user.name} email={user.email} size={30} />
-        {inboxUnseen > 0 && <span className="header-bar-user-count">{inboxUnseen}</span>}
       </button>
       {userMenu && <ContextMenu state={userMenu} onClose={() => setUserMenu(null)} />}
       {badgeColorOpen && <BadgeColorDialog user={user} onClose={() => setBadgeColorOpen(false)} />}

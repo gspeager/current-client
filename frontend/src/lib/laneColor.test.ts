@@ -45,13 +45,18 @@ describe('branchColor', () => {
 })
 
 describe('assignLaneSlots', () => {
-  it('gives branches drawn side by side different colors, whatever their names', () => {
-    const names = Array.from({ length: 30 }, (_, i) => `branch-${i}`)
-    const neighbors = names.slice(1).map((name, i): [string, string | null] => [names[i], name])
-    const slots = assignLaneSlots(names, [...neighbors, ['branch-4', null]])
-    for (const [a, b] of neighbors) expect(slots.get(a), `${a} ${b}`).not.toBe(slots.get(b!))
-    // --person-3 is close to HEAD's blue.
-    expect(LANE_THEMES.default[1 + slots.get('branch-4')!]).not.toBe('var(--person-3)')
+  const names = Array.from({ length: 20 }, (_, i) => `branch-${i}`)
+
+  it('gives branches worked on at the same time different colors', () => {
+    const slots = assignLaneSlots(names)
+    names.slice(1).forEach((name, i) => expect(slots.get(name), name).not.toBe(slots.get(names[i])))
+  })
+
+  it('leaves every branch its color as others come and go', () => {
+    const before = assignLaneSlots(names)
+    const after = assignLaneSlots(['a-new-one', ...names.slice(3)], Object.fromEntries(before))
+    for (const name of names.slice(3)) expect(after.get(name), name).toBe(before.get(name))
+    expect(after.get('a-new-one')).toBeDefined()
   })
 })
 

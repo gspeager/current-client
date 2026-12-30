@@ -11,6 +11,7 @@ import {
 } from '@current-client-bindings/app'
 import { useDialogs } from '../../lib/useDialogs'
 import CompareModal from '../history/CompareModal'
+import { useOpenCommit } from '../../lib/openCommit'
 import { useOpenReadThrough } from '../../lib/readThrough'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import { useRowMenu } from '../../components/controls/RowActions'
@@ -57,6 +58,8 @@ interface BranchSidebarProps {
   // Opens a branch's worktree as a tab; gives nothing back when it can't.
   onOpenRepository: (path: string) => Promise<string | void>
   onCreateChange?: (branch: string) => void
+  // Whether History is the view, where clicking a branch finds its tip.
+  inHistory?: boolean
 }
 
 function BranchSidebar({
@@ -68,10 +71,12 @@ function BranchSidebar({
   onBranchChanged,
   onOpenRepository,
   onCreateChange,
+  inHistory = false,
 }: BranchSidebarProps) {
   useClockTick()
   const { branchColor } = useLaneColors()
   const { confirm } = useDialogs()
+  const openCommit = useOpenCommit()
   const {
     data: branches,
     error: loadError,
@@ -205,6 +210,7 @@ function BranchSidebar({
         worktreeOf(b)
           ? { label: 'Open worktree', onClick: () => void openWorktree(worktreeOf(b)) }
           : { label: 'Check out', onClick: () => actions.checkout(b.name), disabled: b.current || !!blocked },
+        ...(openCommit && b.tip ? [{ label: 'Show in History', onClick: () => openCommit(b.tip) }] : []),
         ...(b.current
           ? [
               ...(defaultBranch && defaultBranch !== b.name
@@ -346,6 +352,7 @@ function BranchSidebar({
       overlap={overlapFor.get(b.name)}
       checkingOut={actions.checkingOut === b.name}
       onCheckout={() => actions.checkout(b.name)}
+      onShowTip={inHistory && openCommit && b.tip ? () => openCommit(b.tip) : undefined}
       onOpenWorktree={() => void openWorktree(b.worktreePath)}
       onMenu={branchContextMenu(b)}
     />

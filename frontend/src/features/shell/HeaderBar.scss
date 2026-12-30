@@ -41,11 +41,11 @@
   }
 }
 
-// On the badge's corner, so it arriving moves nothing.
-.header-bar-user-count {
+// On the icon's corner, so it arriving moves nothing.
+.header-bar-inbox-count {
   position: absolute;
-  top: -6px;
-  right: -8px;
+  top: -2px;
+  right: -4px;
   min-width: 14px;
   height: 14px;
   padding: 0 var(--space-half);

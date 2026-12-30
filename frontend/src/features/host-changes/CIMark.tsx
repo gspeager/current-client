@@ -9,7 +9,7 @@ import { openWebPage } from '../../lib/hostPages'
 import { useAsyncData } from '../../lib/useAsyncData'
 import './CIMark.scss'
 import { useHostLogo } from '../../components/git/hostLogos'
-import { CIIcon, ciLabel } from '../../components/git/CIIcon'
+import { CIIcon, ciLabel, ciWord } from '../../components/git/CIIcon'
 
 interface CIMarkProps {
   repoPath: string
@@ -69,7 +69,9 @@ function CICard({ repoPath, mark, label }: { repoPath: string; mark: CIMarkInfo;
         <p className="hover-card-line hover-card-data">{failed.map((job) => job.name).join(', ')}</p>
       )}
       <p className="hover-card-line hover-card-muted">
-        {jobs?.length ? `${jobs.length} jobs${total > 0 ? ` · ${formatDuration(total)}` : ''}` : 'Click for the jobs.'}
+        {jobs?.length
+          ? `${jobs.length} jobs${total > 0 ? ` · ${formatDuration(total)}` : ''}`
+          : 'Open it for the jobs.'}
       </p>
     </>
   )
@@ -209,7 +211,7 @@ function JobCells({ job, withStatus = false }: { job: Job; withStatus?: boolean 
       <CIIcon status={job.status} />
       <span className="ci-job-name">{job.name}</span>
       <span className="ci-job-stage">{job.stage}</span>
-      {withStatus && <span className={`ci-job-status ci-job-status-${job.status}`}>{job.status}</span>}
+      {withStatus && <span className={`ci-job-status ci-job-status-${job.status}`}>{ciWord(job.status)}</span>}
       <span className="ci-job-duration">{formatDuration(job.duration)}</span>
     </>
   )

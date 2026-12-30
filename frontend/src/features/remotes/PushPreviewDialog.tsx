@@ -262,7 +262,10 @@ function PushPreviewDialog({
           Nothing was contacted to read this.
         </p>
         <DialogActions onCancel={() => onSettle(false)} onConfirm={() => onSettle(true)} destructive={destructive}>
-          {confirmLabel ?? (p.commitCount > 0 ? `Push ${plural(p.commitCount, 'commit')}` : 'Push')}
+          {confirmLabel ??
+            (p.commitCount > 0
+              ? `Push ${plural(p.commitCount, 'commit')}${p.defaultBranch ? ` to ${p.remoteBranch}` : ''}`
+              : 'Push')}
         </DialogActions>
       </div>
     </Modal>

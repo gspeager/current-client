@@ -20,8 +20,7 @@
 .conflict-headers,
 .conflict-columns {
   display: grid;
-  // The result is most often one of the sides, or not chosen yet.
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .conflict-headers {
@@ -201,6 +200,15 @@
   margin-left: auto;
 }
 
+// Only the current conflict's choices are drawn as buttons, and what's rarer steps back there too.
+.conflict-base-toggle,
+.conflict-use-quiet,
+.conflict-part:not(.conflict-part-current, :hover) .conflict-use:not([aria-pressed='true']) {
+  background: none;
+  border-color: transparent;
+  color: var(--ink-muted);
+}
+
 .conflict-proposal {
   min-width: 0;
 }
@@ -243,6 +251,24 @@
     background: var(--accent-soft);
     border-color: var(--accent-mark);
     color: var(--accent-text);
+  }
+}
+
+.conflict-accept {
+  @include patterns.filled-ring;
+
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  kbd {
+    border-color: currentcolor;
+    background: none;
+    color: inherit;
   }
 }
 

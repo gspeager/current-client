@@ -32,8 +32,8 @@ import '../../components/chrome/dialog.scss'
 import './WorktreeBoard.scss'
 
 const UNPREDICTED: Record<string, string> = {
-  git: 'Predicting collisions needs Git 2.38 or newer.',
-  partial: 'Collisions aren’t predicted in a partial clone, where merging fetches what was left out.',
+  git: 'Predicting conflicts needs Git 2.38 or newer.',
+  partial: 'Conflicts aren’t predicted in a partial clone, where merging fetches what was left out.',
 }
 
 interface WorktreeBoardProps {
@@ -448,10 +448,10 @@ function Collisions({ board, names }: { board: BoardInfo; names: string[] }) {
   }
   const [a, b] = (selected ?? []).map((name) => names.indexOf(name))
   return (
-    <section className="worktree-board-collisions" aria-label="Collisions">
-      <h3 className="worktree-column-name">Collisions</h3>
+    <section className="worktree-board-collisions" aria-label="Conflicts">
+      <h3 className="worktree-column-name">Conflicts</h3>
       <ConflictGrid
-        label="Collisions between worktrees, uncommitted work included"
+        label="Conflicts between worktrees, uncommitted work included"
         names={names}
         cell={cell}
         selected={selected && a >= 0 && b >= 0 ? [a, b] : null}

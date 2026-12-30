@@ -212,6 +212,8 @@ func (s *BranchService) CurrentBranchStatus(repoPath string) (BranchStatusInfo, 
 
 // MergedBranchInfo is a local branch whose work is already in Base, found
 // with Git alone, or merged on the host when the cache knows that.
+var longLived = map[string]bool{"develop": true, "dev": true, "staging": true, "production": true, "release": true}
+
 type MergedBranchInfo struct {
 	Name     string `json:"name"`
 	Current  bool   `json:"current"`
@@ -219,6 +221,8 @@ type MergedBranchInfo struct {
 	Tip      string `json:"tip"`
 	// Newer means the branch has commits past what was merged.
 	Newer bool `json:"newer"`
+	// LongLived is a branch most teams keep on purpose, such as develop.
+	LongLived bool `json:"longLived"`
 	// Number is the host's change that merged it, 0 when Git alone found it.
 	Number int    `json:"number"`
 	Prefix string `json:"prefix"`
@@ -245,7 +249,7 @@ func (s *BranchService) MergedBranches(repoPath string) (MergedBranches, error) 
 	for _, b := range report.Branches {
 		listed[b.Name] = len(result.Branches)
 		result.Branches = append(result.Branches, MergedBranchInfo{
-			Name: b.Name, Current: b.Current, Upstream: b.Upstream, Tip: b.Tip, Newer: b.Newer,
+			Name: b.Name, Current: b.Current, Upstream: b.Upstream, Tip: b.Tip, Newer: b.Newer, LongLived: longLived[b.Name],
 		})
 	}
 	onHost := mergedOnHost(repoPath)

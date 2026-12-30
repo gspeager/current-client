@@ -21,6 +21,8 @@ interface TabBarProps {
   conflictCount?: number
   // Issues assigned to the user while a host or tracker lists them; null hides the tab.
   issueCount?: number | null
+  // Open changes waiting on the user's review.
+  toReviewCount?: number
   // A host a remote points at whose integration is off (and not locked off):
   // its tabs show dimmed and open its settings, so the features can be found.
   offHost?: { hostname: string; changesLabel: string } | null
@@ -37,6 +39,7 @@ function TabBar({
   changedCount = 0,
   conflictCount = 0,
   issueCount = null,
+  toReviewCount = 0,
   offHost = null,
   onOffHost,
   hideExplore = false,
@@ -105,9 +108,11 @@ function TabBar({
           active={active === 'changes'}
           onClick={() => onChange('changes')}
           shortcut={issueCount === null ? 'mod+3' : 'mod+4'}
+          label={toReviewCount > 0 ? `${changesLabel}, ${toReviewCount} to review` : changesLabel}
         >
           <GitPullRequest size={14} strokeWidth={1.75} aria-hidden="true" />
           {changesLabel}
+          <span className="tab-count tab-count-kept">{toReviewCount > 0 ? toReviewCount : ''}</span>
         </Tab>
       )}
       {offHost && !changesLabel && onOffHost && (

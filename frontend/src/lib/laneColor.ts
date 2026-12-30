@@ -27,9 +27,6 @@ const SLOTS = LANE_THEMES.default.length - 1
 // --person-3, close to the accent.
 const BLUE_SLOT = 2
 
-// Pairs of branches on adjacent lanes; null is HEAD's.
-export type LaneNeighbors = [string, string | null][]
-
 function nameHash(name: string): number {
   let hash = 0
   for (let i = 0; i < name.length; i++) {
@@ -38,24 +35,21 @@ function nameHash(name: string): number {
   return hash
 }
 
-// Spreads a repository's branches across the colors: each, in name order,
-// takes its hashed color unless another color is less used. Stable for a given
-// set of names, and a new branch moves few others. Branches drawn side by side
-// in the graph get different colors; next to HEAD's, so does the blue one.
-export function assignLaneSlots(names: string[], neighbors: LaneNeighbors = []): Map<string, number> {
-  const beside = (name: string) => neighbors.flatMap(([a, b]) => (a === name ? [b] : b === name ? [a] : []))
-  const uses = new Array<number>(SLOTS).fill(0)
+// Gives each branch a color once: kept is what earlier calls gave, and stays.
+// The rest, newest first, take the least used one, so branches worked on at the
+// same time, which the graph draws side by side, differ. The blue close to
+// HEAD's comes last.
+export function assignLaneSlots(names: string[], kept: Record<string, number> = {}): Map<string, number> {
   const slots = new Map<string, number>()
-  const drawn = neighbors.flat().filter((n): n is string => n !== null)
-  for (const name of [...new Set([...names, ...drawn])].filter((n) => !TRUNK_NAMES.has(n)).sort()) {
-    const taken = new Set(beside(name).map((other) => (other === null ? BLUE_SLOT : slots.get(other))))
-    const start = nameHash(name) % SLOTS
-    const order = Array.from({ length: SLOTS }, (_, i) => (start + i) % SLOTS)
-    const free = order.filter((slot) => !taken.has(slot))
-    const best = (free.length > 0 ? free : order).reduce((a, b) => (uses[b] < uses[a] ? b : a))
-    uses[best]++
-    slots.set(name, best)
+  const uses = new Array<number>(SLOTS).fill(0)
+  uses[BLUE_SLOT] = 0.5
+  const branches = [...new Set(names)].filter((name) => !TRUNK_NAMES.has(name))
+  const give = (name: string, slot: number) => {
+    uses[slot]++
+    slots.set(name, slot)
   }
+  for (const name of branches) if (name in kept) give(name, kept[name] % SLOTS)
+  for (const name of branches) if (!slots.has(name)) give(name, uses.indexOf(Math.min(...uses)))
   return slots
 }
 

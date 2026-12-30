@@ -169,6 +169,16 @@ function InboxView({ paths, activePath = null, refreshKey, onGo, onRefreshed, on
 
   useEffect(() => setRows(aside), [aside, setRows])
   useLayoutEffect(() => aside?.focus({ preventScroll: true }), [aside])
+  // What the scrim covers can't be seen, so focus doesn't go there either.
+  useEffect(() => {
+    const covered = [...(aside?.parentElement?.children ?? [])].filter(
+      (el) => el !== aside && !el.classList.contains('inbox-scrim'),
+    )
+    for (const el of covered) el.setAttribute('inert', '')
+    return () => {
+      for (const el of covered) el.removeAttribute('inert')
+    }
+  }, [aside])
   // Then to the first row, so the arrows work as soon as there are rows.
   useEffect(() => {
     if (focusedOnOpen.current || !repos || !aside) return

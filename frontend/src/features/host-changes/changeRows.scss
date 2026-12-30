@@ -26,6 +26,14 @@
   flex: 1;
 }
 
+.host-change-commit-author {
+  @include patterns.truncate;
+
+  flex: 0 0 88px;
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
+}
+
 .host-change-commit-meta {
   flex-shrink: 0;
   min-width: 60px;

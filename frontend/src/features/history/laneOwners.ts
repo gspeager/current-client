@@ -1,5 +1,4 @@
 import type { GraphNode, RefInfo } from '@current-client-bindings/app'
-import type { LaneNeighbors } from '../../lib/laneColor'
 
 export interface RowLaneColors {
   before: Map<number, string>
@@ -68,32 +67,4 @@ export function assignLaneColors(
     }
     return { before, after: new Map(owners), node: ownerColor ?? line }
   })
-}
-
-// The branches whose lines run side by side anywhere in the graph.
-export function laneNeighbors(
-  nodes: GraphNode[],
-  refsFor: (sha: string) => RefInfo[] | undefined,
-  currentBranch: string | undefined,
-): LaneNeighbors {
-  const pairs = new Map<string, [string, string | null]>()
-  const rows = assignLaneColors(
-    nodes,
-    refsFor,
-    currentBranch,
-    (name, isCurrent) => (isCurrent ? 'head' : `branch:${name}`),
-    () => '',
-  )
-  for (const { before, after } of rows) {
-    for (const lanes of [before, after]) {
-      for (const [lane, left] of lanes) {
-        const right = lanes.get(lane + 1)
-        if (!left || !right || left === right) continue
-        const [a, b] = [left, right].sort()
-        const nameOf = (owner: string) => owner.slice('branch:'.length)
-        pairs.set(`${a} ${b}`, [nameOf(a), b === 'head' ? null : nameOf(b)])
-      }
-    }
-  }
-  return [...pairs.keys()].sort().map((key) => pairs.get(key)!)
 }

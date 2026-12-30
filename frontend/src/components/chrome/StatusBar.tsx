@@ -42,6 +42,8 @@ interface StatusBarProps {
   integration?: HostIndicator | null
   lastFetchedAt?: Date | null
   offline?: boolean
+  // Why the organization's policy file can't be read, or "".
+  policyError?: string
   onOpenSettings?: (section: string) => void
   onToggleTerminal?: () => void
   onOpenShortcuts?: () => void
@@ -62,6 +64,7 @@ function StatusBar({
   integration = null,
   lastFetchedAt = null,
   offline = false,
+  policyError = '',
   onOpenSettings,
 }: StatusBarProps) {
   const status = useBranchStatus(repoPath, repoVersion)
@@ -127,6 +130,17 @@ function StatusBar({
         <button type="button" className="status-bar-button" title="Keyboard shortcuts (?)" onClick={onOpenShortcuts}>
           <Keyboard size={12} strokeWidth={1.75} />
           Shortcuts
+        </button>
+      )}
+      {policyError && onOpenSettings && (
+        <button
+          type="button"
+          className="status-bar-button status-bar-policy"
+          title={`The organization policy can’t be read, so its limits aren’t in effect. ${policyError}`}
+          onClick={() => onOpenSettings('Network')}
+        >
+          <TriangleAlert size={12} strokeWidth={1.75} />
+          Policy not in effect
         </button>
       )}
       {offline &&

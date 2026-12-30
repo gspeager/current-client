@@ -17,6 +17,7 @@ import {
 import { CIStatus, Job } from '@current-client-bindings/core/hostapi'
 import { Links, Style } from '@current-client-bindings/core/hostlink'
 import BranchSidebar from './BranchSidebar'
+import { OpenCommitContext } from '../../lib/openCommit'
 import { defaultSections } from '../../test/sections'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -294,6 +295,33 @@ describe('BranchSidebar', () => {
     expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
   })
 
+  it('finds a branch in the graph when its row is clicked in History', async () => {
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), { ...branch('docs'), tip: 'abc123' }])
+    const openCommit = vi.fn()
+    const sidebar = (inHistory: boolean) => (
+      <OpenCommitContext.Provider value={openCommit}>
+        <BranchSidebar
+          repoPath={REPO}
+          dirty={false}
+          refreshKey={0}
+          sections={defaultSections()}
+          onBranchChanged={vi.fn()}
+          onOpenRepository={vi.fn()}
+          inHistory={inHistory}
+        />
+      </OpenCommitContext.Provider>
+    )
+    const elsewhere = renderWithDialogs(sidebar(false))
+    await userEvent.click(await screen.findByRole('row', { name: /^docs/ }))
+    expect(openCommit).not.toHaveBeenCalled()
+    elsewhere.unmount()
+
+    renderWithDialogs(sidebar(true))
+    await userEvent.click(await screen.findByRole('row', { name: /^docs/ }))
+    expect(openCommit).toHaveBeenCalledWith('abc123')
+    expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
+  })
+
   it('checks out a branch when its row is double-clicked', async () => {
     vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), branch('feature/login')])
     vi.mocked(BranchService.CheckoutBranch).mockResolvedValue()
@@ -444,8 +472,26 @@ describe('BranchSidebar', () => {
         default: 'main',
         base: 'origin/main',
         branches: [
-          { name: 'a', current: false, upstream: 'origin/a', tip: 'aaa', newer: false, number: 0, prefix: '' },
-          { name: 'b', current: false, upstream: 'origin/b', tip: 'bbb', newer: false, number: 0, prefix: '' },
+          {
+            name: 'a',
+            current: false,
+            upstream: 'origin/a',
+            tip: 'aaa',
+            newer: false,
+            longLived: false,
+            number: 0,
+            prefix: '',
+          },
+          {
+            name: 'b',
+            current: false,
+            upstream: 'origin/b',
+            tip: 'bbb',
+            newer: false,
+            longLived: false,
+            number: 0,
+            prefix: '',
+          },
         ],
       }),
     )

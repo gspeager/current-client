@@ -20,4 +20,9 @@
   background: color-mix(in srgb, var(--side, var(--accent-mark)) 26%, transparent);
   border-radius: var(--radius-2xs);
   color: inherit;
+
+  // The syntax colors are too faint on it.
+  [class^='token-'] {
+    color: inherit;
+  }
 }

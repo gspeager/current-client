@@ -206,9 +206,9 @@ it('opens a pair of the grid to its files', async () => {
   expect(screen.getByRole('gridcell', { name: 'main and one, not checked' })).toBeInTheDocument()
 })
 
-it('says why collisions are not predicted', async () => {
+it('says why conflicts are not predicted', async () => {
   await open(board({ unpredicted: 'partial' }))
-  expect(screen.getByText(/Collisions aren’t predicted in a partial clone/)).toBeInTheDocument()
+  expect(screen.getByText(/Conflicts aren’t predicted in a partial clone/)).toBeInTheDocument()
   expect(screen.queryByRole('grid')).toBeNull()
 })
 

@@ -366,7 +366,7 @@ describe('HostChangesView', () => {
 
     const detail = await screen.findByRole('article', { name: '!138' })
     const iconOf = async (value: string) => (await within(detail).findByText(value)).closest('dd')?.querySelector('svg')
-    expect(await iconOf('failed')).toHaveClass('lucide-circle-x')
+    expect(await iconOf('Failed')).toHaveClass('lucide-circle-x')
     expect(await iconOf('1 unresolved')).toHaveClass('lucide-triangle-alert')
   })
 
@@ -412,9 +412,9 @@ describe('HostChangesView', () => {
 
     const detail = await screen.findByRole('article', { name: '!138' })
     // Readiness is the facts table itself: one row per fact, its icon by level, no restated block.
-    await within(detail).findByText('waiting on Bob Reyes')
-    expect(within(detail).getByText('waiting on Bob Reyes').closest('dd')).toHaveClass('host-change-fact-warn')
-    expect(within(detail).getByText('passed').closest('dd')).toHaveClass('host-change-fact-ok')
+    await within(detail).findByText('Waiting on Bob Reyes')
+    expect(within(detail).getByText('Waiting on Bob Reyes').closest('dd')).toHaveClass('host-change-fact-warn')
+    expect(within(detail).getByText('Passed').closest('dd')).toHaveClass('host-change-fact-ok')
     expect(within(detail).queryByText('Merge')).toBeNull()
     // Something stands in the way, so Merge… is there but not the primary.
     expect(within(detail).getByRole('button', { name: 'Merge…' })).toHaveClass('host-change-button')

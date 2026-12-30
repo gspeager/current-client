@@ -23,8 +23,8 @@ function Conflicts({ conflicts, error, target, whole, listed, onOpen }: Conflict
     : !conflicts
       ? 'Checking…'
       : [
-          withTarget > 0 ? `${plural(withTarget, 'file')} with ${target}` : `Merges into ${target} cleanly`,
-          others > 0 && `with ${plural(others, 'other branch', 'other branches')}`,
+          withTarget > 0 ? `${plural(withTarget, 'file')} with ${target}` : `Clean into ${target}`,
+          others > 0 && `conflicts with ${plural(others, 'other branch', 'other branches')}`,
         ]
           .filter(Boolean)
           .join(' · ')

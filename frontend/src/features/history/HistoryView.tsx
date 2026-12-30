@@ -26,10 +26,10 @@ import { useCommitActions } from './useCommitActions'
 import { useCommitGraph } from './useCommitGraph'
 import { withWorkingTrees, type WorkingTree } from './workingTrees'
 import { graphColumn } from './graphShapes'
-import { assignLaneColors, laneNeighbors, withoutRemote } from './laneOwners'
+import { assignLaneColors, withoutRemote } from './laneOwners'
 import type { GraphPictureOptions, GraphPictureRow } from './graphPicture'
 import SaveGraphDialog, { MOST_ROWS } from './SaveGraphDialog'
-import { useLaneColors, type LaneNeighbors } from '../../lib/laneColor'
+import { useLaneColors } from '../../lib/laneColor'
 import { useLaneCount } from './useLaneCount'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { useResizableWidth } from '../../lib/useResizableWidth'
@@ -85,8 +85,6 @@ interface HistoryViewProps {
   onTopShaChange?: (sha: string) => void
   onSelectedShaChange?: (sha: string | null, rangeEnd: string | null) => void
   currentBranch?: string
-  // The branches drawn side by side, which get different colors app-wide.
-  onLaneNeighbors?: (neighbors: LaneNeighbors) => void
 }
 
 const NO_WORKTREES: WorktreeChanges[] = []
@@ -119,7 +117,6 @@ function HistoryView({
   onTopShaChange,
   onSelectedShaChange,
   currentBranch,
-  onLaneNeighbors,
 }: HistoryViewProps) {
   const { data: localBranches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath])
   const branches = useMemo(() => localBranches?.map((b) => b.name), [localBranches])
@@ -174,12 +171,6 @@ function HistoryView({
     const colors = assignLaneColors(nodes, refsFor, currentBranch, branchColor, laneColor)
     return new Map(nodes.map((node, i) => [node.sha, colors[i]]))
   }, [nodes, refsFor, currentBranch, branchColor, laneColor])
-  const neighbors = useStableValue(
-    useMemo(() => laneNeighbors(nodes, refsFor, currentBranch), [nodes, refsFor, currentBranch]),
-  )
-  useEffect(() => {
-    if (nodes.length > 0) onLaneNeighbors?.(neighbors)
-  }, [neighbors, nodes.length, onLaneNeighbors])
   const hostLinks = useHostLinks(repoPath)
   // History remounts on every ref move, so the repository path is the only key.
   const changes = useBranchChanges(repoPath)

@@ -8,7 +8,8 @@ import CIMark from '../host-changes/CIMark'
 import { ciLabel } from '../../components/git/CIIcon'
 import { createChangeFor } from '../../lib/createChange'
 import { ignoreDecorativeFailure } from '../../lib/errors'
-import { openWebPage } from '../../lib/hostPages'
+import { hostName, openWebPage } from '../../lib/hostPages'
+import { useHostLinks } from '../../lib/useHostLinks'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useReviewThreads } from '../../lib/useReviewThreads'
 import { capitalize } from '../../lib/text'
@@ -50,6 +51,7 @@ function CurrentChangeSection({
   const reviewThreads = useReviewThreads(repoPath, refreshKey)
   const firstThreadPath = Object.keys(reviewThreads.counts).find((path) => (reviewThreads.counts[path] ?? 0) > 0)
   const { confirm } = useDialogs()
+  const hostLinks = useHostLinks(repoPath)
   if (!data?.enabled) return null
 
   const change = data.change
@@ -104,7 +106,11 @@ function CurrentChangeSection({
         }}
       >
         <span className="current-change-row-text">
-          {checking ? 'Checking…' : <span className="current-change-row-action">Check status</span>}
+          {checking ? (
+            'Checking…'
+          ) : (
+            <span className="current-change-row-action">Check {hostLinks ? hostName(hostLinks) : 'the host'}</span>
+          )}
         </span>
       </button>
     ) : data.upstream ? (
