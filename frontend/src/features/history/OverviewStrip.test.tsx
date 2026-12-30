@@ -66,6 +66,22 @@ describe('OverviewStrip', () => {
     expect(onJump).toHaveBeenCalledWith(8)
   })
 
+  it('draws a line that peaks on the busiest day and falls to the bottom between days', () => {
+    render(<OverviewStrip days={days} markers={[]} visible={null} onJump={vi.fn()} />)
+    const path = screen.getByTestId('overview-line').getAttribute('d')!
+    const points = [...path.matchAll(/([\d.]+) ([\d.]+)(?= C| L|$)/g)].map((m) => ({
+      x: Number(m[1]),
+      y: Number(m[2]),
+    }))
+    // Twenty days over 1000px: 50px each.
+    const near = (day: number) => points.find((p) => Math.abs(p.x - (day * 50 - 25)) < 3)?.y
+
+    expect(near(11)).toBe(16)
+    expect(near(5)).toBe(49)
+    expect(near(1)).toBeGreaterThan(16)
+    expect(near(1)).toBeLessThan(49)
+  })
+
   it('names the refs under the pointer', () => {
     const markers = [{ kind: 'tag', name: 'v1', date: iso('2026-01-11') }]
     const { container } = render(<OverviewStrip days={days} markers={markers} visible={null} onJump={vi.fn()} />)
@@ -76,7 +92,7 @@ describe('OverviewStrip', () => {
     expect(screen.queryByText(/v1/)).not.toBeInTheDocument()
   })
 
-  it('keeps refs in short rows under the bars, and HEAD and matches full height', () => {
+  it('keeps refs in short rows under the line, and HEAD and matches full height', () => {
     const markers = [
       { kind: 'head', name: 'HEAD', date: iso('2026-01-20') },
       { kind: 'match', name: 'found', date: iso('2026-01-11') },
@@ -90,11 +106,11 @@ describe('OverviewStrip', () => {
       return { y: Number(tick?.getAttribute('y')), height: Number(tick?.getAttribute('height')) }
     }
 
-    expect(box('head')).toEqual({ y: 15, height: 29 })
-    expect(box('match')).toEqual({ y: 15, height: 29 })
-    expect(box('branch')).toEqual({ y: 32, height: 4 })
-    expect(box('tag')).toEqual({ y: 38, height: 4 })
-    expect(box('stash')).toEqual({ y: 38, height: 4 })
+    expect(box('head')).toEqual({ y: 16, height: 48 })
+    expect(box('match')).toEqual({ y: 16, height: 48 })
+    expect(box('branch')).toEqual({ y: 52, height: 4 })
+    expect(box('tag')).toEqual({ y: 58, height: 4 })
+    expect(box('stash')).toEqual({ y: 58, height: 4 })
   })
 
   it('draws markers over the range band, so it never hides them', () => {

@@ -4,16 +4,14 @@ import type { OverviewDayInfo, OverviewMarkerInfo } from '@current-client-bindin
 import { useLaneColors } from '../../lib/laneColor'
 import './OverviewStrip.scss'
 
-const HEIGHT = 44
+const HEIGHT = 64
 // The dates have the row above it.
-const PLOT_TOP = 15
-const PLOT_BOTTOM = 30
-const BAR_SPACING = 6
-const BAR_GAP = 2
-const MAX_BAR_WIDTH = 12
+const PLOT_TOP = 16
+const PLOT_BOTTOM = 49
+const MIN_POINT_SPACING = 12
 const PAGE_DAYS = 10
 // Where a ref's short tick sits. Any other marker is a full-height line.
-const MARKER_ROW_TOP: Record<string, number> = { branch: 32, tag: 38, stash: 38 }
+const MARKER_ROW_TOP: Record<string, number> = { branch: 52, tag: 58, stash: 58 }
 const MARKER_ROW_TICK = { width: 3, height: 4 }
 const MIN_WINDOW_WIDTH = 4
 
@@ -31,18 +29,20 @@ const dayText = (day: OverviewDayInfo) =>
   new Date(Date.parse(day.date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 // Busy days would flatten the rest on a linear scale.
-function activityBars(days: OverviewDayInfo[], x: (ms: number) => number, width: number, spacing: number) {
+function activityLine(days: OverviewDayInfo[], x: (ms: number) => number, width: number, spacing: number): string {
   const counts = new Array<number>(Math.max(1, Math.ceil(width / spacing))).fill(0)
   for (const day of days) {
     const index = Math.floor(x(Date.parse(day.date) + DAY_MS / 2) / spacing)
     counts[Math.min(counts.length - 1, Math.max(0, index))] += day.commits
   }
   const peak = Math.sqrt(Math.max(...counts, 1))
-  return counts.flatMap((count, i) => {
-    if (count === 0) return []
-    const height = Math.max(2, (Math.sqrt(count) / peak) * (PLOT_BOTTOM - PLOT_TOP))
-    return { x: i * spacing, y: PLOT_BOTTOM - height, height }
+  const y = (count: number) => (PLOT_BOTTOM - (Math.sqrt(count) / peak) * (PLOT_BOTTOM - PLOT_TOP)).toFixed(1)
+  const points = counts.map((count, i) => ({ x: (i + 0.5) * spacing, y: y(count) }))
+  const curves = points.slice(1).map((point, i) => {
+    const middle = (points[i].x + point.x) / 2
+    return `C${middle} ${points[i].y} ${middle} ${point.y} ${point.x} ${point.y}`
   })
+  return `M0 ${points[0].y} L${points[0].x} ${points[0].y} ${curves.join(' ')} L${width} ${points[points.length - 1].y}`
 }
 
 function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
@@ -67,8 +67,8 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
     [days],
   )
   const x = useCallback((ms: number) => ((ms - start) / (end - start)) * width, [start, end, width])
-  const barSpacing = Math.max(BAR_SPACING, (DAY_MS / (end - start)) * width)
-  const bars = useMemo(() => (width > 0 ? activityBars(days, x, width, barSpacing) : []), [days, x, width, barSpacing])
+  const spacing = Math.max(MIN_POINT_SPACING, (DAY_MS / (end - start)) * width)
+  const line = useMemo(() => (width > 0 ? activityLine(days, x, width, spacing) : ''), [days, x, width, spacing])
 
   const color = useCallback(
     (marker: OverviewMarkerInfo): string => {
@@ -177,16 +177,7 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
             height={HEIGHT - PLOT_TOP}
           />
         )}
-        {bars.map((bar) => (
-          <rect
-            key={bar.x}
-            className="overview-strip-bar"
-            x={bar.x}
-            y={bar.y}
-            width={Math.min(barSpacing - BAR_GAP, MAX_BAR_WIDTH)}
-            height={bar.height}
-          />
-        ))}
+        <path className="overview-strip-line" data-testid="overview-line" d={line} />
         {ticks.map((marker, index) => {
           const rowTop = MARKER_ROW_TOP[marker.kind]
           return (

@@ -1,7 +1,6 @@
 .overview-strip {
   position: relative;
   flex-shrink: 0;
-  height: var(--control-xl);
   border-bottom: var(--border-line);
   cursor: pointer;
 
@@ -10,8 +9,11 @@
   }
 }
 
-.overview-strip-bar {
-  fill: var(--ink-subtle);
+.overview-strip-line {
+  fill: none;
+  stroke: var(--ink-subtle);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
 }
 
 .overview-strip-date {
