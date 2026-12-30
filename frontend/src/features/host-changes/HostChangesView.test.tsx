@@ -429,14 +429,14 @@ describe('HostChangesView', () => {
     expect(within(dialog).getByRole('radio', { name: 'Squash and merge' })).toBeChecked()
     expect(within(dialog).getByRole('checkbox', { name: /Delete feature on gitlab.example.com/ })).toBeChecked()
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Merge commit' }))
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge commit' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge anyway' }))
     expect(HostService.MergeChange).toHaveBeenCalledWith(REPO, 138, 'merge', true)
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'refused the merge: it conflicts with the target branch',
     )
     expect(onMerged).not.toHaveBeenCalled()
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge commit' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge anyway' }))
     await waitFor(() =>
       expect(onMerged).toHaveBeenCalledWith({ number: 138, sourceBranch: 'feature', localBranch: 'feature' }),
     )

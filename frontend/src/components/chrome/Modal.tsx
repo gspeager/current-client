@@ -98,7 +98,8 @@ function Modal({
               )
               if (first) {
                 e.preventDefault()
-                first.focus()
+                // A dialog opens at its top, even where its first control is further down.
+                first.focus({ preventScroll: true })
               }
             }}
             onEscapeKeyDown={(e) => {

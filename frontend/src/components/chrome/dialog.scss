@@ -9,7 +9,25 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  min-height: 0;
   padding: var(--space-4);
+  overflow-y: auto;
+
+  // What a dialog holds scrolls rather than shrinks.
+  > * {
+    flex-shrink: 0;
+  }
+
+  // The actions stay in view under what scrolls.
+  > .dialog-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--space-4));
+    z-index: var(--z-sticky);
+    margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4));
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    border-top: var(--border-line);
+  }
 }
 
 .dialog-message {
