@@ -19,7 +19,7 @@ const DATA = { face: 'data' } as const
 const PAD = 6
 const BADGE = 14
 // A tile's name cut to fewer characters than this isn't drawn.
-const SHORTEST = 8
+const SHORTEST = 5
 // A folder's, which is often one short word.
 const SHORTEST_FOLDER = 4
 

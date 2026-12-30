@@ -90,7 +90,7 @@ describe('IntegrationsSection', () => {
     expect(prompt).toHaveBeenCalledWith(expect.objectContaining({ secret: true, confirmLabel: 'Save' }))
     expect(HostService.SaveToken).toHaveBeenCalledWith('gitlab.example.com', 'glpat-123')
     expect(await screen.findByRole('button', { name: 'Remove token' })).toBeInTheDocument()
-    expect(screen.getByText('Token saved with Git’s credential helper.')).toBeInTheDocument()
+    expect(screen.getByText('Token kept by Git’s credential helper.')).toBeInTheDocument()
   })
 
   it('names the read permissions for each host’s provider', async () => {

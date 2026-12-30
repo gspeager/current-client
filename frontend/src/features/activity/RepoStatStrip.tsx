@@ -34,7 +34,7 @@ function formatDiskSize(kb: number): string {
 
 function statsFor(s: RepoStatsInfo, disk: RepoDiskUsageInfo): Stat[] {
   return [
-    { label: 'Commits', value: String(s.totalCommits) },
+    { label: 'Commits, all branches', value: String(s.totalCommits) },
     { label: 'Contributors', value: String(s.contributorCount) },
     { label: 'Tracked files', value: String(s.fileCount) },
     { label: 'Repository age', value: s.totalCommits === 0 ? '—' : formatAge(s.repoAgeDays) },
@@ -106,7 +106,9 @@ function RepoStatStrip({ repoPath, repoVersion, dirty, changedCount = 0, action 
                 <span className="repo-stat-strip-label">{stat.label}</span>
                 <span className="repo-stat-strip-value">
                   {stat.value}
-                  {stat.label === 'Commits' && <CommitSparkline repoPath={repoPath} repoVersion={repoVersion} />}
+                  {stat.label.startsWith('Commits') && (
+                    <CommitSparkline repoPath={repoPath} repoVersion={repoVersion} />
+                  )}
                 </span>
               </div>
             </div>

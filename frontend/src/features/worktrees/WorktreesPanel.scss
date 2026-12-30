@@ -131,13 +131,12 @@
 }
 
 .worktree-row-name {
-  max-width: 55%;
-  @include patterns.truncate;
+  flex: 1 1 auto;
   font: var(--mono);
 }
 
 .worktree-row-branch {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   @include patterns.truncate;
   color: var(--ink-subtle);

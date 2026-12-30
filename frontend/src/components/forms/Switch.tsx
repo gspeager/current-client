@@ -24,7 +24,7 @@ function Switch({ checked, onChange, label, ariaLabel, disabled = false, trailin
       <span className="switch-track">
         <span className="switch-knob" />
       </span>
-      {label && <span className="switch-label">{label}</span>}
+      <span className="switch-label">{label ?? (checked ? 'On' : 'Off')}</span>
     </label>
   )
 }

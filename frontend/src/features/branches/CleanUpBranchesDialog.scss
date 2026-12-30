@@ -11,13 +11,13 @@
 }
 
 .clean-up-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   min-height: 28px;
 
   .checkbox {
-    flex: 0 1 200px;
     min-width: 0;
   }
 
@@ -27,10 +27,9 @@
 }
 
 .clean-up-reason {
-  flex: 1;
+  @include patterns.truncate;
   color: var(--ink-muted);
   font: var(--meta-compact);
-  white-space: nowrap;
 }
 
 .clean-up-newer {

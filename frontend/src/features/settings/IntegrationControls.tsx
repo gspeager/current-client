@@ -41,13 +41,7 @@ export function IntegrationHead({ name, enabled, locked, onToggle, children }: I
       </div>
       <div className="settings-host-switch">
         {locked && <span className="settings-hint">Managed by organization policy</span>}
-        <Switch
-          checked={enabled}
-          onChange={onToggle}
-          ariaLabel={`Integration for ${name}`}
-          label={enabled ? 'On' : 'Off'}
-          disabled={locked}
-        />
+        <Switch checked={enabled} onChange={onToggle} ariaLabel={`Integration for ${name}`} disabled={locked} />
       </div>
     </div>
   )
@@ -86,7 +80,7 @@ export function ConnectionActions({
 
   return (
     <div className="settings-actions">
-      <span className="settings-hint">{hasToken ? 'Token saved with Git’s credential helper.' : noTokenHint}</span>
+      <span className="settings-hint">{hasToken ? 'Token kept by Git’s credential helper.' : noTokenHint}</span>
       {hasToken ? (
         <button type="button" className="settings-button settings-button-small" onClick={onRemoveToken}>
           Remove token

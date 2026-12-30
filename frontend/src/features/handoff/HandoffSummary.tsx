@@ -2,7 +2,6 @@ import clsx from 'clsx'
 import { useMemo, type ReactNode } from 'react'
 import { ChevronRight, CircleCheck, CircleX, TriangleAlert } from 'lucide-react'
 import {
-  ExploreService,
   ReadThroughInfo,
   ReadThroughService,
   TaskService,
@@ -18,14 +17,12 @@ import { RISK_RULES } from '../../lib/riskRules'
 import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { movedText } from '../diff/moves'
-import { folderAreas, slotFinder } from '../explore/folderAreas'
 import { STATE_LABEL, summarizeResults } from '../tasks/taskResult'
 import type { HandoffScope, HandoffTabView } from './HandoffView'
 
 const MOST_FOLDERS = 7
 
 interface HandoffSummaryProps {
-  repoPath: string
   info: ReadThroughInfo
   scope: HandoffScope
   standing: ReadThroughStanding | null
@@ -37,7 +34,7 @@ interface HandoffSummaryProps {
 
 // Where the change stands: a line that sums it up, where it changed and how it was
 // built, drawn from the change, and the checks beside them.
-function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, onUncommitted }: HandoffSummaryProps) {
+function HandoffSummary({ info, scope, standing, uncommitted, onView, onUncommitted }: HandoffSummaryProps) {
   // Read again only when what's compared changes, not on every reload of the same change.
   const at = `${info.key}:${info.target}:${info.base}:${info.head}:${info.files.map((f) => f.newBlob).join()}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new info counts only when at changes
@@ -75,9 +72,6 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
     keep,
   )
   const { data: board } = useAsyncData(() => WorktreeService.Board(range.path).catch(() => null), [range], keep)
-  // The code map's folders, so a folder has the color it has in Map.
-  const { data: code } = useAsyncData(() => ExploreService.Files(repoPath, 'HEAD').catch(() => null), [repoPath], keep)
-  const slotOf = useMemo(() => slotFinder(folderAreas((code ?? []).filter((f) => f.kind !== 'lockfile'))), [code])
 
   const listed = info.files.filter((f) => !f.gone)
   const read = listed.filter((f) => f.read).length
@@ -97,7 +91,8 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
             {standing && merging && (
               <>
                 {' · '}
-                {plural(standing.ahead, 'commit')} ahead, {standing.behind} behind {info.target}
+                {plural(standing.ahead, 'commit')} ahead, {standing.behind} behind{' '}
+                <span className="handoff-data">{info.target}</span>
               </>
             )}
             {scope === 'uncommitted' && ' · since the last commit'}
@@ -118,7 +113,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
         <div className="handoff-dashboard-main">
           {shape && shape.areas.length > 0 && (
             <Panel title="Where it changed" onOpen={() => onView('structure')} open="Structure">
-              <Folders areas={shape.areas} slotOf={slotOf} readPaths={readPaths} />
+              <Folders areas={shape.areas} readPaths={readPaths} />
               {shape.readFirst.length > 0 && (
                 <p className="handoff-panel-note">
                   Read <span className="handoff-data">{shape.readFirst[0].path}</span> first
@@ -199,17 +194,8 @@ function Panel({ title, onOpen, open, children }: PanelProps) {
   )
 }
 
-// A row a folder, in its code map color, with a bar for its lines and how many of
-// its files are read.
-function Folders({
-  areas,
-  slotOf,
-  readPaths,
-}: {
-  areas: ChangeArea[]
-  slotOf: (path: string) => number
-  readPaths: Set<string>
-}) {
+// A row a folder, with a bar for its lines and how many of its files are read.
+function Folders({ areas, readPaths }: { areas: ChangeArea[]; readPaths: Set<string> }) {
   const ranked = [...areas].sort((a, b) => b.added + b.removed - (a.added + a.removed))
   const shown = ranked.slice(0, MOST_FOLDERS)
   const most = Math.max(1, ...shown.map((a) => a.added + a.removed))
@@ -217,20 +203,16 @@ function Folders({
   return (
     <ul className="handoff-folders">
       {shown.map((area) => {
-        const slot = slotOf(area.files[0] ?? `${area.path}/`)
         const lines = area.added + area.removed
         return (
           <li key={area.path}>
             <PathText path={area.path || 'Top folder'} className="handoff-folder-name" />
             <span className="handoff-folder-bar" aria-hidden="true">
-              <span
-                className={`handoff-folder-fill handoff-folder-${slot || 'other'}`}
-                style={{ width: `${Math.max(2, (lines / most) * 100)}%` }}
-              />
+              <span className="handoff-folder-fill" style={{ width: `${Math.max(2, (lines / most) * 100)}%` }} />
             </span>
             <span className="handoff-folder-lines">
-              <span className="handoff-added">+{area.added}</span>{' '}
-              <span className="handoff-removed">−{area.removed}</span>
+              {area.added > 0 && <span className="handoff-added">+{area.added}</span>}{' '}
+              {area.removed > 0 && <span className="handoff-removed">−{area.removed}</span>}
             </span>
             <span className="handoff-folder-read">
               {area.files.filter((path) => readPaths.has(path)).length}/{area.files.length} read
@@ -348,10 +330,10 @@ function SecondLookCheck({
   })).filter(({ count }) => count > 0)
   const total = counts.reduce((sum, { count }) => sum + count, 0)
   return total === 0 ? (
-    <Check label="Second look" value="Nothing flagged" ok />
+    <Check label="Worth a second look" value="Nothing flagged" ok />
   ) : (
     <Check
-      label="Second look"
+      label="Worth a second look"
       value={`${plural(total, 'place')} to check`}
       detail={counts.map(({ label, count }) => `${label}: ${count}`).join(' · ')}
       failed={findings.some((f) => f.rule === 'secret')}

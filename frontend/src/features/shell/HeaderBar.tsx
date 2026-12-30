@@ -254,7 +254,8 @@ function HeaderBar({
           type="button"
           className={className}
           onClick={disabled || blocked ? undefined : onClick}
-          disabled={!!blocked}
+          // Focusable, so the keyboard reaches the reason too.
+          aria-disabled={!!blocked || undefined}
           title={blocked ?? title}
         >
           <WorkingIcon icon={Icon} working={working} strokeWidth={1.5} />
@@ -273,8 +274,10 @@ function HeaderBar({
           className={`${className} header-bar-sync-more`}
           aria-label={`${name} options`}
           title={blocked ?? `${name} options`}
-          disabled={disabled || !!blocked}
+          disabled={disabled}
+          aria-disabled={!!blocked || undefined}
           onClick={(e) => {
+            if (blocked) return
             const rect = e.currentTarget.getBoundingClientRect()
             setSyncMenu({ x: rect.right, y: rect.bottom + 4, items, align: 'end' })
           }}

@@ -355,7 +355,7 @@ function Column({
                 onClick={() => readThrough({ path: worktree.path })}
               >
                 <BookOpen size={12} strokeWidth={1.75} aria-hidden="true" />
-                {readingText(reading)}
+                {readingText(reading, true)}
               </button>
             )}
             {column.skipped > 0 && (

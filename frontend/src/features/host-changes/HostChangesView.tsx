@@ -130,7 +130,7 @@ function HostChangesView({
         <h2 className="host-changes-title">{label}</h2>
         <span className="host-changes-fetched">
           {list.host}
-          {list.fetchedAt ? ` · fetched ${relativeTime(new Date(list.fetchedAt))}` : ' · not fetched yet'}
+          {list.fetchedAt ? ` · updated ${relativeTime(new Date(list.fetchedAt))}` : ' · not updated yet'}
           {existingChange ? ` · ${existingChange}` : ''}
         </span>
         <SegmentedControl label="Show" value={filter} onChange={setFilter} options={filters} />

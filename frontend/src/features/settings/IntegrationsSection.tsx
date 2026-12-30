@@ -172,7 +172,7 @@ function HostRow({ host, repoPath, run }: HostRowProps) {
       <ConnectionActions
         enabled={host.enabled}
         hasToken={host.hasToken}
-        noTokenHint="Uses Git’s own credential for the host."
+        noTokenHint="Uses Git’s own credential for the host. A token is kept by Git’s credential helper."
         onSetToken={() => void setToken()}
         onRemoveToken={() => void run(HostService.RemoveToken(host.hostname))}
         testConnection={() => HostService.TestConnection(repoPath ? [repoPath] : [], host.hostname)}

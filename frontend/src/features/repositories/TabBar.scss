@@ -25,6 +25,10 @@
   font-weight: 400;
 }
 
+.tab-count-kept {
+  min-width: 1ch;
+}
+
 .tab-count-conflict {
   color: var(--danger);
 }

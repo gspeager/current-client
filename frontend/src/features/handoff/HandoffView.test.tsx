@@ -93,7 +93,7 @@ it('sums up where the current branch stands, where it changed, how it was built 
   render(view())
   expect(await screen.findByText('↑3 ↓1', { selector: '.handoff-standing' })).toBeInTheDocument()
   expect(await screen.findByText('2 files changed')).toBeInTheDocument()
-  expect(await screen.findByText(/3 commits ahead, 1 behind origin\/develop/)).toBeInTheDocument()
+  expect(await screen.findByText(/3 commits ahead, 1 behind/)).toHaveTextContent('1 behind origin/develop')
   expect(await screen.findByText(/ · 412 lines moved, 3 changed$/)).toBeInTheDocument()
   expect(await screen.findByRole('button', { name: '1 of 2 files read' })).toBeInTheDocument()
   const where = await panel('Where it changed')
@@ -103,7 +103,7 @@ it('sums up where the current branch stands, where it changed, how it was built 
     await (await panel('How it was built')).findByRole('img', { name: '1 commit, oldest first' }),
   ).toBeInTheDocument()
   expect(await check('Merge')).toHaveTextContent('1 file would conflict with origin/develop')
-  expect(await check('Second look')).toHaveTextContent('1 place to checktests skipped: 1')
+  expect(await check('Worth a second look')).toHaveTextContent('1 place to checktests skipped: 1')
   expect(screen.queryByText('Uncommitted', { selector: '.handoff-check-label' })).not.toBeInTheDocument()
   expect(vi.mocked(ReadThroughService.Open).mock.calls[0][1]).toMatchObject({
     ref: 'refs/heads/feat',

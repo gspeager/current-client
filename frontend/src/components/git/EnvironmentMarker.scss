@@ -3,6 +3,8 @@
 // A glyph, not a chip: the commit's row has no room for names, and a check
 // here would read as CI.
 .environment-marker {
+  @include patterns.hit-target(5px);
+
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;

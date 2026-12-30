@@ -174,14 +174,26 @@
   height: 10px;
 }
 
+// A folder's four steps, so its swatch has every color its tiles can.
+@mixin steps($folder) {
+  width: 24px;
+  background: linear-gradient(
+    to right,
+    var(--folder-#{$folder}-1) 25%,
+    var(--folder-#{$folder}-2) 25% 50%,
+    var(--folder-#{$folder}-3) 50% 75%,
+    var(--folder-#{$folder}-4) 75%
+  );
+}
+
 @for $slot from 1 through 8 {
   .explore-swatch-#{$slot} {
-    background: var(--folder-#{$slot}-2);
+    @include steps($slot);
   }
 }
 
 .explore-swatch-other {
-  background: var(--folder-other-2);
+  @include steps(other);
 }
 
 @for $step from 1 through 4 {

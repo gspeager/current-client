@@ -307,7 +307,7 @@
   height: $height;
   padding: 0 var(--space-2);
   background: none;
-  border: var(--border-line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   font: var(--label);
   cursor: pointer;

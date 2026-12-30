@@ -22,7 +22,7 @@
 .current-change-slot {
   box-sizing: border-box;
   flex-shrink: 0;
-  min-height: 56px;
+  min-height: 64px;
 }
 
 .current-change-slot {
@@ -177,6 +177,7 @@
 }
 
 .current-change-threads-link {
+  @include patterns.hit-target(4px);
   @include patterns.outer-ring;
 
   padding: 0;

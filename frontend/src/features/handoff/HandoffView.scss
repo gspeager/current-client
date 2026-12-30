@@ -47,7 +47,7 @@
 
 .handoff-standing {
   color: var(--ink-muted);
-  font: var(--mono-sm);
+  font: var(--body-compact);
 }
 
 .handoff-body {
@@ -79,7 +79,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-3);
   overflow-y: auto;
 }
 
@@ -104,6 +104,10 @@
 
 .handoff-headline-facts {
   color: var(--ink-muted);
+  font: var(--body-compact);
+}
+
+.handoff-headline-facts :is(.handoff-added, .handoff-removed) {
   font: var(--mono);
 }
 
@@ -127,7 +131,7 @@
   border: none;
   border-radius: var(--radius-sm);
   color: var(--ink-muted);
-  font: var(--mono-sm);
+  font: var(--body-compact);
   text-align: right;
   cursor: pointer;
 
@@ -192,6 +196,7 @@
 
 .handoff-panel-open {
   @include patterns.eased;
+  @include patterns.hit-target(4px);
 
   display: inline-flex;
   align-items: center;
@@ -244,16 +249,7 @@
   display: block;
   height: 100%;
   border-radius: var(--radius-2xs);
-}
-
-@for $slot from 1 through 8 {
-  .handoff-folder-#{$slot} {
-    background: var(--folder-#{$slot}-2);
-  }
-}
-
-.handoff-folder-other {
-  background: var(--folder-other-2);
+  background: var(--ink-subtle);
 }
 
 .handoff-folder-lines,
@@ -312,7 +308,7 @@
 
 .handoff-check {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 14px;
+  grid-template-columns: 128px minmax(0, 1fr) 14px;
   align-items: center;
   gap: 0 var(--space-2);
   width: 100%;
@@ -380,4 +376,8 @@
   grid-column: 3;
   grid-row: 1;
   color: var(--ink-subtle);
+}
+
+.handoff-data {
+  font: var(--mono-sm);
 }

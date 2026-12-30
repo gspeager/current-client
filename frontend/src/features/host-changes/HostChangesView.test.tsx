@@ -99,7 +99,7 @@ describe('HostChangesView', () => {
     expect(within(rows).getByText('Add the thing')).toBeInTheDocument()
     expect(within(rows).getByText('Fix a typo')).toBeInTheDocument()
     expect(HostService.Refresh).not.toHaveBeenCalled()
-    expect(screen.getByText(/gitlab\.example\.com · fetched/)).toBeInTheDocument()
+    expect(screen.getByText(/gitlab\.example\.com · updated/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Mine 1' }))
     expect(within(rows).queryByText('Fix a typo')).not.toBeInTheDocument()

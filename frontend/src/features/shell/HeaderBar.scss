@@ -187,6 +187,11 @@
   cursor: pointer;
 
   @include patterns.disabled;
+
+  &[aria-disabled='true'] {
+    color: var(--ink-subtle);
+    cursor: default;
+  }
 }
 
 .header-bar-sync-count {
@@ -214,7 +219,7 @@
     border-bottom-right-radius: 0;
   }
 
-  .header-bar-sync:hover:not(:disabled) {
+  .header-bar-sync:hover:not(:disabled, [aria-disabled='true']) {
     background: var(--surface);
   }
 }

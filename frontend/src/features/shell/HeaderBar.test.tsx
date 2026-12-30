@@ -276,9 +276,11 @@ describe('HeaderBar sync cluster during a merge', () => {
     renderHeader({ operation: 'merge' })
 
     const fetch = screen.getByRole('button', { name: 'Fetch' })
-    expect(fetch).toBeDisabled()
+    // Still reached by keyboard, for the reason.
+    expect(fetch).toHaveAttribute('aria-disabled', 'true')
+    expect(fetch).toBeEnabled()
     expect(fetch).toHaveAttribute('title', 'Finish the merge first')
-    expect(screen.getByRole('button', { name: 'Push options' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Push options' })).toHaveAttribute('aria-disabled', 'true')
     // Blue is for something that can be done now.
     expect(await screen.findByRole('button', { name: 'Push 2' })).not.toHaveClass('header-bar-sync-due')
   })

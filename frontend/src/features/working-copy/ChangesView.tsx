@@ -24,7 +24,8 @@ import WaveMark from '../../components/chrome/WaveMark'
 import CommitComposer from './CommitComposer'
 import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
-import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
+import DiffViewModeToggle from '../diff/DiffViewModeToggle'
+import { useDiffViewMode } from '../diff/useDiffViewMode'
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import { useMoves, type MoveEnd } from '../diff/moves'
 import { useRowMenu } from '../../components/controls/RowActions'
@@ -128,9 +129,8 @@ function ChangesView({
   const [openSection, setOpenSection] = useState<WorkingTreeSection>('unstaged')
   const [forcedPath, setForcedPath] = useState<string | null>(null)
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
-  const [viewMode, setViewMode] = useState<DiffViewMode>(() =>
-    window.innerWidth >= WIDE_ENOUGH_FOR_SPLIT ? 'split' : 'unified',
-  )
+  const [wideAtFirst] = useState(() => window.innerWidth >= WIDE_ENOUGH_FOR_SPLIT)
+  const [viewMode, setViewMode] = useDiffViewMode(wideAtFirst ? 'split' : 'unified')
   const [conflictView, setConflictView] = useState<ConflictView | 'resolve'>('resolve')
   const [externalToolError, setExternalToolError] = useState<string | null>(null)
   const [externalToolBusy, setExternalToolBusy] = useState(false)

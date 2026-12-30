@@ -339,16 +339,12 @@ function NavPane({
               !sections.isOpen('toolbox', false) && (
                 <span className="nav-pane-toolbox-quick">
                   {group('tools')
-                    .slice(0, 4)
-                    .map(({ id, label, icon, run, disabled, reason }) => (
-                      <RailButton
-                        key={id}
-                        label={label}
-                        icon={icon}
-                        onClick={run}
-                        disabled={disabled}
-                        reason={reason}
-                      />
+                    .filter(({ id }) => id === 'recover')
+                    .map(({ id, label, short, icon: Icon, run }) => (
+                      <button key={id} type="button" className="nav-pane-tool" onClick={run} title={label}>
+                        <Icon size={14} strokeWidth={1.75} />
+                        {short}
+                      </button>
                     ))}
                 </span>
               )
@@ -362,6 +358,7 @@ function NavPane({
                 onClick={() => setMaintenanceOpen((open) => !open)}
                 aria-expanded={maintenanceOpen}
                 title="Check integrity, run cleanup"
+                data-tooltip-place="right"
               >
                 <Wrench size={14} strokeWidth={1.75} />
                 Maintenance

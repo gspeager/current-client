@@ -16,6 +16,11 @@
   @include card.card-title;
 }
 
+.contributors-scope {
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
+}
+
 .contributors-date-filter {
   flex-shrink: 0;
   height: var(--control-md);
@@ -74,7 +79,8 @@
 .contributors-row-commits {
   flex-shrink: 0;
   color: var(--ink-muted);
-  font: var(--mono-sm);
+  font: var(--meta-compact);
+  font-variant-numeric: tabular-nums;
 }
 
 .contributors-row-bar {

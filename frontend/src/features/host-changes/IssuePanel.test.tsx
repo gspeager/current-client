@@ -120,6 +120,7 @@ describe('IssuePanel', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close issue' }))
     expect(HostService.SetIssueState).toHaveBeenCalledWith('/repos/app', '4', false)
     expect(await within(dialog).findByRole('button', { name: 'Reopen issue' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Closed #4 on the host')
     expect(within(dialog).queryByRole('button', { name: 'New issue' })).not.toBeInTheDocument()
   })
 

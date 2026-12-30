@@ -213,7 +213,7 @@ function TrackerRow({ tracker, openRepos, run }: TrackerRowProps) {
       <ConnectionActions
         enabled={tracker.enabled}
         hasToken={tracker.hasToken}
-        noTokenHint="No token saved."
+        noTokenHint="No token. One is kept by Git’s credential helper."
         onSetToken={() => void setToken()}
         onRemoveToken={() => void run(TrackerService.RemoveToken(tracker.site))}
         testConnection={() => TrackerService.TestConnection(tracker.site)}

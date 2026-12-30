@@ -235,11 +235,6 @@
   color: var(--ink-subtle);
 }
 
-.host-change-actions .host-change-button,
-.host-change-actions .host-changes-new {
-  height: var(--control-md);
-}
-
 .host-change-flow-dot {
   flex-shrink: 0;
   @include patterns.dot;

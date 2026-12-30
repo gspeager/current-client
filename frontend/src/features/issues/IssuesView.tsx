@@ -104,7 +104,7 @@ function IssuesView({
         <h2 className="host-changes-title">Issues</h2>
         <span className="host-changes-fetched">
           {list.sources.map((s) => s.name).join(' · ')}
-          {fetched ? ` · fetched ${relativeTime(new Date(fetched))}` : ' · not fetched yet'}
+          {fetched ? ` · updated ${relativeTime(new Date(fetched))}` : ' · not updated yet'}
         </span>
         <SegmentedControl
           label="Show"

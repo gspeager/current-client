@@ -41,7 +41,9 @@ function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
   return (
     <div className="contributors-chart">
       <div className="contributors-header">
-        <h3 className="contributors-title">Contributors</h3>
+        <h3 className="contributors-title">
+          Contributors <span className="contributors-scope">on the current branch</span>
+        </h3>
         <select
           className="contributors-date-filter"
           value={sinceDays}
@@ -74,9 +76,7 @@ function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
                       <span className="contributors-row-name" title={c.email}>
                         {c.name}
                       </span>
-                      <span className="contributors-row-commits">
-                        {plural(c.commits, 'commit')} · {Math.round(share)}%
-                      </span>
+                      <span className="contributors-row-commits">{plural(c.commits, 'commit')}</span>
                     </span>
                     <span className="contributors-row-bar" aria-hidden="true">
                       <span style={{ width: `${share}%`, background: personColors(c.color).fill }} />

@@ -14,7 +14,6 @@
   gap: var(--space-2);
   height: var(--row-file);
   margin-bottom: var(--space-2);
-  padding: 0 var(--space-2);
 }
 
 .changes-files-header-spacer {
@@ -35,13 +34,12 @@
 .changes-filter-wrap {
   position: relative;
   margin-bottom: var(--space-2);
-  padding: 0 var(--space-2);
 }
 
 .changes-filter-icon {
   position: absolute;
   top: 50%;
-  left: calc(var(--space-2) + var(--space-2));
+  left: var(--space-2);
   transform: translateY(-50%);
   color: var(--ink-subtle);
   pointer-events: none;

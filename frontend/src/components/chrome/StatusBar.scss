@@ -154,7 +154,6 @@
 .status-bar-reading {
   flex-shrink: 0;
   align-items: center;
-  font: var(--mono-sm);
 }
 
 // What a window can spare goes first: versions, then the folder name, and the
@@ -175,10 +174,18 @@
   }
 }
 
+@container (max-width: 820px) {
+  .status-bar-host,
+  .status-bar-reading {
+    display: none;
+  }
+}
+
 .status-bar-button,
 .status-bar-repo-path,
 .status-bar-host {
   align-items: center;
+  white-space: nowrap;
   height: var(--control-xs);
 }
 

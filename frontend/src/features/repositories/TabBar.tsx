@@ -96,7 +96,8 @@ function TabBar({
         >
           <CircleDot size={14} strokeWidth={1.75} aria-hidden="true" />
           Issues
-          {issueCount > 0 && <span className="tab-count">{issueCount}</span>}
+          {/* Its room is kept, so the tabs after it hold still as the count loads. */}
+          <span className="tab-count tab-count-kept">{issueCount > 0 ? issueCount : ''}</span>
         </Tab>
       )}
       {changesLabel && (

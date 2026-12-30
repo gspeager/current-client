@@ -334,8 +334,10 @@ function WorktreesPanel({
             {worktrees.map((w) => (
               <li key={w.path} className="worktree-row" title={w.path} onContextMenu={rowMenu.open(worktreeActions(w))}>
                 <FolderGit2 size={14} strokeWidth={1.5} className="worktree-row-icon" />
-                <span className="worktree-row-name">{baseName(w.path)}</span>
-                <span className="worktree-row-branch">{w.branch || `detached ${shortSha(w.head)}`}</span>
+                <PathText path={baseName(w.path)} className="worktree-row-name" />
+                {!(w.branch && baseName(w.path).endsWith(w.branch.replace(/\//g, '-'))) && (
+                  <span className="worktree-row-branch">{w.branch || `detached ${shortSha(w.head)}`}</span>
+                )}
                 {w.current && (
                   <span className="worktree-row-badge" title="Open here">
                     <Check size={14} strokeWidth={2} aria-hidden="true" />

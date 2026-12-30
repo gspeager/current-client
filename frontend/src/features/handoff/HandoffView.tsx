@@ -240,7 +240,6 @@ function HandoffView({
             </p>
           ) : (
             <HandoffSummary
-              repoPath={repoPath}
               info={info}
               scope={scope}
               standing={standing}

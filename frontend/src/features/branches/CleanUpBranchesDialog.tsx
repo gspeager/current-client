@@ -86,8 +86,7 @@ function CleanUpBranchesDialog({ repoPath, onDeleted, onClose }: CleanUpBranches
                   label={b.name}
                 />
                 <span className="clean-up-reason">
-                  {reason(b, report?.base ?? '')}
-                  {LONG_LIVED.has(b.name) && ' · long-lived, kept unless ticked'}
+                  {LONG_LIVED.has(b.name) ? 'Long-lived, kept unless ticked' : reason(b, report?.base ?? '')}
                 </span>
                 {b.newer && <span className="clean-up-newer">Newer commits</span>}
               </li>

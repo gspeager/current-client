@@ -16,7 +16,7 @@
 }
 
 .host-change-commit-sha {
-  flex-shrink: 0;
+  flex: 0 0 64px;
   color: var(--accent-text);
   font: var(--mono-sm);
 }
@@ -28,6 +28,8 @@
 
 .host-change-commit-meta {
   flex-shrink: 0;
+  min-width: 60px;
+  text-align: right;
   color: var(--ink-subtle);
   font: var(--meta-compact);
 }

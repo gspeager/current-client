@@ -174,7 +174,7 @@
 <li><strong>Merge</strong> says whether it merges cleanly into its target. A conflict opens the files.</li>
 <li><strong>Other branches</strong> names the branches it would conflict with, and <strong>Worktrees</strong> the other agents working on the same files. Merge or stop one of them while the change is small.</li>
 <li><strong>Tasks</strong> says whether your tests ran on the code as it is now. <strong>out of date</strong> means they ran on something else.</li>
-<li><strong>Second look</strong> counts anything <a href="read-through.html#worth-a-second-look">worth a second look</a>, such as skipped tests, changed test expectations, lint or type checks turned off, placeholders, secrets, new dependencies, CI files and agent instructions.</li>
+<li><strong><a href="read-through.html#worth-a-second-look">Worth a second look</a></strong> counts facts to check, such as skipped tests, changed test expectations, lint or type checks turned off, placeholders, secrets, new dependencies, CI files and agent instructions.</li>
 </ul>
 </li>
 <li><strong>Look at the shape before the lines.</strong> <strong>Where it changed</strong> lists the folders, largest first, and which to read first. <strong>Structure</strong> draws the links between folders the change adds or removes: a new link is a design decision nobody made. <strong>How it was built</strong> marks the commits that redid earlier work; that&#39;s where the agent took several tries.</li>
@@ -195,7 +195,7 @@
 <h2 id="summary">Summary</h2>
 <ul>
 <li><strong>The headline:</strong> files changed, lines added and removed, the commits ahead and behind, how many lines are <a href="read-through.html#moved-code">moved code</a>, and how many files are read, with a bar. Click it to read.</li>
-<li><strong>Where it changed:</strong> the folders the change touches, in the colors <a href="explore.html">Explore</a> gives them, with how many of each folder&#39;s files are read, and which to read first. <strong>Structure</strong> opens the drawing.</li>
+<li><strong>Where it changed:</strong> the folders the change touches, with how many of each folder&#39;s files are read, and which to read first. <strong>Structure</strong> opens the drawing.</li>
 <li><strong>How it was built:</strong> a bar for each commit, oldest first, its height the lines it wrote, with the lines it rewrote of earlier commits&#39; work marked on it. Point at one for its subject and counts.</li>
 <li><strong>Checks,</strong> a line each: uncommitted files, whether it merges cleanly into its target, other branches it would conflict with, the last result of each task, anything <a href="read-through.html#worth-a-second-look">worth a second look</a>, and the other worktrees with how many collide with this one. One that needs a look opens its view.</li>
 </ul>
