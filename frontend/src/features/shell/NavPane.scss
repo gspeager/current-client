@@ -137,6 +137,7 @@
   cursor: pointer;
 
   svg {
+    flex-shrink: 0;
     color: var(--ink-subtle);
   }
 

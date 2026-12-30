@@ -380,7 +380,7 @@ describe('BranchSidebar', () => {
     ])
     renderSidebar()
 
-    const marker = await screen.findByText('worktree')
+    const marker = (await screen.findByText('worktree')).parentElement!
     expect(marker.title).toContain('Checked out in the worktree at /projects/app-review')
     expect(screen.getAllByText('worktree')).toHaveLength(1)
   })
@@ -403,7 +403,7 @@ describe('BranchSidebar', () => {
     await userEvent.dblClick(row)
     await userEvent.click(screen.getByRole('button', { name: 'More actions for review' }))
     expect(screen.queryByRole('menuitem', { name: 'Check out' })).not.toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: 'Delete local branch' })).toBeDisabled()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Open worktree' }))
 
     expect(onOpenRepository.mock.calls).toEqual(Array(3).fill(['/projects/app-review']))
@@ -490,7 +490,7 @@ describe('BranchSidebar', () => {
     const user = userEvent.setup()
 
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into current' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into feature/login' }))
 
     expect(BranchService.MergeBranch).toHaveBeenCalledWith(REPO, 'main', '')
     await vi.waitFor(() => expect(onBranchChanged).toHaveBeenCalled())
@@ -503,7 +503,7 @@ describe('BranchSidebar', () => {
     const user = userEvent.setup()
 
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge into current (no fast-forward)' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge into main (no fast-forward)' }))
 
     expect(BranchService.MergeBranch).toHaveBeenCalledWith(REPO, 'feature', 'no-ff')
     await vi.waitFor(() => expect(onBranchChanged).toHaveBeenCalled())
@@ -517,7 +517,7 @@ describe('BranchSidebar', () => {
     const user = userEvent.setup()
 
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Squash into current' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Squash into main' }))
 
     expect(BranchService.MergeBranch).toHaveBeenCalledWith(REPO, 'feature', 'squash')
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -609,8 +609,8 @@ describe('BranchSidebar', () => {
     await vi.waitFor(() => expect(BranchService.DefaultBranch).toHaveBeenCalled())
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^main/ }) })
 
-    expect(screen.getByRole('menuitem', { name: 'Merge into current' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'Merge main into current' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'main' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /^Merge/ })).not.toBeInTheDocument()
   })
 
   it('asks before merging a default branch that is behind its upstream', async () => {
@@ -622,7 +622,7 @@ describe('BranchSidebar', () => {
     const user = userEvent.setup()
 
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into current' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into feature/login' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Merge main' })
     expect(dialog).toHaveTextContent('main is 3 commits behind origin/main.')
     await user.click(within(dialog).getByRole('button', { name: 'Merge anyway' }))
@@ -638,7 +638,7 @@ describe('BranchSidebar', () => {
     const user = userEvent.setup()
 
     await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into current' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into feature/login' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Merge main' })
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 

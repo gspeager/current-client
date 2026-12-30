@@ -24,7 +24,6 @@ import RiskReport from './RiskReport'
 import WorkingTreeFileList from './WorkingTreeFileList'
 import { diffStats } from '../diff/diffRows'
 import { conflictCount, type ConflictView } from '../diff/conflictRows'
-import { useLaneColors } from '../../lib/laneColor'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
 import { useAsyncData } from '../../lib/useAsyncData'
@@ -39,7 +38,7 @@ import { useFileOwners } from '../../lib/useFileOwners'
 import { filePage, openWebPage } from '../../lib/hostPages'
 import { useWorkingTreeActions } from './useWorkingTreeActions'
 import { useConflictResolution } from './useConflictResolution'
-import ConflictResolver from '../conflicts/ConflictResolver'
+import ConflictResolver, { OURS_COLOR, THEIRS_COLOR } from '../conflicts/ConflictResolver'
 import ProposalsStrip from '../conflicts/ProposalsStrip'
 import { keepConflictDrafts } from '../conflicts/drafts'
 import { useConflictFile } from '../conflicts/useConflictFile'
@@ -323,7 +322,6 @@ function ChangesView({
     staged.some((f) => f.path === selectedPath) &&
     !unstaged.some((f) => f.path === selectedPath)
   const stats = diff ? diffStats(diff) : null
-  const { branchColor } = useLaneColors()
   const { dir, file } = selectedPath ? splitDirFile(selectedPath) : { dir: '', file: '' }
 
   // With nothing open there'd be nothing to show, so the file list always comes back.
@@ -530,8 +528,8 @@ function ChangesView({
                   key={selectedPath}
                   file={resolving.file}
                   choices={resolving.choices}
-                  ours={{ name: conflicts.name('ours'), color: branchColor(conflicts.name('ours'), true) }}
-                  theirs={{ name: conflicts.name('theirs'), color: branchColor(conflicts.name('theirs'), false) }}
+                  ours={conflicts.name('ours')}
+                  theirs={conflicts.name('theirs')}
                   disabled={resolving.busy}
                   onChoose={resolving.choose}
                 />
@@ -557,7 +555,7 @@ function ChangesView({
                   openConflict
                     ? {
                         label: `${conflict?.ours || 'HEAD'} (current branch)`,
-                        color: branchColor(conflict?.ours ?? '', true),
+                        color: OURS_COLOR,
                       }
                     : showsStaged
                       ? { label: 'HEAD', sha: headCommit ? shortSha(headCommit.sha) : undefined }
@@ -567,7 +565,7 @@ function ChangesView({
                   openConflict
                     ? {
                         label: `${conflict?.theirs || 'incoming'} (incoming)`,
-                        color: branchColor(conflict?.theirs ?? '', false),
+                        color: THEIRS_COLOR,
                       }
                     : showsStaged
                       ? { label: 'Staged' }

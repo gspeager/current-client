@@ -131,7 +131,7 @@
 }
 
 .worktree-row-name {
-  min-width: 0;
+  max-width: 55%;
   @include patterns.truncate;
   font: var(--mono);
 }

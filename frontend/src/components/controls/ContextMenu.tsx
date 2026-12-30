@@ -17,6 +17,10 @@ export interface ContextMenuState {
   x: number
   y: number
   items: ContextMenuItem[]
+  // What the items act on, shown above them.
+  title?: string
+  // The row or control it was opened from, outlined while it is open.
+  target?: Element | null
   // With 'end', x is the menu's right edge, for a menu under a control's
   // right-hand chevron.
   align?: 'start' | 'end'
@@ -45,10 +49,11 @@ export function rowKeyDown(activate: () => void, menu: (e: KeyboardEvent) => voi
 
 // Where a menu opens: at the pointer, or under the element when a key or a
 // keyboard-pressed button opened it, which leaves no pointer position.
-export function menuAnchor(e: MouseEvent | KeyboardEvent): { x: number; y: number } {
-  if ('clientX' in e && (e.clientX !== 0 || e.clientY !== 0)) return { x: e.clientX, y: e.clientY }
-  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  return { x: rect.left, y: rect.bottom }
+export function menuAnchor(e: MouseEvent | KeyboardEvent): Pick<ContextMenuState, 'x' | 'y' | 'target'> {
+  const target = e.currentTarget.closest('li, [role="row"], [role="option"]')
+  if ('clientX' in e && (e.clientX !== 0 || e.clientY !== 0)) return { x: e.clientX, y: e.clientY, target }
+  const rect = e.currentTarget.getBoundingClientRect()
+  return { x: rect.left, y: rect.bottom, target }
 }
 
 interface ContextMenuProps {
@@ -59,7 +64,7 @@ interface ContextMenuProps {
 // Clamped to the viewport once its rendered size is known. It takes focus,
 // moves with the arrow keys, and gives focus back to what opened it.
 function ContextMenu({ state, onClose }: ContextMenuProps) {
-  const { x, y, items, align = 'start' } = state
+  const { x, y, items, title, target, align = 'start' } = state
   const ref = useRef<HTMLDivElement>(null)
   const opener = useRef(document.activeElement)
   const [position, setPosition] = useState({ left: x, top: y, visible: false, above: false })
@@ -77,6 +82,11 @@ function ContextMenu({ state, onClose }: ContextMenuProps) {
       above: top + height / 2 < y,
     })
   }, [x, y, align])
+
+  useEffect(() => {
+    target?.setAttribute('data-menu-open', '')
+    return () => target?.removeAttribute('data-menu-open')
+  }, [target])
 
   const enabledItems = () => [...(ref.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])]
 
@@ -120,6 +130,7 @@ function ContextMenu({ state, onClose }: ContextMenuProps) {
       ref={ref}
       className={clsx('context-menu', position.visible && `context-menu-${position.above ? 'above' : 'below'}`)}
       role="menu"
+      aria-label={title}
       onKeyDown={moveFocus}
       style={{
         left: position.left,
@@ -127,6 +138,11 @@ function ContextMenu({ state, onClose }: ContextMenuProps) {
         visibility: position.visible ? 'visible' : 'hidden',
       }}
     >
+      {title && (
+        <div className="context-menu-title" title={title} aria-hidden="true">
+          {title}
+        </div>
+      )}
       {items.map((item) => (
         <Fragment key={item.label}>
           {item.separatorBefore && <div className="context-menu-separator" role="separator" />}

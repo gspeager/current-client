@@ -71,7 +71,7 @@
 .header-bar-switcher {
   position: relative;
   flex: 0 0 auto;
-  max-width: 330px;
+  max-width: 440px;
 
   > summary {
     list-style: none;
@@ -88,7 +88,7 @@
   gap: var(--space-1);
   height: var(--control-md);
   min-width: 0;
-  max-width: 330px;
+  max-width: 440px;
   padding: 0 var(--space-3);
   background: var(--surface);
   border: var(--border-line);
@@ -137,7 +137,7 @@
   display: block;
   flex: 0 0 auto;
   // Not a percentage: the tab is sized by its text, so a short branch would clip the name.
-  max-width: 148px;
+  max-width: 200px;
   @include patterns.truncate;
   font: var(--mono);
   line-height: calc(var(--control-md) - 2px);

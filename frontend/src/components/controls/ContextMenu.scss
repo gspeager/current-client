@@ -13,6 +13,22 @@
   box-shadow: var(--shadow-popover);
 }
 
+.context-menu-title {
+  @include patterns.truncate;
+
+  max-width: 280px;
+  margin-bottom: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border-bottom: var(--border-line);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
+}
+
+[data-menu-open] {
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
+}
+
 // Not before it's measured and placed.
 .context-menu-below {
   @include patterns.menu-below;

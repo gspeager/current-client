@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { KeyboardEvent, MouseEvent } from 'react'
-import { Ellipsis, FolderOpen, Pencil, X } from 'lucide-react'
+import { Ellipsis, FolderGit2, FolderOpen, Pencil, X } from 'lucide-react'
 import type {
   BranchChange,
   BranchInfo,
@@ -92,6 +92,7 @@ function BranchRow({
       onContextMenu={onMenu}
       role="button"
       tabIndex={0}
+      aria-current={b.current || undefined}
       aria-disabled={isBlocked ? true : undefined}
       title={
         isBlocked
@@ -123,7 +124,8 @@ function BranchRow({
           className="branch-row-worktree"
           title={`Checked out in the worktree at ${b.worktreePath}\nRemove the worktree to delete the branch`}
         >
-          worktree
+          <FolderGit2 size={14} strokeWidth={1.75} aria-hidden="true" />
+          <span className="visually-hidden">worktree</span>
         </span>
       )}
       <span className="branch-row-meta">

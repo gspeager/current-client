@@ -192,45 +192,46 @@ function BranchSidebar({
   const branchContextMenu = (b: BranchInfo) => (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    const into = current?.name ?? 'HEAD'
     setContextMenu({
       ...menuAnchor(e),
+      title: b.name,
       items: [
         worktreeOf(b)
           ? { label: 'Open worktree', onClick: () => void openWorktree(worktreeOf(b)) }
           : { label: 'Check out', onClick: () => actions.checkout(b.name), disabled: b.current || !!blocked },
-        {
-          separatorBefore: true,
-          label: 'Merge into current',
-          onClick: () => actions.merge(b.name),
-          disabled: b.current,
-        },
-        {
-          label: 'Merge into current (no fast-forward)',
-          onClick: () => actions.merge(b.name, 'no-ff'),
-          disabled: b.current,
-        },
-        { label: 'Squash into current', onClick: () => actions.merge(b.name, 'squash'), disabled: b.current },
-        ...(b.current && defaultBranch && defaultBranch !== b.name
-          ? [{ label: `Merge ${defaultBranch} into current`, onClick: () => actions.mergeDefault(defaultBranch) }]
-          : []),
-        ...(b.current ? [{ label: 'Tidy up history…', onClick: () => setTidyUp(true) }] : []),
-        { label: 'Rebase current onto…', onClick: () => setRebasePreview(b.name), disabled: b.current },
+        ...(b.current
+          ? [
+              ...(defaultBranch && defaultBranch !== b.name
+                ? [
+                    {
+                      separatorBefore: true,
+                      label: `Merge ${defaultBranch} into ${into}`,
+                      onClick: () => actions.mergeDefault(defaultBranch),
+                    },
+                  ]
+                : []),
+              { label: 'Tidy up history…', onClick: () => setTidyUp(true) },
+            ]
+          : [
+              { separatorBefore: true, label: `Merge into ${into}`, onClick: () => actions.merge(b.name) },
+              {
+                label: `Merge into ${into} (no fast-forward)`,
+                onClick: () => actions.merge(b.name, 'no-ff'),
+              },
+              { label: `Squash into ${into}`, onClick: () => actions.merge(b.name, 'squash') },
+              { label: `Rebase ${into} onto this…`, onClick: () => setRebasePreview(b.name) },
+            ]),
         {
           separatorBefore: true,
           label: 'Read through',
           onClick: () => readThrough({ ref: `refs/heads/${b.name}` }),
         },
-        {
-          label: 'Compare with current',
-          onClick: () => setCompareWith(b.name),
-          disabled: b.current,
-        },
+        ...(b.current ? [] : [{ label: `Compare with ${into}`, onClick: () => setCompareWith(b.name) }]),
         { label: 'New stacked branch…', onClick: () => void actions.newStacked(b.name) },
-        {
-          label: 'Stack current on this',
-          onClick: () => actions.stackCurrentOn(b.name),
-          disabled: b.current || !branchStatus?.current || branchStatus.current === defaultBranch,
-        },
+        ...(b.current || !branchStatus?.current || branchStatus.current === defaultBranch
+          ? []
+          : [{ label: `Stack ${into} on this`, onClick: () => actions.stackCurrentOn(b.name) }]),
         ...(stackWith(b.name) ? [{ label: 'Remove from stack', onClick: () => actions.removeFromStack(b.name) }] : []),
         ...(hostLinks?.tree ? [{ label: 'Open on host', onClick: () => openWebPage(branchHostPage(b)) }] : []),
         ...(hostLinks?.tree && b.upstream && !changes[b.upstream]?.state
@@ -254,7 +255,7 @@ function BranchSidebar({
         ...(b.upstream ? [{ label: 'Unset upstream', onClick: () => actions.unsetUpstream(b.name) }] : []),
         {
           separatorBefore: true,
-          label: 'Delete',
+          label: 'Delete local branch',
           onClick: () => actions.remove(b.name, false),
           destructive: true,
           disabled: b.current || !!worktreeOf(b),
@@ -278,6 +279,7 @@ function BranchSidebar({
     e.stopPropagation()
     setContextMenu({
       ...menuAnchor(e),
+      title: name,
       items: [
         {
           label: 'Check out',
@@ -397,6 +399,7 @@ function BranchSidebar({
           showNewBranch && (
             <NewBranchForm
               repoPath={repoPath}
+              from={current?.name ?? 'HEAD'}
               onCreate={(kind, name) => actions.create(kind, name, () => setShowNewBranch(false))}
             />
           )

@@ -19,6 +19,11 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  // Cut at the start, since the end tells branches apart.
+  .path-text {
+    display: block;
+  }
 }
 
 .branch-pill-dot,

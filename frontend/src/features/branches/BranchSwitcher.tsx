@@ -99,6 +99,7 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
     e.preventDefault()
     setContextMenu({
       ...menuAnchor(e),
+      title: name,
       items: [
         { label: 'Check out', onClick: () => checkoutBranch(localName(name), name) },
         {

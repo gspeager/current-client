@@ -48,11 +48,15 @@
   background: var(--ink-subtle);
 }
 
-.conflict-header-name {
-  @include patterns.truncate;
+.conflict-header-side {
+  flex-shrink: 0;
+  color: var(--ink);
+  font: var(--label);
 }
 
 .conflict-header-branch {
+  @include patterns.truncate;
+
   font: var(--mono-sm);
 }
 
@@ -107,6 +111,11 @@
       outline-offset: -2px;
     }
   }
+}
+
+// Quieter than the conflicts it surrounds.
+.conflict-text :is(textarea, .conflict-lines) {
+  color: var(--ink-muted);
 }
 
 .conflict-fold {
@@ -207,7 +216,7 @@
 
 .conflict-column-ours,
 .conflict-column-theirs {
-  background: color-mix(in srgb, var(--side) 9%, transparent);
+  background: color-mix(in srgb, var(--side) 13%, transparent);
   box-shadow: inset 2px 0 0 0 var(--side);
 }
 

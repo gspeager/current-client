@@ -14,16 +14,16 @@ import { resultOf, type Choice, type Take } from './drafts'
 import Lines from './Lines'
 import './ConflictResolver.scss'
 
-export interface ConflictSide {
-  name: string
-  color: string
-}
+// Fixed, so the two sides never share a color as two branches' lanes can.
+export const OURS_COLOR = 'var(--accent-mark)'
+export const THEIRS_COLOR = 'var(--person-2)'
 
 interface ConflictResolverProps {
   file: ConflictFileInfo
   choices: Record<number, Choice>
-  ours: ConflictSide
-  theirs: ConflictSide
+  // The branches' names.
+  ours: string
+  theirs: string
   disabled?: boolean
   onChoose: (part: number, choice: Choice | null) => void
 }
@@ -174,10 +174,10 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
         {isCurrent && key && <Kbd>{key}</Kbd>}
       </button>
     )
-    const side = (which: 'ours' | 'theirs', { name, color }: ConflictSide, key: string) => (
+    const side = (which: 'ours' | 'theirs', name: string, key: string) => (
       <div
         className={`conflict-column conflict-column-${which}`}
-        style={{ '--side': color } as CSSProperties}
+        style={{ '--side': which === 'ours' ? OURS_COLOR : THEIRS_COLOR } as CSSProperties}
         role="group"
         aria-label={name}
       >
@@ -218,7 +218,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
         {part.proposal && !choice && (
           <div className="conflict-proposal">
             <span>
-              {part.proposal.reason}
+              Suggested: {part.proposal.take === 'ours' ? `use ${ours}` : 'use both'}. {part.proposal.reason}
               {part.proposal.sure ? '.' : '. The order may matter.'}
             </span>
             <button
@@ -227,7 +227,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
               disabled={disabled}
               onClick={() => take(i, part.proposal?.take as Take)}
             >
-              {part.proposal.take === 'ours' ? `Keep ${ours.name}` : 'Keep both'}
+              Accept
             </button>
           </div>
         )}
@@ -240,8 +240,8 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
           {side('ours', ours, '1')}
           <div className="conflict-column conflict-column-result">
             <div className="conflict-column-actions">
-              {takeButton('ours-theirs', 'Use both', `${ours.name}, then ${theirs.name}`, '3')}
-              {takeButton('theirs-ours', 'Other way around', `${theirs.name}, then ${ours.name}`)}
+              {takeButton('ours-theirs', 'Use both', `${ours}, then ${theirs}`, '3')}
+              {takeButton('theirs-ours', 'Use both, incoming first', `${theirs}, then ${ours}`)}
               {choice?.text &&
                 choice.take !== 'text' &&
                 takeButton('text', 'Typed text', 'Back to what was typed here')}
@@ -266,10 +266,11 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
     )
   }
 
-  const header = (label: string, color?: string) => (
-    <span className="conflict-header" title={label}>
+  const header = (label: string, branch?: string, color?: string) => (
+    <span className="conflict-header" title={branch ? `${label}: ${branch}` : undefined}>
       <span className="conflict-header-dot" style={color ? { background: color } : undefined} />
-      <span className={clsx('conflict-header-name', color && 'conflict-header-branch')}>{label}</span>
+      <span className="conflict-header-side">{label}</span>
+      {branch && <span className="conflict-header-branch">{branch}</span>}
     </span>
   )
 
@@ -278,9 +279,9 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
       <div className={clsx('conflict-scroll', wrap && 'conflict-scroll-wrapped')}>
         {conflicts.length > 0 && (
           <div className="conflict-headers">
-            {header(ours.name, ours.color)}
+            {header('Current', ours, OURS_COLOR)}
             {header('Result')}
-            {header(theirs.name, theirs.color)}
+            {header('Incoming', theirs, THEIRS_COLOR)}
           </div>
         )}
         {file.parts.map((part, i) => (part.conflict ? renderConflict(part, i) : renderText(part, i)))}
@@ -291,7 +292,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
           current={at}
           total={conflicts.length}
           onStep={step}
-          note={left === 0 ? 'All settled' : `${left} left`}
+          note={left === 0 ? 'All settled' : undefined}
         />
       )}
     </div>

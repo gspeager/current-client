@@ -75,12 +75,10 @@
     min-width: 0;
     @include patterns.text-field;
   }
+}
 
-  button {
-    @include patterns.primary-button;
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
+.branch-sidebar-new-create {
+  @include patterns.primary-button;
 }
 
 .branch-sidebar-new-result {
