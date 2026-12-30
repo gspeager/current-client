@@ -207,10 +207,11 @@ function HistoryView({
 
   const inspectorWidth = useResizableWidth('pane-width-history-detail', 340, 280, 640, 'grow-left')
   const closeDetail = () => {
+    const row = parentRef.current?.querySelector<HTMLElement>(`[data-sha="${selectedSha}"]`)
     setSelectedSha(null)
     setRangeEnd(null)
     onSelectedShaChange?.(null, null)
-    parentRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+    ;(row ?? parentRef.current?.querySelector<HTMLElement>('[tabindex="0"]'))?.focus()
   }
   useWindowKeydown((e) => {
     if (

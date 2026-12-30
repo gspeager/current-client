@@ -315,8 +315,7 @@ function App({
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   useWindowKeydown((e) => {
     if (e.key === 'Escape' && inboxOpen && !document.querySelector('.modal-panel, .context-menu')) {
-      setInboxOpen(false)
-      document.querySelector<HTMLElement>('.header-bar-user')?.focus()
+      closeInbox()
       return
     }
     if (isTerminalToggle(e)) {
@@ -467,6 +466,10 @@ function App({
   // A row in the Inbox switches to its repository first; the jump itself
   // waits until that repository is the open one.
   const [inboxOpen, setInboxOpen] = useState(false)
+  const closeInbox = () => {
+    setInboxOpen(false)
+    document.querySelector<HTMLElement>('.header-bar-inbox')?.focus()
+  }
   const [inboxTarget, setInboxTarget] = useState<InboxTarget | null>(null)
   // A row opens its target in the Inbox's place; the badge keeps the count.
   const goFromInbox = (target: InboxTarget) => {
@@ -1036,7 +1039,7 @@ function App({
               onBranchChanged={onBranchChanged}
             />
           )}
-          {inboxOpen && <div className="inbox-scrim" onClick={() => setInboxOpen(false)} />}
+          {inboxOpen && <div className="inbox-scrim" onClick={closeInbox} />}
           {inboxOpen && (
             <InboxView
               paths={repo.tabs}
@@ -1044,7 +1047,7 @@ function App({
               refreshKey={`${repoVersion}:${host.hostRefresh}`}
               onGo={goFromInbox}
               onRefreshed={host.bumpHostRefresh}
-              onClose={() => setInboxOpen(false)}
+              onClose={closeInbox}
             />
           )}
         </div>

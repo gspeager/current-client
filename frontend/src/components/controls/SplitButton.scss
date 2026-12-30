@@ -39,6 +39,9 @@
 }
 
 .split-button:has(.split-button-main:disabled) .split-button-toggle {
+  --ring-color: initial;
+  --ring-offset: initial;
+
   background: var(--surface-sunken);
   border-color: var(--line);
   color: var(--ink-muted);

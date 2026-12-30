@@ -555,7 +555,7 @@ function HeaderBar({
       {onOpenInbox && (
         <button
           type="button"
-          className="header-bar-icon-button"
+          className="header-bar-icon-button header-bar-inbox"
           aria-label={inboxUnseen > 0 ? `Inbox, ${inboxUnseen} new` : 'Inbox'}
           title="Inbox"
           onClick={onOpenInbox}
