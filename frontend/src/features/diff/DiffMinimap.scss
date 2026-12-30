@@ -1,9 +1,9 @@
 .diff-minimap {
   position: relative;
   flex: 0 0 10px;
-  margin-left: var(--space-2xs);
-  border-radius: var(--radius-xs);
-  background: var(--surface-low);
+  margin-left: var(--space-half);
+  border-radius: var(--radius-2xs);
+  background: var(--surface-sunken);
   cursor: pointer;
 }
 
@@ -15,18 +15,18 @@
 }
 
 .diff-minimap-added {
-  background: var(--tertiary);
+  background: var(--success);
 }
 
 .diff-minimap-removed {
-  background: var(--error);
+  background: var(--danger);
 }
 
 .diff-minimap-view {
   position: absolute;
   left: 0;
   right: 0;
-  border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--on-surface) 14%, transparent);
+  border-radius: var(--radius-2xs);
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
   pointer-events: none;
 }

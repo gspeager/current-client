@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, Columns2, ExternalLink, Merge, PanelLeftClose, PanelLeftOpen, Rows2, Users } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  Columns2,
+  ExternalLink,
+  Merge,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Rows2,
+  Users,
+} from 'lucide-react'
 import { useEventCallback } from 'usehooks-ts'
 import {
   CommitService,
@@ -7,15 +17,18 @@ import {
   DiffService,
   type FixupTargetInfo,
   type LineSelection,
+  TidyService,
 } from '@current-client-bindings/app'
 import ResizeHandle from '../../components/chrome/ResizeHandle'
 import WaveMark from '../../components/chrome/WaveMark'
 import CommitComposer from './CommitComposer'
 import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import DiffViewMenu from '../diff/DiffViewMenu'
-import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
+import DiffViewModeToggle from '../diff/DiffViewModeToggle'
+import { useDiffViewMode } from '../diff/useDiffViewMode'
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import { useMoves, type MoveEnd } from '../diff/moves'
+import { useRowMenu } from '../../components/controls/RowActions'
 import SegmentedControl from '../../components/controls/SegmentedControl'
 import { fixUp } from './fixUp'
 import type { FixupRequest } from './FixupDialog'
@@ -24,9 +37,9 @@ import RiskReport from './RiskReport'
 import WorkingTreeFileList from './WorkingTreeFileList'
 import { diffStats } from '../diff/diffRows'
 import { conflictCount, type ConflictView } from '../diff/conflictRows'
-import { useLaneColors } from '../../lib/laneColor'
 import { errorMessage } from '../../lib/errors'
 import { plural } from '../../lib/plural'
+import { useChangesCommand } from '../../lib/sidebarCommands'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
 import { useHeadCommit } from '../history/useHeadCommit'
@@ -39,7 +52,7 @@ import { useFileOwners } from '../../lib/useFileOwners'
 import { filePage, openWebPage } from '../../lib/hostPages'
 import { useWorkingTreeActions } from './useWorkingTreeActions'
 import { useConflictResolution } from './useConflictResolution'
-import ConflictResolver from '../conflicts/ConflictResolver'
+import ConflictResolver, { OURS_COLOR, THEIRS_COLOR } from '../conflicts/ConflictResolver'
 import ProposalsStrip from '../conflicts/ProposalsStrip'
 import { keepConflictDrafts } from '../conflicts/drafts'
 import { useConflictFile } from '../conflicts/useConflictFile'
@@ -107,6 +120,7 @@ function ChangesView({
   const hostLinks = useHostLinks(repoPath)
   const { files, conflicted, staged, unstaged, loadStatus } = workingTree
   const actions = useWorkingTreeActions(repoPath, loadStatus, onBranchChanged)
+  const sideMenu = useRowMenu()
   const conflicts = useConflictResolution(repoPath, conflicted.length > 0, actions.run)
   const { confirm } = useDialogs()
   const [selectedPath, setSelectedPath] = useState<string | null>(initialSelectedPath)
@@ -115,9 +129,8 @@ function ChangesView({
   const [openSection, setOpenSection] = useState<WorkingTreeSection>('unstaged')
   const [forcedPath, setForcedPath] = useState<string | null>(null)
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
-  const [viewMode, setViewMode] = useState<DiffViewMode>(() =>
-    window.innerWidth >= WIDE_ENOUGH_FOR_SPLIT ? 'split' : 'unified',
-  )
+  const [wideAtFirst] = useState(() => window.innerWidth >= WIDE_ENOUGH_FOR_SPLIT)
+  const [viewMode, setViewMode] = useDiffViewMode(wideAtFirst ? 'split' : 'unified')
   const [conflictView, setConflictView] = useState<ConflictView | 'resolve'>('resolve')
   const [externalToolError, setExternalToolError] = useState<string | null>(null)
   const [externalToolBusy, setExternalToolBusy] = useState(false)
@@ -318,12 +331,26 @@ function ChangesView({
     })
     if (confirmed) resolving.startOver()
   }
+  const headSha = headCommit?.sha
+  const { data: plan } = useAsyncData(() => (headSha ? TidyService.Plan(repoPath) : null), [repoPath, headSha], {
+    keepData: true,
+  })
+  const rewritable = plan && !plan.hasMerges ? plan.commits : []
+  const fixupsWaiting = onTidyUp ? rewritable.filter((commit) => commit.suggested).length : 0
+  // Only while there are changes that could belong to an earlier commit.
+  const fixUpHunks =
+    onFixUpHunks && fixable.length > 0 && rewritable.length > 0
+      ? () => onFixUpHunks({ paths: fixable.map((f) => f.path), staged: fixesStaged })
+      : undefined
+  useChangesCommand('open-in-editor', () => {
+    const open = files?.find((f) => f.path === selectedPath)
+    if (open) void conflicts.openInEditor(open)
+  })
   const fullyStaged =
     selectedPath !== null &&
     staged.some((f) => f.path === selectedPath) &&
     !unstaged.some((f) => f.path === selectedPath)
   const stats = diff ? diffStats(diff) : null
-  const { branchColor } = useLaneColors()
   const { dir, file } = selectedPath ? splitDirFile(selectedPath) : { dir: '', file: '' }
 
   // With nothing open there'd be nothing to show, so the file list always comes back.
@@ -353,16 +380,7 @@ function ChangesView({
           onReview={onReviewProposals}
           onUndone={loadStatus}
         />
-        <FixupStrip
-          repoPath={repoPath}
-          head={headCommit?.sha}
-          onFixUp={
-            onFixUpHunks && fixable.length > 0
-              ? () => onFixUpHunks({ paths: fixable.map((f) => f.path), staged: fixesStaged })
-              : undefined
-          }
-          onTidyUp={onTidyUp}
-        />
+        <FixupStrip waiting={fixupsWaiting} onFixUp={fixUpHunks} onTidyUp={onTidyUp} />
         <RiskReport repoPath={repoPath} staged={staged} rulesOff={riskRulesOff} onOpen={openFinding} />
         <CommitComposer
           repoPath={repoPath}
@@ -374,6 +392,7 @@ function ChangesView({
           onMessageChange={onCommitDraftChange}
           showTypePicker={showCommitTypePicker}
           conflict={conflict}
+          onFixUp={fixupsWaiting > 0 ? undefined : fixUpHunks}
         />
       </div>
 
@@ -436,6 +455,7 @@ function ChangesView({
 
               {openConflict ? (
                 <SegmentedControl
+                  label="Conflict view"
                   value={shownConflictView}
                   onChange={setConflictView}
                   options={[
@@ -474,12 +494,28 @@ function ChangesView({
             </div>
             {openConflict && (
               <div className="changes-conflict-actions">
-                <button type="button" onClick={() => void conflicts.keep(openConflict, 'ours')}>
-                  {conflicts.keepLabel(openConflict, 'ours')}
-                </button>
-                <button type="button" onClick={() => void conflicts.keep(openConflict, 'theirs')}>
-                  {conflicts.keepLabel(openConflict, 'theirs')}
-                </button>
+                {resolvable ? (
+                  <button
+                    type="button"
+                    aria-haspopup="menu"
+                    onClick={sideMenu.open(
+                      (['ours', 'theirs'] as const).map((side) => ({
+                        label: conflicts.keepLabel(openConflict, side),
+                        run: () => void conflicts.keep(openConflict, side),
+                      })),
+                    )}
+                  >
+                    Use one side
+                    <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                ) : (
+                  (['ours', 'theirs'] as const).map((side) => (
+                    <button key={side} type="button" onClick={() => void conflicts.keep(openConflict, side)}>
+                      {conflicts.keepLabel(openConflict, side)}
+                    </button>
+                  ))
+                )}
+                {sideMenu.menu}
                 <button type="button" onClick={() => conflicts.openInEditor(openConflict)}>
                   Open in editor
                 </button>
@@ -527,10 +563,11 @@ function ChangesView({
               resolving.file ? (
                 <ConflictResolver
                   key={selectedPath}
+                  path={selectedPath}
                   file={resolving.file}
                   choices={resolving.choices}
-                  ours={{ name: conflicts.name('ours'), color: branchColor(conflicts.name('ours'), true) }}
-                  theirs={{ name: conflicts.name('theirs'), color: branchColor(conflicts.name('theirs'), false) }}
+                  ours={conflicts.name('ours')}
+                  theirs={conflicts.name('theirs')}
                   disabled={resolving.busy}
                   onChoose={resolving.choose}
                 />
@@ -556,7 +593,7 @@ function ChangesView({
                   openConflict
                     ? {
                         label: `${conflict?.ours || 'HEAD'} (current branch)`,
-                        color: branchColor(conflict?.ours ?? '', true),
+                        color: OURS_COLOR,
                       }
                     : showsStaged
                       ? { label: 'HEAD', sha: headCommit ? shortSha(headCommit.sha) : undefined }
@@ -566,7 +603,7 @@ function ChangesView({
                   openConflict
                     ? {
                         label: `${conflict?.theirs || 'incoming'} (incoming)`,
-                        color: branchColor(conflict?.theirs ?? '', false),
+                        color: THEIRS_COLOR,
                       }
                     : showsStaged
                       ? { label: 'Staged' }

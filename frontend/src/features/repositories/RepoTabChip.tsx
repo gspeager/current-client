@@ -1,5 +1,5 @@
 import type { DragEvent } from 'react'
-import { X, SquareTerminal } from 'lucide-react'
+import { Pencil, X, SquareTerminal } from 'lucide-react'
 import type { RepoSummaryInfo } from '@current-client-bindings/app'
 import { baseName } from '../../lib/paths'
 import './RepoTabChip.scss'
@@ -39,14 +39,6 @@ function RepoTabChip({
   onDrop,
   terminalRunning = false,
 }: RepoTabChipProps) {
-  const dotClass = !summary
-    ? 'header-bar-tab-dot'
-    : !summary.available
-      ? 'header-bar-tab-dot header-bar-tab-dot-unavailable'
-      : summary.dirty > 0
-        ? 'header-bar-tab-dot header-bar-tab-dot-dirty'
-        : 'header-bar-tab-dot header-bar-tab-dot-clean'
-
   return (
     <div
       className="header-bar-tab"
@@ -57,8 +49,13 @@ function RepoTabChip({
       title={path}
     >
       <button type="button" className="header-bar-tab-open" onClick={onFocus} aria-label={tabLabel(path, summary)}>
-        <span className={dotClass} />
+        {summary && !summary.available && <span className="header-bar-tab-missing" />}
         <span className="header-bar-tab-name">{baseName(path)}</span>
+        {summary?.available && summary.dirty > 0 && (
+          <span className="header-bar-tab-dirty" title={`${summary.dirty} uncommitted`}>
+            <Pencil size={11} strokeWidth={2} aria-hidden="true" />
+          </span>
+        )}
         {terminalRunning && (
           <span className="header-bar-tab-terminal" role="img" aria-label="Terminal running" title="Terminal running">
             <SquareTerminal size={12} strokeWidth={1.75} />

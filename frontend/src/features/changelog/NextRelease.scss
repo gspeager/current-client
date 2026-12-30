@@ -4,33 +4,34 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: var(--space-sm);
-  padding-bottom: var(--space-md);
-  border-bottom: var(--border-structure);
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-line);
 }
 
 .next-release-header {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-field);
+  gap: var(--space-2);
+  min-height: var(--control-md);
 }
 
 .next-release-title {
   margin: 0;
-  font: var(--title-md);
-  color: var(--on-surface);
+  font: var(--pane-title);
+  letter-spacing: var(--pane-title-tracking);
+  color: var(--ink);
 }
 
 .next-release-version {
-  color: var(--on-surface);
-  font: var(--data-md);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 .next-release-meta,
 .next-release-checked {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   white-space: nowrap;
 }
 
@@ -40,7 +41,7 @@
 }
 
 .next-release-sha {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .next-release-spacer {
@@ -52,66 +53,55 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
+  gap: var(--space-1);
 }
 
-.next-release-button,
+.next-release-button {
+  @include patterns.secondary-button-sm;
+}
+
 .next-release-step:not(.next-release-step-primary) {
   @include patterns.secondary-button;
-}
-
-.next-release-step {
-  height: var(--h-action);
-
-  &:not(:disabled, .next-release-step-primary) {
-    border-color: var(--outline-control);
-    color: var(--on-surface);
-  }
-
-  &:disabled {
-    opacity: 0.45;
-  }
 }
 
 .next-release-hint,
 .next-release-error {
   margin: 0;
-  font: var(--ui-xs);
-  color: var(--outline);
+  font: var(--meta-compact);
+  color: var(--ink-subtle);
 }
 
 .next-release-error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .next-release-edit {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-md);
+  gap: var(--space-3);
 }
 
 .next-release-form {
   display: grid;
   grid-template-columns: repeat(3, 140px) max-content;
   align-items: end;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   .dialog-input {
-    font: var(--data-sm);
+    font: var(--mono-sm);
   }
 }
 
 .next-release-files {
   display: flex;
   align-items: flex-end;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .next-release-files-input {
   width: 320px;
-  font: var(--data-sm);
+  font: var(--mono-sm);
   resize: vertical;
 }
 
@@ -124,20 +114,20 @@
   display: grid;
   grid-template-columns: 14px max-content minmax(0, 1fr) max-content;
   align-items: center;
-  gap: var(--space-2xs) var(--space-sm);
-  min-height: var(--h-row-tree);
-  font: var(--ui-sm);
+  gap: var(--space-half) var(--space-2);
+  min-height: var(--control-sm);
+  font: var(--body-compact);
 }
 
 .release-check-ok,
 .release-check-info,
 .release-check-unknown {
   .release-check-label {
-    color: var(--on-surface-variant);
+    color: var(--ink-muted);
   }
 
   .release-check-value {
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 }
 
@@ -146,7 +136,7 @@
 }
 
 .release-check-ok svg {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .release-check-warn svg {
@@ -155,78 +145,80 @@
 
 .release-check-info svg,
 .release-check-unknown svg {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .release-check-label {
-  color: var(--on-surface);
+  color: var(--ink);
 }
 
 .release-check-path {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .release-check-value {
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .release-check-asof {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .release-check-evidence {
   grid-column: 2 / -1;
-  margin: 0 0 var(--space-xs);
+  margin: 0 0 var(--space-1);
   padding: 0;
   list-style: none;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 // The steps in order; the next due one is the pane's one primary.
 .next-release-steps {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .next-release-step-primary {
   @include patterns.primary-button;
-  height: var(--h-field);
+  height: var(--control-md);
 }
 
 .next-release-arrow {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .next-release-note {
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .next-release-more {
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 
   &[open] > summary svg {
     transform: rotate(90deg);
   }
 
   > summary {
+    @include patterns.outer-ring;
+
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
+    gap: var(--space-1);
     list-style: none;
     width: fit-content;
-    min-height: var(--h-row-tree);
-    line-height: var(--h-row-tree);
+    min-height: var(--control-sm);
+    line-height: var(--control-sm);
     cursor: pointer;
 
     &:hover {
-      color: var(--on-surface);
+      color: var(--ink);
     }
   }
 }
@@ -237,7 +229,7 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, currentcolor 18%, transparent);
-  font: var(--kbd);
+  font: var(--mono-xs);
 }

@@ -4,27 +4,29 @@
   display: flex;
   flex: 1;
   min-height: 0;
+  // Rows run to the pane's edges, through .app-main's padding.
+  margin: calc(-1 * var(--space-3));
 }
 
 .history-empty-state {
   @include patterns.panel-hint;
-  padding: var(--space-lg);
+  padding: var(--space-4);
   text-align: center;
 }
 
 .history-empty-filter {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .history-empty-clear {
   @include patterns.micro-button;
-  margin-left: var(--space-sm);
-  color: var(--on-surface-variant);
+  margin-left: var(--space-2);
+  color: var(--ink-muted);
 }
 
 .history-empty-state-error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .history-canvas {
@@ -43,14 +45,19 @@
 
 .history-loading {
   @include patterns.panel-hint;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-2) var(--space-3);
 }
 
 .history-footer {
   margin: 0;
-  padding: var(--space-sm) var(--space-md);
-  color: var(--outline);
-  font: var(--data-sm);
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
+}
+
+// The inspector's own border is the line here.
+.resize-handle:has(+ .history-inspector):not(:hover, :active)::after {
+  content: none;
 }
 
 // Gives way first at narrow widths, so the toolbar and the rows keep their room.
@@ -60,5 +67,9 @@
   flex-direction: column;
   max-width: 46%;
   min-height: 0;
-  background: var(--surface-low);
+  margin: var(--space-3) var(--space-3) var(--space-3) 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 }

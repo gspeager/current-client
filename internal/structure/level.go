@@ -338,7 +338,8 @@ func (v *View) Level(dir string) Level {
 	at := map[int]int{}
 	for rank, i := range order {
 		card := cards[i]
-		if rank >= mostCards {
+		// One left over takes no more room than saying so.
+		if rank >= mostCards && len(cards) > mostCards+1 {
 			level.Rest = append(level.Rest, card)
 			continue
 		}

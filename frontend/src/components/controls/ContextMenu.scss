@@ -2,15 +2,31 @@
 
 .context-menu {
   position: fixed;
-  max-height: calc(100vh - 2 * var(--space-sm));
+  max-height: calc(100vh - 2 * var(--space-2));
   overflow-y: auto;
   z-index: var(--z-popover);
   min-width: 180px;
-  padding: var(--space-xs);
+  padding: var(--space-1);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-modal);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+}
+
+.context-menu-title {
+  @include patterns.truncate;
+
+  max-width: 280px;
+  margin-bottom: var(--space-1);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border-bottom: var(--border-line);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
+}
+
+[data-menu-open] {
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
 }
 
 // Not before it's measured and placed.
@@ -27,26 +43,34 @@
 
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   svg {
     @include patterns.eased;
 
     flex-shrink: 0;
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 
   &:hover:not(:disabled) svg {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
+.context-menu-item > .context-menu-more {
+  margin-left: auto;
+}
+
+.context-menu-item[aria-expanded='true'] {
+  background: var(--hover);
+}
+
 .context-menu-item-destructive {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .context-menu-separator {
   height: 1px;
-  margin: var(--space-xs) 0;
-  background: var(--surface-highest);
+  margin: var(--space-1) 0;
+  background: var(--line);
 }

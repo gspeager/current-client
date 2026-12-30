@@ -56,7 +56,7 @@ describe('RebasePreviewDialog', () => {
 
   it('says a force push will be needed, with --force-with-lease', async () => {
     renderDialog(preview({ forcePush: true, upstream: 'origin/topic' }))
-    expect(await screen.findByText(/origin\/topic has these commits.*--force-with-lease/)).toBeInTheDocument()
+    expect(await screen.findByText(/origin\/topic has these commits/)).toHaveTextContent('--force-with-lease')
   })
 
   it("says when conflicts can't be predicted", async () => {

@@ -27,14 +27,16 @@ const (
 // PushPreview is what a push would send, read from local refs as of the last
 // fetch; nothing is contacted. Commits and Files stop at PushListCap.
 type PushPreview struct {
-	Remote       string       `json:"remote"`
-	Address      string       `json:"address"`
-	Branch       string       `json:"branch"`
-	RemoteBranch string       `json:"remoteBranch"`
-	NewBranch    bool         `json:"newBranch"`
-	Force        bool         `json:"force"`
-	Commits      []PushCommit `json:"commits"`
-	CommitCount  int          `json:"commitCount"`
+	Remote       string `json:"remote"`
+	Address      string `json:"address"`
+	Branch       string `json:"branch"`
+	RemoteBranch string `json:"remoteBranch"`
+	NewBranch    bool   `json:"newBranch"`
+	// DefaultBranch is a push to the repository's default branch.
+	DefaultBranch bool         `json:"defaultBranch"`
+	Force         bool         `json:"force"`
+	Commits       []PushCommit `json:"commits"`
+	CommitCount   int          `json:"commitCount"`
 	// The commits already on the remote that Commits and Dropped build on,
 	// from each list that's whole, children first. A base commit's Parents
 	// are its nearest ancestors among Base, not its Git parents.
@@ -173,6 +175,9 @@ func PreviewPush(ctx context.Context, repoPath string, kind PushKind, remote, br
 			p.Remote, remoteRef, tracking = fields[0], fields[1], fields[2]
 		}
 		p.RemoteBranch = strings.TrimPrefix(remoteRef, "refs/heads/")
+		if name, err := DefaultBranch(ctx, repoPath); err == nil {
+			p.DefaultBranch = name != "" && name == p.RemoteBranch
+		}
 		if base, err := ResolveCommit(ctx, repoPath, tracking); err == nil {
 			p.RemoteTip, p.TrackedAt = base, trackedAt(ctx, repoPath, tracking)
 			p.Force = kind == PushForce
@@ -591,9 +596,9 @@ func emailCallouts(ctx context.Context, repoPath string, rangeArgs []string, rul
 		named += fmt.Sprintf(" and %d more", more)
 	}
 	if rule.Email != "" {
-		return []string{fmt.Sprintf("Commits carry an email other than %s, the identity for %s: %s.", own, rule.Pattern, named)}
+		return []string{fmt.Sprintf("Commits carry an email other than %s, the identity for %s: %s. Expected if you are pushing others' work.", own, rule.Pattern, named)}
 	}
-	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s.", own, named)}
+	return []string{fmt.Sprintf("Commits carry an email other than Git's user.email (%s): %s. Expected if you are pushing others' work.", own, named)}
 }
 
 func addressCallouts(ctx context.Context, repoPath, remote string, pushes []string) []string {

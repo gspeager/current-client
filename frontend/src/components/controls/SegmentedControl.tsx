@@ -11,6 +11,8 @@ interface SegmentedControlOption<T extends string> {
 }
 
 interface SegmentedControlProps<T extends string> {
+  // What the options choose, for a screen reader.
+  label: string
   value: T
   onChange: (value: T) => void
   options: SegmentedControlOption<T>[]
@@ -18,7 +20,13 @@ interface SegmentedControlProps<T extends string> {
   fill?: boolean
 }
 
-function SegmentedControl<T extends string>({ value, onChange, options, fill = false }: SegmentedControlProps<T>) {
+function SegmentedControl<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  fill = false,
+}: SegmentedControlProps<T>) {
   const picked = useRef<T>()
   const container = useSlidingMarker<HTMLDivElement>(value, { picked: picked.current === value })
   // After the marker's own effect: a pick slides it once, not each time its value comes back.
@@ -26,7 +34,12 @@ function SegmentedControl<T extends string>({ value, onChange, options, fill = f
     picked.current = undefined
   }, [value])
   return (
-    <div ref={container} className={clsx('segmented-control', fill && 'segmented-control-fill')}>
+    <div
+      ref={container}
+      role="group"
+      aria-label={label}
+      className={clsx('segmented-control', fill && 'segmented-control-fill')}
+    >
       {options.map((option) => {
         const Icon = option.icon
         return (

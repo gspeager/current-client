@@ -4,10 +4,10 @@
   isolation: isolate;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
-  padding: var(--space-2xs);
-  background: var(--surface-container);
-  border-radius: var(--radius);
+  gap: var(--space-half);
+  padding: var(--space-half);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
 }
 
 .segmented-control-option {
@@ -16,29 +16,29 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
+  gap: var(--space-1);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius-xs);
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font: var(--label);
   white-space: nowrap;
   cursor: pointer;
 
   &:hover:not(.segmented-control-option-active) {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .segmented-control-option-active {
-  color: var(--on-surface);
-  font-weight: 600;
+  color: var(--ink);
 }
 
 .segmented-control .sliding-marker {
-  background: var(--surface-highest);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
 }
 
 .segmented-control-fill {

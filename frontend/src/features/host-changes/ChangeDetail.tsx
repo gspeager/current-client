@@ -8,6 +8,7 @@ import {
   BookOpen,
   CircleCheck,
   CircleHelp,
+  CircleX,
   ClipboardCheck,
   GitBranch,
   GitMerge,
@@ -38,7 +39,7 @@ import { relativeTime } from '../../lib/relativeTime'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useCancellableOperation } from '../../lib/cancellableOperation'
 import { hostLogo } from '../../components/git/hostLogos'
-import ChangeStateLabel from './ChangeStateLabel'
+import ChangeStateLabel from '../../components/git/ChangeStateLabel'
 import { shortSha } from '../../lib/text'
 import ChangeReviewers from './ChangeReviewers'
 import CommitsTab from './CommitsTab'
@@ -46,6 +47,7 @@ import FilesTab from './FilesTab'
 import MergeVerdict from './MergeVerdict'
 import OverviewCommits from './OverviewCommits'
 import ThreadsTab from './ThreadsTab'
+import { capitalize } from '../../lib/text'
 import './ChangeDetail.scss'
 
 type DetailTab = 'overview' | 'checks' | 'threads' | 'files' | 'commits'
@@ -62,6 +64,7 @@ interface ChangeDetailProps {
 const FACT_ICONS: Record<string, LucideIcon> = {
   ok: CircleCheck,
   warn: TriangleAlert,
+  failed: CircleX,
   info: Info,
   unknown: CircleHelp,
 }
@@ -95,6 +98,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
     [tab, marks, repoPath, change.headSha],
   )
   const mark = marks?.[change.headSha] ?? fetchedMarks?.[change.headSha]
+  const checksFailed = (mark?.status ?? change.ci) === 'failed'
   const conflict = forecast?.conflicts?.find((c) => c.number === change.number)
   const checkout = useCancellableOperation(`${repoPath}:${change.number}`)
   const [checkedOut, setCheckedOut] = useState<string | null>(null)
@@ -124,15 +128,22 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
   }, [])
   const state = change.draft ? 'draft' : change.state
   const protection = readiness?.facts.find((f) => f.label === 'Protection')
-  // What stands in the way first; protection is a standing fact, not a check.
-  const tileFacts = (readiness?.facts ?? [])
-    .filter((f) => f.label !== 'Protection')
-    .sort((a, b) => Number(b.level === 'warn') - Number(a.level === 'warn'))
   const reviews = reviewGroups(change.reviews, change.state === 'open')
   const reviewerIdentities = useNameIdentities(
     (change.reviews ?? []).map((r) => hostUserName(r.reviewer)),
     repoPath,
   )
+  // The host's facts name reviewers by username; the pane uses commit names.
+  const facts = (readiness?.facts ?? []).map((f) =>
+    f.label === 'Reviews' ? { ...f, value: withDisplayNames(f.value, reviewerIdentities) } : f,
+  )
+  // What stands in the way first; protection is a standing fact, not a check.
+  const tileFacts = facts
+    .filter((f) => f.label !== 'Protection')
+    .sort((a, b) => Number(b.level === 'warn') - Number(a.level === 'warn'))
+  // Red as in the list, where the author has something to fix.
+  const isFailed = (f: { label: string; value: string }) =>
+    (f.label === 'Checks' && checksFailed) || (f.label === 'Reviews' && f.value.startsWith('changes requested'))
   const threadCount = counts.threads ?? (change.unresolvedThreads > 0 ? change.unresolvedThreads : undefined)
   // The pane's one primary follows the state: the user's review when it is
   // asked for, Merge once nothing stands in the way, otherwise none.
@@ -174,14 +185,19 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
         <ChangeStateLabel state={state} />
         <h3 className="host-change-detail-title">{change.title}</h3>
         <div className="host-change-actions">
-          <button type="button" className="host-change-button" onClick={checkOut} disabled={checkout.running}>
+          <button
+            type="button"
+            className="host-change-button host-change-button-quiet"
+            onClick={checkOut}
+            disabled={checkout.running}
+          >
             <GitBranch size={14} strokeWidth={1.75} />
             {checkout.running ? 'Checking out…' : 'Check out locally'}
           </button>
           {readable?.ref && (
             <button
               type="button"
-              className="host-change-button"
+              className="host-change-button host-change-button-quiet"
               onClick={() =>
                 openReadThrough({
                   ...readable,
@@ -193,6 +209,14 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
               Read through
             </button>
           )}
+          <button
+            type="button"
+            className="host-change-button host-change-button-quiet"
+            onClick={() => openWebPage(change.webUrl)}
+          >
+            <HostIcon size={14} strokeWidth={1.75} />
+            Open on host
+          </button>
           {change.state === 'open' && !merged && reviewActions && (
             <button
               type="button"
@@ -213,14 +237,6 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
               Merge…
             </button>
           )}
-          <button
-            type="button"
-            className="host-change-button host-change-button-quiet"
-            onClick={() => openWebPage(change.webUrl)}
-          >
-            <HostIcon size={14} strokeWidth={1.75} />
-            Open on host
-          </button>
           {checkout.running && (
             <button type="button" className="host-change-button" onClick={checkout.cancel}>
               Cancel
@@ -263,22 +279,25 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
           </span>
         )}
       </p>
-      {change.state === 'open' && !merged && tileFacts.length > 0 && <MergeVerdict facts={tileFacts} />}
+      {change.state === 'open' && !merged && tileFacts.length > 0 && (
+        <MergeVerdict facts={tileFacts} failed={tileFacts.some(isFailed)} />
+      )}
       <dl className="host-change-facts">
         {readiness && readiness.facts.length > 0 ? (
           tileFacts.map((f) => {
-            const Icon = FACT_ICONS[f.level] ?? CircleHelp
+            const level = isFailed(f) ? 'failed' : f.level
+            const Icon = FACT_ICONS[level] ?? CircleHelp
             return (
-              <div key={f.label} className={`host-change-tile host-change-tile-${f.level}`}>
+              <div key={f.label} className={`host-change-tile host-change-tile-${level}`}>
                 <dt>{f.label}</dt>
-                <dd className={`host-change-fact host-change-fact-${f.level}`}>
+                <dd className={`host-change-fact host-change-fact-${level}`}>
                   {f.label === 'Checks' && mark ? (
                     <CIMark repoPath={repoPath} mark={mark} />
                   ) : (
                     <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
                   )}
                   <span>
-                    {f.label === 'Reviews' ? withDisplayNames(f.value, reviewerIdentities) : f.value}
+                    {capitalize(f.value)}
                     {f.label === 'Conflicts' && !change.hasConflicts && conflict && forecast && (
                       <>
                         ; would conflict with {forecast.branch} in{' '}
@@ -372,7 +391,7 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
           change={change}
           prefix={list.prefix}
           host={list.host}
-          facts={readiness?.facts ?? []}
+          facts={facts}
           onMerged={(result) => {
             setMerging(false)
             setMerged(
@@ -438,7 +457,6 @@ function ChangeDetail({ repoPath, change, list, onBranchChanged, onMerged, onRev
   )
 }
 
-// A readiness fact names reviewers as the host does; the pane uses commit names.
 function withDisplayNames(text: string, identities: Map<string, HostIdentity>): string {
   return [...identities].reduce(
     (out, [name, identity]) => out.replace(new RegExp(`\\b${name}\\b`, 'g'), identity.displayName),

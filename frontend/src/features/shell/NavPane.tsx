@@ -38,6 +38,7 @@ type SectionId = 'branches' | 'stash' | 'tags' | 'remotes' | 'worktrees'
 
 // Every command, so a new one can't fall into another section.
 const SECTION_OF: Record<SidebarCommand, SectionId> = {
+  'filter-branches': 'branches',
   'new-branch': 'branches',
   'clean-up': 'branches',
   'branch-review': 'branches',
@@ -71,6 +72,7 @@ interface NavPaneProps {
   onOpenChange?: (number: number) => void
   onOpenFile?: (path: string) => void
   onCreateChange?: (branch: string) => void
+  inHistory?: boolean
   commands: SidebarCommands
   // Opens a repository (such as a worktree or submodule) as a tab.
   onOpenRepository: (path: string) => Promise<string | void>
@@ -171,6 +173,7 @@ function NavPane({
   onOpenChange,
   onOpenFile,
   onCreateChange,
+  inHistory,
   commands,
 }: NavPaneProps) {
   const sections = useSidebarSections(repoPath)
@@ -272,6 +275,7 @@ function NavPane({
               onBranchChanged={onBranchChanged}
               onOpenRepository={onOpenRepository}
               onCreateChange={onCreateChange}
+              inHistory={inHistory}
             />
           </section>
 
@@ -338,16 +342,12 @@ function NavPane({
               !sections.isOpen('toolbox', false) && (
                 <span className="nav-pane-toolbox-quick">
                   {group('tools')
-                    .slice(0, 4)
-                    .map(({ id, label, icon, run, disabled, reason }) => (
-                      <RailButton
-                        key={id}
-                        label={label}
-                        icon={icon}
-                        onClick={run}
-                        disabled={disabled}
-                        reason={reason}
-                      />
+                    .filter(({ id }) => id === 'recover')
+                    .map(({ id, label, short, icon: Icon, run }) => (
+                      <button key={id} type="button" className="nav-pane-tool" onClick={run} title={label}>
+                        <Icon size={14} strokeWidth={1.75} />
+                        {short}
+                      </button>
                     ))}
                 </span>
               )
@@ -361,6 +361,7 @@ function NavPane({
                 onClick={() => setMaintenanceOpen((open) => !open)}
                 aria-expanded={maintenanceOpen}
                 title="Check integrity, run cleanup"
+                data-tooltip-place="right"
               >
                 <Wrench size={14} strokeWidth={1.75} />
                 Maintenance

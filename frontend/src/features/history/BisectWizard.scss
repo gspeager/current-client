@@ -7,8 +7,8 @@
 .bisect-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
 .bisect-hint {
@@ -21,112 +21,98 @@
 
 .bisect-progress {
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .bisect-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  color: var(--outline);
-  @include patterns.eyebrow;
+  gap: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--section-label);
 
   input {
-    height: var(--h-field);
-    padding: 0 var(--space-sm);
+    height: var(--control-md);
+    padding: 0 var(--space-2);
     background: var(--surface);
-    border: var(--border-structure);
-    border-radius: var(--radius);
-    color: var(--on-surface);
-    font: var(--data-sm);
-    text-transform: none;
-    letter-spacing: normal;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    color: var(--ink);
+    font: var(--mono-sm);
   }
 }
 
 .bisect-candidate {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
-  padding: var(--space-sm);
-  background: var(--surface-container);
-  border-radius: var(--radius);
+  gap: var(--space-half);
+  padding: var(--space-2);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
 }
 
 .bisect-candidate-sha {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .bisect-candidate-subject {
-  color: var(--on-surface);
-  font: var(--title-sm);
+  color: var(--ink);
+  font: var(--body-compact-strong);
 }
 
 .bisect-candidate-meta {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .bisect-found {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--error);
-  font: var(--title-sm);
+  gap: var(--space-1);
+  color: var(--danger);
+  font: var(--body-compact-strong);
 }
 
 .bisect-actions {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   button {
-    @include patterns.eased;
+    @include patterns.secondary-button;
 
     flex: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-xs);
-    height: var(--h-action);
-    padding: 0 var(--space-sm);
-    background: var(--surface-container);
-    border: none;
-    border-radius: var(--radius);
-    color: var(--on-surface);
-    font: var(--ui-sm);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: var(--surface-high);
-    }
-
-    @include patterns.disabled;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
   }
 
   .bisect-good {
-    background: color-mix(in srgb, var(--tertiary) 18%, transparent);
-    color: var(--tertiary);
+    background: color-mix(in srgb, var(--success) 18%, transparent);
+    color: var(--success);
   }
 
   .bisect-bad {
-    background: color-mix(in srgb, var(--error) 18%, transparent);
-    color: var(--error);
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+    color: var(--danger);
   }
 }
 
 .bisect-reset-link {
+  @include patterns.outer-ring;
+
   align-self: flex-start;
   background: none;
   border: none;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    color: var(--error);
+    color: var(--danger);
   }
 
   @include patterns.disabled;

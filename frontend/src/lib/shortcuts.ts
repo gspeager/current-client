@@ -2,6 +2,8 @@ import { System } from '@wailsio/runtime'
 
 interface Shortcut {
   keys: string
+  // Other keys that do the same, for people used to another editor's.
+  also?: string[]
   label: string
 }
 
@@ -10,13 +12,12 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
   {
     name: 'Go to',
     shortcuts: [
-      { keys: 'mod+K', label: 'Go to anything' },
-      { keys: 'mod+P', label: 'Go to anything, editor quick open key' },
-      { keys: 'mod+shift+P', label: 'Go to anything, editor palette key' },
+      { keys: 'mod+K', also: ['mod+P', 'mod+shift+P'], label: 'Go to anything' },
       { keys: 'mod+shift+F', label: 'Search in files' },
       { keys: 'mod+1…8', label: 'Switch view' },
       { keys: 'F6', label: 'Next pane' },
       { keys: 'mod+B', label: 'Collapse sidebar' },
+      { keys: 'mod+shift+J', label: 'Filter branches' },
       { keys: 'ctrl+`', label: 'Terminal panel' },
       { keys: '?', label: 'Keyboard shortcuts' },
     ],
@@ -28,22 +29,6 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'mod+shift+L', label: 'Pull' },
       { keys: 'mod+shift+K', label: 'Push' },
       { keys: 'mod+shift+Z', label: 'Undo last operation' },
-    ],
-  },
-  {
-    name: 'Commit',
-    shortcuts: [
-      { keys: 'mod+Enter', label: 'Commit staged files' },
-      { keys: 'Space', label: 'Stage or unstage the selected file' },
-      { keys: 'alt+↑ ↓', label: 'Previous or next hunk' },
-      { keys: 'F7', label: 'Next hunk' },
-      { keys: 'shift+F7', label: 'Previous hunk' },
-      { keys: 'S', label: 'Stage the hunk, from the diff' },
-      { keys: 'U', label: 'Unstage the hunk, from the diff' },
-      { keys: 'D', label: 'Discard the hunk, from the diff' },
-      { keys: '1', label: 'Take the left side of the conflict' },
-      { keys: '2', label: 'Take the right side of the conflict' },
-      { keys: '3', label: 'Take both sides of the conflict' },
     ],
   },
   {
@@ -59,11 +44,42 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
   {
     name: 'Lists',
     shortcuts: [
-      { keys: '↑ ↓', label: 'Move between rows' },
+      { keys: '↑ ↓', label: 'Move between rows, and the sidebar’s sections' },
       { keys: 'Home End', label: 'First or last row' },
       { keys: 'shift+↑ ↓', label: 'Select several commits, in History' },
       { keys: '← →', label: 'Controls in a row' },
       { keys: 'shift+F10', label: 'Open a row’s menu' },
+    ],
+  },
+  {
+    name: 'Commit',
+    shortcuts: [
+      { keys: 'mod+shift+B', label: 'New branch' },
+      { keys: 'mod+shift+S', label: 'Stash changes' },
+      { keys: 'mod+G', label: 'Write the commit message' },
+      { keys: 'mod+Enter', label: 'Commit staged files' },
+      { keys: 'mod+shift+Enter', label: 'Commit and push' },
+      { keys: 'mod+shift+M', label: 'Amend last commit' },
+      { keys: 'mod+shift+A', label: 'Stage all' },
+      { keys: 'mod+shift+U', label: 'Unstage all' },
+      { keys: 'mod+shift+E', label: 'Open the file in the editor' },
+      { keys: 'Space', label: 'Stage or unstage the selected file' },
+      { keys: 'F7', also: ['alt+↓'], label: 'Next hunk or conflict' },
+      { keys: 'shift+F7', also: ['alt+↑'], label: 'Previous hunk or conflict' },
+      { keys: 'Click a line number', label: 'Select lines to stage, in the diff' },
+      { keys: 'S', label: 'Stage the hunk or the selected lines' },
+      { keys: 'U', label: 'Unstage the hunk or the selected lines' },
+      { keys: 'D', label: 'Discard the hunk or the selected lines' },
+    ],
+  },
+  {
+    name: 'Conflicts',
+    shortcuts: [
+      { keys: 'A', label: 'Accept the suggestion' },
+      { keys: '1', label: 'Use the current branch’s side' },
+      { keys: '2', label: 'Use the incoming side' },
+      { keys: '3', label: 'Use both sides' },
+      { keys: '4', label: 'Use both, incoming first' },
     ],
   },
 ]

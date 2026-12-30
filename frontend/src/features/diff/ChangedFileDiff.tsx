@@ -4,7 +4,8 @@ import type { Block } from '@current-client-bindings/core/moved'
 import type { OpenMove } from './moves'
 import DiffViewer, { type DiffFocus } from './DiffViewer'
 import DiffViewMenu from './DiffViewMenu'
-import DiffViewModeToggle, { type DiffViewMode } from './DiffViewModeToggle'
+import DiffViewModeToggle from './DiffViewModeToggle'
+import { useDiffViewMode } from './useDiffViewMode'
 import type { ImageSources } from './ImageDiff'
 import { useIgnoreWhitespace } from './ignoreWhitespace'
 import type { LineNotes } from '../review/ReviewNoteBlock'
@@ -51,7 +52,7 @@ function ChangedFileDiff({
   children,
   fill,
 }: ChangedFileDiffProps) {
-  const [viewMode, setViewMode] = useState<DiffViewMode>('split')
+  const [viewMode, setViewMode] = useDiffViewMode('split')
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [forcedPath, setForcedPath] = useState<string | null>(null)
   const force = forcedPath === file.path

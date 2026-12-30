@@ -4,10 +4,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-md);
-  color: var(--on-surface);
-  font: var(--title-md);
-  font-weight: 400;
+  gap: var(--space-3);
+  color: var(--ink);
+  font: var(--body);
   text-align: center;
 
   p {
@@ -16,52 +15,49 @@
 }
 
 .conventional-guide-format {
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .conventional-guide-examples {
   @include patterns.list-reset;
-  font: var(--data-sm);
-  color: var(--on-surface-variant);
+  font: var(--mono-sm);
+  color: var(--ink-muted);
 }
 
 .conventional-guide-mapping {
   border-collapse: collapse;
-  font: var(--ui-sm);
+  font: var(--body-compact);
 
   th {
     text-align: center;
-    @include patterns.eyebrow;
-    color: var(--outline);
+    font: var(--section-label);
+    color: var(--ink-subtle);
   }
 
   th,
   td {
-    height: var(--h-row-table);
-    padding: 0 var(--space-md);
-    border-bottom: var(--border-divider);
+    height: var(--row-file);
+    padding: 0 var(--space-3);
+    border-bottom: var(--border-line);
   }
 
   td:first-child {
-    font: var(--data-sm);
+    font: var(--mono-sm);
   }
 }
 
 .conventional-guide-link {
+  --ring-offset: 1px;
+
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--radius-xs);
-  color: var(--secondary);
-  font: var(--ui-md);
+  border-radius: var(--radius-2xs);
+  color: var(--accent-text);
+  font: var(--body-compact-strong);
   cursor: pointer;
 
   &:hover {
     opacity: 0.8;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: var(--focus-ring);
   }
 }

@@ -272,7 +272,8 @@ function TidyUpDialog({ repoPath, onDone, onClose }: TidyUpDialogProps) {
             )}
             {preview?.forcePush && (
               <p className="dialog-note">
-                {preview.upstream} has these commits, so pushing afterwards needs a force push with --force-with-lease.
+                {preview.upstream} has these commits, so pushing afterwards needs a force push with{' '}
+                <span className="dialog-flag">--force-with-lease</span>.
               </p>
             )}
             {plan.hasMerges && <DialogError>These commits include a merge, which a rewrite would flatten.</DialogError>}

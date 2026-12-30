@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -190,6 +191,20 @@ func (e *RateLimitError) Error() string {
 	return fmt.Sprintf("%s asked to wait until %s", e.Host, e.Until.Format(time.Kitchen))
 }
 
+// UnreachableError says no connection to the host could be made, so nothing
+// was sent and asking again is safe.
+type UnreachableError struct {
+	Host   string
+	Reason string
+	err    error
+}
+
+func (e *UnreachableError) Error() string {
+	return fmt.Sprintf("Can't reach %s: %s. Check your connection or VPN.", e.Host, e.Reason)
+}
+
+func (e *UnreachableError) Unwrap() error { return e.err }
+
 const (
 	maxBody    = 16 << 20
 	maxBackoff = time.Hour
@@ -336,6 +351,9 @@ func (c *Client) Do(ctx context.Context, host Host, req *http.Request) (*Respons
 	}
 	c.observe(ctx, host, req, status, err)
 	if err != nil {
+		if unreachable := unreachableError(host.Name, err); unreachable != nil {
+			return nil, unreachable
+		}
 		return nil, fmt.Errorf("%s: %w", host.Name, plainError(err))
 	}
 	defer raw.Body.Close()
@@ -555,6 +573,24 @@ func nextLink(header http.Header) string {
 		}
 	}
 	return ""
+}
+
+func unreachableError(hostName string, err error) error {
+	var opErr *net.OpError
+	if errors.Is(err, context.DeadlineExceeded) || !errors.As(err, &opErr) {
+		return nil
+	}
+	reason := opErr.Err.Error()
+	var dnsErr *net.DNSError
+	switch {
+	case opErr.Op == "proxyconnect":
+		reason = "the proxy did not answer"
+	case opErr.Op != "dial":
+		return nil
+	case errors.As(err, &dnsErr):
+		reason = "its address was not found"
+	}
+	return &UnreachableError{Host: hostName, Reason: reason, err: err}
 }
 
 // plainError keeps a transport failure readable and free of anything but

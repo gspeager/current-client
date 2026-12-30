@@ -4,82 +4,73 @@
 // height it needs, like a hunk header, so the 20px row grid around it holds.
 .review-thread {
   grid-column: 1 / -1;
-  margin: var(--space-2xs) var(--space-sm);
+  margin: var(--space-half) var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-left: 2px solid var(--secondary);
-  border-radius: var(--radius);
-  font: var(--ui-sm);
+  border: var(--border-line);
+  border-left: 2px solid var(--accent-text);
+  border-radius: var(--radius-sm);
+  font: var(--body-compact);
   white-space: normal;
 
   &.review-thread-resolved {
-    border-left-color: var(--outline);
+    border-left-color: var(--ink-subtle);
   }
+}
+
+.review-thread-where {
+  font: var(--mono-sm);
 }
 
 .review-thread-head {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   width: 100%;
-  min-height: var(--h-chip);
-  padding: 0 var(--space-sm);
+  min-height: var(--control-sm);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
   text-align: left;
   cursor: pointer;
 }
 
 .review-thread-notes {
   margin: 0;
-  padding: 0 var(--space-sm) var(--space-sm);
+  padding: 0 var(--space-2) var(--space-2);
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .review-note-meta {
   display: flex;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-2xs);
-  font: var(--ui-xs);
+  gap: var(--space-2);
+  margin-bottom: var(--space-half);
+  font: var(--meta-compact);
 }
 
 .review-note-author {
-  color: var(--on-surface);
+  color: var(--ink);
 }
 
 .review-note-time {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .review-thread-actions {
   display: flex;
-  gap: var(--space-xs);
-  padding: 0 var(--space-sm) var(--space-sm);
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .review-thread-action {
-  @include patterns.eased;
-
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
-  background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-xs);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--surface-container);
-  }
+  @include patterns.secondary-button-sm;
 }
 
 .review-thread-error {
   @include patterns.panel-error;
-  padding: 0 var(--space-sm) var(--space-sm);
+  padding: 0 var(--space-2) var(--space-2);
 }

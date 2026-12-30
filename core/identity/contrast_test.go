@@ -29,12 +29,9 @@ func TestContrastRatioInvalidColor(t *testing.T) {
 }
 
 func TestDefaultColorAlwaysMeetsContrastRequirement(t *testing.T) {
-	// Every generated hue must stay readable against BadgeInk.
-	for i := 0; i < 256; i++ {
-		hue := float64(i) * 360 / 256
-		color := hslToHex(hue, defaultSaturation, defaultLightness)
+	for _, color := range defaultColors {
 		if ratio := ContrastRatio(color, BadgeInk); ratio < MinContrastRatio {
-			t.Fatalf("hue %.1f -> %s has contrast %.2f:1 against ink, want >= %.1f:1", hue, color, ratio, MinContrastRatio)
+			t.Fatalf("%s has contrast %.2f:1 against ink, want >= %.1f:1", color, ratio, MinContrastRatio)
 		}
 	}
 }

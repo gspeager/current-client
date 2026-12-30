@@ -11,8 +11,8 @@
 
   &:focus-visible .file-timeline-selected {
     box-shadow:
-      0 0 0 2px var(--surface-lowest),
-      0 0 0 4px var(--primary);
+      0 0 0 2px var(--surface-sunken),
+      0 0 0 4px var(--focus);
   }
 }
 
@@ -28,22 +28,22 @@
   position: absolute;
   border-radius: 50%;
   box-shadow:
-    0 0 0 1px var(--surface-lowest),
-    0 0 0 3px var(--on-surface);
+    0 0 0 1px var(--surface-sunken),
+    0 0 0 3px var(--ink);
   pointer-events: none;
 }
 
 .file-timeline-axis {
   position: absolute;
   inset: auto 0 0;
-  height: var(--h-micro);
+  height: var(--control-xs);
   pointer-events: none;
 
   span {
     position: absolute;
     transform: translateX(-50%);
-    color: var(--on-surface-variant);
-    font: var(--data-sm);
+    color: var(--ink-muted);
+    font: var(--mono-sm);
     white-space: nowrap;
   }
 }

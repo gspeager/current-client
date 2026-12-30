@@ -8,9 +8,9 @@
 .search-controls {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md);
-  border-bottom: var(--border-structure);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: var(--border-line);
 }
 
 .search-input {
@@ -21,7 +21,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-md);
+  gap: var(--space-3);
 
   .ref-select {
     margin-left: auto;
@@ -32,31 +32,31 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-md);
+  padding: var(--space-3);
 }
 
 .search-hint,
 .search-summary {
-  margin: 0 0 var(--space-sm);
-  color: var(--outline);
-  font: var(--ui-sm);
+  margin: 0 0 var(--space-2);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .search-error {
-  margin: 0 0 var(--space-sm);
-  color: var(--error);
-  font: var(--ui-xs);
+  margin: 0 0 var(--space-2);
+  color: var(--danger);
+  font: var(--meta-compact);
 }
 
 .search-file {
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-3);
 }
 
 .search-file-path {
   display: block;
-  margin-bottom: var(--space-xs);
-  color: var(--on-surface);
-  font: var(--data-md);
+  margin-bottom: var(--space-1);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 .search-lines {
@@ -65,27 +65,28 @@
 
 .search-line {
   display: flex;
-  gap: var(--space-sm);
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
-  height: var(--h-micro);
-  padding: 0 var(--space-xs);
+  height: var(--control-xs);
+  padding: 0 var(--space-1);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .search-line-number {
   flex-shrink: 0;
   min-width: 4ch;
-  color: var(--outline);
+  color: var(--ink-subtle);
   text-align: right;
 }
 
@@ -96,12 +97,11 @@
 }
 
 .search-repository {
-  margin-top: var(--space-md);
+  margin-top: var(--space-3);
 }
 
 .search-repository-name {
-  margin: 0 0 var(--space-xs);
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
-  font-weight: 600;
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+  font: var(--body-compact-strong);
 }

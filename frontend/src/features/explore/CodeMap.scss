@@ -14,8 +14,8 @@
   &:focus-visible .code-map-tile {
     // Outside a line in the ground's color, since the accent is close to blue tiles.
     box-shadow:
-      0 0 0 2px var(--surface-lowest),
-      0 0 0 4px var(--primary);
+      0 0 0 2px var(--surface-sunken),
+      0 0 0 4px var(--focus);
   }
 }
 
@@ -28,8 +28,8 @@
 .code-map-tile {
   position: absolute;
   box-shadow:
-    0 0 0 1px var(--surface-lowest),
-    0 0 0 3px var(--on-surface);
+    0 0 0 1px var(--surface-sunken),
+    0 0 0 3px var(--ink);
   pointer-events: none;
 }
 
@@ -40,7 +40,7 @@
 }
 
 .code-map-live {
-  background: var(--on-surface);
+  background: var(--ink);
   opacity: 0;
   animation: current-client-map-live 2.4s ease-in-out infinite;
 }

@@ -8,12 +8,13 @@
   // Near the window's edge, shrink-to-fit would collapse it to the space left.
   width: max-content;
   max-width: 320px;
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--surface-highest);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-popover);
-  color: var(--on-surface);
-  font: var(--ui-xs);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-raised);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  color: var(--ink);
+  font: var(--meta-compact);
   white-space: pre-line;
   overflow-wrap: anywhere;
   pointer-events: none;

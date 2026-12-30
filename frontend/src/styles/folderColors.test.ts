@@ -5,8 +5,7 @@ const FOLDERS = ['1', '2', '3', '4', '5', '6', '7', '8', 'other']
 const stepTokens = (steps: number[]) => FOLDERS.flatMap((folder) => steps.map((step) => `--folder-${folder}-${step}`))
 const QUIET_TOKENS = stepTokens([1])
 const LOUD_TOKENS = stepTokens([2, 3, 4])
-const MAP_GROUNDS = ['--surface', ...['lowest', 'low', 'container'].map((level) => `--surface-${level}`)]
-const GROUNDS = [...MAP_GROUNDS, '--surface-high', '--surface-highest']
+const GROUNDS = ['--background', '--surface', '--surface-sunken', '--surface-raised']
 
 describe.each(Object.entries(themeTokens()))('folder colors, %s theme', (_theme, tokens) => {
   const value = (token: string) => {
@@ -24,9 +23,9 @@ describe.each(Object.entries(themeTokens()))('folder colors, %s theme', (_theme,
   })
 
   // The quiet step, which a gap and a name mark as well.
-  it("reach 2:1 on a map's grounds at step 1", () => {
+  it('reach 2:1 on every surface at step 1', () => {
     for (const token of QUIET_TOKENS) {
-      for (const ground of MAP_GROUNDS) {
+      for (const ground of GROUNDS) {
         expect(contrast(value(token), value(ground)), `${token} on ${ground}`).toBeGreaterThanOrEqual(2)
       }
     }
@@ -50,7 +49,7 @@ describe.each(Object.entries(themeTokens()))('folder colors, %s theme', (_theme,
 
   it('move away from the canvas with each step', () => {
     for (const folder of FOLDERS) {
-      const ratios = [1, 2, 3, 4].map((step) => contrast(value(`--folder-${folder}-${step}`), value('--surface')))
+      const ratios = [1, 2, 3, 4].map((step) => contrast(value(`--folder-${folder}-${step}`), value('--background')))
       expect(ratios, folder).toEqual([...ratios].sort((a, b) => a - b))
     }
   })

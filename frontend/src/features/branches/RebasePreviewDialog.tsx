@@ -81,7 +81,8 @@ function RebasePreviewDialog({ repoPath, onto, onRebase, onClose }: RebasePrevie
             )}
             {preview.forcePush && (
               <p className="dialog-note">
-                {preview.upstream} has these commits, so pushing afterwards needs a force push with --force-with-lease.
+                {preview.upstream} has these commits, so pushing afterwards needs a force push with{' '}
+                <span className="dialog-flag">--force-with-lease</span>.
               </p>
             )}
             {preview.dirty && <DialogError>Commit or stash the changes in the working tree first.</DialogError>}

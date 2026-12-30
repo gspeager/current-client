@@ -38,6 +38,9 @@ type Part struct {
 	Markers []string
 	// Each side's lines, as the index has them.
 	Ours, Theirs string
+	// Line is where Text, or Ours in a conflict, starts in the file on disk, from 1,
+	// and TheirsLine where Theirs does.
+	Line, TheirsLine int
 	// Base is the lines both sides started from. HasBase is false when they can't be
 	// told, such as for a file both sides added.
 	Base    string
@@ -105,12 +108,20 @@ func Read(ctx context.Context, repoPath, path string) (File, error) {
 	}
 	file := File{Version: r.version}
 	proposals := r.proposals(path)
+	next := 1
 	for i, p := range r.parts {
-		file.Parts = append(file.Parts, Part{
+		part := Part{
 			Conflict: p.conflict, Text: unix(p.text), Markers: p.markers,
 			Ours: unix(p.ours), Theirs: unix(p.theirs), Base: unix(p.base), HasBase: p.hasBase,
-			Proposal: proposals[i],
-		})
+			Line: next, Proposal: proposals[i],
+		}
+		next += len(lines(p.text))
+		if p.conflict {
+			// Past the first marker, and back from the last one.
+			part.Line++
+			part.TheirsLine = next - 1 - len(lines(p.theirs))
+		}
+		file.Parts = append(file.Parts, part)
 	}
 	return file, nil
 }

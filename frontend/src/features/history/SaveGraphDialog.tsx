@@ -38,9 +38,9 @@ function SaveGraphDialog({ repoName, about, rows, shown, options, onClose }: Sav
           about: `Commit graph, ${about(names)}`,
           date: localDate(),
           colors: {
-            ground: options.color('var(--surface)'),
-            name: options.color('var(--on-surface)'),
-            muted: options.color('var(--on-surface-variant)'),
+            ground: options.color('var(--background)'),
+            name: options.color('var(--ink)'),
+            muted: options.color('var(--ink-muted)'),
           },
         })
       }

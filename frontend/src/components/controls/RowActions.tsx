@@ -55,12 +55,14 @@ export function RowActionButtons({
   )
 }
 
+type MenuAction = Pick<RowAction, 'label' | 'run' | 'destructive' | 'disabled'>
+
 export function useRowMenu(): {
-  open: (actions: RowAction[]) => (e: MouseEvent | KeyboardEvent) => void
+  open: (actions: MenuAction[]) => (e: MouseEvent | KeyboardEvent) => void
   menu: ReactNode
 } {
   const [state, setState] = useState<ContextMenuState | null>(null)
-  const open = (actions: RowAction[]) => (e: MouseEvent | KeyboardEvent) => {
+  const open = (actions: MenuAction[]) => (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault()
     e.stopPropagation()
     setState({

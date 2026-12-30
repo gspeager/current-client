@@ -1,8 +1,7 @@
 import type { CSSProperties } from 'react'
 import './LabelChip.scss'
 
-// Cool and neutral lanes only: a red label would read as an error.
-const TINTS = ['--branch-integration', '--branch-feature', '--branch-spare', '--branch-sand', '--branch-experimental']
+const TINTS = ['--person-3', '--person-5', '--person-6', '--person-4', '--person-2']
 
 const tintFor = (label: string) => {
   let hash = 0
@@ -10,8 +9,7 @@ const tintFor = (label: string) => {
   return `var(${TINTS[hash % TINTS.length]})`
 }
 
-// A host label, tinted the same way each time from its name. Square, so it
-// never reads as a branch pill.
+// A host label, tinted the same way each time from its name.
 function LabelChip({ label }: { label: string }) {
   return (
     <span className="label-chip" style={{ '--tint': tintFor(label) } as CSSProperties}>

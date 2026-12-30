@@ -94,11 +94,12 @@ function Modal({
             onOpenAutoFocus={(e) => {
               // The first real control, rather than the header's Close.
               const first = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
-                '[autofocus], input:not([type=hidden]), textarea, select, .modal-body button, button:not(.modal-close)',
+                '[autofocus], input:not([type=hidden]), textarea, select, .modal-body button, button:not(.modal-close, [tabindex="-1"])',
               )
               if (first) {
                 e.preventDefault()
-                first.focus()
+                // A dialog opens at its top, even where its first control is further down.
+                first.focus({ preventScroll: true })
               }
             }}
             onEscapeKeyDown={(e) => {

@@ -13,6 +13,10 @@ export function relativeTime(from: Date, now: Date = new Date()): string {
   )
 }
 
+export function exactTime(date: Date): string {
+  return date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+}
+
 // 0 means no lower bound, which git's --since takes as an empty string.
 export function sinceDaysAgo(days: number, now: Date = new Date()): string {
   if (days === 0) return ''

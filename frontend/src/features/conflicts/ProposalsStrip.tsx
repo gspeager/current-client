@@ -63,7 +63,7 @@ function ProposalsStrip({ repoPath, paths, refreshKey, onReview, onUndone }: Pro
       {proposed > 0 && (
         <div className="proposals-strip-row">
           <span>
-            {proposed} of {plural(proposals.conflicts, 'conflict')} {proposed === 1 ? 'needs' : 'need'} no decision
+            {proposed} of {plural(proposals.conflicts, 'conflict')} can be settled automatically
           </span>
           <button type="button" onClick={() => onReview?.(conflicted)}>
             Review…

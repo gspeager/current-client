@@ -7,10 +7,12 @@ export type NewBranchKind = 'branch' | 'feature' | 'release' | 'hotfix'
 
 interface NewBranchFormProps {
   repoPath: string
+  // The branch a plain new branch starts at.
+  from: string
   onCreate: (kind: NewBranchKind, name: string) => void
 }
 
-function NewBranchForm({ repoPath, onCreate }: NewBranchFormProps) {
+function NewBranchForm({ repoPath, from, onCreate }: NewBranchFormProps) {
   const [name, setName] = useState('')
   const [kind, setKind] = useState<NewBranchKind>('branch')
   const branch = toBranchName(name)
@@ -36,11 +38,15 @@ function NewBranchForm({ repoPath, onCreate }: NewBranchFormProps) {
           onChange={(e) => setName(e.target.value)}
           autoFocus
         />
-        <button type="button" onClick={() => onCreate(kind, branch)} disabled={branch === ''}>
-          Create
-        </button>
       </div>
-      {kind === 'branch' && <IssuePicker repoPath={repoPath} onPick={setName} />}
+      {kind === 'branch' && (
+        <>
+          <p className="branch-sidebar-new-result">
+            Starts from <span className="branch-sidebar-new-result-name">{from}</span>
+          </p>
+          <IssuePicker repoPath={repoPath} onPick={setName} />
+        </>
+      )}
       {branch !== '' && branch !== name.trim() && (
         <p className="branch-sidebar-new-result" role="status">
           Will be created as{' '}
@@ -50,6 +56,14 @@ function NewBranchForm({ repoPath, onCreate }: NewBranchFormProps) {
           </span>
         </p>
       )}
+      <button
+        type="button"
+        className="branch-sidebar-new-create"
+        onClick={() => onCreate(kind, branch)}
+        disabled={branch === ''}
+      >
+        Create
+      </button>
     </div>
   )
 }

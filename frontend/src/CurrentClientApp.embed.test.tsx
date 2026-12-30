@@ -1,5 +1,6 @@
 import { createRef } from 'react'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { System } from '@wailsio/runtime'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   BlameService,
@@ -21,6 +22,11 @@ import {
 } from '@current-client-bindings/app'
 import { giveElementsLayout } from './test/bindings'
 import CurrentClientApp, { type CurrentClientAppHandle } from './CurrentClientApp'
+
+vi.mock('@wailsio/runtime', async (importOriginal) => {
+  const runtime = await importOriginal<typeof import('@wailsio/runtime')>()
+  return { ...runtime, System: { ...runtime.System, IsMac: vi.fn(() => false) } }
+})
 
 function stubStartup(tabs: string[], focused = '') {
   vi.mocked(GitService.GetGitVersion).mockResolvedValue('2.53.0')
@@ -61,6 +67,22 @@ describe('CurrentClientApp embedding', () => {
 
     rerender(<CurrentClientApp activeRepoPath="/repos/a" onActiveRepoChange={onActiveRepoChange} />)
     await waitFor(() => expect(onActiveRepoChange).toHaveBeenLastCalledWith('/repos/a'))
+  })
+
+  it("leaves a Mac's own Ctrl keys to a text field, and shows the message a shortcut goes to", async () => {
+    vi.mocked(System.IsMac).mockReturnValue(true)
+    stubStartup(['/repos/app'], '/repos/app')
+    vi.mocked(SettingsService.GetSettings).mockResolvedValue({ theme: 'dark', diffExpanded: true } as Settings)
+    vi.mocked(SettingsService.SetDiffExpanded).mockResolvedValue()
+    render(<CurrentClientApp />)
+    await waitFor(() => expect(document.querySelector('.header-bar')).not.toBeNull())
+
+    // fireEvent is false when the app took the key.
+    expect(fireEvent.keyDown(document.body, { key: 'A', ctrlKey: true, shiftKey: true })).toBe(true)
+    expect(fireEvent.keyDown(document.body, { key: 'A', metaKey: true, shiftKey: true })).toBe(false)
+    expect(SettingsService.SetDiffExpanded).not.toHaveBeenCalled()
+    expect(fireEvent.keyDown(document.body, { key: 'g', metaKey: true })).toBe(false)
+    expect(SettingsService.SetDiffExpanded).toHaveBeenCalledWith(false)
   })
 
   it('opens a branch in History through the handle', async () => {
@@ -318,5 +340,14 @@ describe('CurrentClientApp embedding', () => {
       await act(() => vi.advanceTimersByTimeAsync(100))
       expect(vi.mocked(BranchService.ListLocal).mock.calls.length).toBe(reads)
     })
+  })
+
+  it('opens the new-branch form from the keyboard, in any view', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    stubStartup(['/repos/app'], '/repos/app')
+    render(<CurrentClientApp />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Releases' }))
+    await userEvent.keyboard('{Control>}{Shift>}B{/Shift}{/Control}')
+    expect(await screen.findByPlaceholderText('New branch name')).toBeInTheDocument()
   })
 })

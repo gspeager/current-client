@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { HostService, PlatformService, TrackerService, type HostNotice } from '@current-client-bindings/app'
+import { reviewRequestedOf } from '../../components/git/ReviewSummary'
 import { changesLabelFor } from '../../lib/changeNoun'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useHostIndicator } from '../../lib/useHostIndicator'
@@ -44,6 +45,12 @@ export function useHostState(repoPath: string | null, viewPath: string | null) {
     [issuesOn, viewPath],
     { refreshKey: hostRefresh },
   )
+  const { data: changes } = useAsyncData(
+    () => (hostOn && viewPath ? HostService.Changes(viewPath) : null),
+    [hostOn, viewPath],
+    { refreshKey: hostRefresh },
+  )
+  const toReviewCount = changes?.changes?.filter((c) => reviewRequestedOf(c.reviews, changes.me)).length ?? 0
   // A host the remote points at with integration off, and not locked off,
   // shows its tabs dimmed; finding it reads the remote, nothing is asked.
   const { data: detectedHosts } = useAsyncData(
@@ -71,6 +78,7 @@ export function useHostState(repoPath: string | null, viewPath: string | null) {
     canWriteIssues: canWriteIssues ?? false,
     tracker: tracker ?? null,
     issuesOn,
+    toReviewCount,
     issueCount: issuesOn ? (myIssues?.issues?.length ?? 0) : null,
     offHost,
   }

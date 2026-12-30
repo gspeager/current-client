@@ -1,7 +1,15 @@
 import { createElement, type ReactNode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { LANE_THEMES, LaneThemeContext, branchColor, laneColor, toLaneThemeName, useLaneColors } from './laneColor'
+import {
+  LANE_THEMES,
+  LaneThemeContext,
+  assignLaneSlots,
+  branchColor,
+  laneColor,
+  toLaneThemeName,
+  useLaneColors,
+} from './laneColor'
 import { contrast, themeTokens, tokenOf } from '../test/themeTokens'
 
 describe('laneColor', () => {
@@ -25,14 +33,30 @@ describe('toLaneThemeName', () => {
 })
 
 describe('branchColor', () => {
-  it('uses --primary for the current branch', () => {
-    expect(branchColor('default', 'main', true)).toBe('var(--primary)')
+  it('uses --accent-mark for the current branch', () => {
+    expect(branchColor('default', 'main', true)).toBe('var(--accent-mark)')
   })
 
   it('maps a name to the same palette color every time', () => {
     const color = branchColor('default', 'feature/x', false)
     expect(branchColor('default', 'feature/x', false)).toBe(color)
     expect(LANE_THEMES.default).toContain(color)
+  })
+})
+
+describe('assignLaneSlots', () => {
+  const names = Array.from({ length: 20 }, (_, i) => `branch-${i}`)
+
+  it('gives branches worked on at the same time different colors', () => {
+    const slots = assignLaneSlots(names)
+    names.slice(1).forEach((name, i) => expect(slots.get(name), name).not.toBe(slots.get(names[i])))
+  })
+
+  it('leaves every branch its color as others come and go', () => {
+    const before = assignLaneSlots(names)
+    const after = assignLaneSlots(['a-new-one', ...names.slice(3)], Object.fromEntries(before))
+    for (const name of names.slice(3)) expect(after.get(name), name).toBe(before.get(name))
+    expect(after.get('a-new-one')).toBeDefined()
   })
 })
 
@@ -62,11 +86,13 @@ describe('LANE_THEMES', () => {
     }
   })
 
-  // Ref badges write names in --on-lane on a lane color: WCAG AA for small text.
-  it('keeps --on-lane readable on every lane color in both themes', () => {
+  // The default lanes are the identity badges' colors, under initials: WCAG AA for small text.
+  it('keeps --on-person readable on every default lane color in both themes', () => {
     for (const [theme, tokens] of Object.entries(themes)) {
-      for (const token of laneTokens) {
-        expect(contrast(tokens.get('--on-lane')!, tokens.get(token)!), `${theme} ${token}`).toBeGreaterThanOrEqual(4.5)
+      for (const token of LANE_THEMES.default.map(tokenOf)) {
+        expect(contrast(tokens.get('--on-person')!, tokens.get(token)!), `${theme} ${token}`).toBeGreaterThanOrEqual(
+          4.5,
+        )
       }
     }
   })

@@ -3,7 +3,7 @@
 .stash-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .stash-panel-add {
@@ -13,11 +13,12 @@
 .stash-panel-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 
   input {
     @include patterns.text-field;
+    font: var(--body-compact);
   }
 
   button {
@@ -41,7 +42,7 @@
   @include patterns.sidebar-row;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .stash-row-actions {
       opacity: 1;
@@ -51,20 +52,20 @@
 
 .stash-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .stash-row-message {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }
 
 .stash-row-time {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .stash-row-actions {

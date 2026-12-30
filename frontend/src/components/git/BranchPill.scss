@@ -3,13 +3,14 @@
 .branch-pill {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-full);
-  background: var(--surface-container);
-  color: var(--branch-pill-ink, var(--on-surface));
-  font: var(--data-md);
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: var(--border-line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: var(--mono-sm);
   @include patterns.truncate;
 }
 
@@ -18,24 +19,35 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  // Cut at the start, since the end tells branches apart.
+  .path-text {
+    display: block;
+  }
 }
 
-.branch-pill-dot,
-.branch-pill-dirty {
+.branch-pill-dot {
   @include patterns.dot;
   flex-shrink: 0;
 }
 
+// A shape of its own, so it isn't read as a second lane color.
+.branch-pill-dirty {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--warning);
+}
+
 .branch-pill-current {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 
 .branch-pill-bare {
+  gap: var(--space-2);
   height: auto;
   padding: 0;
   background: none;
-}
-
-.branch-pill-dirty {
-  background: var(--warning);
+  border: none;
+  border-radius: 0;
+  font: var(--mono);
 }

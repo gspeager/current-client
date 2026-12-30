@@ -22,9 +22,17 @@ export interface GitFailure {
 // By message, since the UI keeps a failure as its text. The latest with a text wins.
 const failures = new Map<string, GitFailure>()
 
+const causeOf = (err: unknown) =>
+  err instanceof Error ? ((err as { cause?: unknown }).cause as Record<string, unknown> | undefined) : undefined
+
+// hostapi.UnreachableError: nothing was sent, so asking again is safe.
+export function isUnreachable(err: unknown): boolean {
+  const cause = causeOf(err)
+  return !!cause && typeof cause === 'object' && typeof cause.Reason === 'string' && typeof cause.Host === 'string'
+}
+
 function failureOf(err: unknown): GitFailure | null {
-  const cause =
-    err instanceof Error ? ((err as { cause?: unknown }).cause as Record<string, unknown> | undefined) : undefined
+  const cause = causeOf(err)
   if (!cause || typeof cause !== 'object' || typeof cause.Command !== 'string' || !cause.Command) return null
   return {
     command: cause.Command,

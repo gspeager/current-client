@@ -223,6 +223,12 @@ function Row({ value, label, icon: Icon, action = false, onSelect, children }: R
   )
 }
 
+// What Enter does to the row it's on, whose value starts with its kind.
+const enterDoes = (value: string) => {
+  if (value.startsWith('branch:')) return 'check out'
+  return value.startsWith('action:') ? 'run' : 'open'
+}
+
 function QuickSwitchPalette({
   repoPath,
   repo,
@@ -310,10 +316,10 @@ function QuickSwitchPalette({
   const actions: PaletteAction[] = [
     ...appActions,
     { id: 'fetch-all', label: 'Fetch all remotes', section: 'Sync', icon: Cloud, run: onFetchAll },
-    { id: 'pull', label: 'Pull', section: 'Sync', icon: ArrowDown, run: onPull },
+    { id: 'pull', label: 'Pull', section: 'Sync', icon: ArrowDown, shortcut: 'mod+shift+L', run: onPull },
     { id: 'pull-merge', label: 'Pull (merge)', section: 'Sync', icon: ArrowDown, run: onPullMerge },
     { id: 'pull-rebase', label: 'Pull (rebase)', section: 'Sync', icon: ArrowDown, run: onPullRebase },
-    { id: 'push', label: 'Push', section: 'Sync', icon: ArrowUp, run: onPush },
+    { id: 'push', label: 'Push', section: 'Sync', icon: ArrowUp, shortcut: 'mod+shift+K', run: onPush },
     {
       id: 'search-files',
       label: 'Search in files',
@@ -483,6 +489,7 @@ function QuickSwitchPalette({
         {onGoElsewhere && others.length > 0 && (
           <div className="quick-switch-scope">
             <SegmentedControl
+              label="Where to look"
               value={scope}
               onChange={setScope}
               options={[
@@ -515,7 +522,6 @@ function QuickSwitchPalette({
                 <span className="quick-switch-row-name">{highlight(b.name)}</span>
                 <span className="quick-switch-row-meta">
                   {b.current && <span className="quick-switch-head-badge">HEAD</span>}
-                  {b.current && <span className="quick-switch-current-label">current</span>}
                   {b.current && ahead > 0 && <span className="quick-switch-ahead">↑{ahead}</span>}
                 </span>
               </Row>
@@ -765,7 +771,7 @@ function QuickSwitchPalette({
             <ArrowDown size={12} strokeWidth={1.5} /> navigate
           </span>
           <span className="quick-switch-hint">
-            <CornerDownLeft size={12} strokeWidth={1.5} /> select
+            <CornerDownLeft size={12} strokeWidth={1.5} /> {enterDoes(selectedValue)}
           </span>
           {selectedValue.startsWith('file:') && onBlameFile ? (
             <span className="quick-switch-hint">

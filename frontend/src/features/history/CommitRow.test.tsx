@@ -55,6 +55,20 @@ describe('CommitRow', () => {
     expect(within(row).getByRole('button', { name: 'More actions for b2c3d4e', hidden: true })).not.toBeVisible()
   })
 
+  it('names the row with its refs, tags, pull request and CI, which are only drawn', () => {
+    const row = renderRow({
+      isHead: true,
+      ci: new CIMarkInfo({ status: 'failed', pipelineId: 3 }),
+      refs: [
+        new RefInfo({ name: 'fix/login', sha: commit.sha, kind: 'branch' }),
+        new RefInfo({ name: 'v1.2.0', sha: commit.sha, kind: 'tag' }),
+      ],
+    })
+    expect(row).toHaveAccessibleName(
+      /^Fix login redirect, HEAD, fix\/login, tag v1\.2\.0, b2c3d4e, Ada Lovelace, CI failed, /,
+    )
+  })
+
   it('shows the CI icon in its cell', () => {
     const row = renderRow({ ci: new CIMarkInfo({ status: 'success', pipelineId: 3 }) })
     expect(within(row.querySelector('.commit-row-ci')!).getByRole('button', { name: 'CI passed' })).toBeInTheDocument()

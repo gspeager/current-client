@@ -21,7 +21,8 @@ export function ownerBranch(refs: RefInfo[], currentBranch?: string): string | n
 // A lane carries the color of the nearest branch tip above it, so a branch
 // has one color across the sidebar, its pill, its nodes and its line. Lanes
 // with no tip in the list, such as a merged branch that was deleted, take a
-// color by position.
+// color by position. The trunk's line keeps its color to the bottom: a branch
+// merged into it or forked from it colors only its own commits.
 export function assignLaneColors(
   nodes: GraphNode[],
   refsFor: (sha: string) => RefInfo[] | undefined,
@@ -30,15 +31,40 @@ export function assignLaneColors(
   laneColor: (lane: number) => string,
 ): RowLaneColors[] {
   const owners = new Map<number, string>()
-  return nodes.map((node) => {
+  const trunkLanes = new Set<number>()
+  // By position, past any color already on a lane beside it.
+  const unowned = (lane: number) => {
+    const beside = [owners.get(lane - 1), owners.get(lane + 1)]
+    return [0, 1, 2].map((i) => laneColor(lane + i)).find((color) => !beside.includes(color)) ?? laneColor(lane)
+  }
+  // A merge's side line has the color of the branch it leads down to, where its tip is next on the lane.
+  const nextOwner = (from: number, lane: number) => {
+    for (let i = from + 1; i < nodes.length; i++) {
+      if (nodes[i].lane !== lane) continue
+      const owner = ownerBranch(refsFor(nodes[i].sha) ?? [], currentBranch)
+      return owner ? branchColor(owner, owner === currentBranch) : undefined
+    }
+  }
+  return nodes.map((node, index) => {
     const before = new Map(owners)
     const owner = ownerBranch(refsFor(node.sha) ?? [], currentBranch)
-    const color = owner ? branchColor(owner, owner === currentBranch) : (owners.get(node.lane) ?? laneColor(node.lane))
-    node.convergingLanes.forEach((lane) => owners.delete(lane))
-    owners.set(node.lane, color)
+    const ownerColor = owner ? branchColor(owner, owner === currentBranch) : undefined
+    const isTrunkTip = owner !== null && MAIN_NAMES.has(owner)
+    const trunkLane = [node.lane, ...node.convergingLanes].find((lane) => trunkLanes.has(lane))
+    const line =
+      trunkLane !== undefined && !isTrunkTip
+        ? owners.get(trunkLane)!
+        : (ownerColor ?? owners.get(node.lane) ?? unowned(node.lane))
+    node.convergingLanes.forEach((lane) => {
+      owners.delete(lane)
+      trunkLanes.delete(lane)
+    })
+    owners.set(node.lane, line)
+    if ((isTrunkTip || trunkLane !== undefined) && node.parentLanes.length > 0) trunkLanes.add(node.lane)
+    else trunkLanes.delete(node.lane)
     for (const lane of node.parentLanes) {
-      if (!owners.has(lane)) owners.set(lane, laneColor(lane))
+      if (!owners.has(lane)) owners.set(lane, nextOwner(index, lane) ?? unowned(lane))
     }
-    return { before, after: new Map(owners), node: color }
+    return { before, after: new Map(owners), node: ownerColor ?? line }
   })
 }

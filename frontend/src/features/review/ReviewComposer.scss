@@ -3,25 +3,25 @@
 .review-composer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
+  gap: var(--space-1);
+  padding: var(--space-2);
   white-space: normal;
 }
 
 .review-composer-text {
   width: 100%;
   min-height: 60px;
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--surface-container);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact);
   line-height: 1.5;
   resize: vertical;
 
   &:focus-visible {
-    outline: 1px solid var(--primary);
+    outline: 2px solid var(--focus);
     outline-offset: -1px;
   }
 }
@@ -33,42 +33,25 @@
 .review-composer-actions {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .review-composer-button {
-  @include patterns.eased;
-
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
-  background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-xs);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--surface-container);
-  }
-
-  &:disabled {
-    color: var(--outline);
-    cursor: default;
-  }
+  @include patterns.secondary-button-sm;
 }
 
 // The one primary action, filled as a dialog's is.
 .review-composer-send {
-  background: var(--primary-container);
+  @include patterns.filled-ring;
+
+  background: var(--accent);
   border-color: transparent;
-  color: var(--on-primary-container);
+  color: var(--on-accent);
   font-weight: 600;
 
   &:hover:not(:disabled) {
-    background: var(--primary-container);
-    box-shadow: var(--glow-action);
+    background: var(--accent-hover);
   }
 
-  @include patterns.disabled-primary;
+  @include patterns.disabled-neutral;
 }

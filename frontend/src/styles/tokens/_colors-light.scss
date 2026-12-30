@@ -1,48 +1,50 @@
-// design-system.md §4: derived from dark, not inverted.
+// Linen's light theme: warm paper.
 .current-client[data-theme='light'] {
-  // §4.2 Mapping
-  --surface-lowest: #e6e9ef;
+  // Surfaces and lines
+  --background: #f7f6f3;
   --surface: #ffffff;
-  --surface-low: #f4f6f9;
-  --surface-container: #eceff4;
-  --surface-high: #e2e6ec;
-  --surface-highest: #d3d9e1;
+  --surface-sunken: #efede8;
+  --surface-raised: #fbfaf8;
+  --line: #e5e2dc;
+  --line-strong: #8c877e;
 
-  --on-surface: #131a22;
-  --on-surface-variant: #3f4a55;
-  --outline: #5b6672;
-  --outline-variant: #c3ccd6;
+  // Ink
+  --ink: #1e1d1a;
+  --ink-muted: #5e5a53;
+  --ink-subtle: #656159;
 
-  --outline-control: #8a96a3;
-  --primary: #00687a;
-  --primary-hover: #005263;
-  --secondary: #3a3aef;
-  --tertiary: #096a4a;
-  --error: #b3261e;
-  --warning: #945f00;
+  // Accent
+  --accent: #335fb5;
+  --accent-hover: #284c93;
+  --on-accent: #ffffff;
+  --accent-text: #2d57a6;
+  --accent-soft: #eaf0fb;
+  --accent-mark: #335fb5;
+  --focus: #335fb5;
 
-  // App additions outside §4.2, derived the same way.
-  --primary-container: #00687a;
-  --on-primary-container: #ffffff;
-  --inverse-primary: #ffffff;
-  --on-primary: #ffffff;
-  --on-secondary: #ffffff;
-  --on-tertiary: #ffffff;
-  --on-error: #ffffff;
-  --on-warning: #ffffff;
+  // Status
+  --success: #276b43;
+  --success-soft: #e6f2ea;
+  --warning: #8c5b0b;
+  --warning-soft: #f8eedb;
+  --danger: #b3362b;
+  --danger-soft: #f9e7e4;
+  --on-danger: #ffffff;
 
-  // §4.3 Light lanes
-  --branch-main: #46525f;
-  --branch-feature: #6a3fd0;
-  --branch-release: #2f7d1e;
-  --branch-hotfix: #b5541a;
-  --branch-experimental: #8b3fa8;
-  --branch-integration: #1e6fb8;
-  --branch-spare: #5f7300;
-  --branch-sand: #7d6a2a;
+  --press: rgba(30, 29, 26, 0.1);
+  --overlay: rgba(30, 29, 26, 0.28);
 
-  // Same hue and saturation as dark, darkened to the light lanes' contrast
-  // (at least 4.2:1 on --surface-high).
+  --lane-main: #5e5a53;
+  --person-1: #3d7a6e;
+  --person-2: #8e5a7e;
+  --person-3: #4c6e9e;
+  --person-4: #96632f;
+  --person-5: #6b5ca5;
+  --person-6: #66702a;
+  --person-7: #2f7389;
+  --on-person: #ffffff;
+
+  // Same hue and saturation as dark, darkened to at least 4.2:1 on --surface-sunken.
   --lane-vivid-1: #007785;
   --lane-vivid-2: #7443ff;
   --lane-vivid-3: #007b3f;
@@ -60,10 +62,7 @@
   --lane-muted-7: #8a643a;
   --lane-muted-8: #69703e;
 
-  // White reaches 5.2:1 or more on every light lane; dark ink stays under 4:1.
-  --on-lane: #ffffff;
-
-  // Brand colors darkened only where they would fall under 4.5:1 on --surface-low.
+  // Brand colors darkened only where they would fall under 4.5:1 on --surface.
   --lang-go: #007a98;
   --lang-ts: #2e72bc;
   --lang-js: #7d6f04;
@@ -84,7 +83,7 @@
   --lang-php: #4f5d95;
   --lang-other: #6b707a;
 
-  // §3.7 Folders: steps run from the lightest to the darkest.
+  // Folders: steps run from the lightest to the darkest.
   --folder-1-1: #7aa3c8;
   --folder-1-2: #2877b3;
   --folder-1-3: #025f99;
@@ -122,41 +121,29 @@
   --folder-other-3: #565b61;
   --folder-other-4: #40464b;
   --on-folder: #ffffff;
-  --on-folder-1: #131a22;
+  --on-folder-1: #1e1d1a;
 
-  // §4.3 Light diff
-  --diff-add-fill: rgba(9, 106, 74, 0.08);
-  --diff-add-word: rgba(9, 106, 74, 0.2);
-  --diff-add-rule: #096a4a;
-  --diff-add-ink: #11402f;
-  --diff-del-fill: rgba(179, 38, 30, 0.07);
-  --diff-del-word: rgba(179, 38, 30, 0.18);
-  --diff-del-rule: #b3261e;
-  --diff-del-ink: #5e1a16;
+  // Diff
+  --diff-add-word: rgba(39, 107, 67, 0.2);
+  --diff-add-ink: #1c3f2b;
+  --diff-del-word: rgba(179, 54, 43, 0.18);
+  --diff-del-ink: #5c211b;
   --diff-void: repeating-linear-gradient(
     45deg,
     transparent,
     transparent 5px,
-    rgba(19, 26, 34, 0.025) 5px,
-    rgba(19, 26, 34, 0.025) 10px
+    rgba(30, 29, 26, 0.03) 5px,
+    rgba(30, 29, 26, 0.03) 10px
   );
 
-  // §4.3 Light syntax
-  --code-ink: #22303b;
-  --code-keyword: #3131c0;
-  --code-string: #096a4a;
-  --code-type: #00687a;
-  --code-comment: #6b7680;
-  --code-linenum: #66717c;
+  // Syntax
+  --code-ink: #33312c;
+  --code-keyword: #5a4a9c;
+  --code-string: #276b43;
+  --code-type: #2d57a6;
 
-  // §4.4 Behavioural differences
-  --press: rgba(19, 26, 34, 0.1);
-  --focus-ring: 0 0 0 2px var(--primary);
-  --glow-action: none;
-  --elev-panel: none;
-  --elev-popover: 0 8px 20px -6px rgba(19, 26, 34, 0.18);
-  --elev-modal: 0 20px 40px -16px rgba(19, 26, 34, 0.28);
-  --elev-window: 0 28px 64px -28px rgba(19, 26, 34, 0.35);
+  --shadow-card: 0 1px 2px rgba(30, 29, 26, 0.05), 0 2px 8px rgba(30, 29, 26, 0.04);
+  --shadow-popover: 0 18px 44px rgba(30, 29, 26, 0.16);
 
   // Native scrollbars and form controls follow color-scheme.
   color-scheme: light;

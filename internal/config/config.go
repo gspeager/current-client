@@ -145,6 +145,8 @@ type Config struct {
 	DiffNoWrap   bool `json:"diffNoWrap,omitempty"`
 	// "compact" tightens History, the file list and the sidebar; empty is comfortable.
 	Density string `json:"density,omitempty"`
+	// The window's zoom in percent; 0 is 100.
+	TextSize int `json:"textSize,omitempty"`
 
 	// History's branch filter: "" is all branches, "HEAD" the current branch,
 	// anything else a branch name.

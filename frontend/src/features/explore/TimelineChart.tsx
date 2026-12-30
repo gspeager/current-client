@@ -206,7 +206,7 @@ function TimelineChart({
           {layout.lanes.map(({ lane, label, y }) => (
             <li
               key={lane.author ? `${lane.author.name}\0${lane.author.email}` : (lane.path ?? '\0')}
-              style={{ top: y - 11, width: layout.gutter - 8 }}
+              style={{ top: y - 14, width: layout.gutter - 8 }}
             >
               {lane.author !== undefined ? (
                 <span className="timeline-lane timeline-lane-author">

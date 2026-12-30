@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { giveElementsLayout } from '../../test/bindings'
 import OverviewStrip from './OverviewStrip'
 
@@ -15,7 +16,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0 } as DOMRect)
 })
 
-const strip = () => screen.getByRole('img', { name: 'Commit activity over time' })
+const strip = () => screen.getByRole('slider', { name: 'Commit activity' })
 
 describe('OverviewStrip', () => {
   it('jumps to the newest commit on the nearest day with commits', () => {
@@ -33,7 +34,7 @@ describe('OverviewStrip', () => {
     expect(onJump).toHaveBeenLastCalledWith(0)
   })
 
-  it('colors each kind of marker, with HEAD alone in cyan', () => {
+  it('colors each kind of marker, with HEAD alone in the accent', () => {
     const markers = [
       { kind: 'head', name: 'HEAD', date: iso('2026-01-20') },
       { kind: 'branch', name: 'main', date: iso('2026-01-20') },
@@ -46,20 +47,49 @@ describe('OverviewStrip', () => {
     const fills = (kind: string) =>
       [...container.querySelectorAll(`[data-marker="${kind}"]`)].map((tick) => tick.getAttribute('fill'))
 
-    expect(fills('head')).toEqual(['var(--primary)'])
-    expect(fills('branch')[0]).not.toContain('--primary')
+    expect(fills('head')).toEqual(['var(--accent-mark)'])
+    expect(fills('branch')[0]).not.toContain('--accent-mark')
     expect(fills('stash')).toEqual(['var(--warning)'])
     expect(fills('match')).toEqual(['var(--warning)'])
     // A marker outside the listed range isn't drawn.
-    expect(fills('tag')).toEqual(['var(--secondary)'])
+    expect(fills('tag')).toEqual(['var(--person-5)'])
   })
 
-  it('draws activity as an open line, not a filled area', () => {
-    const { container } = render(<OverviewStrip days={days} markers={[]} visible={null} onJump={vi.fn()} />)
-    const path = container.querySelector('.overview-strip-line')?.getAttribute('d') ?? ''
-    expect(path).toMatch(/^M0 /)
-    expect(path).toContain('C')
-    expect(path).not.toContain('Z')
+  it('moves by day from the keyboard and goes there on Enter', async () => {
+    const onJump = vi.fn()
+    render(<OverviewStrip days={days} markers={[]} visible={null} onJump={onJump} />)
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(strip()).toHaveAttribute('aria-valuetext', expect.stringContaining('5 commits'))
+    expect(onJump).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Home}{Enter}')
+    expect(onJump).toHaveBeenCalledWith(8)
+  })
+
+  it('draws a line that peaks on the busiest day and falls to the bottom between days', () => {
+    render(<OverviewStrip days={days} markers={[]} visible={null} onJump={vi.fn()} />)
+    const path = screen.getByTestId('overview-line').getAttribute('d')!
+    const points = [...path.matchAll(/([\d.]+) ([\d.]+)(?= C| L|$)/g)].map((m) => ({
+      x: Number(m[1]),
+      y: Number(m[2]),
+    }))
+    // Twenty days over 1000px: 50px each.
+    const near = (day: number) => points.find((p) => Math.abs(p.x - (day * 50 - 25)) < 3)?.y
+
+    expect(near(11)).toBe(16)
+    expect(near(5)).toBe(49)
+    expect(near(1)).toBeGreaterThan(16)
+    expect(near(1)).toBeLessThan(49)
+  })
+
+  it('names the refs under the pointer', () => {
+    const markers = [{ kind: 'tag', name: 'v1', date: iso('2026-01-11') }]
+    const { container } = render(<OverviewStrip days={days} markers={markers} visible={null} onJump={vi.fn()} />)
+    const tick = Number(container.querySelector('[data-marker="tag"]')?.getAttribute('x'))
+    fireEvent.mouseMove(strip(), { clientX: tick })
+    expect(screen.getByText(/v1/)).toBeInTheDocument()
+    fireEvent.mouseMove(strip(), { clientX: tick + 100 })
+    expect(screen.queryByText(/v1/)).not.toBeInTheDocument()
   })
 
   it('keeps refs in short rows under the line, and HEAD and matches full height', () => {
@@ -76,11 +106,11 @@ describe('OverviewStrip', () => {
       return { y: Number(tick?.getAttribute('y')), height: Number(tick?.getAttribute('height')) }
     }
 
-    expect(box('head')).toEqual({ y: 0, height: 44 })
-    expect(box('match')).toEqual({ y: 0, height: 44 })
-    expect(box('branch')).toEqual({ y: 32, height: 4 })
-    expect(box('tag')).toEqual({ y: 38, height: 4 })
-    expect(box('stash')).toEqual({ y: 38, height: 4 })
+    expect(box('head')).toEqual({ y: 16, height: 48 })
+    expect(box('match')).toEqual({ y: 16, height: 48 })
+    expect(box('branch')).toEqual({ y: 52, height: 4 })
+    expect(box('tag')).toEqual({ y: 58, height: 4 })
+    expect(box('stash')).toEqual({ y: 58, height: 4 })
   })
 
   it('draws markers over the range band, so it never hides them', () => {

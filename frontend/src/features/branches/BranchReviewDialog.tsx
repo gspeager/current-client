@@ -106,6 +106,7 @@ function BranchReviewDialog({ repoPath, onDeleted, onConflictGrid, onClose }: Br
         <DialogError>{loadError}</DialogError>
         <div className="branch-review-filters">
           <SegmentedControl
+            label="Show"
             value={filter}
             onChange={setFilter}
             options={[

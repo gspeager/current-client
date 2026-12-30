@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import Modal from './Modal'
+import ScrollCue from './ScrollCue'
 
 const dialog = (title: string) => (
   <Modal key={title} title={title} onClose={() => {}} className="test-panel">
@@ -42,13 +43,24 @@ it('gives the focus back when it closes, unless what closed it opened something 
   expect(screen.getByRole('button', { name: 'Opener' })).toHaveFocus()
 })
 
+it('opens on Close when nothing inside takes the focus', () => {
+  render(
+    <Modal title="Shortcuts" onClose={() => {}} className="test-panel">
+      <div>
+        <ScrollCue />
+      </div>
+    </Modal>,
+  )
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+})
+
 it('dims the window once, for a dialog over another and for one that takes its place', async () => {
   // The last test's dialog closed only just now.
   await wait(60)
   const overlay = (title: string) => getComputedStyle(screen.getByRole('dialog', { name: title }).parentElement!)
   const { rerender } = render(dialog('First'))
   expect(overlay('First').animation).not.toBe('none')
-  expect(overlay('First').background).toContain('--scrim')
+  expect(overlay('First').background).toContain('--overlay')
   rerender(
     <>
       {dialog('First')}
@@ -56,7 +68,7 @@ it('dims the window once, for a dialog over another and for one that takes its p
     </>,
   )
   const above = document.querySelectorAll('.modal-overlay')[1]
-  expect(getComputedStyle(above).background).not.toContain('--scrim')
+  expect(getComputedStyle(above).background).not.toContain('--overlay')
 
   rerender(dialog('Instead'))
   expect(overlay('Instead').animation).toBe('none')

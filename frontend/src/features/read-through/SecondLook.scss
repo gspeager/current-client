@@ -1,13 +1,13 @@
 .second-look-finding {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-3);
   width: 100%;
-  min-height: var(--h-row-table);
-  padding: 0 var(--space-sm);
+  min-height: var(--row-file);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-top: var(--border-structure);
+  border-top: var(--border-line);
   text-align: left;
 
   &:not(:disabled) {
@@ -15,25 +15,25 @@
   }
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .second-look-where {
   flex: 1;
   min-width: 0;
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .second-look-rule {
   flex-shrink: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .second-look-left-out {
-  padding: var(--space-xs) var(--space-sm);
-  color: var(--outline);
-  font: var(--ui-xs);
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

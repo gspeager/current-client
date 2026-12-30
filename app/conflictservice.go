@@ -132,6 +132,9 @@ type ConflictPartInfo struct {
 	Theirs   string   `json:"theirs"`
 	Base     string   `json:"base"`
 	HasBase  bool     `json:"hasBase"`
+	// Line is where the text, or ours in a conflict, starts in the file on disk.
+	Line       int `json:"line"`
+	TheirsLine int `json:"theirsLine"`
 	// Proposal is how a fixed rule would settle it, or null.
 	Proposal *ConflictProposalInfo `json:"proposal"`
 }
@@ -170,7 +173,7 @@ func (s *ConflictService) GetConflictFile(repoPath, path string) (ConflictFileIn
 }
 
 func conflictPart(p conflict.Part) ConflictPartInfo {
-	info := ConflictPartInfo{Conflict: p.Conflict, Text: p.Text, Markers: append([]string{}, p.Markers...), Ours: p.Ours, Theirs: p.Theirs, Base: p.Base, HasBase: p.HasBase}
+	info := ConflictPartInfo{Conflict: p.Conflict, Text: p.Text, Markers: append([]string{}, p.Markers...), Ours: p.Ours, Theirs: p.Theirs, Base: p.Base, HasBase: p.HasBase, Line: p.Line, TheirsLine: p.TheirsLine}
 	if p.Proposal != nil {
 		info.Proposal = &ConflictProposalInfo{Take: string(p.Proposal.Take), Reason: p.Proposal.Reason, Sure: p.Proposal.Sure}
 	}

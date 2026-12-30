@@ -1,46 +1,49 @@
 // A person's name is chrome, not data.
 .settings-field-text {
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }
 
 .settings-identity-fields {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 
   .settings-field {
     flex: 1;
     min-width: 0;
-    font: var(--data-sm);
+
+    &:not(.settings-field-text) {
+      font: var(--mono-sm);
+    }
   }
 }
 
 .settings-identity-rules {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  margin: 0 0 var(--space-sm);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
   padding: 0;
   list-style: none;
 
   li {
     display: flex;
     flex-direction: column;
-    gap: var(--space-xs);
+    gap: var(--space-1);
   }
 }
 
 .settings-identity-rule {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   align-items: baseline;
   min-width: 0;
 }
 
 .settings-identity-pattern,
 .settings-identity-email {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .settings-identity-pattern {
-  color: var(--on-surface);
+  color: var(--ink);
 }

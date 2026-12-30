@@ -3,17 +3,18 @@
 .current-change {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--surface-container);
-  border-radius: var(--radius);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 }
 
 .current-change-slot-title {
   margin: 0;
-  padding: 0 var(--space-xs);
-  color: var(--outline);
-  @include patterns.eyebrow;
+  padding: 0 var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--section-label);
 }
 
 // As tall as a change's card, so finding one doesn't move the list below.
@@ -21,16 +22,16 @@
 .current-change-slot {
   box-sizing: border-box;
   flex-shrink: 0;
-  min-height: 56px;
+  min-height: 74px;
 }
 
 .current-change-slot {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 
   .current-change-forecast {
-    padding: 0 var(--space-xs);
+    padding: 0 var(--space-1);
     border-top: none;
   }
 }
@@ -39,21 +40,21 @@
 .current-change-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   width: 100%;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-xs);
+  height: var(--control-md);
+  padding: 0 var(--space-1);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
   text-align: left;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 
   @include patterns.disabled;
@@ -65,90 +66,74 @@
 }
 
 .current-change-row-sep {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .current-change-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .current-change-label {
-  @include patterns.eyebrow;
-  color: var(--outline);
-}
-
-.current-change-state {
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--secondary);
-  border-radius: var(--radius-sm);
-  color: var(--secondary);
-  font: var(--ui-xs);
-
-  &.current-change-state-closed {
-    border-color: var(--outline);
-    color: var(--outline);
-  }
+  font: var(--section-label);
+  color: var(--ink-subtle);
 }
 
 .current-change-title {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .current-change-title-text {
   @include patterns.truncate;
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .current-change-facts {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .current-change-target {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .current-change-ci {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   @include patterns.truncate;
 }
 
 .current-change-actions {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .current-change-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  padding: 0 var(--space-xs);
-  font: var(--ui-xs);
-  @include patterns.secondary-button;
+  gap: var(--space-1);
+  @include patterns.secondary-button-sm;
 }
 
 .current-change-forecast {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding-top: var(--space-xs);
-  border-top: var(--border-structure);
-  font: var(--ui-xs);
-  color: var(--on-surface-variant);
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: var(--border-line);
+  font: var(--meta-compact);
+  color: var(--ink-muted);
 }
 
 .current-change-conflicts {
@@ -157,22 +142,24 @@
   li {
     display: flex;
     align-items: flex-start;
-    gap: var(--space-xs);
+    gap: var(--space-1);
   }
 }
 
 .current-change-conflict-icon {
   flex-shrink: 0;
-  margin-top: var(--space-2xs);
-  color: var(--error);
+  margin-top: var(--space-half);
+  color: var(--danger);
 }
 
 .current-change-conflict {
+  @include patterns.outer-ring;
+
   padding: 0;
   background: none;
   border: none;
-  color: var(--on-surface);
-  font: var(--ui-xs);
+  color: var(--ink);
+  font: var(--meta-compact);
   text-align: left;
   cursor: pointer;
 
@@ -182,19 +169,22 @@
 }
 
 .current-change-conflict-files {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .current-change-forecast-cap {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .current-change-threads-link {
+  @include patterns.hit-target(4px);
+  @include patterns.outer-ring;
+
   padding: 0;
   background: none;
   border: none;
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
   cursor: pointer;
 
   &:hover {
@@ -203,11 +193,10 @@
 }
 
 .current-change-row-action {
-  color: var(--secondary);
+  color: var(--accent-text);
   text-decoration: underline;
-  text-decoration-color: var(--outline);
+  text-decoration-color: var(--ink-subtle);
   text-underline-offset: 2px;
-  font-weight: 500;
 }
 
 .current-change-threads {
@@ -219,7 +208,7 @@
   flex-shrink: 0;
   justify-content: center;
   padding: 0;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
   margin-left: auto;
 }

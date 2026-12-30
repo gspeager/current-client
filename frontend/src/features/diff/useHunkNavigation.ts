@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
-import type { FileDiff } from '@current-client-bindings/app'
+import type { FileDiff, LineSelection } from '@current-client-bindings/app'
 import { matchesShortcut } from '../../lib/shortcuts'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import type { DiffPaneHandle, HunkActions } from './DiffPane'
@@ -11,11 +11,20 @@ interface HunkNavigationOptions {
   pane: RefObject<HTMLElement | null>
   handle: RefObject<DiffPaneHandle | null>
   hunkActions: HunkActions
+  // Lines selected for the actions, by their hunk's raw text.
+  selectedLines: Map<string, LineSelection>
 }
 
 // F7 and Alt+arrows move between hunks, or conflict blocks; S, U and D act on
-// the current hunk while focus is in the diff.
-export function useHunkNavigation({ diff, blockStarts, pane, handle, hunkActions }: HunkNavigationOptions) {
+// the current hunk, or the lines selected, while focus is in the diff.
+export function useHunkNavigation({
+  diff,
+  blockStarts,
+  pane,
+  handle,
+  hunkActions,
+  selectedLines,
+}: HunkNavigationOptions) {
   const [currentHunk, setCurrentHunk] = useState(0)
   const [currentBlock, setCurrentBlock] = useState(0)
 
@@ -34,9 +43,13 @@ export function useHunkNavigation({ diff, blockStarts, pane, handle, hunkActions
     if (!e.metaKey && !e.ctrlKey && !e.altKey && pane.current?.contains(document.activeElement)) {
       const hunk = diff.hunks[currentHunk]
       const key = e.key.toLowerCase()
-      if (hunk && key === 's') hunkActions.onStageHunk?.(hunk.raw)
-      if (hunk && key === 'u') hunkActions.onUnstageHunk?.(hunk.raw)
-      if (hunk && key === 'd') hunkActions.onDiscardHunk?.(hunk.raw)
+      const picked = [...selectedLines].filter(([, lines]) => lines.added.length + lines.removed.length > 0)
+      const [raw, lines] = picked.find(([raw]) => raw === hunk?.raw) ?? picked[0] ?? [hunk?.raw]
+      const run = (action?: (raw: string, lines?: LineSelection) => void) =>
+        raw && (lines ? action?.(raw, lines) : action?.(raw))
+      if (key === 's') run(hunkActions.onStageHunk)
+      if (key === 'u') run(hunkActions.onUnstageHunk)
+      if (key === 'd' && (!lines || hunkActions.canDiscardLines)) run(hunkActions.onDiscardHunk)
     }
     const forward = matchesShortcut(e, 'F7') || matchesShortcut(e, 'alt+ArrowDown')
     const back = matchesShortcut(e, 'shift+F7') || matchesShortcut(e, 'alt+ArrowUp')

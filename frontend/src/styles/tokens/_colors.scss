@@ -1,47 +1,52 @@
-// design-system.md §3: dark theme, the default.
+// Linen's dark theme, the default: neutral graphite.
 .current-client {
-  // §3.1 Surfaces
-  --surface-lowest: #0a0e16;
-  --surface: #0f131c;
-  --surface-low: #181c24;
-  --surface-container: #1c2028;
-  --surface-high: #262a33;
-  --surface-highest: #31353e;
+  // Surfaces and lines
+  --background: #141518;
+  --surface: #1b1c20;
+  --surface-sunken: #0f1013;
+  --surface-raised: #232429;
+  --line: #2d2f34;
+  --line-strong: #72757d;
 
-  // §3.2 Ink
-  --on-surface: #dfe2ee;
-  --on-surface-variant: #bcc9cd;
-  --outline: #869397;
-  --outline-variant: #3d494c;
+  // Ink
+  --ink: #ececee;
+  --ink-muted: #adb0b7;
+  --ink-subtle: #92959c;
 
-  // §3.3 Accents
-  --outline-control: #6b7a80;
-  --primary: #4cd7f6;
-  --primary-hover: #acedff;
-  --primary-container: #4cd7f6;
-  --inverse-primary: #00687a;
-  --secondary: #8c8cff;
-  --tertiary: #4edea3;
-  --error: #ffb4ab;
-  --warning: #f2b45e;
+  // Accent
+  --accent: #3d6cc8;
+  --accent-hover: #3461b8;
+  --on-accent: #ffffff;
+  --accent-text: #6aa9f0;
+  --accent-soft: #172a42;
+  --accent-mark: #3f84e0;
+  --focus: #3f84e0;
 
-  // On-color ink for text/icons placed on top of a filled accent surface
-  --on-primary: #003640;
-  --on-primary-container: #003640;
-  --on-secondary: #0a0e16;
-  --on-tertiary: #003824;
-  --on-error: #690005;
-  --on-warning: #3d2600;
+  // Status
+  --success: #6cc28f;
+  --success-soft: #14261c;
+  --warning: #e3ae55;
+  --warning-soft: #2a2416;
+  --danger: #f08a7e;
+  --danger-soft: #2f1b1b;
+  --on-danger: #141518;
 
-  // §3.4 Branch topology lanes
-  --branch-main: #c3ccd8;
-  --branch-feature: #b69cff;
-  --branch-release: #4edea3;
-  --branch-hotfix: #ffb38a;
-  --branch-experimental: #e3a6f0;
-  --branch-integration: #6ea8ff;
-  --branch-spare: #c6d96f;
-  --branch-sand: #d9c08c;
+  // A hovered row or quiet button, on any surface.
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --press: rgba(0, 0, 0, 0.2);
+  --overlay: rgba(0, 0, 0, 0.5);
+
+  // The trunk's lane, then the colors people and other branches take. Linen names the
+  // first four; the rest keep seven branches apart.
+  --lane-main: #9a9fa8;
+  --person-1: #6fb3a5;
+  --person-2: #c48fb3;
+  --person-3: #89aad8;
+  --person-4: #d9a26a;
+  --person-5: #a99bdc;
+  --person-6: #b4bd72;
+  --person-7: #70b3cc;
+  --on-person: #141518;
 
   // Other lane palettes offered in Settings; the default one is the eight above.
   --lane-vivid-1: #00e5ff;
@@ -61,32 +66,29 @@
   --lane-muted-7: #c9a67f;
   --lane-muted-8: #b0b87f;
 
-  // Text on a lane color, such as a ref badge.
-  --on-lane: #0a0e16;
-
   // Language colors (Activity charts): brand colors, lightened only where they
-  // would fall under 4.5:1 on --surface-low, since they also color text.
+  // would fall under 4.5:1 on --surface, since they also color text.
   --lang-go: #00add8;
   --lang-ts: #4386d0;
   --lang-js: #f7df1e;
   --lang-scss: #cf649a;
   --lang-css: #9e6ecf;
-  --lang-html: #e4522d;
+  --lang-html: #e5562f;
   --lang-md: #b4a7e0;
-  --lang-py: #4388c3;
+  --lang-py: #4589c4;
   --lang-rb: #da5b55;
   --lang-java: #b7761a;
-  --lang-c: #838383;
+  --lang-c: #848484;
   --lang-cpp: #f34b7d;
   --lang-cs: #1b9a00;
   --lang-rs: #dea584;
   --lang-sh: #89e051;
   --lang-swift: #f05138;
   --lang-kt: #9069ff;
-  --lang-php: #7481b5;
+  --lang-php: #7582b6;
   --lang-other: #8a8f98;
 
-  // §3.7 Folders: steps 1 to 4 run from the dimmest to the brightest.
+  // Folders: steps 1 to 4 run from the dimmest to the brightest.
   --folder-1-1: #32597a;
   --folder-1-2: #408cca;
   --folder-1-3: #66b2f2;
@@ -123,32 +125,31 @@
   --folder-other-2: #81878d;
   --folder-other-3: #a5acb2;
   --folder-other-4: #cbd2d9;
-  --on-folder: #0a0e16;
-  --on-folder-1: #dfe2ee;
+  --on-folder: #141518;
+  --on-folder-1: #ececee;
 
-  // §3.5 Diff
-  --diff-add-fill: rgba(78, 222, 163, 0.09);
-  --diff-add-word: rgba(78, 222, 163, 0.24);
-  --diff-add-rule: #4edea3;
-  --diff-add-ink: #c3e4d6;
-  --diff-del-fill: rgba(255, 180, 171, 0.09);
-  --diff-del-word: rgba(255, 180, 171, 0.24);
-  --diff-del-rule: #ffb4ab;
-  --diff-del-ink: #e6c5c1;
-  --diff-del-ink-muted: #a08a86;
+  // Diff
+  --diff-add-fill: var(--success-soft);
+  --diff-add-word: rgba(108, 194, 143, 0.28);
+  --diff-add-rule: var(--success);
+  --diff-add-ink: #cfe6d8;
+  --diff-del-fill: var(--danger-soft);
+  --diff-del-word: rgba(240, 138, 126, 0.28);
+  --diff-del-rule: var(--danger);
+  --diff-del-ink: #f0d2ce;
   --diff-void: repeating-linear-gradient(
     45deg,
     transparent,
     transparent 5px,
-    rgba(223, 226, 238, 0.025) 5px,
-    rgba(223, 226, 238, 0.025) 10px
+    rgba(236, 236, 238, 0.03) 5px,
+    rgba(236, 236, 238, 0.03) 10px
   );
 
-  // §3.6 Syntax — four roles, no rainbow
-  --code-ink: #bcc9cd;
-  --code-keyword: #c0c1ff;
-  --code-string: #4edea3;
-  --code-type: #4cd7f6;
-  --code-comment: #808e95;
-  --code-linenum: #76848a;
+  // Syntax: four roles, no rainbow
+  --code-ink: #d3d5da;
+  --code-keyword: #b9abe6;
+  --code-string: #8ccba6;
+  --code-type: #86b8f2;
+  --code-comment: var(--ink-subtle);
+  --code-linenum: var(--ink-subtle);
 }

@@ -14,11 +14,12 @@ const EXIT_EVENT = 'terminal:exit'
 function themeFrom(element: HTMLElement): ITheme {
   const style = getComputedStyle(element)
   const token = (name: string) => style.getPropertyValue(name).trim() || undefined
+  const mark = token('--accent-mark')
   return {
-    background: token('--surface-lowest') ?? token('--surface'),
-    foreground: token('--on-surface'),
-    cursor: token('--on-surface'),
-    selectionBackground: token('--surface-container-high') ?? token('--surface-container'),
+    background: token('--surface-sunken'),
+    foreground: token('--ink'),
+    cursor: token('--ink'),
+    selectionBackground: mark && `${mark}59`,
   }
 }
 
@@ -48,6 +49,8 @@ function TerminalPane({ id, visible, focusRequest, theme, onExit }: TerminalPane
       fontSize: 12,
       lineHeight: 1.2,
       theme: themeFrom(element),
+      // Programs pick from xterm's own colors, which are made for a black ground.
+      minimumContrastRatio: 4.5,
       scrollback: 5000,
     })
     const fitAddon = new FitAddon()

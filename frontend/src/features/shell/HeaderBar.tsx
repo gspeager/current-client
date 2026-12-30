@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { HistoryService, UndoService, type CurrentUserInfo, type NoteInfo } from '@current-client-bindings/app'
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import {
@@ -87,6 +88,8 @@ interface HeaderBarProps {
   // Repositories with a shell open in the terminal panel, marked on their tabs.
   terminalsRunning?: string[]
   syncing: boolean
+  // There is work to commit on screen, so Commit is the view's one filled button.
+  committing?: boolean
   // "merge", "rebase", "cherry-pick", "revert" or "am" while one is in progress.
   operation?: string | null
   // Settings' default repository location, shown in the Open repository dialog.
@@ -97,10 +100,10 @@ interface HeaderBarProps {
 
 // What a chip needs: the name in mono, its margins, and room for dirty or ahead marks.
 const chipWidth = (path: string, summary?: { ahead?: number; behind?: number }) =>
-  baseName(path).length * 7.3 + 30 + (summary?.ahead || summary?.behind ? 24 : 0)
+  baseName(path).length * 7.5 + 30 + (summary?.ahead || summary?.behind ? 24 : 0)
 const RESERVED_TAB_WIDTH = 72
 const UNDO_LABEL = 'Undo last operation'
-const NO_USER: CurrentUserInfo = { name: '', email: '', initials: '', color: 'var(--outline)' }
+const NO_USER: CurrentUserInfo = { name: '', email: '', initials: '', color: 'var(--ink-subtle)' }
 
 function HeaderBar({
   repoPath,
@@ -134,6 +137,7 @@ function HeaderBar({
   onCloseTab,
   terminalsRunning,
   syncing,
+  committing = false,
   operation = null,
   defaultRepoLocation = '',
   accessory,
@@ -229,7 +233,7 @@ function HeaderBar({
       ? `Fetched ${relativeTime(lastFetchedAt)}`
       : 'Not fetched yet'
 
-  // `due` colors it while there is something to pull or push.
+  // `count` is how many commits there are to pull or push, and colors it.
   const syncButton = (
     id: 'fetch' | 'pull' | 'push',
     label: string,
@@ -238,31 +242,42 @@ function HeaderBar({
     onClick: (e: React.MouseEvent) => void,
     items: ContextMenuItem[],
     disabled = false,
-    due = false,
+    count = 0,
     working = false,
   ) => {
     const name = capitalize(id)
     const blocked = operation ? `Finish the ${operationNoun(operation)} first` : null
-    const className = due ? 'header-bar-sync header-bar-sync-due' : 'header-bar-sync'
+    const className = count > 0 && !blocked ? 'header-bar-sync header-bar-sync-due' : 'header-bar-sync'
     return (
       <span className={`header-bar-sync-group header-bar-sync-${id}`}>
         <button
           type="button"
           className={className}
           onClick={disabled || blocked ? undefined : onClick}
-          disabled={!!blocked}
+          // Focusable, so the keyboard reaches the reason too.
+          aria-disabled={!!blocked || undefined}
           title={blocked ?? title}
         >
           <WorkingIcon icon={Icon} working={working} strokeWidth={1.5} />
-          <span className="header-bar-sync-label">{label}</span>
+          <span className="header-bar-sync-label">
+            {label}
+            {count > 0 && (
+              <>
+                {' '}
+                <span className="header-bar-sync-count">{count}</span>
+              </>
+            )}
+          </span>
         </button>
         <button
           type="button"
           className={`${className} header-bar-sync-more`}
           aria-label={`${name} options`}
           title={blocked ?? `${name} options`}
-          disabled={disabled || !!blocked}
+          disabled={disabled}
+          aria-disabled={!!blocked || undefined}
           onClick={(e) => {
+            if (blocked) return
             const rect = e.currentTarget.getBoundingClientRect()
             setSyncMenu({ x: rect.right, y: rect.bottom + 4, items, align: 'end' })
           }}
@@ -301,9 +316,6 @@ function HeaderBar({
   const closeTab = onCloseTab ?? repo.closeTab
 
   const userMenuItems: ContextMenuItem[] = [
-    ...(onOpenInbox
-      ? [{ label: inboxUnseen > 0 ? `Inbox (${inboxUnseen} new)` : 'Inbox', icon: Inbox, onClick: onOpenInbox }]
-      : []),
     { label: 'Settings', icon: Settings, onClick: () => onOpenSettings() },
     ...(onOpenGuide ? [{ label: 'User guide', icon: BookText, onClick: onOpenGuide }] : []),
     ...(user.name || user.email
@@ -350,6 +362,13 @@ function HeaderBar({
               className="header-bar-switcher"
               open={branchSwitcherOpen}
               onToggle={(e) => setBranchSwitcherOpen(e.currentTarget.open)}
+              onKeyDown={(e) => {
+                // Its dialogs and menus are drawn elsewhere, and close themselves.
+                if (e.key !== 'Escape' || !branchSwitcherOpen || !e.currentTarget.contains(e.target as Node)) return
+                e.stopPropagation()
+                setBranchSwitcherOpen(false)
+                e.currentTarget.querySelector('summary')?.focus()
+              }}
               draggable
               onDragStart={() => setDragPath(path)}
               onDragOver={(e: DragEvent) => e.preventDefault()}
@@ -455,7 +474,7 @@ function HeaderBar({
         </button>
       </div>
 
-      <div className="header-bar-sync-cluster">
+      <div className={clsx('header-bar-sync-cluster', committing && 'header-bar-sync-cluster-quiet')}>
         {syncButton(
           'fetch',
           fetchAllOp.running ? 'Cancel' : 'Fetch',
@@ -469,12 +488,12 @@ function HeaderBar({
             { label: 'Fetch all remotes', onClick: fetchAllOp.fetchAll },
           ],
           syncing,
-          false,
+          0,
           fetchAllOp.running,
         )}
         {syncButton(
           'pull',
-          branchStatus && branchStatus.behind > 0 ? `Pull ${branchStatus.behind}` : 'Pull',
+          'Pull',
           ArrowDown,
           `${withShortcut('Pull', 'mod+shift+L')}, shift-click to rebase`,
           (e?: React.MouseEvent) => (e?.shiftKey ? onPullRebase() : onPull()),
@@ -483,11 +502,11 @@ function HeaderBar({
             { label: 'Pull (rebase)', onClick: onPullRebase },
           ],
           syncing,
-          !!branchStatus && branchStatus.behind > 0,
+          branchStatus?.behind,
         )}
         {syncButton(
           'push',
-          branchStatus && branchStatus.ahead > 0 ? `Push ${branchStatus.ahead}` : 'Push',
+          'Push',
           ArrowUp,
           `${withShortcut('Push', 'mod+shift+K')}, shift-click to force-push`,
           (e?: React.MouseEvent) => (e?.shiftKey ? onForcePush() : onPush()),
@@ -497,7 +516,7 @@ function HeaderBar({
             { label: 'Force-push (with lease)…', onClick: onForcePush, destructive: true },
           ],
           syncing,
-          !!branchStatus && branchStatus.ahead > 0,
+          branchStatus?.ahead,
         )}
         {fetchAllOp.error && (
           <div className="header-bar-fetch-error" role="alert">
@@ -533,10 +552,23 @@ function HeaderBar({
 
       {accessory}
 
+      {onOpenInbox && (
+        <button
+          type="button"
+          className="header-bar-icon-button header-bar-inbox"
+          aria-label={inboxUnseen > 0 ? `Inbox, ${inboxUnseen} new` : 'Inbox'}
+          title="Inbox"
+          onClick={onOpenInbox}
+        >
+          <Inbox size={16} strokeWidth={1.75} />
+          {inboxUnseen > 0 && <span className="header-bar-inbox-count">{inboxUnseen}</span>}
+        </button>
+      )}
+
       <button
         type="button"
         className="header-bar-user"
-        aria-label={inboxUnseen > 0 ? `User menu, ${inboxUnseen} new in the Inbox` : 'User menu'}
+        aria-label="User menu"
         aria-haspopup="menu"
         aria-expanded={userMenu !== null}
         // Or the menu closes itself on the press, and the click opens it again.
@@ -546,8 +578,7 @@ function HeaderBar({
           setUserMenu(userMenu ? null : { x: rect.right, y: rect.bottom + 4, items: userMenuItems, align: 'end' })
         }}
       >
-        <IdentityBadge identity={user} name={user.name} email={user.email} />
-        {inboxUnseen > 0 && <span className="header-bar-user-count">{inboxUnseen}</span>}
+        <IdentityBadge identity={user} name={user.name} email={user.email} size={30} />
       </button>
       {userMenu && <ContextMenu state={userMenu} onClose={() => setUserMenu(null)} />}
       {badgeColorOpen && <BadgeColorDialog user={user} onClose={() => setBadgeColorOpen(false)} />}

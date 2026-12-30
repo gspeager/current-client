@@ -212,7 +212,8 @@ describe('useRemoteSync', () => {
     expect(within(dialog).getByRole('list', { name: 'Worth a second look' })).toHaveTextContent('ada@home.example')
     const commits = within(dialog).getByRole('region', { name: 'Commits' })
     expect(commits).toHaveTextContent(/Commits · 3.*a1b2c3d.*Add coupons.*ada@home\.example.*2 more/)
-    expect(within(dialog).getByRole('region', { name: 'Largest files' })).toHaveTextContent('2.0 KB')
+    expect(within(dialog).getByRole('region', { name: 'Files' })).toHaveTextContent('src/coupons.ts2.0 KB')
+    expect(within(dialog).queryByRole('region', { name: 'Largest files' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('region', { name: 'Runs first' })).not.toBeInTheDocument()
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'push', '', '')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
@@ -220,7 +221,7 @@ describe('useRemoteSync', () => {
 
     act(() => void result.current.push())
     dialog = await screen.findByRole('dialog', { name: 'Push' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Push/ }))
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
   })
 
@@ -489,7 +490,7 @@ describe('useRemoteSync', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Push and set upstream' })
     expect(dialog).toHaveTextContent('topic to origin/topicNew branch')
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'set-upstream', 'origin', 'topic')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Push/ }))
 
     await vi.waitFor(() => expect(then).toHaveBeenCalledWith(expect.objectContaining({ branch: 'topic' })))
     expect(RemoteService.PushSetUpstream).toHaveBeenCalledWith(REPO, 'origin', 'topic', null)
@@ -512,7 +513,7 @@ describe('useRemoteSync', () => {
       void result.current.push()
     })
     const dialog = await screen.findByRole('dialog', { name: 'Push and set upstream' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Push/ }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
     expect(RemoteService.PushSetUpstream).toHaveBeenCalledWith(REPO, 'origin', 'feature', null)

@@ -50,7 +50,7 @@ describe('CreateChangeDialog', () => {
       new ReadThroughProgress({ name: 'feature', target: 'main', committed: true, files: 40, read: 23 }),
     )
     renderDialog()
-    expect(await screen.findByText('23 of 40 read')).toBeInTheDocument()
+    expect(await screen.findByText('23 of 40 files read')).toBeInTheDocument()
     expect(vi.mocked(ReadThroughService.Progress).mock.calls[0][1]).toMatchObject({ ref: 'refs/heads/feature' })
   })
 

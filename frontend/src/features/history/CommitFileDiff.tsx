@@ -5,7 +5,8 @@ import PathText from '../../components/git/PathText'
 import DiffViewer, { type DiffFocus } from '../diff/DiffViewer'
 import { useMoves, type OpenMove } from '../diff/moves'
 import DiffViewMenu from '../diff/DiffViewMenu'
-import DiffViewModeToggle, { type DiffViewMode } from '../diff/DiffViewModeToggle'
+import DiffViewModeToggle from '../diff/DiffViewModeToggle'
+import { useDiffViewMode } from '../diff/useDiffViewMode'
 import { useIgnoreWhitespace } from '../diff/ignoreWhitespace'
 import { useAsyncData } from '../../lib/useAsyncData'
 import type { ReviewThreadsView } from '../../lib/useReviewThreads'
@@ -42,7 +43,7 @@ function CommitFileDiff({
   onOpenMove,
   onBack,
 }: CommitFileDiffProps) {
-  const [viewMode, setViewMode] = useState<DiffViewMode>('split')
+  const [viewMode, setViewMode] = useDiffViewMode('split')
   const [ignoreWhitespace, setIgnoreWhitespace] = useIgnoreWhitespace()
   const [forced, setForced] = useState(false)
   const { data: diff, error } = useAsyncData(

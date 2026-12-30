@@ -21,7 +21,7 @@ export function useHostPrompt(repoPath: string | null, onChanged: () => void) {
         const provider = providerLabel(host.provider)
         const enable = await dialogs.confirm({
           title: `Turn on ${provider} integration?`,
-          message: `Turns on ${provider} integration for ${host.hostname}. Current Client calls its API only when ${changeNoun(host.provider)}s are opened or refreshed. Nothing is sent until then.`,
+          message: `Turns on ${provider} integration for ${host.hostname}. While it is on, Current Client calls its API when you fetch or refresh, and for the ${changeNoun(host.provider)}s, issues and CI results on screen. Settings → Network lists every request.`,
           confirmLabel: 'Enable',
           cancelLabel: 'Not now',
         })

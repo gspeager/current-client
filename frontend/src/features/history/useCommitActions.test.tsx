@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { BranchService, CommitInfo, CommitService } from '@current-client-bindings/app'
+import { BranchService, CommitInfo, CommitService, HistoryService } from '@current-client-bindings/app'
 import { Links } from '@current-client-bindings/core/hostlink'
 import { useCommitActions } from './useCommitActions'
 import { renderWithDialogs } from '../../test/render'
@@ -78,7 +78,7 @@ describe('useCommitActions', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset to here…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Reset to abc1234' })
-    expect(await within(dialog).findByText(/main moves to abc1234/)).toBeInTheDocument()
+    await vi.waitFor(() => expect(dialog).toHaveTextContent('main moves to abc1234'))
     expect(within(dialog).getByRole('radio', { name: /Mixed/ })).toBeChecked()
     expect(within(dialog).getByText('git reset --soft abc1234')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Reset (mixed)' })).toHaveClass('dialog-button-primary')
@@ -91,6 +91,23 @@ describe('useCommitActions', () => {
     expect(CommitService.Reset).toHaveBeenCalledWith(REPO, commit.sha, 'hard')
     await vi.waitFor(() => expect(onChanged).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('says which commits a reset takes off the branch, and how many are pushed already', async () => {
+    vi.mocked(BranchService.CurrentBranchStatus).mockResolvedValue({
+      current: 'main',
+      upstream: 'origin/main',
+    } as never)
+    const later = ['Four', 'Three', 'Two', 'One'].map((subject) => new CommitInfo({ sha: subject, subject }))
+    vi.mocked(HistoryService.RangeCommits).mockImplementation(((_: string, from: string) =>
+      Promise.resolve(from === 'origin/main' ? later.slice(0, 1) : later)) as never)
+    renderActions()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset to here…' }))
+    const leaving = await screen.findByRole('region', { name: 'Commits that leave the branch' })
+    expect(leaving).toHaveTextContent('4 commits leave main')
+    expect(leaving).toHaveTextContent('1 more')
+    expect(await within(leaving).findByText(/3 already on origin\/main/)).toBeInTheDocument()
   })
 
   it('says why a cherry-pick failed and refreshes, since a conflict is left behind', async () => {

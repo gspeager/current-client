@@ -1,4 +1,5 @@
-import { cut, type Painter, type Picture } from '../../lib/picture'
+import { personColors } from '../../lib/personColor'
+import { colorsAt, cut, type Painter, type Picture } from '../../lib/picture'
 import { plural } from '../../lib/plural'
 import { drawTags, drawTicks, GAP_LABEL } from '../../lib/timeAxis'
 import { readMapColors, type MapColors } from './drawMap'
@@ -10,18 +11,19 @@ export interface TimelineColors extends MapColors {
   outline: string
   grid: string
   rule: string
+  tag: string
+  // Resolves a person's color, which may be a token.
+  resolve: (color: string) => string
 }
 
 const DATA = { face: 'data' } as const
 const FILL_OPACITY = 0.38
-// As IdentityBadge.scss has it, which doesn't follow the theme.
-const BADGE_INK = '#0a0e16'
 
 // A folder's lane in its folder's colors, an author's in theirs, and every other
 // author's in neither.
 function laneColors(lane: Lane, colors: TimelineColors): { fill: string; stroke: string } {
   if (lane.author === undefined) return { fill: colors.steps[lane.slot][1], stroke: colors.steps[lane.slot][2] }
-  const color = lane.author?.color ?? colors.outline
+  const color = lane.author ? colors.resolve(personColors(lane.author.color).fill) : colors.outline
   return { fill: color, stroke: color }
 }
 
@@ -30,10 +32,12 @@ export function readTimelineColors(element: Element): TimelineColors {
   const token = (name: string) => style.getPropertyValue(name).trim()
   return {
     ...readMapColors(element),
-    now: token('--on-surface-variant'),
-    outline: token('--outline'),
-    grid: token('--surface-high'),
-    rule: token('--surface-container'),
+    now: token('--ink-muted'),
+    outline: token('--ink-subtle'),
+    grid: token('--line'),
+    rule: token('--line'),
+    tag: token('--surface-sunken'),
+    resolve: colorsAt(element),
   }
 }
 
@@ -92,11 +96,11 @@ export function drawTimeline(painter: Painter, layout: TimelineLayout, colors: T
     painter.circle(20, y, 8, { fill: tones[i].fill })
     if (lane.author)
       painter.text(20, y + 3, lane.author.initials, {
-        ...DATA,
+        face: 'ui',
         size: 8,
-        weight: 600,
+        weight: 800,
         align: 'center',
-        color: BADGE_INK,
+        color: colors.resolve(personColors(lane.author.color).ink),
       })
     painter.text(36, y + 4, cut(label, gutter - 44, AUTHOR_LABEL, 'right'), { ...AUTHOR_LABEL, color: colors.name })
   })

@@ -8,31 +8,30 @@
 
 .repo-health-header {
   @include card.card-header;
-  min-height: var(--h-row-double);
+  min-height: var(--control-xl);
 }
 
 .repo-health-title {
   flex: 1;
-  font: var(--title-md);
-  color: var(--on-surface);
+  font: var(--pane-heading);
+  color: var(--ink);
 }
 
 .repo-health-badge {
   flex-shrink: 0;
-  padding: var(--space-2xs) var(--space-sm);
-  border-radius: var(--radius);
-  font: var(--ui-xs);
+  padding: var(--space-half) var(--space-2);
+  border-radius: var(--radius-pill);
+  font: var(--label);
   white-space: nowrap;
 }
 
 .repo-health-badge-optimal {
-  background: var(--surface-high);
-  color: var(--on-surface-variant);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .repo-health-badge-attention {
-  background: color-mix(in srgb, var(--warning) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);
+  background: var(--warning-soft);
   color: var(--warning);
 }
 
@@ -40,7 +39,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-md) var(--space-md);
+  padding: 0 var(--space-3) var(--space-3);
 }
 
 .repo-health-hint {
@@ -51,11 +50,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
-  padding: var(--space-sm) 0;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
 
   & + & {
-    border-top: var(--border-structure);
+    border-top: var(--border-line);
   }
 }
 
@@ -63,7 +62,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   min-width: 0;
 }
 
@@ -72,7 +71,7 @@
 }
 
 .repo-health-icon-ok {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .repo-health-icon-warn {
@@ -80,23 +79,22 @@
 }
 
 .repo-health-row-title {
-  font: var(--ui-sm);
-  font-weight: 500;
-  color: var(--on-surface);
+  font: var(--body-compact-strong);
+  color: var(--ink);
 }
 
 .repo-health-row-subtitle {
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .repo-health-value {
   flex-shrink: 0;
-  font: var(--body-lg);
+  font: var(--mono);
 }
 
 .repo-health-value-ok {
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .repo-health-value-warn {
@@ -106,17 +104,17 @@
 .repo-health-gc {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  margin-top: var(--space-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 
   code {
-    padding: 1px var(--space-xs);
-    background: var(--surface);
-    border: var(--border-structure);
-    border-radius: var(--radius-sm);
-    color: var(--on-surface);
-    font: var(--data-sm);
+    padding: 1px var(--space-1);
+    background: var(--surface-sunken);
+    border: var(--border-line);
+    border-radius: var(--radius-xs);
+    color: var(--ink);
+    font: var(--mono-sm);
   }
 }

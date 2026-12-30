@@ -154,7 +154,7 @@ function StackSection({
               Push all
             </button>
           </div>
-          <ul className="branch-sidebar-list">
+          <ul className="branch-sidebar-list" role="grid" aria-label={`Stack on ${stack.base}`}>
             {stack.layers.map((layer) => {
               const mark = layerMark(layer)
               const isCurrent = layer.branch === current
@@ -162,8 +162,9 @@ function StackSection({
                 <li
                   key={layer.branch}
                   className="branch-row stack-row"
-                  style={{ paddingLeft: `calc(var(--space-md) * ${layer.depth})` }}
-                  role="button"
+                  style={{ paddingLeft: `calc(var(--space-3) * ${layer.depth})` }}
+                  role="row"
+                  aria-current={isCurrent || undefined}
                   tabIndex={0}
                   onClick={() => !isCurrent && !layer.missing && onCheckout(layer.branch)}
                   onKeyDown={(e) => {
@@ -174,15 +175,17 @@ function StackSection({
                   }}
                   onContextMenu={onRowMenu(layer.branch)}
                 >
-                  <BranchPill
-                    bare
-                    name={layer.branch}
-                    color={branchColor(layer.branch, isCurrent)}
-                    current={isCurrent}
-                  />
-                  {keptLocal.includes(layer.branch) && <KeptLocalMark />}
-                  {isCurrent && <span className="branch-row-head">HEAD</span>}
-                  {mark && <span className={`stack-mark stack-mark-${mark.toLowerCase()}`}>{mark}</span>}
+                  <span role="gridcell" className="branch-row-cell">
+                    <BranchPill
+                      bare
+                      name={layer.branch}
+                      color={branchColor(layer.branch, isCurrent)}
+                      current={isCurrent}
+                    />
+                    {keptLocal.includes(layer.branch) && <KeptLocalMark />}
+                    {isCurrent && <span className="branch-row-head">HEAD</span>}
+                    {mark && <span className={`stack-mark stack-mark-${mark.toLowerCase()}`}>{mark}</span>}
+                  </span>
                 </li>
               )
             })}

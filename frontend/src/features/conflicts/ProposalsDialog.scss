@@ -7,32 +7,32 @@
 .proposals-files {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-3);
   max-height: 55vh;
   overflow-y: auto;
 }
 
 .proposals-file {
-  margin: 0 0 var(--space-xs);
-  font: var(--data-md);
+  margin: 0 0 var(--space-1);
+  font: var(--mono);
 }
 
 .proposals-item {
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-2);
 }
 
 .proposals-sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
-  margin-top: var(--space-xs);
-  border: var(--border-divider);
-  border-radius: var(--radius);
+  margin-top: var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 
   > div {
     max-height: 200px;
     overflow: auto;
-    padding-bottom: var(--space-xs);
+    padding-bottom: var(--space-1);
   }
 }
 
@@ -40,9 +40,9 @@
   position: sticky;
   top: 0;
   display: block;
-  padding: var(--space-2xs) var(--space-sm);
-  background: var(--surface-container);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  padding: var(--space-half) var(--space-2);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
   @include patterns.truncate;
 }

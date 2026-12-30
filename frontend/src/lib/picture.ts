@@ -11,7 +11,7 @@ export interface TextStyle {
   color: string
   face?: Face
   size?: number
-  weight?: 400 | 600
+  weight?: 400 | 700 | 800
   align?: 'left' | 'right' | 'center'
 }
 
@@ -36,15 +36,15 @@ export interface Painter {
 
 export const TEXT_SIZE = 12
 // The data face's character width, in ems. It's monospaced except for what it lacks:
-// Chinese, Japanese, Korean and emoji, which are measured.
-const CHARACTER = 0.6
-const WIDE = /[\u2e80-\uffff]/
-// A rough character width, in ems, for the UI face or wide text when no canvas can measure.
+// Greek, Cyrillic, most arrows, Chinese, Japanese, Korean and emoji, which are measured.
+const CHARACTER = 0.618
+const LACKING = /[\u0370-\u1dff\u2190-\uffff]/
+// A rough character width, in ems, for the UI face or text the data face lacks when no canvas can measure.
 const ABOUT = 0.52
 
 const FACES: Record<Face, { name: string; stack: string }> = {
-  data: { name: 'JetBrains Mono', stack: "'JetBrains Mono', monospace" },
-  ui: { name: 'Geist Sans', stack: "'Geist Sans', sans-serif" },
+  data: { name: 'Fragment Mono', stack: "'Fragment Mono', monospace" },
+  ui: { name: 'Figtree', stack: 'Figtree, sans-serif' },
 }
 
 const fontOf = ({ face = 'data', size = TEXT_SIZE, weight = 400 }: TextStyle) =>
@@ -54,7 +54,7 @@ let measuring: CanvasRenderingContext2D | null | undefined
 
 export function textWidth(text: string, style: Omit<TextStyle, 'color'>): number {
   const size = style.size ?? TEXT_SIZE
-  if ((style.face ?? 'data') === 'data' && !WIDE.test(text)) return text.length * size * CHARACTER
+  if ((style.face ?? 'data') === 'data' && !LACKING.test(text)) return text.length * size * CHARACTER
   if (measuring === undefined) measuring = document.createElement('canvas').getContext('2d')
   if (!measuring) return text.length * size * ABOUT
   measuring.font = fontOf({ ...style, color: '' })
@@ -262,7 +262,7 @@ export function withHeading(
     height: picture.height + HEADING,
     draw: (painter) => {
       painter.rect(0, 0, picture.width, picture.height + HEADING, colors.ground)
-      const name = { color: colors.name, face: 'ui', size: 14, weight: 600 } as const
+      const name = { color: colors.name, face: 'ui', size: 14, weight: 700 } as const
       const rest = { color: colors.muted, face: 'ui' } as const
       const dated = textWidth(date, rest)
       const shown = cut(title, picture.width - dated - 48, name, 'right')

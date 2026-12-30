@@ -4,20 +4,20 @@
 .settings-row-text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
 }
 
 .settings-hint {
   margin: 0;
   max-width: 80ch;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .settings-warning {
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .settings-error {
@@ -27,65 +27,66 @@
 .settings-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .settings-field {
-  height: var(--h-field);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .settings-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex-shrink: 0;
-  height: var(--h-field);
   @include patterns.secondary-button;
 }
 
 .settings-button-small {
-  height: var(--h-chip);
-  padding: 0 var(--space-xs);
-  font: var(--ui-xs);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font: var(--label);
 }
 
 .settings-path {
   max-width: 100%;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .settings-host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--surface-container);
-  border-radius: var(--radius);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 }
 
 .settings-host-project,
 .settings-host-api {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .settings-host-fields {
   display: grid;
   grid-template-columns: fit-content(160px) minmax(0, 1fr);
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .settings-host-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
 
   .settings-field {
@@ -94,13 +95,13 @@
 }
 
 .settings-code {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
   user-select: all;
 }
 
 .settings-subheading {
   margin: 0;
-  color: var(--on-surface);
-  font: var(--title-sm);
+  color: var(--ink);
+  font: var(--body-compact-strong);
 }

@@ -63,7 +63,6 @@ export function useRemoteSync(
       const protection = await protectionFor(path, `${remoteName}/${status.current}`, 'push')
       const confirmed = await preview(path, 'set-upstream', remoteName, status.current, {
         title: 'Push and set upstream',
-        confirmLabel: 'Push',
         notice: protection || undefined,
         ...links,
       })
@@ -87,7 +86,7 @@ export function useRemoteSync(
       const protection = await protectionFor(repoPath, '', 'push')
       const confirmed = await preview(repoPath, 'push', '', '', {
         title: protection ? 'Push to a protected branch' : 'Push',
-        confirmLabel: protection ? 'Push anyway' : 'Push',
+        confirmLabel: protection ? 'Push anyway' : undefined,
         notice: protection || undefined,
         ...links,
       })

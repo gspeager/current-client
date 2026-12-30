@@ -3,7 +3,7 @@ import { textWidth } from '../../lib/picture'
 import { folderAreas, slotFinder } from './folderAreas'
 import { areaFinder, linesIn, MOST_LANES, spanStart, timelineLanes } from './timelineLanes'
 import { GAP_LABEL, MAX_RADIUS, MIN_RADIUS, radiusFinder, timeTicks } from '../../lib/timeAxis'
-import { CUE, LANE, layoutTimeline } from './timelineLayout'
+import { AXIS, CUE, LANE, layoutTimeline } from './timelineLayout'
 
 const CODE = [
   { path: 'core/git/log.go', lines: 400 },
@@ -211,15 +211,15 @@ describe('bubble sizes', () => {
     expect(layoutTimeline(lanes, entries, [], range, 800, 4000).height).toBe(layout.height + 2 * LANE * lanes.length)
     expect(tall.more).toBe(false)
     // In a shorter one, the lane in view fills it down to the cue, so none is cut.
-    const short = layoutTimeline(lanes, entries, [], range, 800, layout.height - 30)
+    const short = layoutTimeline(lanes, entries, [], range, 800, layout.height - 20)
     expect(short.more).toBe(true)
-    expect(short.lanes[1].y - short.lanes[0].y).toBe(2 * LANE - 30 - CUE)
+    expect(short.lanes[1].y - short.lanes[0].y).toBe(2 * LANE - 20 - CUE)
     // To the pixel, whatever is left over, so the next lane's bubble stays out of view.
     const eleven = Array.from({ length: 11 }, () => lanes[0])
     const cut = layoutTimeline(eleven, entries, [], range, 800, 475)
     expect(cut.lanes[1].y - cut.lanes[0].y).toBeGreaterThanOrEqual(LANE)
-    const inView = cut.lanes.filter(({ y }) => y < 475 - 28 - CUE).length
-    expect(cut.lanes[inView].y - MAX_RADIUS).toBeGreaterThan(475 - 28 - CUE)
+    const inView = cut.lanes.filter(({ y }) => y < 475 - AXIS - CUE).length
+    expect(cut.lanes[inView].y - MAX_RADIUS).toBeGreaterThan(475 - AXIS - CUE)
   })
 })
 

@@ -4,19 +4,19 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .read-through-name {
   @include patterns.truncate;
-  color: var(--on-surface);
-  font: var(--data-md);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 .read-through-against {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 // The count on the left and Mark all as read on the right, under the modes when there are any.
@@ -24,8 +24,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-sm);
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .read-through-modes {
@@ -36,8 +36,8 @@
   @include patterns.truncate;
   flex: 1;
   min-width: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .read-through-refresh {
@@ -48,17 +48,17 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--outline);
+  border-radius: var(--radius-sm);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
@@ -70,37 +70,31 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
-  margin: var(--space-md) 0 var(--space-xs);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
   font: inherit;
 }
 
 .read-through-folder-path {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .read-through-folder-top {
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .read-through-file-path {
   flex: 1;
   min-width: 0;
-  color: var(--on-surface);
-  font: var(--data-md);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 .read-through-button {
   flex-shrink: 0;
-  height: var(--h-chip);
-  @include patterns.secondary-button;
-  font: var(--ui-xs);
-
-  &:hover:not(:disabled) {
-    color: var(--on-surface);
-  }
+  @include patterns.secondary-button-sm;
 }
 
 // One column in reading order: what to read first, what needs a look, then the rest.
@@ -111,26 +105,26 @@
 }
 
 .read-through-headline {
-  margin: 0 0 var(--space-md);
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  margin: 0 0 var(--space-3);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .read-through-headline-data {
-  color: var(--on-surface);
-  font: var(--data-md);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 // A section is a line until it's opened: its title, what it holds, and whether it
 // covers the whole change.
 .read-through-section {
-  border-top: var(--border-structure);
+  border-top: var(--border-line);
 
   > details {
     @include patterns.disclosure;
 
     > summary {
-      gap: var(--space-md);
+      gap: var(--space-3);
       width: 100%;
     }
   }
@@ -139,35 +133,35 @@
 .read-through-section-head {
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  min-height: var(--h-action);
-  padding: 0 var(--space-xs);
+  gap: var(--space-3);
+  min-height: var(--control-md);
+  padding: 0 var(--space-1);
 }
 
 // A section with nothing to open lines up with those that have a chevron.
 .read-through-section > .read-through-section-head {
-  padding-left: calc(var(--space-xs) + 14px + var(--space-md));
+  padding-left: calc(var(--space-1) + 14px + var(--space-3));
 }
 
 .read-through-section-title {
-  @include patterns.eyebrow;
+  font: var(--section-label);
 
   flex-shrink: 0;
   margin: 0;
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .read-through-section-summary {
   min-width: 0;
   overflow: hidden;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .read-through-section-body {
-  padding: 0 0 var(--space-md) calc(var(--space-xs) + 14px + var(--space-md));
+  padding: 0 0 var(--space-3) calc(var(--space-1) + 14px + var(--space-3));
 }
 
 .read-through-note-list {
@@ -177,86 +171,89 @@
 .read-through-note {
   display: block;
   width: 100%;
-  padding: var(--space-sm);
+  padding: var(--space-2);
   background: none;
   border: none;
-  border-top: var(--border-structure);
+  border-top: var(--border-line);
   text-align: left;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .read-through-note-where {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
   overflow-wrap: anywhere;
 }
 
 .read-through-note-text {
   display: block;
-  margin-top: var(--space-xs);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  margin-top: var(--space-1);
+  color: var(--ink);
+  font: var(--body-compact);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-// Beside a section's heading, in words of its own rather than the eyebrow's capitals.
 .read-through-scope {
-  color: var(--outline);
-  font: var(--ui-xs);
-  letter-spacing: 0;
-  text-transform: none;
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .read-through-subgroup {
   display: flex;
   align-items: baseline;
-  gap: var(--space-sm);
-  margin: var(--space-md) 0 var(--space-xs);
-  color: var(--on-surface);
-  @include patterns.subgroup-label;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-1);
+  color: var(--ink);
+  font: var(--label);
 }
 
 .read-through-again {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  margin: 0 0 var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .read-through-area {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .read-through-task {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
-  min-height: var(--h-row-table);
-  padding: 0 var(--space-sm);
-  border-top: var(--border-structure);
+  gap: var(--space-2);
+  min-height: var(--row-file);
+  padding: 0 var(--space-2);
+  border-top: var(--border-line);
 }
 
 .read-through-task-name {
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .read-through-task-not-run {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
+}
+
+// The overview's row stands alone, outside a list's card.
+.read-through-row > .changed-file {
+  border-radius: var(--radius-sm);
+  font: var(--body-compact);
 }

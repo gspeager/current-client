@@ -2,9 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   ChangeList,
+  ContributorsService,
   CurrentChange,
   ForecastReport,
   HostService,
+  IdentityService,
   PlatformService,
   RemoteService,
 } from '@current-client-bindings/app'
@@ -30,6 +32,8 @@ function change(overrides: Partial<Change>): Change {
     ...overrides,
   })
 }
+
+const reviewer = (username: string, state: ReviewState) => ({ reviewer: { name: username, username }, state })
 
 function list(overrides: Partial<ChangeList> = {}): ChangeList {
   return new ChangeList({
@@ -95,7 +99,7 @@ describe('HostChangesView', () => {
     expect(within(rows).getByText('Add the thing')).toBeInTheDocument()
     expect(within(rows).getByText('Fix a typo')).toBeInTheDocument()
     expect(HostService.Refresh).not.toHaveBeenCalled()
-    expect(screen.getByText(/gitlab\.example\.com · fetched/)).toBeInTheDocument()
+    expect(screen.getByText(/gitlab\.example\.com · updated/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Mine 1' }))
     expect(within(rows).queryByText('Fix a typo')).not.toBeInTheDocument()
@@ -103,7 +107,6 @@ describe('HostChangesView', () => {
   })
 
   it('shows where reviews stand and filters to the changes waiting on mine', async () => {
-    const reviewer = (username: string, state: ReviewState) => ({ reviewer: { name: username, username }, state })
     vi.mocked(HostService.Changes).mockResolvedValue(
       list({
         changes: [
@@ -347,8 +350,36 @@ describe('HostChangesView', () => {
     expect(onOpenSettings).toHaveBeenCalled()
   })
 
+  it('marks failed checks as failed, not as something still to wait for', async () => {
+    vi.mocked(HostService.Changes).mockResolvedValue({
+      ...list(),
+      changes: [change({ ci: CIStatus.CIFailed })],
+    } as never)
+    vi.mocked(HostService.MergeReadiness).mockResolvedValue({
+      facts: [
+        { label: 'Checks', value: 'failed', level: 'warn' },
+        { label: 'Threads', value: '1 unresolved', level: 'warn' },
+      ],
+      fetchedAt: new Date().toISOString(),
+    } as never)
+    renderView()
+
+    const detail = await screen.findByRole('article', { name: '!138' })
+    const iconOf = async (value: string) => (await within(detail).findByText(value)).closest('dd')?.querySelector('svg')
+    expect(await iconOf('Failed')).toHaveClass('lucide-circle-x')
+    expect(await iconOf('1 unresolved')).toHaveClass('lucide-triangle-alert')
+  })
+
   it('shows what the last refresh knows about merging, merges on the host, and reports a refusal', async () => {
-    vi.mocked(HostService.Changes).mockResolvedValue(list())
+    vi.mocked(HostService.Changes).mockResolvedValue(
+      list({ changes: [change({ reviews: [reviewer('bob', ReviewState.ReviewRequested)] })] }),
+    )
+    vi.mocked(ContributorsService.GetContributors).mockResolvedValue([
+      { name: 'Bob Reyes', email: 'bob@example.com', count: 1 },
+    ] as never)
+    vi.mocked(IdentityService.GetIdentities).mockImplementation(
+      (_, refs) => Promise.resolve((refs ?? []).map(() => ({ initials: 'X', color: '#336699' }))) as never,
+    )
     vi.mocked(HostService.ChangeDetails).mockResolvedValue({
       change: change({}),
       descriptionHtml: '',
@@ -358,7 +389,7 @@ describe('HostChangesView', () => {
     vi.mocked(HostService.MergeReadiness).mockResolvedValue({
       facts: [
         { label: 'Checks', value: 'passed', level: 'ok' },
-        { label: 'Reviews', value: 'waiting on Bob', level: 'warn' },
+        { label: 'Reviews', value: 'waiting on bob', level: 'warn' },
         { label: 'Conflicts', value: 'not known until the change is opened on the host', level: 'unknown' },
       ],
       fetchedAt: new Date().toISOString(),
@@ -381,9 +412,9 @@ describe('HostChangesView', () => {
 
     const detail = await screen.findByRole('article', { name: '!138' })
     // Readiness is the facts table itself: one row per fact, its icon by level, no restated block.
-    await within(detail).findByText('waiting on Bob')
-    expect(within(detail).getByText('waiting on Bob').closest('dd')).toHaveClass('host-change-fact-warn')
-    expect(within(detail).getByText('passed').closest('dd')).toHaveClass('host-change-fact-ok')
+    await within(detail).findByText('Waiting on Bob Reyes')
+    expect(within(detail).getByText('Waiting on Bob Reyes').closest('dd')).toHaveClass('host-change-fact-warn')
+    expect(within(detail).getByText('Passed').closest('dd')).toHaveClass('host-change-fact-ok')
     expect(within(detail).queryByText('Merge')).toBeNull()
     // Something stands in the way, so Merge… is there but not the primary.
     expect(within(detail).getByRole('button', { name: 'Merge…' })).toHaveClass('host-change-button')
@@ -394,18 +425,18 @@ describe('HostChangesView', () => {
     // Only the facts that stand in the way are repeated in the dialog.
     const warnings = await within(dialog).findByRole('list', { name: 'Before merging' })
     expect(within(warnings).queryByText(/Checks/)).toBeNull()
-    expect(within(warnings).getByText(/Reviews: waiting on Bob/)).toBeInTheDocument()
+    expect(within(warnings).getByText(/Reviews: waiting on Bob Reyes/)).toBeInTheDocument()
     expect(within(dialog).getByRole('radio', { name: 'Squash and merge' })).toBeChecked()
     expect(within(dialog).getByRole('checkbox', { name: /Delete feature on gitlab.example.com/ })).toBeChecked()
     await userEvent.click(within(dialog).getByRole('radio', { name: 'Merge commit' }))
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge commit' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge anyway' }))
     expect(HostService.MergeChange).toHaveBeenCalledWith(REPO, 138, 'merge', true)
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'refused the merge: it conflicts with the target branch',
     )
     expect(onMerged).not.toHaveBeenCalled()
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge commit' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge anyway' }))
     await waitFor(() =>
       expect(onMerged).toHaveBeenCalledWith({ number: 138, sourceBranch: 'feature', localBranch: 'feature' }),
     )

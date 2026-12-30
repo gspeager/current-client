@@ -5,21 +5,24 @@ import { identityKey } from './identityKey'
 import { setBadgeColor, useIdentityVersion } from '../../lib/identities'
 import { useAsyncData } from '../../lib/useAsyncData'
 
-function loadIdentities(commits: CommitInfo[]): Promise<Map<string, IdentityInfo>> | null {
+function loadIdentities(repoPath: string, commits: CommitInfo[]): Promise<Map<string, IdentityInfo>> | null {
   if (commits.length === 0) return null
   const uniqueByKey = new Map<string, { name: string; email: string }>()
   for (const c of commits) {
     uniqueByKey.set(identityKey(c.authorName, c.authorEmail), { name: c.authorName, email: c.authorEmail })
   }
   const keys = [...uniqueByKey.keys()]
-  return IdentityService.GetIdentities([...uniqueByKey.values()]).then(
+  return IdentityService.GetIdentities(repoPath, [...uniqueByKey.values()]).then(
     (infos) => new Map(keys.map((key, i) => [key, infos[i]])),
   )
 }
 
-export function useIdentities(commits: CommitInfo[]) {
+export function useIdentities(repoPath: string, commits: CommitInfo[]) {
   const refreshKey = useIdentityVersion()
-  const { data } = useAsyncData(() => loadIdentities(commits), [commits], { keepData: true, refreshKey })
+  const { data } = useAsyncData(() => loadIdentities(repoPath, commits), [repoPath, commits], {
+    keepData: true,
+    refreshKey,
+  })
   const [colorError, setColorError] = useState<string | null>(null)
 
   const setAuthorColor = (name: string, email: string, color: string) => {

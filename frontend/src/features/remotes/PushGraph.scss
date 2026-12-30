@@ -8,12 +8,17 @@
 }
 
 .push-graph-drop .push-preview-subject {
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
   text-decoration: line-through;
 }
 
-.push-graph-base .push-preview-subject {
-  color: var(--outline);
+.push-graph-base .push-preview-subject,
+.push-graph-base .push-preview-sha {
+  color: var(--ink-subtle);
+}
+
+.push-graph-base .commit-graph {
+  opacity: 0.5;
 }
 
 .push-graph-other-email {
@@ -23,6 +28,4 @@
 // A long remote branch name gives way before the subject does.
 .push-graph .ref-badge {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

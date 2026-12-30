@@ -29,6 +29,8 @@ type DiagnosticsInput struct {
 	RepoPaths []string
 	// HostIntegration is "not built in", "off" or "on for <hosts>".
 	HostIntegration string
+	// PolicyProblem is why the managed policy file isn't in effect, or "".
+	PolicyProblem string
 	// Hostnames are the Git hosts the app knows; with OmitHostnames they are
 	// replaced wherever they appear.
 	Hostnames     []string
@@ -54,6 +56,9 @@ func Diagnostics(in DiagnosticsInput) string {
 	fmt.Fprintf(&b, "Settings format: %d\n", in.SettingsVersion)
 	if in.HostIntegration != "" {
 		fmt.Fprintf(&b, "Host integration: %s\n", in.HostIntegration)
+	}
+	if in.PolicyProblem != "" {
+		fmt.Fprintf(&b, "Organization policy not in effect: %s\n", in.PolicyProblem)
 	}
 	b.WriteString("Recent errors:\n")
 	if len(in.RecentErrors) == 0 {

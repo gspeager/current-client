@@ -167,7 +167,7 @@ export interface AxisColors {
   grid: string
   muted: string
   outline: string
-  folder: string
+  tag: string
   name: string
 }
 
@@ -178,7 +178,7 @@ export function drawTicks(painter: Painter, { ticks }: TimeAxis, top: number, bo
 export function drawTags(painter: Painter, tags: PlacedTag[], bottom: number, colors: AxisColors) {
   for (const tag of tags) {
     painter.path(`M${tag.x + tag.width / 2} ${tag.y + 16}V${bottom}`, { stroke: colors.outline, dash: 2 })
-    painter.rect(tag.x, tag.y, tag.width, 16, colors.folder, 3)
+    painter.rect(tag.x, tag.y, tag.width, 16, colors.tag, 3)
     painter.text(tag.x + 4, tag.y + 12, tag.name, { ...DATA, color: colors.name })
   }
 }

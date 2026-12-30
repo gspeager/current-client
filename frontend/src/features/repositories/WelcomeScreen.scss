@@ -5,41 +5,69 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-lg);
+  gap: var(--space-4);
   height: 100vh;
   height: 100dvh;
   justify-content: center;
   padding-bottom: 12vh;
-  color: var(--on-surface);
+  color: var(--ink);
 
   h1 {
-    font: var(--headline-lg);
-    letter-spacing: var(--headline-lg-tracking);
+    font: var(--display);
+    letter-spacing: var(--display-tracking);
     margin: 0;
   }
 }
 
 .app-welcome-mark {
   display: flex;
-  color: var(--on-surface-variant);
-  margin-bottom: calc(var(--space-sm) * -1);
+  color: var(--ink-muted);
+  margin-bottom: calc(var(--space-2) * -1);
 }
 
 .app-welcome-corner {
   position: absolute;
-  top: var(--space-md);
-  right: var(--space-md);
+  top: var(--space-3);
+  right: var(--space-3);
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .app-welcome-settings {
   @include patterns.icon-button;
 }
 
-.app-welcome-status {
+.app-welcome-about {
+  max-width: 420px;
   margin: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--body);
+  text-align: center;
+}
+
+.app-welcome-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--ink-subtle);
+
+  button {
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--accent-text);
+    font: var(--body-compact);
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.app-welcome-git {
+  font: var(--mono-sm);
 }

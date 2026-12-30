@@ -9,16 +9,16 @@
 .host-change-commit {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-row-table);
-  border-bottom: var(--border-structure);
-  font: var(--ui-sm);
+  gap: var(--space-2);
+  min-height: var(--row-file);
+  border-bottom: var(--border-line);
+  font: var(--body-compact);
 }
 
 .host-change-commit-sha {
-  flex-shrink: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  flex: 0 0 64px;
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .host-change-commit-subject {
@@ -26,8 +26,18 @@
   flex: 1;
 }
 
+.host-change-commit-author {
+  @include patterns.truncate;
+
+  flex: 0 0 88px;
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
+}
+
 .host-change-commit-meta {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  min-width: 60px;
+  text-align: right;
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

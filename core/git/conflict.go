@@ -330,12 +330,33 @@ func ContinueConflictOperation(ctx context.Context, repoPath string, op Conflict
 	if err != nil {
 		return err
 	}
+	dir, err := GitDir(ctx, repoPath)
+	if err != nil {
+		return err
+	}
+	stoppedAt := pickedCommit(dir)
+	head, _ := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "--verify", "--quiet", "HEAD")
 	_, err = runStoppable(ctx, gitexec.Command{
 		Dir:  repoPath,
 		Args: args,
 		Env:  []string{"GIT_EDITOR=true"},
 	})
-	return err
+	if err == nil || op != ConflictCherryPick && op != ConflictRevert {
+		return err
+	}
+	if pickedCommit(dir) == stoppedAt {
+		if _, staged := gitexec.RunIn(ctx, repoPath, "diff", "--cached", "--quiet"); staged != nil {
+			return err
+		}
+		unstaged, checkErr := mayBeUnstaged(ctx, repoPath, stoppedAt)
+		if checkErr != nil {
+			return err
+		}
+		if unstaged {
+			return &gitexec.AppError{Message: "Nothing is staged to commit. Stage the changes that settle this commit, or discard them to leave it out."}
+		}
+	}
+	return finishRange(ctx, repoPath, dir, string(op), head, err)
 }
 
 func AbortConflictOperation(ctx context.Context, repoPath string, op ConflictOperation) error {

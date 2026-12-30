@@ -132,6 +132,7 @@ function SearchModal({ repoPath, others = [], onClose, onOpenFileHistory }: Sear
         </div>
         {others.length > 0 && (
           <SegmentedControl
+            label="Where to look"
             value={scope}
             onChange={setScope}
             options={[

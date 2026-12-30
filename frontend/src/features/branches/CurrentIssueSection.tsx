@@ -8,6 +8,7 @@ import { useHostLinks } from '../../lib/useHostLinks'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useReferenceCards } from '../../lib/useReferenceCards'
 import './CurrentChangeSection.scss'
+import ChangeStateLabel from '../../components/git/ChangeStateLabel'
 import { hostLogo } from '../../components/git/hostLogos'
 
 interface CurrentIssueSectionProps {
@@ -35,7 +36,7 @@ function CurrentIssueSection({ repoPath, refreshKey }: CurrentIssueSectionProps)
     <section className="current-change" aria-label={`Issue for ${status?.current}`}>
       <div className="current-change-head">
         <span className="current-change-label">Issue</span>
-        {card.state && <span className={`current-change-state current-change-state-${card.state}`}>{card.state}</span>}
+        {card.state && <ChangeStateLabel state={card.state} issue />}
       </div>
       <div className="current-change-title">
         <span className="current-change-target">{text}</span>

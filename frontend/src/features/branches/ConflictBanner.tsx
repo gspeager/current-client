@@ -1,6 +1,6 @@
 import { TriangleAlert } from 'lucide-react'
 import { ConflictService, type ConflictStateInfo } from '@current-client-bindings/app'
-import { operationNoun, operationSentence } from '../../lib/conflictWords'
+import { operationNoun } from '../../lib/conflictWords'
 import { baseName } from '../../lib/paths'
 import { plural } from '../../lib/plural'
 import { useDialogs } from '../../lib/useDialogs'
@@ -12,6 +12,38 @@ interface ConflictBannerProps {
   state: ConflictStateInfo
   onResolved: () => void
   onOpenFile: (path: string) => void
+}
+
+// "Merging feature into main".
+function Sentence({ state }: { state: ConflictStateInfo }) {
+  const ours = <code>{state.ours || 'HEAD'}</code>
+  const theirs = <code>{state.theirs}</code>
+  switch (state.operation) {
+    case 'merge':
+      return (
+        <>
+          Merging {theirs} into {ours}
+        </>
+      )
+    case 'rebase':
+      return (
+        <>
+          Rebasing {theirs} onto {ours}
+        </>
+      )
+    case 'cherry-pick':
+      return (
+        <>
+          Cherry-picking {theirs} onto {ours}
+        </>
+      )
+    case 'revert':
+      return <>Reverting on {ours}</>
+    case 'am':
+      return <>Applying a patch on {ours}</>
+    default:
+      return `${state.operation} in progress`
+  }
 }
 
 // Status and the way out; the operation is continued from the commit composer.
@@ -38,7 +70,7 @@ function ConflictBanner({ repoPath, state, onResolved, onOpenFile }: ConflictBan
       <TriangleAlert size={14} strokeWidth={1.75} className="conflict-banner-icon" />
       <span className="conflict-banner-text">
         <span className="conflict-banner-status">
-          {operationSentence(state)}
+          <Sentence state={state} />
           {remaining > 0 ? ` · ${plural(remaining, 'file')} still conflicted` : ' · all conflicts resolved'}
         </span>
         {state.conflictedPaths.map((path) => (

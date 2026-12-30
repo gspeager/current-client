@@ -1,10 +1,6 @@
 @use '../../styles/patterns';
 
 .identity-badge {
-  // The ink must match core/identity's BadgeInk, which every badge color is
-  // checked for contrast against; it doesn't follow the theme.
-  --badge-ink: #0a0e16;
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -12,15 +8,10 @@
   width: var(--badge-size);
   height: var(--badge-size);
   border-radius: 50%;
-  color: var(--badge-ink);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: round(max(10px, calc(var(--badge-size) * 0.42)), 1px);
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1;
-}
-
-.identity-badge-muted {
-  filter: saturate(0.6);
 }
 
 .identity-badge-button {

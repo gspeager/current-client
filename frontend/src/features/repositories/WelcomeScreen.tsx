@@ -13,6 +13,10 @@ interface WelcomeScreenProps {
   onCheckGitAgain: () => void
   defaultLocation: string
   onOpenSettings: () => void
+  // Absent in an app that embeds Current Client without the guide.
+  onOpenGuide?: () => void
+  onOpenShortcuts: () => void
+  onOpenNetwork: () => void
   accessory?: ReactNode
   notice?: ReactNode
   children?: ReactNode
@@ -25,6 +29,9 @@ function WelcomeScreen({
   onCheckGitAgain,
   defaultLocation,
   onOpenSettings,
+  onOpenGuide,
+  onOpenShortcuts,
+  onOpenNetwork,
   accessory,
   notice,
   children,
@@ -50,13 +57,30 @@ function WelcomeScreen({
       {notice}
       {gitError ? (
         <GitMissing error={gitError} onCheckAgain={onCheckGitAgain} onSetPath={onOpenSettings} />
-      ) : gitVersion ? (
-        <p className="app-welcome-status">git {gitVersion}</p>
       ) : (
-        <p className="app-welcome-status">Detecting Git installation…</p>
+        <p className="app-welcome-about">
+          A Git client with no account and no telemetry. It contacts your Git remotes, and other services only when you
+          turn them on or ask.
+        </p>
       )}
       {!gitError && (
-        <RepoSwitcher centered repo={repo} defaultLocation={defaultLocation} onOpenSettings={onOpenSettings} />
+        <>
+          <RepoSwitcher centered repo={repo} defaultLocation={defaultLocation} onOpenSettings={onOpenSettings} />
+          <p className="app-welcome-foot">
+            {onOpenGuide && (
+              <button type="button" onClick={onOpenGuide}>
+                User guide
+              </button>
+            )}
+            <button type="button" onClick={onOpenNetwork}>
+              Network settings
+            </button>
+            <button type="button" onClick={onOpenShortcuts}>
+              Keyboard shortcuts
+            </button>
+            <span className="app-welcome-git">{gitVersion ? `git ${gitVersion}` : 'Looking for Git…'}</span>
+          </p>
+        </>
       )}
       {children}
     </div>

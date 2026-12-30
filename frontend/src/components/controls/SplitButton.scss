@@ -2,63 +2,72 @@
 
 // --split-button-height lets a denser toolbar use a shorter control height.
 .split-button {
-  --split-button-height: var(--h-action);
+  --split-button-height: var(--control-md);
   position: relative;
   display: flex;
 }
 
 .split-button-main {
   @include patterns.eased;
+  @include patterns.filled-ring;
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex: 1;
   height: var(--split-button-height);
-  padding: 0 var(--space-md);
-  background: var(--primary-container);
-  border: none;
-  border-radius: var(--radius) 0 0 var(--radius);
-  color: var(--on-primary-container);
-  font: var(--ui-md);
-  font-weight: 600;
+  padding: 0 var(--space-3);
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-right: none;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  color: var(--on-accent);
+  font: var(--body-compact-strong);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    box-shadow: var(--glow-action);
+    background: var(--accent-hover);
   }
 
-  @include patterns.disabled-primary;
+  .kbd {
+    border-color: color-mix(in srgb, currentcolor 40%, transparent);
+    color: inherit;
+  }
+
+  @include patterns.disabled-neutral;
 }
 
 .split-button:has(.split-button-main:disabled) .split-button-toggle {
-  background: var(--surface-high);
-  border-left-color: var(--outline-variant);
-  color: var(--on-surface-variant);
+  --ring-color: initial;
+  --ring-offset: initial;
+
+  background: var(--surface-sunken);
+  border-color: var(--line);
+  color: var(--ink-muted);
 }
 
 .split-button-compact {
-  --split-button-height: var(--h-field);
+  --split-button-height: var(--control-md);
 }
 
 .split-button-secondary {
   .split-button-main,
   .split-button-toggle {
-    background: none;
-    border: var(--border-structure);
-    color: var(--on-surface-variant);
-    font-weight: 500;
+    --ring-color: initial;
+    --ring-offset: initial;
+
+    background: var(--surface-raised);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
 
     &:hover:not(:disabled) {
-      background: var(--surface-container);
-      color: var(--on-surface);
-      box-shadow: none;
+      background: var(--surface-sunken);
     }
   }
 
   .split-button-toggle {
-    border-left-color: var(--outline-variant);
+    border-left-color: var(--line-strong);
   }
 }
 
@@ -72,20 +81,22 @@
 
 .split-button-toggle {
   @include patterns.eased;
+  @include patterns.filled-ring;
 
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--split-button-height);
+  width: 26px;
   height: var(--split-button-height);
-  background: var(--primary-container);
-  border-left: 1px solid color-mix(in srgb, var(--on-primary-container) 25%, transparent);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  color: var(--on-primary-container);
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-left-color: color-mix(in srgb, var(--on-accent) 25%, transparent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  color: var(--on-accent);
   cursor: pointer;
 
   &:hover {
-    box-shadow: var(--glow-action);
+    background: var(--accent-hover);
   }
 }
 
@@ -93,14 +104,14 @@
   position: absolute;
   z-index: var(--z-menu);
   min-width: 100%;
-  padding: var(--space-xs);
+  padding: var(--space-1);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-modal);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 
   button {
     @include patterns.menu-item;
@@ -108,7 +119,7 @@
     white-space: nowrap;
 
     &.split-button-menu-destructive {
-      color: var(--error);
+      color: var(--danger);
     }
   }
 }
@@ -117,18 +128,18 @@
   @include patterns.menu-above;
 
   right: 0;
-  bottom: calc(100% + var(--space-xs));
+  bottom: calc(100% + var(--space-1));
 }
 
 .split-button-menu-below {
   @include patterns.menu-below;
 
   right: 0;
-  top: calc(100% + var(--space-xs));
+  top: calc(100% + var(--space-1));
 }
 
 .split-button-menu-divider {
   height: 1px;
-  margin: var(--space-xs) 0;
-  background: var(--outline-variant);
+  margin: var(--space-1) 0;
+  background: var(--line);
 }

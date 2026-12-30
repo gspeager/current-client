@@ -1,3 +1,4 @@
+import { Window } from '@wailsio/runtime'
 import { render, waitFor } from '@testing-library/react'
 import { PlatformService, SettingsService, type Settings } from '@current-client-bindings/app'
 import CurrentClientApp from './CurrentClientApp'
@@ -42,5 +43,17 @@ describe('CurrentClientApp', () => {
 
     expect(rootOf(container)).not.toBeVisible()
     expect(rootOf(container).childElementCount).toBeGreaterThan(0)
+  })
+
+  it("leaves the window's zoom to a host app", async () => {
+    const setZoom = vi.spyOn(Window, 'SetZoom').mockResolvedValue()
+    vi.mocked(SettingsService.GetSettings).mockResolvedValue({ theme: 'light', textSize: 125 } as Settings)
+    const { container, unmount } = render(<CurrentClientApp />)
+    await waitFor(() => expect(rootOf(container)).toHaveAttribute('data-theme', 'light'))
+    expect(setZoom).not.toHaveBeenCalled()
+    unmount()
+
+    render(<CurrentClientApp ownsWindow />)
+    await waitFor(() => expect(setZoom).toHaveBeenCalledWith(1.25))
   })
 })

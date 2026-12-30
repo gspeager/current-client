@@ -62,4 +62,17 @@ func TestMergedBranchesNamesTheHostChangeAndFlagsNewerCommits(t *testing.T) {
 	if err != nil || len(report.Branches) != 1 || !report.Branches[0].Newer {
 		t.Fatalf("after a commit past the merged head, report = %+v, %v", report, err)
 	}
+
+	// Merged on the host alone, a branch kept on purpose is still marked as one.
+	gittest.Run(t, repo, "branch", "-q", "-m", "kept", "develop")
+	cacheMergedChange.put(info.Hostname, repo, "8", hostapi.Change{Number: 8, State: hostapi.ChangeMerged, SourceBranch: "kept"})
+	report, err = s.MergedBranches(repo)
+	if err != nil || len(report.Branches) != 2 {
+		t.Fatalf("with develop merged on the host, report = %+v, %v", report, err)
+	}
+	for _, b := range report.Branches {
+		if b.LongLived != (b.Name == "develop") {
+			t.Errorf("%s: long-lived = %v", b.Name, b.LongLived)
+		}
+	}
 }

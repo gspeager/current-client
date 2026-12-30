@@ -4,24 +4,24 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .host-notice-item {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .host-notice-separator {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .host-notice-link {
   padding: 0;
   @include patterns.link-button;
   color: inherit;
-  text-decoration-color: var(--outline);
+  text-decoration-color: var(--ink-subtle);
 
   &:hover {
     text-decoration-color: currentcolor;
@@ -33,13 +33,13 @@
 
   display: inline-flex;
   margin-left: auto;
-  padding: var(--space-2xs);
+  padding: var(--space-half);
   background: none;
   border: none;
-  color: var(--outline);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }

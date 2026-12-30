@@ -7,18 +7,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-micro);
-  height: var(--h-micro);
+  width: var(--control-xs);
+  height: var(--control-xs);
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 

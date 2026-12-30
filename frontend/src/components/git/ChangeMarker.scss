@@ -1,21 +1,21 @@
 @use '../../styles/patterns';
 
-// design-system.md: PRs are squares, --secondary is PR/review state. The lane
-// color of the pill beside it is untouched.
+// The icon has the state's shape and color. The lane color of the pill beside it is
+// untouched.
 .change-marker {
   @include patterns.eased;
 
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   flex-shrink: 0;
-  height: var(--h-chip);
-  padding: 0 var(--space-xs);
+  height: 22px;
+  padding: 0 var(--space-1);
   background: none;
   border: none;
   border-radius: var(--radius-xs);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
   white-space: nowrap;
   cursor: pointer;
 
@@ -25,31 +25,28 @@
   }
 
   &:not(.change-marker-static):hover {
-    background: var(--surface-high);
-    color: var(--on-surface);
+    background: var(--hover);
   }
 }
 
 .change-marker-plain {
+  --ring-offset: 0;
+
   padding-left: 0;
 }
 
-.change-marker-square {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--secondary);
+.change-marker-state {
+  color: var(--ink-subtle);
 
   [data-state='open'] & {
-    background: var(--secondary);
+    color: var(--success);
   }
 
   [data-state='merged'] & {
-    background: var(--secondary);
-    opacity: 0.55;
+    color: var(--accent-text);
   }
 
   [data-state='closed'] & {
-    border-color: var(--outline);
+    color: var(--danger);
   }
 }

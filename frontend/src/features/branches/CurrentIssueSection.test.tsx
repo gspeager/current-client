@@ -33,7 +33,7 @@ describe('CurrentIssueSection', () => {
     const card = await screen.findByRole('region', { name: 'Issue for 12-fix-login' })
     expect(card).toHaveTextContent('#12')
     expect(card).toHaveTextContent('Login fails on Windows')
-    expect(card).toHaveTextContent('open')
+    expect(card).toHaveTextContent('Open')
     await userEvent.click(screen.getByRole('button', { name: 'Details' }))
     expect(openIssue).toHaveBeenCalledWith('12')
     await userEvent.click(screen.getByRole('button', { name: 'Open on host' }))

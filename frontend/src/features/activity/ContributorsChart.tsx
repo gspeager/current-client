@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { personColors } from '../../lib/personColor'
 import {
   ContributorsService,
   IdentityService,
@@ -22,7 +23,7 @@ type Contributor = ContributorStatInfo & IdentityInfo
 async function loadContributors(repoPath: string, since: string): Promise<Contributor[]> {
   const stats = await ContributorsService.GetContributors(repoPath, since, '')
   const list = [...stats].sort((a, b) => b.commits - a.commits)
-  const identities = await IdentityService.GetIdentities(list)
+  const identities = await IdentityService.GetIdentities(repoPath, list)
   return list.map((s, i) => ({ ...s, ...identities[i] }))
 }
 
@@ -40,7 +41,9 @@ function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
   return (
     <div className="contributors-chart">
       <div className="contributors-header">
-        <h3 className="contributors-title">Contributors</h3>
+        <h3 className="contributors-title">
+          Contributors <span className="contributors-scope">on the current branch</span>
+        </h3>
         <select
           className="contributors-date-filter"
           value={sinceDays}
@@ -73,12 +76,10 @@ function ContributorsChart({ repoPath, repoVersion }: ContributorsChartProps) {
                       <span className="contributors-row-name" title={c.email}>
                         {c.name}
                       </span>
-                      <span className="contributors-row-commits">
-                        {plural(c.commits, 'commit')} · {Math.round(share)}%
-                      </span>
+                      <span className="contributors-row-commits">{plural(c.commits, 'commit')}</span>
                     </span>
                     <span className="contributors-row-bar" aria-hidden="true">
-                      <span style={{ width: `${share}%`, background: c.color }} />
+                      <span style={{ width: `${share}%`, background: personColors(c.color).fill }} />
                     </span>
                   </div>
                 </li>

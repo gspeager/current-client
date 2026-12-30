@@ -104,12 +104,10 @@ describe('language color tokens', () => {
 
   // They color text too (a file's type in File churn, the top percentage), so
   // they need WCAG AA for small text on the chart panels.
-  it('stay readable on --surface-low in both themes', () => {
+  it('stay readable on --surface in both themes', () => {
     for (const [theme, tokens] of Object.entries(themes)) {
       for (const token of languageTokens(tokens)) {
-        expect(contrast(tokens.get(token)!, tokens.get('--surface-low')!), `${theme} ${token}`).toBeGreaterThanOrEqual(
-          4.5,
-        )
+        expect(contrast(tokens.get(token)!, tokens.get('--surface')!), `${theme} ${token}`).toBeGreaterThanOrEqual(4.5)
       }
     }
   })

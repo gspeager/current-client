@@ -73,6 +73,15 @@ func (s *CommitService) Revert(repoPath, sha string) error {
 	return git.Revert(context.Background(), repoPath, sha)
 }
 
+// CherryPickAll takes the commits oldest first, and RevertAll newest first.
+func (s *CommitService) CherryPickAll(repoPath string, shas []string) error {
+	return git.CherryPickAll(context.Background(), repoPath, shas)
+}
+
+func (s *CommitService) RevertAll(repoPath string, shas []string) error {
+	return git.RevertAll(context.Background(), repoPath, shas)
+}
+
 func (s *CommitService) FixupInto(repoPath, sha string) error {
 	return git.FixupInto(context.Background(), repoPath, sha)
 }

@@ -3,10 +3,10 @@
 .identity-prompt {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border: 1px solid var(--warning);
-  border-radius: var(--radius);
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--warning-soft);
+  border-radius: var(--radius-lg);
 
   input:not([type='checkbox']) {
     @include patterns.text-field;
@@ -14,30 +14,22 @@
 
   // Secondary styling: the composer's Commit button stays the pane's one primary action.
   button {
-    height: var(--h-field);
-    background: none;
-    border: var(--border-structure);
-    border-radius: var(--radius);
-    color: var(--on-surface);
-    font: var(--ui-md);
-    cursor: pointer;
-
-    @include patterns.disabled;
+    @include patterns.secondary-button;
   }
 }
 
 .identity-prompt-title {
   margin: 0;
   color: var(--warning);
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }
 
 .identity-prompt-scope {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .identity-prompt-error {

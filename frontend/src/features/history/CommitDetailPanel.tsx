@@ -11,7 +11,7 @@ import {
   type CIMark as CIMarkInfo,
 } from '@current-client-bindings/app'
 import type { Links } from '@current-client-bindings/core/hostlink'
-import { relativeTime } from '../../lib/relativeTime'
+import { exactTime, relativeTime } from '../../lib/relativeTime'
 import { useClockTick } from '../../lib/useClockTick'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { Fact, FactList } from '../../components/chrome/FactList'
@@ -208,9 +208,15 @@ function CommitDetailPanel({
         {colorError && <p className="commit-detail-error">Could not set color: {colorError}</p>}
 
         <FactList>
-          <Fact label="Committed">{relativeTime(new Date(commit.date))}</Fact>
+          <Fact label="Committed">
+            {exactTime(new Date(commit.date))} · {relativeTime(new Date(commit.date))}
+          </Fact>
           <Fact label="Parent" className="fact-list-data">
-            {commit.parentShas.length > 0 ? commit.parentShas.map((p) => shortSha(p)).join(', ') : 'None (root commit)'}
+            {commit.parentShas.length > 0 ? (
+              <span className="fact-list-hash">{commit.parentShas.map((p) => shortSha(p)).join(', ')}</span>
+            ) : (
+              'None (root commit)'
+            )}
           </Fact>
           <Fact label="On branches" className="fact-list-data">
             <span title={branches?.join(', ')}>

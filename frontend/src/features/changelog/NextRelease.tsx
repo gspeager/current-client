@@ -74,14 +74,15 @@ function NextRelease({ repoPath, repoVersion, onTagged }: NextReleaseProps) {
   }
 
   const tagged = data.taggedAs !== ''
-  const warningChecks = data.checks.filter((check) => check.level === 'warn')
-  const otherChecks = data.checks.filter((check) => check.level !== 'warn')
-  const warnings = warningChecks.length
+  const warningChecks = data.checks.filter((check) => check.level === 'warn' || check.level === 'unknown')
+  const otherChecks = data.checks.filter((check) => check.level !== 'warn' && check.level !== 'unknown')
+  const warnings = warningChecks.filter((check) => check.level === 'warn').length
+  const unmerged = warningChecks.find((check) => check.label === `On ${data.target}` && check.level === 'warn')
   const tag = async () => {
     const message = `Release ${data.version}`
     const confirmed = await confirm({
       title: `Tag ${data.tag}`,
-      message: `Tag ${shortSha(data.sha)} as ${data.tag}, annotated "${message}".${warnings > 0 ? ` ${plural(warnings, 'warning')} still open.` : ''} The tag stays local until Publish release pushes it.`,
+      message: `Tag ${shortSha(data.sha)} as ${data.tag}, annotated "${message}".${warnings > 0 ? ` ${plural(warnings, 'warning')} still open.` : ''}${unmerged ? ` ${unmerged.value}.` : ''} The tag stays local until Publish release pushes it.`,
       confirmLabel: 'Tag',
     })
     if (!confirmed) return
@@ -185,7 +186,7 @@ function NextRelease({ repoPath, repoVersion, onTagged }: NextReleaseProps) {
           Publish release…
         </button>
         {!tagged && warnings > 0 && (
-          <span className="next-release-note">Review {plural(warnings, 'warning')} above, then tag</span>
+          <span className="next-release-note">{plural(warnings, 'warning')} to review above</span>
         )}
         {actionError && <span className="next-release-error">{actionError}</span>}
       </footer>

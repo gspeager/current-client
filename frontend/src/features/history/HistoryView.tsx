@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type KeyboardEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { BranchService, HistoryService, type CommitInfo, type WorktreeChanges } from '@current-client-bindings/app'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
@@ -25,10 +25,12 @@ import { useStableValue } from '../../lib/useStableValue'
 import { useCommitActions } from './useCommitActions'
 import { useCommitGraph } from './useCommitGraph'
 import { withWorkingTrees, type WorkingTree } from './workingTrees'
+import { graphColumn } from './graphShapes'
 import { assignLaneColors, withoutRemote } from './laneOwners'
 import type { GraphPictureOptions, GraphPictureRow } from './graphPicture'
 import SaveGraphDialog, { MOST_ROWS } from './SaveGraphDialog'
 import { useLaneColors } from '../../lib/laneColor'
+import { useLaneCount } from './useLaneCount'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { useResizableWidth } from '../../lib/useResizableWidth'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
@@ -157,22 +159,24 @@ function HistoryView({
   const refsBySha = useRefBadges(repoPath)
   const rowHeight = commitRowHeight(useDensity())
   const { branchColor, laneColor } = useLaneColors()
-  const colorsOf = useMemo(() => {
+  const refsFor = useMemo(() => {
     const others = new Map(trees.filter((tree) => tree.path).map((tree) => [tree.id, tree]))
-    const refsFor = (sha: string) => {
+    return (sha: string) => {
       const tree = others.get(sha)
       if (tree?.branch) return [{ kind: 'branch', name: tree.branch, sha }]
       return refsBySha.get(tree?.parent ?? sha)
     }
+  }, [trees, refsBySha])
+  const colorsOf = useMemo(() => {
     const colors = assignLaneColors(nodes, refsFor, currentBranch, branchColor, laneColor)
     return new Map(nodes.map((node, i) => [node.sha, colors[i]]))
-  }, [nodes, trees, refsBySha, currentBranch, branchColor, laneColor])
+  }, [nodes, refsFor, currentBranch, branchColor, laneColor])
   const hostLinks = useHostLinks(repoPath)
   // History remounts on every ref move, so the repository path is the only key.
   const changes = useBranchChanges(repoPath)
   const commitTexts = useMemo(() => commits.map((c) => c.subject + '\n' + c.body), [commits])
   const referenceCards = useReferenceCards(repoPath, commitTexts, changes)
-  const { identities, colorError, setAuthorColor } = useIdentities(commits)
+  const { identities, colorError, setAuthorColor } = useIdentities(repoPath, commits)
   const commitActions = useCommitActions(repoPath, onBranchChanged, hostLinks)
 
   const [selectedSha, setSelectedSha] = useState<string | null>(initialSelectedSha)
@@ -203,10 +207,11 @@ function HistoryView({
 
   const inspectorWidth = useResizableWidth('pane-width-history-detail', 340, 280, 640, 'grow-left')
   const closeDetail = () => {
+    const row = parentRef.current?.querySelector<HTMLElement>(`[data-sha="${selectedSha}"]`)
     setSelectedSha(null)
     setRangeEnd(null)
     onSelectedShaChange?.(null, null)
-    parentRef.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+    ;(row ?? parentRef.current?.querySelector<HTMLElement>('[tabindex="0"]'))?.focus()
   }
   useWindowKeydown((e) => {
     if (
@@ -311,6 +316,9 @@ function HistoryView({
     selectOnMove: '.commit-row:not(.commit-row-working)',
     scrollToEdge: (edge) => virtualizer.scrollToIndex(edge === 'first' ? 0 : items.length - 1),
   })
+  const laneCount = useLaneCount(
+    virtualItems.flatMap((row) => nodeOf.get(items[row.index].commit?.sha ?? items[row.index].tree!.id) ?? []),
+  )
   const deployedAt = useDeploymentsBySha(repoPath)
   const shownCommits = virtualItems.flatMap((row) => items[row.index].commit ?? [])
   const ciMarks = useCIStatus(
@@ -370,8 +378,6 @@ function HistoryView({
   if (commits.length === 0 && !loading && !filtered) {
     return <p className="history-empty-state">No commits.</p>
   }
-
-  const laneCount = nodes.reduce((max, n) => Math.max(max, n.lane + 1, ...n.passThrough.map((l) => l + 1)), 1)
 
   // Copies the visible, filtered rows rather than a fresh git log --graph.
   const copyAsciiGraph = () => {
@@ -448,7 +454,18 @@ function HistoryView({
       const hashes = read.commits.map((c) => c.sha).join('\n')
       setContextMenu({
         ...menuAnchor(e),
-        items: [{ label: 'Copy hashes', onClick: () => void navigator.clipboard.writeText(hashes) }],
+        items: [
+          ...commitActions.actionsForRange(read.commits).map((a) => ({
+            label: a.label,
+            onClick: a.run,
+            disabled: a.disabled,
+          })),
+          {
+            label: 'Copy hashes',
+            separatorBefore: true,
+            onClick: () => void navigator.clipboard.writeText(hashes),
+          },
+        ],
       })
       return
     }
@@ -520,19 +537,24 @@ function HistoryView({
               />
             )}
 
-            <div ref={parentRef} className="history-scroll">
+            <div
+              ref={parentRef}
+              className="history-scroll"
+              style={{ '--graph-width': `${graphColumn(laneCount).width}px` } as CSSProperties}
+            >
               <div
                 ref={rovingRows}
                 role="grid"
                 aria-label="Commit history"
                 aria-multiselectable="true"
+                aria-rowcount={done ? items.length + 1 : -1}
                 onFocus={(e) => {
                   const from = e.relatedTarget instanceof Element ? e.relatedTarget : null
                   leftRow.current = from?.closest<HTMLElement>('.commit-row')?.dataset.sha ?? null
                 }}
                 style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
               >
-                <div role="row" className="visually-hidden">
+                <div role="row" aria-rowindex={1} className="visually-hidden">
                   {['Graph', 'Commit', 'Author', ...(commitSizes ? ['Size'] : []), 'Hash', 'CI', 'Time', 'Actions'].map(
                     (name) => (
                       <span key={name} role="columnheader">
@@ -573,6 +595,7 @@ function HistoryView({
                     <CommitRow
                       key={commit.sha}
                       commit={commit}
+                      rowIndex={row.index + 2}
                       graphNode={nodeOf.get(commit.sha)}
                       laneColors={colorsOf.get(commit.sha)}
                       isHead={commit.sha === head?.sha}
@@ -679,10 +702,10 @@ function HistoryView({
           options={{
             width: saving.width,
             rowHeight,
-            laneCount,
             upstreams,
+            currentBranch,
             laneColor,
-            refColor: (ref) => branchColor(withoutRemote(ref), ref.kind === 'branch' && ref.name === currentBranch),
+            refColor: (ref) => branchColor(withoutRemote(ref), withoutRemote(ref) === currentBranch),
             color: saving.color,
           }}
           onClose={() => setSaving(null)}

@@ -18,7 +18,7 @@ import '../../components/chrome/dialog.scss'
 import './IssuePanel.scss'
 import { hostLogo, issueProvider } from '../../components/git/hostLogos'
 import { useHostLinks } from '../../lib/useHostLinks'
-import ChangeStateLabel from './ChangeStateLabel'
+import ChangeStateLabel from '../../components/git/ChangeStateLabel'
 import DialogError from '../../components/chrome/DialogError'
 import { useAction } from '../../lib/useAction'
 
@@ -82,7 +82,18 @@ function IssueDetail({
         },
       )
   }
-  const toggleState = () => run('state', () => HostService.SetIssueState(repoPath, issueKey, closed), reload)
+  const [stateResult, setStateResult] = useState<string | null>(null)
+  const toggleState = () => {
+    setStateResult(null)
+    run(
+      'state',
+      () => HostService.SetIssueState(repoPath, issueKey, closed),
+      () => {
+        setStateResult(`${closed ? 'Reopened' : 'Closed'} ${data?.reference ?? issueKey} on the host`)
+        reload()
+      },
+    )
+  }
   const switchToBranch = () => {
     if (!issue) return
     const name = branch || issueBranchName(issue.number || issue.key, issue.title)
@@ -132,6 +143,11 @@ function IssueDetail({
               Open on host
             </button>
           </div>
+        )}
+        {stateResult && (
+          <p className="issue-detail-result" role="status">
+            {stateResult}
+          </p>
         )}
         {headerAccessory}
       </header>

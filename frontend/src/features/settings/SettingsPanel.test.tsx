@@ -56,6 +56,12 @@ beforeEach(() => {
 })
 
 describe('SettingsPanel', () => {
+  it('says when the organization policy could not be read', () => {
+    renderPanel(settingsWith({ policyError: 'policy.json: unexpected end of JSON input' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/limits aren’t in effect.*unexpected end of JSON input/)
+  })
+
   it('groups every setting and keeps each control reachable by its label', async () => {
     renderPanel(settingsWith())
     const rail = within(screen.getByRole('navigation', { name: 'Settings sections' }))
@@ -82,6 +88,14 @@ describe('SettingsPanel', () => {
     expect((await open('Integrations')).getByRole('button', { name: 'Add host…' })).toBeInTheDocument()
     await open('Identity colors')
     expect((await open('Support')).getByRole('button', { name: 'Copy diagnostics' })).toBeInTheDocument()
+  })
+
+  it("shows a chosen badge color as the badge does, in the theme's own shade", async () => {
+    vi.mocked(SettingsService.GetIdentityColorOverrides).mockResolvedValue({ 'ada@example.com': '#6fb3a5' })
+    renderPanel(settingsWith(), true, 'Identity colors')
+
+    const row = (await screen.findByText('ada@example.com')).closest('li')
+    expect(row?.firstElementChild).toHaveStyle({ background: 'var(--person-1)' })
   })
 
   it('shows a managed background fetch disabled, with the label', () => {

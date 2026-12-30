@@ -59,7 +59,8 @@ function TrackersSection({ repoPath = null, onChanged }: { repoPath?: string | n
       <h4 className="settings-subheading">Issue trackers</h4>
       <p className="settings-hint">
         Issue keys such as PROJ-123, or OP#123 for OpenProject, link to the tracker’s site; the link is built here. The
-        site’s API is contacted only while its switch is on, and only to read issues on a refresh or when one is opened.
+        site’s API is contacted only while its switch is on: on a refresh, when an issue opens, and for the titles of
+        keys on screen.
       </p>
       {error && <p className="settings-error">{error}</p>}
       {list?.default && <TrackerRow tracker={list.default} openRepos={[]} run={run} />}
@@ -212,7 +213,7 @@ function TrackerRow({ tracker, openRepos, run }: TrackerRowProps) {
       <ConnectionActions
         enabled={tracker.enabled}
         hasToken={tracker.hasToken}
-        noTokenHint="No token saved."
+        noTokenHint="No token. One is kept by Git’s credential helper."
         onSetToken={() => void setToken()}
         onRemoveToken={() => void run(TrackerService.RemoveToken(tracker.site))}
         testConnection={() => TrackerService.TestConnection(tracker.site)}

@@ -5,6 +5,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -289,6 +290,30 @@ func TestTimesOut(t *testing.T) {
 	_, err := client.Get(context.Background(), host, "projects", nil)
 	if err == nil || !strings.Contains(err.Error(), "no answer in time") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestUnreachableHostSaysSo(t *testing.T) {
+	isolateGitConfig(t)
+	host := Host{Name: "gitlab.example.com", API: "https://gitlab.example.com/api/v4"}
+	get := func(cause error) error {
+		transport := roundTripFunc(func(*http.Request) (*http.Response, error) { return nil, cause })
+		_, err := New(Options{Enabled: enabledOnly(host.Name), Transport: transport}).Get(context.Background(), host, "projects", nil)
+		return err
+	}
+
+	var unreachable *UnreachableError
+	err := get(&net.OpError{Op: "dial", Net: "tcp", Err: &net.DNSError{Err: "no such host", Name: "gitlab.example.com", IsNotFound: true}})
+	if !errors.As(err, &unreachable) || err.Error() != "Can't reach gitlab.example.com: its address was not found. Check your connection or VPN." {
+		t.Fatalf("lookup failure: %v", err)
+	}
+	err = get(&net.OpError{Op: "proxyconnect", Net: "tcp", Err: &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}})
+	if !errors.As(err, &unreachable) || unreachable.Reason != "the proxy did not answer" {
+		t.Fatalf("proxy failure: %v", err)
+	}
+	// The request may have arrived, so it isn't safe to call it unsent.
+	if err := get(&net.OpError{Op: "read", Net: "tcp", Err: errors.New("connection reset")}); errors.As(err, &unreachable) {
+		t.Fatalf("a dropped connection counted as unreachable: %v", err)
 	}
 }
 

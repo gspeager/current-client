@@ -342,8 +342,8 @@ func (h *timelineHistory) read(ctx context.Context, repoPath string, r readthrou
 	return commits, authors, limit, nil
 }
 
-func timelineAuthors(refs []IdentityRef) []TimelineAuthorInfo {
-	authors := mapSlice(identitiesOf(refs), func(i IdentityInfo) TimelineAuthorInfo {
+func timelineAuthors(ctx context.Context, repoPath string, refs []IdentityRef) []TimelineAuthorInfo {
+	authors := mapSlice(identitiesOf(ctx, repoPath, refs), func(i IdentityInfo) TimelineAuthorInfo {
 		return TimelineAuthorInfo{Initials: i.Initials, Color: i.Color}
 	})
 	for i, r := range refs {
@@ -377,7 +377,7 @@ func (s *ExploreService) Timeline(ctx context.Context, repoPath string, comparis
 		}
 	}
 	if r.Head != head {
-		timeline.Authors = timelineAuthors(authors)
+		timeline.Authors = timelineAuthors(ctx, repoPath, authors)
 		return timeline, nil
 	}
 	files, _, err := readthrough.Files(ctx, repoPath, readthrough.Range{Base: head, Head: head, Uncommitted: true})
@@ -391,7 +391,7 @@ func (s *ExploreService) Timeline(ctx context.Context, repoPath string, comparis
 		timeline.User = len(authors)
 		authors = append(slices.Clip(authors), me)
 	}
-	timeline.Authors = timelineAuthors(authors)
+	timeline.Authors = timelineAuthors(ctx, repoPath, authors)
 	timeline.Working = mapSlice(files, func(f readthrough.File) TimelineFileInfo {
 		return TimelineFileInfo{Path: f.Path, Lines: f.Added + f.Removed, Kind: string(f.Kind)}
 	})

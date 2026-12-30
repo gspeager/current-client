@@ -71,7 +71,6 @@ function HooksPanel({ repoPath, onClose }: HooksPanelProps) {
                     <span className="hooks-row-manager">Written by {hook.manager}</span>
                   ) : (
                     <>
-                      {!hook.on && <span className="hooks-row-manager">Off</span>}
                       <Switch
                         checked={hook.on}
                         onChange={(on) => void setOn(hook, on)}
