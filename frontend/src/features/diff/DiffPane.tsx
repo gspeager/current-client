@@ -644,6 +644,8 @@ function DiffPane(props: DiffPaneProps) {
         !wrap && 'diff-pane-nowrap',
       )}
       ref={scrollRef}
+      role="region"
+      aria-label={`Diff of ${path}`}
       tabIndex={0}
       style={longest ? ({ '--longest-line': `${longest}ch` } as CSSProperties) : undefined}
       onContextMenu={lineMenu}

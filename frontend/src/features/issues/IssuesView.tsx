@@ -107,6 +107,7 @@ function IssuesView({
           {fetched ? ` · fetched ${relativeTime(new Date(fetched))}` : ' · not fetched yet'}
         </span>
         <SegmentedControl
+          label="Show"
           value={filter}
           onChange={(next) => {
             setFilter(next)

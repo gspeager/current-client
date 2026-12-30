@@ -354,6 +354,7 @@ function ReleaseEditor({
             </span>
           )}
           <SegmentedControl
+            label="Changelog view"
             value={mode}
             onChange={onModeChange}
             options={[

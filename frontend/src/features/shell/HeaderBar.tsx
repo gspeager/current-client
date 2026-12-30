@@ -362,6 +362,13 @@ function HeaderBar({
               className="header-bar-switcher"
               open={branchSwitcherOpen}
               onToggle={(e) => setBranchSwitcherOpen(e.currentTarget.open)}
+              onKeyDown={(e) => {
+                // Its dialogs and menus are drawn elsewhere, and close themselves.
+                if (e.key !== 'Escape' || !branchSwitcherOpen || !e.currentTarget.contains(e.target as Node)) return
+                e.stopPropagation()
+                setBranchSwitcherOpen(false)
+                e.currentTarget.querySelector('summary')?.focus()
+              }}
               draggable
               onDragStart={() => setDragPath(path)}
               onDragOver={(e: DragEvent) => e.preventDefault()}

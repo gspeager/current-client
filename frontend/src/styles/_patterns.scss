@@ -281,15 +281,22 @@
 
 // Quieter while focus is in another pane. Without a focused pane, as after a click on
 // empty space or with a dialog open, every selection stays as it is.
+// The bar at its start marks it apart from the fill, which is faint in light.
 @mixin selected-row {
+  --selected-bar: var(--accent-mark);
+  --selected-fill: var(--accent-soft);
+
   &,
   &:hover,
   &:focus-within {
-    background: var(--accent-soft);
+    background:
+      linear-gradient(var(--selected-bar), var(--selected-bar)) 0 50% / 3px calc(100% - 12px) no-repeat,
+      var(--selected-fill);
   }
 
   html:has([data-pane]:focus-within) [data-pane]:not(:focus-within) & {
-    background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+    --selected-bar: var(--line-strong);
+    --selected-fill: color-mix(in srgb, var(--accent-soft) 60%, transparent);
   }
 }
 

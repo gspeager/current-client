@@ -28,11 +28,14 @@ import CIMark from '../host-changes/CIMark'
 import RefBadge from './RefBadge'
 import { EnvironmentMarker } from '../../components/git/EnvironmentMarker'
 import { pairUpstreams } from './refPills'
+import { ciLabel } from '../../components/git/CIIcon'
 import { shortSha } from '../../lib/text'
 import './CommitRow.scss'
 
 interface CommitRowProps {
   commit: CommitInfo
+  // Its place in the whole list, since only the rows on screen are drawn.
+  rowIndex?: number
   graphNode?: GraphNode
   laneColors?: RowLaneColors
   isHead?: boolean
@@ -70,6 +73,7 @@ interface CommitRowProps {
 
 function CommitRow({
   commit,
+  rowIndex,
   graphNode,
   laneColors,
   isHead = false,
@@ -103,6 +107,24 @@ function CommitRow({
   useClockTick()
   const { branchColor } = useLaneColors()
   const pills = refs ? pairUpstreams(refs, upstreams) : []
+  const changeOf = ({ ref, upstream }: (typeof pills)[number]) =>
+    changes?.[upstream?.name ?? (ref.kind === 'remote' ? ref.name : '')]
+  const time = relativeTime(new Date(commit.date))
+  const label = [
+    commit.subject,
+    isHead && 'HEAD',
+    ...pills.map((pill) => {
+      const change = changeOf(pill)
+      const name = pill.ref.kind === 'tag' ? `tag ${pill.ref.name}` : pill.ref.name
+      return change ? `${name}, ${change.prefix}${change.number}` : name
+    }),
+    shortSha(commit.sha),
+    commit.authorName,
+    ci?.status && ciLabel(ci.status),
+    time,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   return (
     <div
@@ -119,7 +141,8 @@ function CommitRow({
       role="row"
       data-sha={commit.sha}
       aria-selected={selected}
-      aria-label={`${commit.subject}, ${shortSha(commit.sha)}, ${commit.authorName}`}
+      aria-rowindex={rowIndex}
+      aria-label={label}
       tabIndex={0}
       onKeyDown={rowKeyDown(() => onSelect(false), onContextMenu)}
     >
@@ -133,16 +156,16 @@ function CommitRow({
         {isHead && <span className="commit-row-head">HEAD</span>}
         {pills.length > 0 && (
           <span className="commit-row-refs">
-            {pills.map(({ ref: r, upstream }) => (
+            {pills.map((pill) => (
               <RefBadge
-                key={`${r.kind}-${r.name}`}
-                refInfo={r}
-                upstream={upstream}
-                current={r.kind === 'branch' && r.name === currentBranch}
-                color={branchColor(withoutRemote(r), withoutRemote(r) === currentBranch)}
+                key={`${pill.ref.kind}-${pill.ref.name}`}
+                refInfo={pill.ref}
+                upstream={pill.upstream}
+                current={pill.ref.kind === 'branch' && pill.ref.name === currentBranch}
+                color={branchColor(withoutRemote(pill.ref), withoutRemote(pill.ref) === currentBranch)}
                 onClick={onFocusRef}
-                active={focusedSha === r.sha}
-                change={changes?.[upstream?.name ?? (r.kind === 'remote' ? r.name : '')]}
+                active={focusedSha === pill.ref.sha}
+                change={changeOf(pill)}
               />
             ))}
             {pills.length > 1 && (
@@ -197,7 +220,7 @@ function CommitRow({
         <CIMark repoPath={repoPath} mark={ci} onOpenJobs={onOpenChecks} />
       </span>
       <span className="commit-row-time" role="gridcell">
-        {relativeTime(new Date(commit.date))}
+        {time}
       </span>
       <span className="commit-row-actions" role="gridcell">
         <button

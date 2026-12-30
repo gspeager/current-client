@@ -23,7 +23,12 @@ export function useDismissibleDetails() {
   }
   useOnClickOutside(ref, close)
   useEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close()
+    const menu = ref.current
+    if (e.key !== 'Escape' || !menu?.open) return
+    const inside = menu.contains(document.activeElement)
+    close()
+    // Focus inside the menu would be lost with it.
+    if (inside) menu.querySelector('summary')?.focus()
   })
   useEffect(() => {
     if (ref.current) restarts.observe(ref.current, { attributeFilter: ['open'] })

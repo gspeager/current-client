@@ -94,6 +94,8 @@
   // each class.
   [class$='-selected'],
   .settings-rail-item-active,
+  .segmented-control-option-active,
+  .branch-row-current,
   .tab-active {
     outline: 2px solid Highlight;
     outline-offset: -2px;

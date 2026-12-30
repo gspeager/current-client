@@ -229,6 +229,7 @@ function DiffViewer({
   const summaryToggle = summarized && (
     <div className="diff-image-toggle">
       <SegmentedControl
+        label="Lockfile view"
         value={showRawDiff ? 'raw' : 'summary'}
         onChange={(value) => setShowRawDiff(value === 'raw')}
         options={[
@@ -256,6 +257,7 @@ function DiffViewer({
   const imageToggle = image && (
     <div className="diff-image-toggle">
       <SegmentedControl
+        label="File view"
         value={showImage ? 'image' : 'text'}
         onChange={(value) => setShowImage(value === 'image')}
         options={[

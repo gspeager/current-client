@@ -17,6 +17,7 @@ import { useFetchAll } from '../remotes/useFetchAll'
 import BranchPill from '../../components/git/BranchPill'
 import ContextMenu, { isMenuKey, menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
 import { useAction } from '../../lib/useAction'
+import { arrowIntoList } from '../../lib/useRovingRows'
 import GitOutput from '../../components/chrome/GitOutput'
 import './BranchSwitcher.scss'
 
@@ -125,6 +126,7 @@ function BranchSwitcher({ repoPath, onBranchChanged, onFetched, pruneOnFetch = f
           placeholder="Filter branches…"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(e) => arrowIntoList(e, 'button.branch-switcher-row')}
           autoFocus
         />
       </div>

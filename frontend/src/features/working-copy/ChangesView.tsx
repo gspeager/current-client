@@ -436,6 +436,7 @@ function ChangesView({
 
               {openConflict ? (
                 <SegmentedControl
+                  label="Conflict view"
                   value={shownConflictView}
                   onChange={setConflictView}
                   options={[

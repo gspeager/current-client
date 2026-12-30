@@ -526,13 +526,14 @@ function HistoryView({
                 role="grid"
                 aria-label="Commit history"
                 aria-multiselectable="true"
+                aria-rowcount={done ? items.length + 1 : -1}
                 onFocus={(e) => {
                   const from = e.relatedTarget instanceof Element ? e.relatedTarget : null
                   leftRow.current = from?.closest<HTMLElement>('.commit-row')?.dataset.sha ?? null
                 }}
                 style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}
               >
-                <div role="row" className="visually-hidden">
+                <div role="row" aria-rowindex={1} className="visually-hidden">
                   {['Graph', 'Commit', 'Author', ...(commitSizes ? ['Size'] : []), 'Hash', 'CI', 'Time', 'Actions'].map(
                     (name) => (
                       <span key={name} role="columnheader">
@@ -573,6 +574,7 @@ function HistoryView({
                     <CommitRow
                       key={commit.sha}
                       commit={commit}
+                      rowIndex={row.index + 2}
                       graphNode={nodeOf.get(commit.sha)}
                       laneColors={colorsOf.get(commit.sha)}
                       isHead={commit.sha === head?.sha}

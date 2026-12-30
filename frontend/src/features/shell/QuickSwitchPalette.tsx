@@ -483,6 +483,7 @@ function QuickSwitchPalette({
         {onGoElsewhere && others.length > 0 && (
           <div className="quick-switch-scope">
             <SegmentedControl
+              label="Where to look"
               value={scope}
               onChange={setScope}
               options={[

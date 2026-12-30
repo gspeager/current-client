@@ -38,6 +38,7 @@ function StandupDialog({ paths, onClose }: StandupDialogProps) {
       <div className="dialog-body">
         <div className="standup-controls">
           <SegmentedControl
+            label="Period"
             value={period}
             onChange={setPeriod}
             options={[
@@ -46,6 +47,7 @@ function StandupDialog({ paths, onClose }: StandupDialogProps) {
             ]}
           />
           <SegmentedControl
+            label="Format"
             value={view}
             onChange={setView}
             options={[

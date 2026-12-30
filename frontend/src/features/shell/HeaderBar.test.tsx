@@ -295,6 +295,17 @@ describe('HeaderBar repository pane', () => {
     expect(await screen.findByRole('dialog', { name: 'Open repository' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clone' })).toBeInTheDocument()
   })
+
+  it('closes on Escape from its branch filter, back to the tab that opened it', async () => {
+    renderHeader()
+    const tab = screen.getByText('app', { selector: '.header-bar-repo-name' }).closest('summary')!
+    await userEvent.click(await within(tab).findByText('main'))
+    expect(await screen.findByRole('textbox', { name: 'Filter branches' })).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('textbox', { name: 'Filter branches' })).not.toBeInTheDocument()
+    expect(tab).toHaveFocus()
+  })
 })
 
 describe('HeaderBar user menu', () => {

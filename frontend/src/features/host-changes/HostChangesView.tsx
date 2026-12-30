@@ -133,7 +133,7 @@ function HostChangesView({
           {list.fetchedAt ? ` · fetched ${relativeTime(new Date(list.fetchedAt))}` : ' · not fetched yet'}
           {existingChange ? ` · ${existingChange}` : ''}
         </span>
-        <SegmentedControl value={filter} onChange={setFilter} options={filters} />
+        <SegmentedControl label="Show" value={filter} onChange={setFilter} options={filters} />
         <button
           type="button"
           className="host-changes-refresh"

@@ -317,6 +317,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               {!!info?.marked && (
                 <div className="read-through-modes">
                   <SegmentedControl
+                    label="What to read"
                     value={mode}
                     onChange={showMode}
                     options={[

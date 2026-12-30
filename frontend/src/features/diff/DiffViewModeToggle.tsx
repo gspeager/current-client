@@ -14,6 +14,7 @@ function DiffViewModeToggle({ value, onChange }: DiffViewModeToggleProps) {
   if (unifiedOnly) return null
   return (
     <SegmentedControl
+      label="Diff layout"
       value={value}
       onChange={onChange}
       options={[

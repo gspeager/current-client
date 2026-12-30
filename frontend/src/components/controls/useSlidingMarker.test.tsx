@@ -29,7 +29,7 @@ function Switch() {
   const [value, setValue] = useState('a')
   return (
     <>
-      <SegmentedControl value={value} onChange={setValue} options={OPTIONS} />
+      <SegmentedControl label="Letters" value={value} onChange={setValue} options={OPTIONS} />
       <button onClick={() => setValue((v) => (v === 'a' ? 'b' : 'a'))}>elsewhere</button>
     </>
   )

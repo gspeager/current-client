@@ -52,7 +52,8 @@
   color: var(--ink-subtle);
   background: var(--surface-sunken);
   white-space: pre;
-  overflow: hidden;
+  // Its buttons reach a little past it.
+  overflow-x: clip;
 
   span {
     overflow: hidden;
@@ -69,6 +70,8 @@
 }
 
 .diff-hunk-actions {
+  position: relative;
+  z-index: var(--z-raised);
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -97,6 +100,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  @include patterns.hit-target;
+
   height: calc(var(--row-height) - 2px);
   padding: 0 var(--space-2);
   border: none;

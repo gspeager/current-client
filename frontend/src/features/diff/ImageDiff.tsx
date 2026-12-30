@@ -95,6 +95,7 @@ function ImageDiff({ repoPath, path, oldPath, before, after, refreshKey }: Image
       {comparable && (
         <div className="image-diff-toolbar">
           <SegmentedControl
+            label="Image comparison"
             value={mode}
             onChange={setMode}
             options={[

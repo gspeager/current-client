@@ -337,6 +337,7 @@ function ExploreView({
       <div className="explore-toolbar">
         {!fixed && (
           <SegmentedControl
+            label="Explore view"
             value={view}
             onChange={setView}
             options={[
@@ -350,6 +351,7 @@ function ExploreView({
         {view === 'code' ? (
           <>
             <SegmentedControl
+              label="Color by"
               value={coloring}
               onChange={(next) => {
                 setColoring(next)
@@ -435,6 +437,7 @@ function ExploreView({
         )}
         {view === 'timeline' && (
           <SegmentedControl
+            label="Lanes"
             value={lanesBy}
             onChange={setLanesBy}
             options={[

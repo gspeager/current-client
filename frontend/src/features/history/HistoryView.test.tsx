@@ -352,7 +352,7 @@ describe('HistoryView', () => {
       screen
         .getAllByRole('row')
         .slice(1)
-        .map((row) => row.getAttribute('aria-label')!.replace(/, \w{7}, Ada Lovelace$/, ''))
+        .map((row) => row.getAttribute('aria-label')!.replace(/(, HEAD)?, \w{7}, Ada Lovelace, .*$/, ''))
     beforeEach(() => {
       vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
       vi.mocked(HistoryService.ComputeGraphLayout).mockImplementation(

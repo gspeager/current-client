@@ -177,6 +177,7 @@ function SettingsPanel({
             <SettingsGroup title="Appearance">
               <SettingsRow label="Theme" hint="System follows the operating system's light or dark setting.">
                 <SegmentedControl
+                  label="Theme"
                   value={values.theme}
                   onChange={setTheme}
                   options={[
@@ -188,6 +189,7 @@ function SettingsPanel({
               </SettingsRow>
               <SettingsRow label="Density" hint="How tightly History, the file list and the sidebar pack their rows.">
                 <SegmentedControl
+                  label="Density"
                   value={values.density}
                   onChange={setDensity}
                   options={[

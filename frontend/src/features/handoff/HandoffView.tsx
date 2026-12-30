@@ -200,7 +200,9 @@ function HandoffView({
             <option value={valueOf(head)}>{info?.name ?? baseName(head.path)}</option>
           )}
         </select>
-        {checkedOut?.checkedOut && <SegmentedControl value={scope} onChange={setScope} options={SCOPES} />}
+        {checkedOut?.checkedOut && (
+          <SegmentedControl label="Commits to include" value={scope} onChange={setScope} options={SCOPES} />
+        )}
         {scope === 'uncommitted' ? (
           <span className="handoff-against">since the last commit</span>
         ) : (
@@ -220,7 +222,7 @@ function HandoffView({
             ↑{standing.ahead} ↓{standing.behind}
           </span>
         )}
-        <SegmentedControl value={view} onChange={setView} options={VIEWS} />
+        <SegmentedControl label="Handoff view" value={view} onChange={setView} options={VIEWS} />
       </div>
 
       <div className="handoff-body">
