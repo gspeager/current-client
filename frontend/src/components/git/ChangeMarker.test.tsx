@@ -71,7 +71,7 @@ describe('ChangeMarker', () => {
 
   it('drops the state square when asked', () => {
     render(<ChangeMarker change={new BranchChange({ number: 7, prefix: '#', state: 'open', ci: 'success' })} plain />)
-    const marker = screen.getByRole('button', { name: '#7 · open · CI passed' })
+    const marker = screen.getByRole('img', { name: '#7 · open · CI passed' })
     expect(marker).toHaveClass('change-marker-plain')
     expect(marker.querySelector('.change-marker-square')).toBeNull()
   })

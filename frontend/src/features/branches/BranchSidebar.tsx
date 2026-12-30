@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent, useMemo } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent, useMemo, useRef } from 'react'
 import { Ellipsis, GitBranchPlus, Search, X } from 'lucide-react'
 import {
   StackService,
@@ -94,6 +94,7 @@ function BranchSidebar({
   const hostLinks = useHostLinks(repoPath)
   const changes = useBranchChanges(repoPath, refreshKey)
   const issueTexts = useMemo(() => (branches ?? []).map((b) => b.name.replace(/^(\d+)-.*/, '#$1')), [branches])
+  const newBranchButton = useRef<HTMLButtonElement>(null)
   const referenceCards = useReferenceCards(repoPath, issueTexts, changes)
   // Branch tips, joined so the lookup only reruns when a tip moves.
   const tipsKey = (branches ?? [])
@@ -213,15 +214,24 @@ function BranchSidebar({
                     },
                   ]
                 : []),
-              { label: 'Tidy up history…', onClick: () => setTidyUp(true) },
+              {
+                separatorBefore: !defaultBranch || defaultBranch === b.name,
+                label: 'Tidy up history (interactive rebase)…',
+                onClick: () => setTidyUp(true),
+              },
             ]
           : [
               { separatorBefore: true, label: `Merge into ${into}`, onClick: () => actions.merge(b.name) },
               {
-                label: `Merge into ${into} (no fast-forward)`,
-                onClick: () => actions.merge(b.name, 'no-ff'),
+                label: 'Merge another way',
+                items: [
+                  {
+                    label: `Merge into ${into} (no fast-forward)`,
+                    onClick: () => actions.merge(b.name, 'no-ff'),
+                  },
+                  { label: `Squash into ${into}`, onClick: () => actions.merge(b.name, 'squash') },
+                ],
               },
-              { label: `Squash into ${into}`, onClick: () => actions.merge(b.name, 'squash') },
               { label: `Rebase ${into} onto this…`, onClick: () => setRebasePreview(b.name) },
             ]),
         {
@@ -230,11 +240,6 @@ function BranchSidebar({
           onClick: () => readThrough({ ref: `refs/heads/${b.name}` }),
         },
         ...(b.current ? [] : [{ label: `Compare with ${into}`, onClick: () => setCompareWith(b.name) }]),
-        { label: 'New stacked branch…', onClick: () => void actions.newStacked(b.name) },
-        ...(b.current || !branchStatus?.current || branchStatus.current === defaultBranch
-          ? []
-          : [{ label: `Stack ${into} on this`, onClick: () => actions.stackCurrentOn(b.name) }]),
-        ...(stackWith(b.name) ? [{ label: 'Remove from stack', onClick: () => actions.removeFromStack(b.name) }] : []),
         ...(hostLinks?.tree ? [{ label: 'Open on host', onClick: () => openWebPage(branchHostPage(b)) }] : []),
         ...(hostLinks?.tree && b.upstream && !changes[b.upstream]?.state
           ? [
@@ -249,12 +254,29 @@ function BranchSidebar({
           onClick: () => notes.edit({ kind: 'branch', target: b.name }),
         },
         { separatorBefore: true, label: 'Rename…', onClick: () => actions.rename(b.name) },
-        { label: 'Set upstream…', onClick: () => setUpstreamFor(b) },
         {
-          label: b.keptLocal ? 'Allow pushing' : 'Keep local',
-          onClick: () => actions.setKeepLocal(b.name, !b.keptLocal),
+          label: 'Stack',
+          items: [
+            { label: 'New stacked branch…', onClick: () => void actions.newStacked(b.name) },
+            ...(b.current || !branchStatus?.current || branchStatus.current === defaultBranch
+              ? []
+              : [{ label: `Stack ${into} on this`, onClick: () => actions.stackCurrentOn(b.name) }]),
+            ...(stackWith(b.name)
+              ? [{ label: 'Remove from stack', onClick: () => actions.removeFromStack(b.name) }]
+              : []),
+          ],
         },
-        ...(b.upstream ? [{ label: 'Unset upstream', onClick: () => actions.unsetUpstream(b.name) }] : []),
+        {
+          label: 'Upstream and pushing',
+          items: [
+            { label: 'Set upstream…', onClick: () => setUpstreamFor(b) },
+            ...(b.upstream ? [{ label: 'Unset upstream', onClick: () => actions.unsetUpstream(b.name) }] : []),
+            {
+              label: b.keptLocal ? 'Allow pushing' : 'Block pushing',
+              onClick: () => actions.setKeepLocal(b.name, !b.keptLocal),
+            },
+          ],
+        },
         {
           separatorBefore: true,
           label: 'Delete local branch',
@@ -324,8 +346,6 @@ function BranchSidebar({
       onCheckout={() => actions.checkout(b.name)}
       onOpenWorktree={() => void openWorktree(b.worktreePath)}
       onMenu={branchContextMenu(b)}
-      onRename={() => void actions.rename(b.name)}
-      onDelete={() => actions.remove(b.name, false)}
     />
   )
 
@@ -364,6 +384,7 @@ function BranchSidebar({
         actions={
           <>
             <button
+              ref={newBranchButton}
               type="button"
               className="branch-sidebar-add"
               onClick={() => {
@@ -392,7 +413,10 @@ function BranchSidebar({
             </button>
           </>
         }
-        onPinnedEscape={() => setShowNewBranch(false)}
+        onPinnedEscape={() => {
+          setShowNewBranch(false)
+          newBranchButton.current?.focus()
+        }}
         pinned={
           showNewBranch && (
             <NewBranchForm
@@ -466,7 +490,9 @@ function BranchSidebar({
             {current && (
               <div className="branch-sidebar-group">
                 <span className="branch-sidebar-group-label">Checked out</span>
-                <ul className="branch-sidebar-list">{renderLocalRow(current)}</ul>
+                <ul className="branch-sidebar-list" role="grid" aria-label="Checked out">
+                  {renderLocalRow(current)}
+                </ul>
               </div>
             )}
             {stackList && stackList.stacks.length > 0 && (
@@ -508,7 +534,9 @@ function BranchSidebar({
                 open={localOpen}
                 onToggle={() => sections.toggle('branches-local', true)}
               >
-                <ul className="branch-sidebar-list">{localBranches.map(renderLocalRow)}</ul>
+                <ul className="branch-sidebar-list" role="grid" aria-label="Local branches">
+                  {localBranches.map(renderLocalRow)}
+                </ul>
               </SidebarSection>
             </div>
             <div className="branch-sidebar-group">
@@ -530,7 +558,9 @@ function BranchSidebar({
                 }
               >
                 {remoteError && <p className="branch-sidebar-error">{remoteError}</p>}
-                <ul className="branch-sidebar-list">{remoteList.map(renderRemoteRow)}</ul>
+                <ul className="branch-sidebar-list" role="grid" aria-label="Remote branches">
+                  {remoteList.map(renderRemoteRow)}
+                </ul>
               </SidebarSection>
             </div>
           </>

@@ -77,6 +77,7 @@ function FileRow({
       <button
         type="button"
         className="file-row-path"
+        aria-current={selected || undefined}
         onClick={onSelect}
         onMouseDown={onSelectMouseDown}
         onKeyDown={(e) => onContextMenu && isMenuKey(e) && onContextMenu(e)}

@@ -1018,8 +1018,10 @@ function App({
           onToggleTerminal={terminalsOff ? undefined : toggleTerminal}
           repoPath={repo.repoPath}
           repoVersion={repoVersion}
+          hideReading={activeTab === 'handoff'}
           readingKey={readingKey}
           gitVersion={gitVersion}
+          integrations={host.hostIntegration}
           integration={integration}
           lastFetchedAt={lastFetchedAt}
           offline={settings.values.offline}

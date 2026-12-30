@@ -25,6 +25,7 @@ function ChangeRow({ change, prefix, selected, onSelect, me, identity, displayNa
     <button
       type="button"
       className={clsx('host-change-row', selected && 'host-change-row-selected')}
+      aria-current={selected || undefined}
       onClick={onSelect}
     >
       <span className="host-change-row-head">

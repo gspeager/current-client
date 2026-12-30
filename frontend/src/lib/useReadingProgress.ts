@@ -25,5 +25,6 @@ export function useReadingProgress(
 }
 
 export function readingText({ files, read, again }: ReadThroughProgress): string {
+  if (read === 0 && again === 0) return `${plural(files, 'file')} to read`
   return `${read} of ${plural(files, 'file')} read${again > 0 ? ` · ${again} changed again` : ''}`
 }

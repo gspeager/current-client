@@ -117,6 +117,7 @@ func (s *PlatformService) GetDiagnostics(recentErrors []RecentErrorInfo, omitHos
 		RecentErrors:    mapSlice(recentErrors, func(e RecentErrorInfo) platform.RecentError { return platform.RecentError(e) }),
 		RepoPaths:       append(append([]string(nil), cfg.RecentRepositories...), cfg.OpenTabs...),
 		HostIntegration: hostIntegrationSummary(cfg),
+		PolicyProblem:   policyProblem(),
 		Hostnames:       knownHostnames(cfg),
 		OmitHostnames:   omitHostnames,
 	}

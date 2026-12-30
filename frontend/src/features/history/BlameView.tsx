@@ -75,7 +75,12 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
           )}
         </p>
       )}
-      <div ref={rovingRows} className="blame-body">
+      <div
+        ref={rovingRows}
+        className="blame-body"
+        role={lines && lines.length > 0 ? 'grid' : undefined}
+        aria-label={lines && lines.length > 0 ? 'Lines' : undefined}
+      >
         {error ? (
           <p className="blame-hint">Could not load blame: {error}</p>
         ) : lines === null ? (
@@ -91,7 +96,7 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
               <div
                 key={l.lineNo}
                 className={clsx('blame-row', focused && 'blame-row-focused')}
-                role="button"
+                role="row"
                 tabIndex={-1}
                 aria-expanded={focused}
                 aria-label={`Line ${l.lineNo}, ${l.authorName}, ${l.summary}`}
@@ -115,10 +120,15 @@ function BlameView({ repoPath, path, onClose }: BlameViewProps) {
                     background: `color-mix(in srgb, var(--warning) ${ageIntensity(new Date(l.date))}%, transparent)`,
                   }}
                 />
-                <span className="blame-row-lineno">{l.lineNo}</span>
-                <span className="blame-row-content">{l.content}</span>
+                <span role="gridcell" className="blame-row-lineno">
+                  {l.lineNo}
+                </span>
+                <span role="gridcell" className="blame-row-content">
+                  {l.content}
+                </span>
                 {focused && (
                   <div
+                    role="gridcell"
                     className="blame-row-detail"
                     ref={(card) => {
                       if (!card || !openedByKey.current) return

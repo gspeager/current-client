@@ -158,6 +158,7 @@ function IssuesView({
                     className={
                       listed.issue.key === activeKey ? 'host-change-row host-change-row-selected' : 'host-change-row'
                     }
+                    aria-current={listed.issue.key === activeKey || undefined}
                     onClick={() => setSelected(listed.issue.key)}
                   >
                     <span className="host-change-row-head">

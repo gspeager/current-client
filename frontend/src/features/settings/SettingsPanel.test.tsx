@@ -56,6 +56,12 @@ beforeEach(() => {
 })
 
 describe('SettingsPanel', () => {
+  it('says when the organization policy could not be read', () => {
+    renderPanel(settingsWith({ policyError: 'policy.json: unexpected end of JSON input' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/limits aren’t in effect.*unexpected end of JSON input/)
+  })
+
   it('groups every setting and keeps each control reachable by its label', async () => {
     renderPanel(settingsWith())
     const rail = within(screen.getByRole('navigation', { name: 'Settings sections' }))

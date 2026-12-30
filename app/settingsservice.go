@@ -13,33 +13,43 @@ import (
 type SettingsService struct{}
 
 type Settings struct {
-	Theme                       string                `json:"theme"`
-	GitExecutablePath           string                `json:"gitExecutablePath"`
-	DefaultRepoLocation         string                `json:"defaultRepoLocation"`
-	DiffIgnoreWhitespaceDefault bool                  `json:"diffIgnoreWhitespaceDefault"`
-	EditorPath                  string                `json:"editorPath"`
-	AutoFetchIntervalMinutes    int                   `json:"autoFetchIntervalMinutes"`
-	AutoFetchManaged            bool                  `json:"autoFetchManaged"`
-	LaneColorTheme              string                `json:"laneColorTheme"`
-	NavCollapsed                bool                  `json:"navCollapsed"`
-	DiffExpanded                bool                  `json:"diffExpanded"`
-	DiffNoWrap                  bool                  `json:"diffNoWrap"`
-	Density                     string                `json:"density"`
-	PruneOnFetch                bool                  `json:"pruneOnFetch"`
-	PreviewEveryPush            bool                  `json:"previewEveryPush"`
-	Offline                     bool                  `json:"offline"`
-	OfflineManaged              bool                  `json:"offlineManaged"`
-	HistoryBranchFilter         string                `json:"historyBranchFilter"`
-	HistoryFirstParent          bool                  `json:"historyFirstParent"`
-	HistoryCommitSizes          bool                  `json:"historyCommitSizes"`
-	HistoryHideWorktrees        bool                  `json:"historyHideWorktrees"`
-	DisableConventionalCommits  bool                  `json:"disableConventionalCommits"`
-	RiskRulesOff                []string              `json:"riskRulesOff"`
-	SnapshotLimit               int                   `json:"snapshotLimit"`
-	TerminalShell               string                `json:"terminalShell"`
-	LocalCommandsOff            bool                  `json:"localCommandsOff"`
-	HasGuide                    bool                  `json:"hasGuide"`
-	Changelog                   config.ChangelogPrefs `json:"changelog"`
+	Theme                       string   `json:"theme"`
+	GitExecutablePath           string   `json:"gitExecutablePath"`
+	DefaultRepoLocation         string   `json:"defaultRepoLocation"`
+	DiffIgnoreWhitespaceDefault bool     `json:"diffIgnoreWhitespaceDefault"`
+	EditorPath                  string   `json:"editorPath"`
+	AutoFetchIntervalMinutes    int      `json:"autoFetchIntervalMinutes"`
+	AutoFetchManaged            bool     `json:"autoFetchManaged"`
+	LaneColorTheme              string   `json:"laneColorTheme"`
+	NavCollapsed                bool     `json:"navCollapsed"`
+	DiffExpanded                bool     `json:"diffExpanded"`
+	DiffNoWrap                  bool     `json:"diffNoWrap"`
+	Density                     string   `json:"density"`
+	PruneOnFetch                bool     `json:"pruneOnFetch"`
+	PreviewEveryPush            bool     `json:"previewEveryPush"`
+	Offline                     bool     `json:"offline"`
+	OfflineManaged              bool     `json:"offlineManaged"`
+	HistoryBranchFilter         string   `json:"historyBranchFilter"`
+	HistoryFirstParent          bool     `json:"historyFirstParent"`
+	HistoryCommitSizes          bool     `json:"historyCommitSizes"`
+	HistoryHideWorktrees        bool     `json:"historyHideWorktrees"`
+	DisableConventionalCommits  bool     `json:"disableConventionalCommits"`
+	RiskRulesOff                []string `json:"riskRulesOff"`
+	SnapshotLimit               int      `json:"snapshotLimit"`
+	TerminalShell               string   `json:"terminalShell"`
+	LocalCommandsOff            bool     `json:"localCommandsOff"`
+	HasGuide                    bool     `json:"hasGuide"`
+	// Why the organization's policy file isn't in effect; "" when it is, or
+	// there is none.
+	PolicyError string                `json:"policyError"`
+	Changelog   config.ChangelogPrefs `json:"changelog"`
+}
+
+func policyProblem() string {
+	if err := policy.Err(); err != nil {
+		return err.Error()
+	}
+	return ""
 }
 
 func normalizeDensity(density string) string {
@@ -92,6 +102,7 @@ func (s *SettingsService) GetSettings() (Settings, error) {
 		TerminalShell:               cfg.TerminalShell,
 		LocalCommandsOff:            policy.LocalCommandsOff(),
 		HasGuide:                    guideServed,
+		PolicyError:                 policyProblem(),
 		Changelog:                   changelogPrefs(cfg),
 	}, nil
 }

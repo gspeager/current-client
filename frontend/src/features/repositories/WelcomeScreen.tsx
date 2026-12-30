@@ -57,7 +57,8 @@ function WelcomeScreen({
         <GitMissing error={gitError} onCheckAgain={onCheckGitAgain} onSetPath={onOpenSettings} />
       ) : (
         <p className="app-welcome-about">
-          A Git client with no account and no telemetry. It connects only to the servers your repositories use.
+          A Git client with no account and no telemetry. It contacts your Git remotes, and other services only when you
+          turn them on or ask.
         </p>
       )}
       {!gitError && (

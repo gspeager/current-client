@@ -20,7 +20,20 @@
     .branch-row-actions {
       opacity: 1;
     }
+
+    // The one action takes this room, so it never covers a mark.
+    .branch-row-cell {
+      padding-right: var(--control-sm);
+    }
   }
+}
+
+.branch-row-cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .branch-row-current {

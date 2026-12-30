@@ -35,19 +35,26 @@ function ChangeMarker({ change, plain = false }: ChangeMarkerProps) {
     e.stopPropagation()
     if (change.webUrl) openWebPage(change.webUrl)
   }
+  const className = clsx('change-marker', !change.webUrl && 'change-marker-static', plain && 'change-marker-plain')
+  const content = (
+    <>
+      {!plain && <StateIcon size={13} strokeWidth={1.75} className="change-marker-state" aria-hidden="true" />}
+      <span className="change-marker-number">{number}</span>
+      {change.ci && <CIIcon status={change.ci} size={12} />}
+    </>
+  )
   return (
     <HoverCard card={<ChangeCard change={change} number={number} state={state} />}>
-      <button
-        type="button"
-        className={clsx('change-marker', !change.webUrl && 'change-marker-static', plain && 'change-marker-plain')}
-        data-state={state || 'unknown'}
-        aria-label={title}
-        onClick={open}
-      >
-        {!plain && <StateIcon size={13} strokeWidth={1.75} className="change-marker-state" aria-hidden="true" />}
-        <span className="change-marker-number">{number}</span>
-        {change.ci && <CIIcon status={change.ci} size={12} />}
-      </button>
+      {plain && !change.webUrl ? (
+        // Inside a row that is a button itself.
+        <span role="img" className={className} data-state={state || 'unknown'} aria-label={title}>
+          {content}
+        </span>
+      ) : (
+        <button type="button" className={className} data-state={state || 'unknown'} aria-label={title} onClick={open}>
+          {content}
+        </button>
+      )}
     </HoverCard>
   )
 }

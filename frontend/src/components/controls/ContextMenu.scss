@@ -57,6 +57,14 @@
   }
 }
 
+.context-menu-item > .context-menu-more {
+  margin-left: auto;
+}
+
+.context-menu-item[aria-expanded='true'] {
+  background: var(--hover);
+}
+
 .context-menu-item-destructive {
   color: var(--danger);
 }

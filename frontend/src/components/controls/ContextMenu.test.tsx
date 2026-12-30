@@ -64,4 +64,31 @@ describe('ContextMenu from the keyboard', () => {
 
     expect(onPick).toHaveBeenCalled()
   })
+
+  it('closes on Tab rather than leaving the menu open behind the focus', async () => {
+    const user = userEvent.setup()
+    render(<Opener />)
+
+    screen.getByRole('button', { name: 'Open' }).focus()
+    await user.keyboard('{Enter}')
+    await user.tab()
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus()
+  })
+
+  it('goes into a menu inside it and back with the arrow keys', async () => {
+    const onPick = vi.fn()
+    const user = userEvent.setup()
+    const items = [{ label: 'More', items: [{ label: 'Inner', onClick: onPick }] }]
+    render(<ContextMenu state={{ x: 0, y: 0, items }} onClose={vi.fn()} />)
+
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('menuitem', { name: 'Inner' })).toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('menuitem', { name: 'More' })).toHaveFocus()
+    expect(screen.queryByRole('menuitem', { name: 'Inner' })).not.toBeInTheDocument()
+    await user.keyboard('{Enter}{Enter}')
+    expect(onPick).toHaveBeenCalledOnce()
+  })
 })

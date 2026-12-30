@@ -172,6 +172,11 @@ function SettingsPanel({
         </nav>
         <div ref={body} className="settings-body">
           {error && <p className="settings-error">{error}</p>}
+          {values.policyError && (
+            <p className="settings-error" role="alert">
+              The organization policy can’t be read, so its limits aren’t in effect. {values.policyError}
+            </p>
+          )}
 
           <SettingsSectionContext.Provider value={section}>
             <SettingsGroup title="Appearance">
