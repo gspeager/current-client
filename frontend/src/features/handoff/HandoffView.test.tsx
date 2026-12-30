@@ -119,6 +119,8 @@ it('opens Files from how much is read', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(within(files).getByRole('button', { name: 'Refresh' }).closest('.read-through-toolbar')).not.toBeNull()
   expect(files.querySelector('.modal-in-place-header')).toBeNull()
+  const views = within(screen.getByRole('navigation', { name: 'Handoff views' }))
+  expect(views.getByRole('button', { current: 'page' })).toHaveTextContent('Files')
 })
 
 it('shows only what is uncommitted, against the last commit, where the branch is checked out', async () => {

@@ -9,6 +9,8 @@ import {
 import { ModalInPlace } from '../../components/chrome/Modal'
 import LoadingLine from '../../components/chrome/LoadingLine'
 import SegmentedControl from '../../components/controls/SegmentedControl'
+import Tab from '../../components/controls/Tab'
+import { useSlidingMarker } from '../../components/controls/useSlidingMarker'
 import RefSelect, { useRefGroups } from '../../components/git/RefSelect'
 import { baseName } from '../../lib/paths'
 import type { ReadThroughOpening } from '../../lib/readThrough'
@@ -82,6 +84,7 @@ function HandoffView({
   const [chosen, setChosen] = useState<ReadThroughOpening | null>(null)
   const [target, setTarget] = useState('')
   const [view, setView] = useState<HandoffTabView>('summary')
+  const tabMarker = useSlidingMarker<HTMLElement>(view)
   const [chosenScope, setScope] = useState<HandoffScope>('branch')
   const [at, setAt] = useState<ReadThroughOpening['at']>(undefined)
   // A request from elsewhere takes over until something is chosen here again.
@@ -223,8 +226,14 @@ function HandoffView({
             ↑{standing.ahead} ↓{standing.behind}
           </span>
         )}
-        <SegmentedControl label="Handoff view" value={view} onChange={setView} options={VIEWS} />
       </div>
+      <nav ref={tabMarker} className="handoff-tabs" aria-label="Handoff views">
+        {VIEWS.map(({ value, label }) => (
+          <Tab key={value} active={view === value} onClick={() => setView(value)}>
+            {label}
+          </Tab>
+        ))}
+      </nav>
 
       <div className="handoff-body">
         {view === 'summary' &&

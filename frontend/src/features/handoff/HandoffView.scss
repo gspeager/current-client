@@ -14,17 +14,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: var(--border-line);
-
-  > :last-child {
-    margin-left: auto;
-  }
+  padding: var(--space-2) var(--space-3) 0;
 }
 
+.handoff-tabs {
+  isolation: isolate;
+  flex-shrink: 0;
+  display: flex;
+  height: var(--tab-bar);
+  // A tab's own padding makes up the rest of the toolbar's.
+  padding: 0 var(--space-1);
+  border-bottom: var(--border-line);
+  overflow: auto hidden;
+}
+
+// Beside the controls where there's room.
 .handoff-about {
-  flex-basis: 100%;
-  margin: 0;
+  order: 1;
+  margin: 0 0 0 auto;
   color: var(--ink-muted);
   font: var(--body-compact);
 }
