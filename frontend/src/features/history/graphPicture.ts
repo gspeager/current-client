@@ -2,7 +2,7 @@ import type { CommitInfo, GraphNode, IdentityInfo, RefInfo } from '@current-clie
 import { cut, textWidth, type Painter, type Picture } from '../../lib/picture'
 import { personColors } from '../../lib/personColor'
 import { shortSha } from '../../lib/text'
-import { GRAPH_LINE, graphShapes, LANE_WIDTH, lanesUsed } from './graphShapes'
+import { GRAPH_LINE, graphColumn, graphShapes, lanesUsed } from './graphShapes'
 import type { RowLaneColors } from './laneOwners'
 import { pairUpstreams } from './refPills'
 
@@ -33,6 +33,11 @@ export interface GraphPictureOptions {
   color: (color: string) => string
 }
 
+interface DrawnOptions extends GraphPictureOptions {
+  graph: number
+  laneWidth: number
+}
+
 const PAD = 12
 const GAP = 8
 const AUTHOR = 124
@@ -59,20 +64,26 @@ function pillColors(ref: RefInfo, currentBranch?: string): { ground: string; bor
 
 // The commit list as one picture: what's a small SVG and HTML for each row on screen.
 export function graphPicture(options: GraphPictureOptions): Picture {
-  const { rows, width, rowHeight } = options
-  const graph = lanesUsed(rows.flatMap((row) => row.node ?? [])) * LANE_WIDTH
+  const { rows, rowHeight } = options
+  const lanes = lanesUsed(rows.flatMap((row) => row.node ?? []))
+  const { laneWidth, width: onScreen } = graphColumn(lanes)
+  const graph = lanes * laneWidth
+  // On screen, more lanes than fit are cut off. Here they widen the picture.
+  const width = options.width + graph - onScreen
   return {
     width,
     height: rows.length * rowHeight,
     draw: (painter) =>
       rows.forEach((row, i) =>
-        painter.within(0, i * rowHeight, row.dimmed ? 0.4 : 1, () => drawRow(painter, row, graph, options)),
+        painter.within(0, i * rowHeight, row.dimmed ? 0.4 : 1, () =>
+          drawRow(painter, row, { ...options, width, graph, laneWidth }),
+        ),
       ),
   }
 }
 
-function drawRow(painter: Painter, row: GraphPictureRow, graph: number, options: GraphPictureOptions) {
-  const { width, rowHeight, names, color } = options
+function drawRow(painter: Painter, row: GraphPictureRow, options: DrawnOptions) {
+  const { width, graph, rowHeight, names, color } = options
   const baseline = rowHeight / 2 + 4
   if (row.node) drawGraph(painter, row, options)
   const right = width - PAD
@@ -107,9 +118,9 @@ function drawRow(painter: Painter, row: GraphPictureRow, graph: number, options:
   painter.text(right, baseline, row.time ?? '', { face: 'ui', color: quiet, align: 'right' })
 }
 
-function drawGraph(painter: Painter, row: GraphPictureRow, { rowHeight, laneColor, color }: GraphPictureOptions) {
+function drawGraph(painter: Painter, row: GraphPictureRow, { rowHeight, laneWidth, laneColor, color }: DrawnOptions) {
   const shapes = graphShapes(
-    { node: row.node!, rowHeight, colors: row.colors, head: row.head, dashed: !row.commit },
+    { node: row.node!, rowHeight, laneWidth, colors: row.colors, head: row.head, dashed: !row.commit },
     laneColor,
   )
   painter.within(PAD, 0, 1, () => {

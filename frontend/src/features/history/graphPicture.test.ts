@@ -131,6 +131,14 @@ describe('the saved graph', () => {
     expect(subjects.map((el) => Number(el.getAttribute('x')) > 138)).toEqual([true, true])
   })
 
+  it('widens for more lanes than fit on screen, so subjects keep their room', async () => {
+    const wide = { ...ROWS[2], node: node({ lane: 29, parentLanes: [29] }) }
+    const { svg, said } = await save(dark, { width: 600, rows: [ROWS[3], wide], laneColor: () => 'var(--person-1)' })
+    expect(said).toContain('Initial commit')
+    // 30 lanes of 12px, of which the list shows 154px.
+    expect(svg.documentElement.getAttribute('width')).toBe('806')
+  })
+
   it('counts branches there is no room for', async () => {
     const refs = Array.from({ length: 9 }, (_, i) => ref(`feature/number-${i}`, 'branch'))
     const { said } = await save(dark, { rows: [{ ...ROWS[1], head: false, refs }] })
