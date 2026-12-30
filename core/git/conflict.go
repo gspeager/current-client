@@ -335,6 +335,18 @@ func ContinueConflictOperation(ctx context.Context, repoPath string, op Conflict
 		Args: args,
 		Env:  []string{"GIT_EDITOR=true"},
 	})
+	if err == nil || op != ConflictCherryPick && op != ConflictRevert {
+		return err
+	}
+	dir, dirErr := GitDir(ctx, repoPath)
+	if dirErr != nil {
+		return err
+	}
+	err = skipEmpty(ctx, repoPath, dir, err)
+	if err != nil && conflictOperation(dir) == ConflictNone {
+		// The commits up to here stay: one of them is a conflict someone settled.
+		return errors.Join(err, quitSequence(context.WithoutCancel(ctx), repoPath, dir, string(op)))
+	}
 	return err
 }
 

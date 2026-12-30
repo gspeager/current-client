@@ -166,3 +166,90 @@ func TestRevertAllRevertsEachCommit(t *testing.T) {
 		t.Fatalf("a.txt = %q, want v1", got)
 	}
 }
+
+func TestCherryPickAllLeavesOutACommitTheBranchHas(t *testing.T) {
+	ctx := context.Background()
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "base.txt", "v1", "base")
+	gittest.Run(t, dir, "checkout", "-q", "-b", "topic")
+	for _, name := range []string{"a", "b", "c"} {
+		gittest.CommitFile(t, dir, name, "v1", name)
+	}
+	shas := strings.Fields(gittest.Run(t, dir, "rev-list", "--reverse", "-3", "HEAD"))
+	gittest.Run(t, dir, "checkout", "-q", "main")
+	gittest.CommitFile(t, dir, "b", "v1", "b already")
+
+	if err := CherryPickAll(ctx, dir, shas); err != nil {
+		t.Fatalf("CherryPickAll: %v", err)
+	}
+	if got := gittest.Run(t, dir, "log", "-3", "--pretty=%s"); got != "c\na\nb already" {
+		t.Fatalf("subjects = %q, want a and c applied", got)
+	}
+	if err := CherryPickAll(ctx, dir, shas); err == nil {
+		t.Error("applying nothing reported success")
+	}
+	if op, _ := OperationInProgress(ctx, dir); op != ConflictNone {
+		t.Errorf("operation = %q, want none left", op)
+	}
+}
+
+func TestCherryPickAllAppliesNoneWhenOneIsBlocked(t *testing.T) {
+	ctx := context.Background()
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "b", "v1", "base")
+	gittest.Run(t, dir, "checkout", "-q", "-b", "topic")
+	gittest.CommitFile(t, dir, "a", "v1", "a")
+	gittest.CommitFile(t, dir, "b", "v2", "b")
+	shas := strings.Fields(gittest.Run(t, dir, "rev-list", "--reverse", "-2", "HEAD"))
+	gittest.Run(t, dir, "checkout", "-q", "main")
+	gittest.WriteFile(t, dir, "b", "mine")
+
+	if err := CherryPickAll(ctx, dir, shas); err == nil {
+		t.Fatal("CherryPickAll reported success over an uncommitted change")
+	}
+	if got := gittest.Run(t, dir, "log", "--pretty=%s"); got != "base" {
+		t.Errorf("subjects = %q, want none of the range", got)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "b")); string(got) != "mine" {
+		t.Errorf("b = %q, want the uncommitted change kept", got)
+	}
+	gittest.Run(t, dir, "checkout", "--", "b")
+	if err := CherryPickAll(ctx, dir, shas); err != nil {
+		t.Errorf("the next try is blocked: %v", err)
+	}
+}
+
+func TestContinuingARangeGoesPastEmptyCommitsAndLeavesNothingBehindWhenBlocked(t *testing.T) {
+	ctx := context.Background()
+	for _, blocked := range []bool{false, true} {
+		dir := initConflictRepo(t)
+		gittest.Run(t, dir, "checkout", "-q", "theirs")
+		gittest.CommitFile(t, dir, "has.txt", "v1", "has")
+		gittest.CommitFile(t, dir, "later.txt", "v1", "later")
+		shas := strings.Fields(gittest.Run(t, dir, "rev-list", "--reverse", "-3", "HEAD"))
+		gittest.Run(t, dir, "checkout", "-q", "main")
+		gittest.CommitFile(t, dir, "has.txt", "v1", "has already")
+		if err := CherryPickAll(ctx, dir, shas); err != nil {
+			t.Fatal(err)
+		}
+		gittest.Run(t, dir, "checkout", "--theirs", ".")
+		gittest.Run(t, dir, "add", ".")
+		if blocked {
+			gittest.WriteFile(t, dir, "later.txt", "mine")
+		}
+		err := ContinueWithMessage(ctx, dir, ConflictCherryPick, "settled")
+		if (err != nil) != blocked {
+			t.Fatalf("blocked %v: ContinueWithMessage: %v", blocked, err)
+		}
+		want := "later\nsettled"
+		if blocked {
+			want = "settled\nhas already"
+		}
+		if got := gittest.Run(t, dir, "log", "-2", "--pretty=%s"); got != want {
+			t.Errorf("blocked %v: subjects = %q, want %q", blocked, got, want)
+		}
+		if _, err := os.Stat(filepath.Join(dir, ".git", "sequencer")); !os.IsNotExist(err) {
+			t.Errorf("blocked %v: Git still has commits waiting, which blocks the next range", blocked)
+		}
+	}
+}
