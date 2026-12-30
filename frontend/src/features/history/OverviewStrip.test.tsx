@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { giveElementsLayout } from '../../test/bindings'
 import OverviewStrip from './OverviewStrip'
 
@@ -15,7 +16,7 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0 } as DOMRect)
 })
 
-const strip = () => screen.getByRole('img', { name: 'Commit activity over time' })
+const strip = () => screen.getByRole('slider', { name: 'Commit activity' })
 
 describe('OverviewStrip', () => {
   it('jumps to the newest commit on the nearest day with commits', () => {
@@ -54,15 +55,28 @@ describe('OverviewStrip', () => {
     expect(fills('tag')).toEqual(['var(--person-5)'])
   })
 
-  it('draws activity as an open line, not a filled area', () => {
-    const { container } = render(<OverviewStrip days={days} markers={[]} visible={null} onJump={vi.fn()} />)
-    const path = container.querySelector('.overview-strip-line')?.getAttribute('d') ?? ''
-    expect(path).toMatch(/^M0 /)
-    expect(path).toContain('C')
-    expect(path).not.toContain('Z')
+  it('moves by day from the keyboard and goes there on Enter', async () => {
+    const onJump = vi.fn()
+    render(<OverviewStrip days={days} markers={[]} visible={null} onJump={onJump} />)
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(strip()).toHaveAttribute('aria-valuetext', expect.stringContaining('5 commits'))
+    expect(onJump).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Home}{Enter}')
+    expect(onJump).toHaveBeenCalledWith(8)
   })
 
-  it('keeps refs in short rows under the line, and HEAD and matches full height', () => {
+  it('names the refs under the pointer', () => {
+    const markers = [{ kind: 'tag', name: 'v1', date: iso('2026-01-11') }]
+    const { container } = render(<OverviewStrip days={days} markers={markers} visible={null} onJump={vi.fn()} />)
+    const tick = Number(container.querySelector('[data-marker="tag"]')?.getAttribute('x'))
+    fireEvent.mouseMove(strip(), { clientX: tick })
+    expect(screen.getByText(/v1/)).toBeInTheDocument()
+    fireEvent.mouseMove(strip(), { clientX: tick + 100 })
+    expect(screen.queryByText(/v1/)).not.toBeInTheDocument()
+  })
+
+  it('keeps refs in short rows under the bars, and HEAD and matches full height', () => {
     const markers = [
       { kind: 'head', name: 'HEAD', date: iso('2026-01-20') },
       { kind: 'match', name: 'found', date: iso('2026-01-11') },
@@ -76,8 +90,8 @@ describe('OverviewStrip', () => {
       return { y: Number(tick?.getAttribute('y')), height: Number(tick?.getAttribute('height')) }
     }
 
-    expect(box('head')).toEqual({ y: 0, height: 44 })
-    expect(box('match')).toEqual({ y: 0, height: 44 })
+    expect(box('head')).toEqual({ y: 15, height: 29 })
+    expect(box('match')).toEqual({ y: 15, height: 29 })
     expect(box('branch')).toEqual({ y: 32, height: 4 })
     expect(box('tag')).toEqual({ y: 38, height: 4 })
     expect(box('stash')).toEqual({ y: 38, height: 4 })

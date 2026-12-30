@@ -16,6 +16,7 @@ interface WelcomeScreenProps {
   // Absent in an app that embeds Current Client without the guide.
   onOpenGuide?: () => void
   onOpenShortcuts: () => void
+  onOpenNetwork: () => void
   accessory?: ReactNode
   notice?: ReactNode
   children?: ReactNode
@@ -30,6 +31,7 @@ function WelcomeScreen({
   onOpenSettings,
   onOpenGuide,
   onOpenShortcuts,
+  onOpenNetwork,
   accessory,
   notice,
   children,
@@ -70,6 +72,9 @@ function WelcomeScreen({
                 User guide
               </button>
             )}
+            <button type="button" onClick={onOpenNetwork}>
+              Network settings
+            </button>
             <button type="button" onClick={onOpenShortcuts}>
               Keyboard shortcuts
             </button>

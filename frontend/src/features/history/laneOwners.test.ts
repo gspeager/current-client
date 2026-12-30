@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GraphNode, RefInfo } from '@current-client-bindings/app'
-import { assignLaneColors, ownerBranch } from './laneOwners'
+import { assignLaneColors, laneNeighbors, ownerBranch } from './laneOwners'
 
 const node = (sha: string, lane: number, parentLanes: number[], convergingLanes: number[] = []) =>
   ({ sha, lane, parentLanes, convergingLanes, passThrough: [], hasChild: false }) as unknown as GraphNode
@@ -62,9 +62,36 @@ describe('assignLaneColors', () => {
     expect(rows.slice(2).map((r) => r.after.get(0))).toEqual(['branch:main', 'branch:main', 'branch:main'])
   })
 
+  it("draws a merge's side line in the color of the branch it leads down to", () => {
+    const refs: Record<string, RefInfo[]> = { b: [ref('branch', 'merged')] }
+    const rows = assignLaneColors(
+      [node('a', 0, [0, 1]), node('b', 1, [1])],
+      (sha) => refs[sha],
+      undefined,
+      branchColor,
+      laneColor,
+    )
+    expect(rows[0].after.get(1)).toBe('branch:merged')
+  })
+
   it('falls back to the lane position for a lane with no tip', () => {
     const rows = assignLaneColors([node('a', 0, [0, 2])], () => undefined, undefined, branchColor, laneColor)
     expect(rows[0].node).toBe('lane:0')
     expect(rows[0].after.get(2)).toBe('lane:2')
+  })
+})
+
+describe('laneNeighbors', () => {
+  it('pairs branches on adjacent lanes, with null for HEAD', () => {
+    const refs: Record<string, RefInfo[]> = {
+      a: [ref('branch', 'cur')],
+      b: [ref('branch', 'x')],
+      c: [ref('branch', 'y')],
+    }
+    const nodes = [node('a', 0, [0]), node('b', 1, [1]), node('c', 2, [2])]
+    expect(laneNeighbors(nodes, (sha) => refs[sha], 'cur')).toEqual([
+      ['x', 'y'],
+      ['x', null],
+    ])
   })
 })

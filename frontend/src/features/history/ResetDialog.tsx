@@ -20,16 +20,16 @@ interface ResetDialogProps {
 }
 
 const MODES: { mode: ResetMode; label: string; effect: string }[] = [
-  { mode: 'soft', label: 'Soft', effect: 'Their changes stay staged.' },
+  { mode: 'soft', label: 'Soft', effect: 'The commits’ changes stay staged.' },
   {
     mode: 'mixed',
     label: 'Mixed',
-    effect: 'Their changes stay in the working tree, unstaged.',
+    effect: 'The commits’ changes stay in the working tree, unstaged.',
   },
   {
     mode: 'hard',
     label: 'Hard',
-    effect: 'Their changes are discarded, along with any uncommitted work. A snapshot goes to Recover first.',
+    effect: 'The commits’ changes are discarded, along with any uncommitted work. A snapshot goes to Recover first.',
   },
 ]
 
@@ -59,12 +59,14 @@ function ResetDialog({ repoPath, commit, onClose, onReset }: ResetDialogProps) {
     <Modal title={`Reset to ${sha}`} onClose={onClose} className="dialog-panel reset-dialog">
       <div className="dialog-body">
         <p className="dialog-message">
-          {branch} moves to {sha} <span className="reset-dialog-subject">{commit.subject}</span>.
+          <span className="dialog-result">{branch}</span> moves to <span className="dialog-result">{sha}</span>{' '}
+          <span className="reset-dialog-subject">{commit.subject}</span>.
         </p>
         {leaving && leaving.length > 0 && (
           <section className="reset-dialog-leaving" aria-label="Commits that leave the branch">
             <h3>
-              {plural(leaving.length, 'commit')} {leaving.length === 1 ? 'leaves' : 'leave'} {branch}
+              {plural(leaving.length, 'commit')} {leaving.length === 1 ? 'leaves' : 'leave'}{' '}
+              <span className="dialog-result">{branch}</span>
             </h3>
             <ul>
               {leaving.slice(0, LISTED).map((c) => (

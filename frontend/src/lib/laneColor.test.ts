@@ -1,7 +1,15 @@
 import { createElement, type ReactNode } from 'react'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { LANE_THEMES, LaneThemeContext, branchColor, laneColor, toLaneThemeName, useLaneColors } from './laneColor'
+import {
+  LANE_THEMES,
+  LaneThemeContext,
+  assignLaneSlots,
+  branchColor,
+  laneColor,
+  toLaneThemeName,
+  useLaneColors,
+} from './laneColor'
 import { contrast, themeTokens, tokenOf } from '../test/themeTokens'
 
 describe('laneColor', () => {
@@ -33,6 +41,17 @@ describe('branchColor', () => {
     const color = branchColor('default', 'feature/x', false)
     expect(branchColor('default', 'feature/x', false)).toBe(color)
     expect(LANE_THEMES.default).toContain(color)
+  })
+})
+
+describe('assignLaneSlots', () => {
+  it('gives branches drawn side by side different colors, whatever their names', () => {
+    const names = Array.from({ length: 30 }, (_, i) => `branch-${i}`)
+    const neighbors = names.slice(1).map((name, i): [string, string | null] => [names[i], name])
+    const slots = assignLaneSlots(names, [...neighbors, ['branch-4', null]])
+    for (const [a, b] of neighbors) expect(slots.get(a), `${a} ${b}`).not.toBe(slots.get(b!))
+    // --person-3 is close to HEAD's blue.
+    expect(LANE_THEMES.default[1 + slots.get('branch-4')!]).not.toBe('var(--person-3)')
   })
 })
 

@@ -26,7 +26,7 @@ import { appPaletteActions } from './features/shell/appPaletteActions'
 import { useNavigation } from './features/shell/useNavigation'
 import { useWorkspaceActions } from './features/shell/useWorkspaceActions'
 import type { ActionResult } from './lib/actionResult'
-import { assignLaneSlots, toLaneThemeName } from './lib/laneColor'
+import { assignLaneSlots, toLaneThemeName, type LaneNeighbors } from './lib/laneColor'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
 import {
@@ -443,7 +443,15 @@ function App({
     'handoff',
     'changelog',
   ]
-  const laneSlots = useMemo(() => assignLaneSlots((localBranches ?? []).map((b) => b.name)), [localBranches])
+  const [laneNeighbors, setLaneNeighbors] = useState<LaneNeighbors>([])
+  const laneSlots = useMemo(
+    () =>
+      assignLaneSlots(
+        (localBranches ?? []).map((b) => b.name),
+        laneNeighbors,
+      ),
+    [localBranches, laneNeighbors],
+  )
   const activeTab =
     (rememberedTab === 'changes' && !changesLabel) ||
     (rememberedTab === 'issues' && !issuesOn) ||
@@ -634,6 +642,7 @@ function App({
         onOpenSettings={() => openSettings()}
         onOpenGuide={prefs.hasGuide ? () => void PlatformService.OpenGuide() : undefined}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenNetwork={() => openSettings('Network')}
         accessory={headerAccessory}
         notice={resetNotice}
       >
@@ -910,6 +919,7 @@ function App({
                     remember({ selectedCommitSha: sha, selectedRangeEnd: rangeEnd })
                   }
                   currentBranch={currentBranch}
+                  onLaneNeighbors={setLaneNeighbors}
                 />
               </KeepAlive>
               {changesLabel && (

@@ -78,7 +78,7 @@ describe('useCommitActions', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset to here…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Reset to abc1234' })
-    expect(await within(dialog).findByText(/main moves to abc1234/)).toBeInTheDocument()
+    await vi.waitFor(() => expect(dialog).toHaveTextContent('main moves to abc1234'))
     expect(within(dialog).getByRole('radio', { name: /Mixed/ })).toBeChecked()
     expect(within(dialog).getByText('git reset --soft abc1234')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Reset (mixed)' })).toHaveClass('dialog-button-primary')

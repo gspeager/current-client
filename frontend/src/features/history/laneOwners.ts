@@ -1,4 +1,5 @@
 import type { GraphNode, RefInfo } from '@current-client-bindings/app'
+import type { LaneNeighbors } from '../../lib/laneColor'
 
 export interface RowLaneColors {
   before: Map<number, string>
@@ -32,7 +33,20 @@ export function assignLaneColors(
 ): RowLaneColors[] {
   const owners = new Map<number, string>()
   const trunkLanes = new Set<number>()
-  return nodes.map((node) => {
+  // By position, past any color already on a lane beside it.
+  const unowned = (lane: number) => {
+    const beside = [owners.get(lane - 1), owners.get(lane + 1)]
+    return [0, 1, 2].map((i) => laneColor(lane + i)).find((color) => !beside.includes(color)) ?? laneColor(lane)
+  }
+  // A merge's side line has the color of the branch it leads down to, where its tip is next on the lane.
+  const nextOwner = (from: number, lane: number) => {
+    for (let i = from + 1; i < nodes.length; i++) {
+      if (nodes[i].lane !== lane) continue
+      const owner = ownerBranch(refsFor(nodes[i].sha) ?? [], currentBranch)
+      return owner ? branchColor(owner, owner === currentBranch) : undefined
+    }
+  }
+  return nodes.map((node, index) => {
     const before = new Map(owners)
     const owner = ownerBranch(refsFor(node.sha) ?? [], currentBranch)
     const ownerColor = owner ? branchColor(owner, owner === currentBranch) : undefined
@@ -41,7 +55,7 @@ export function assignLaneColors(
     const line =
       trunkLane !== undefined && !isTrunkTip
         ? owners.get(trunkLane)!
-        : (ownerColor ?? owners.get(node.lane) ?? laneColor(node.lane))
+        : (ownerColor ?? owners.get(node.lane) ?? unowned(node.lane))
     node.convergingLanes.forEach((lane) => {
       owners.delete(lane)
       trunkLanes.delete(lane)
@@ -50,8 +64,36 @@ export function assignLaneColors(
     if ((isTrunkTip || trunkLane !== undefined) && node.parentLanes.length > 0) trunkLanes.add(node.lane)
     else trunkLanes.delete(node.lane)
     for (const lane of node.parentLanes) {
-      if (!owners.has(lane)) owners.set(lane, laneColor(lane))
+      if (!owners.has(lane)) owners.set(lane, nextOwner(index, lane) ?? unowned(lane))
     }
     return { before, after: new Map(owners), node: ownerColor ?? line }
   })
+}
+
+// The branches whose lines run side by side anywhere in the graph.
+export function laneNeighbors(
+  nodes: GraphNode[],
+  refsFor: (sha: string) => RefInfo[] | undefined,
+  currentBranch: string | undefined,
+): LaneNeighbors {
+  const pairs = new Map<string, [string, string | null]>()
+  const rows = assignLaneColors(
+    nodes,
+    refsFor,
+    currentBranch,
+    (name, isCurrent) => (isCurrent ? 'head' : `branch:${name}`),
+    () => '',
+  )
+  for (const { before, after } of rows) {
+    for (const lanes of [before, after]) {
+      for (const [lane, left] of lanes) {
+        const right = lanes.get(lane + 1)
+        if (!left || !right || left === right) continue
+        const [a, b] = [left, right].sort()
+        const nameOf = (owner: string) => owner.slice('branch:'.length)
+        pairs.set(`${a} ${b}`, [nameOf(a), b === 'head' ? null : nameOf(b)])
+      }
+    }
+  }
+  return [...pairs.keys()].sort().map((key) => pairs.get(key)!)
 }

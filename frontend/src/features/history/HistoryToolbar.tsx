@@ -64,12 +64,16 @@ function HistoryToolbar({
         <input
           className="history-toolbar-search"
           type="search"
-          placeholder="Search commits, or author: type: since:"
-          title="Search by subject, author or hash. Filter with author:, type:, since: and until:, such as author:maya since:7d"
+          placeholder="Search commits"
+          aria-describedby="history-search-hint"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           onKeyDown={arrowIntoList}
         />
+        <p id="history-search-hint" className="history-toolbar-search-hint">
+          Subject, author or hash. Narrow with <code>author:</code> <code>type:</code> <code>since:</code>{' '}
+          <code>until:</code>, such as <code>author:maya since:7d</code>
+        </p>
       </div>
       <select
         className="history-toolbar-filter"

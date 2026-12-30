@@ -222,6 +222,7 @@
 <li>The commits run along one branch. A merge among them counts with everything it brought in. Commits on separate branches, or one that came in through a merge, can&#39;t be an end of the range, and the inspector says why.</li>
 <li>Commits from other branches that are listed between the two aren&#39;t part of it, and aren&#39;t highlighted.</li>
 <li><strong>Copy hashes</strong>, in the inspector and in the right-click menu, copies every commit&#39;s hash, the newest first.</li>
+<li><strong>Cherry-pick 3 commits</strong> and <strong>Revert 3 commits</strong>, in the right-click menu, act on the whole run, one new commit for each. If one conflicts, continuing goes on with the rest. They&#39;re off for a run with a merge in it.</li>
 </ul>
 <p>A plain click or arrow key goes back to one commit.</p>
 <h2 id="links-to-issues-and-pull-requests">Links to issues and pull requests</h2>
@@ -232,8 +233,8 @@
 <p>Keep a note on a commit, branch, tag or changed file: why something was left that way, or what to check next time. Choose <strong>Add note…</strong> from its context menu. A small note mark appears beside it, showing the text on hover and opening it on a click.</p>
 <p><strong>Go to anything</strong> searches your notes, and <strong>Notes</strong> there lists every note in the repository. If what a note was on is gone, such as a commit a rebase replaced or a deleted branch, the note stays and is marked <strong>Gone</strong> in that list. Notes are plain text and stay on this computer, in the app&#39;s own file, so they&#39;re never pushed or shared. Removing a repository from the recent list keeps them.</p>
 <h2 id="overview-strip">Overview strip</h2>
-<p>The band above the graph shows when work happened: a line of commits per day across everything the graph lists, following its branch filter and <strong>First parent only</strong>. Short ticks under the line mark branches in their lane colors, tags in violet and stashes in amber. Full-height lines mark <code>HEAD</code> (in blue) and search matches (in amber), and a blue band shows the part on screen.</p>
-<p>Click a point to jump to the nearest commit on that date, even far past what has loaded.</p>
+<p>The band above the graph shows when work happened: bars for how many commits were made, over everything the graph lists, following its branch filter and <strong>First parent only</strong>. Short ticks under the bars mark branches in their lane colors, tags in violet and stashes in amber. Full-height lines mark <code>HEAD</code> (in blue) and search matches (in amber), and a blue band shows the part on screen.</p>
+<p>Point at it for a date, its commits and the branches and tags there. Click to jump to the nearest commit, even far past what has loaded. From the keyboard, the arrow keys move by day and <kbd>Enter</kbd> goes there.</p>
 <h2 id="tidy-up-history">Tidy up history</h2>
 <p>Tidy a branch before sharing it, with no terminal or editor. Open <strong>Tidy up history (interactive rebase)…</strong> from the current branch&#39;s menu or Go to anything. The list shows the branch&#39;s commits, oldest first: since its upstream if it has unpushed work, otherwise since the default branch.</p>
 <ul>

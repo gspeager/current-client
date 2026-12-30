@@ -128,3 +128,41 @@ func TestCherryPickAppliesAMergeCommit(t *testing.T) {
 		t.Fatalf("cherry-picked commit has parents %v, want a single-parent commit", parents)
 	}
 }
+
+func TestCherryPickAllContinuesWithTheRestAfterAConflict(t *testing.T) {
+	ctx := context.Background()
+	dir := initConflictRepo(t)
+	gittest.Run(t, dir, "checkout", "-q", "theirs")
+	gittest.CommitFile(t, dir, "later.txt", "v1", "later")
+	first, second := gittest.Run(t, dir, "rev-parse", "theirs~1"), gittest.Run(t, dir, "rev-parse", "theirs")
+	gittest.Run(t, dir, "checkout", "-q", "main")
+
+	if err := CherryPickAll(ctx, dir, []string{first, second}); err != nil {
+		t.Fatalf("CherryPickAll stopped on conflicts: %v, want no error", err)
+	}
+	if op, _ := OperationInProgress(ctx, dir); op != ConflictCherryPick {
+		t.Fatalf("operation = %q, want a cherry-pick in progress", op)
+	}
+	gittest.Run(t, dir, "checkout", "--theirs", ".")
+	gittest.Run(t, dir, "add", ".")
+	if err := ContinueWithMessage(ctx, dir, ConflictCherryPick, "settled"); err != nil {
+		t.Fatalf("ContinueWithMessage: %v", err)
+	}
+	if got := gittest.Run(t, dir, "log", "-2", "--pretty=%s"); got != "later\nsettled" {
+		t.Fatalf("subjects = %q, want the rest applied after the settled commit", got)
+	}
+}
+
+func TestRevertAllRevertsEachCommit(t *testing.T) {
+	dir := gittest.InitRepo(t)
+	gittest.CommitFile(t, dir, "a.txt", "v1", "one")
+	gittest.CommitFile(t, dir, "a.txt", "v2", "two")
+	gittest.CommitFile(t, dir, "a.txt", "v3", "three")
+	shas := strings.Fields(gittest.Run(t, dir, "rev-list", "-2", "HEAD"))
+	if err := RevertAll(context.Background(), dir, shas); err != nil {
+		t.Fatalf("RevertAll: %v", err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(got) != "v1" {
+		t.Fatalf("a.txt = %q, want v1", got)
+	}
+}

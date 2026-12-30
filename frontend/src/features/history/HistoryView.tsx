@@ -26,10 +26,11 @@ import { useCommitActions } from './useCommitActions'
 import { useCommitGraph } from './useCommitGraph'
 import { withWorkingTrees, type WorkingTree } from './workingTrees'
 import { graphColumn } from './graphShapes'
-import { assignLaneColors, withoutRemote } from './laneOwners'
+import { assignLaneColors, laneNeighbors, withoutRemote } from './laneOwners'
 import type { GraphPictureOptions, GraphPictureRow } from './graphPicture'
 import SaveGraphDialog, { MOST_ROWS } from './SaveGraphDialog'
-import { useLaneColors } from '../../lib/laneColor'
+import { useLaneColors, type LaneNeighbors } from '../../lib/laneColor'
+import { useLaneCount } from './useLaneCount'
 import { useRovingRows } from '../../lib/useRovingRows'
 import { useResizableWidth } from '../../lib/useResizableWidth'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
@@ -84,6 +85,8 @@ interface HistoryViewProps {
   onTopShaChange?: (sha: string) => void
   onSelectedShaChange?: (sha: string | null, rangeEnd: string | null) => void
   currentBranch?: string
+  // The branches drawn side by side, which get different colors app-wide.
+  onLaneNeighbors?: (neighbors: LaneNeighbors) => void
 }
 
 const NO_WORKTREES: WorktreeChanges[] = []
@@ -116,6 +119,7 @@ function HistoryView({
   onTopShaChange,
   onSelectedShaChange,
   currentBranch,
+  onLaneNeighbors,
 }: HistoryViewProps) {
   const { data: localBranches } = useAsyncData(() => BranchService.ListLocal(repoPath), [repoPath])
   const branches = useMemo(() => localBranches?.map((b) => b.name), [localBranches])
@@ -158,16 +162,24 @@ function HistoryView({
   const refsBySha = useRefBadges(repoPath)
   const rowHeight = commitRowHeight(useDensity())
   const { branchColor, laneColor } = useLaneColors()
-  const colorsOf = useMemo(() => {
+  const refsFor = useMemo(() => {
     const others = new Map(trees.filter((tree) => tree.path).map((tree) => [tree.id, tree]))
-    const refsFor = (sha: string) => {
+    return (sha: string) => {
       const tree = others.get(sha)
       if (tree?.branch) return [{ kind: 'branch', name: tree.branch, sha }]
       return refsBySha.get(tree?.parent ?? sha)
     }
+  }, [trees, refsBySha])
+  const colorsOf = useMemo(() => {
     const colors = assignLaneColors(nodes, refsFor, currentBranch, branchColor, laneColor)
     return new Map(nodes.map((node, i) => [node.sha, colors[i]]))
-  }, [nodes, trees, refsBySha, currentBranch, branchColor, laneColor])
+  }, [nodes, refsFor, currentBranch, branchColor, laneColor])
+  const neighbors = useStableValue(
+    useMemo(() => laneNeighbors(nodes, refsFor, currentBranch), [nodes, refsFor, currentBranch]),
+  )
+  useEffect(() => {
+    if (nodes.length > 0) onLaneNeighbors?.(neighbors)
+  }, [neighbors, nodes.length, onLaneNeighbors])
   const hostLinks = useHostLinks(repoPath)
   // History remounts on every ref move, so the repository path is the only key.
   const changes = useBranchChanges(repoPath)
@@ -312,6 +324,9 @@ function HistoryView({
     selectOnMove: '.commit-row:not(.commit-row-working)',
     scrollToEdge: (edge) => virtualizer.scrollToIndex(edge === 'first' ? 0 : items.length - 1),
   })
+  const laneCount = useLaneCount(
+    virtualItems.flatMap((row) => nodeOf.get(items[row.index].commit?.sha ?? items[row.index].tree!.id) ?? []),
+  )
   const deployedAt = useDeploymentsBySha(repoPath)
   const shownCommits = virtualItems.flatMap((row) => items[row.index].commit ?? [])
   const ciMarks = useCIStatus(
@@ -371,8 +386,6 @@ function HistoryView({
   if (commits.length === 0 && !loading && !filtered) {
     return <p className="history-empty-state">No commits.</p>
   }
-
-  const laneCount = nodes.reduce((max, n) => Math.max(max, n.lane + 1, ...n.passThrough.map((l) => l + 1)), 1)
 
   // Copies the visible, filtered rows rather than a fresh git log --graph.
   const copyAsciiGraph = () => {
@@ -449,7 +462,18 @@ function HistoryView({
       const hashes = read.commits.map((c) => c.sha).join('\n')
       setContextMenu({
         ...menuAnchor(e),
-        items: [{ label: 'Copy hashes', onClick: () => void navigator.clipboard.writeText(hashes) }],
+        items: [
+          ...commitActions.actionsForRange(read.commits).map((a) => ({
+            label: a.label,
+            onClick: a.run,
+            disabled: a.disabled,
+          })),
+          {
+            label: 'Copy hashes',
+            separatorBefore: true,
+            onClick: () => void navigator.clipboard.writeText(hashes),
+          },
+        ],
       })
       return
     }

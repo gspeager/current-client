@@ -650,7 +650,11 @@ describe('HistoryView', () => {
       await panel().findByText('3 commits')
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
       fireEvent.contextMenu(row(/^Second/))
-      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Copy hashes'])
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Cherry-pick 3 commits',
+        'Revert 3 commits',
+        'Copy hashes',
+      ])
       await userEvent.click(screen.getByRole('menuitem', { name: 'Copy hashes' }))
       expect(writeText).toHaveBeenCalledWith([sha(3), sha(2), sha(1)].join('\n'))
 
@@ -693,7 +697,7 @@ describe('HistoryView', () => {
     expect(document.querySelector('.history-inspector')).not.toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'History' }))
-    expect(screen.getByPlaceholderText('Search commits, or author: type: since:')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search commits')).toBeInTheDocument()
   })
 
   it("counts the branch's review threads on the commit's files, as they are at that commit", async () => {
@@ -905,7 +909,7 @@ describe('HistoryView branch filter', () => {
     })
     renderHistory()
 
-    const strip = await screen.findByRole('img', { name: 'Commit activity over time' })
+    const strip = await screen.findByRole('slider', { name: 'Commit activity' })
     vi.spyOn(strip, 'getBoundingClientRect').mockReturnValue({ left: 0 } as DOMRect)
     const scroller = document.querySelector('.history-scroll') as HTMLElement
     const scrollTo = vi.fn()

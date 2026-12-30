@@ -24,6 +24,11 @@ export function laneColor(theme: LaneThemeName, lane: number): string {
 
 const TRUNK_NAMES = new Set(['main', 'master', 'trunk'])
 const SLOTS = LANE_THEMES.default.length - 1
+// --person-3, close to the accent.
+const BLUE_SLOT = 2
+
+// Pairs of branches on adjacent lanes; null is HEAD's.
+export type LaneNeighbors = [string, string | null][]
 
 function nameHash(name: string): number {
   let hash = 0
@@ -35,17 +40,19 @@ function nameHash(name: string): number {
 
 // Spreads a repository's branches across the colors: each, in name order,
 // takes its hashed color unless another color is less used. Stable for a given
-// set of names, and a new branch moves few others.
-export function assignLaneSlots(names: string[]): Map<string, number> {
+// set of names, and a new branch moves few others. Branches drawn side by side
+// in the graph get different colors; next to HEAD's, so does the blue one.
+export function assignLaneSlots(names: string[], neighbors: LaneNeighbors = []): Map<string, number> {
+  const beside = (name: string) => neighbors.flatMap(([a, b]) => (a === name ? [b] : b === name ? [a] : []))
   const uses = new Array<number>(SLOTS).fill(0)
   const slots = new Map<string, number>()
-  for (const name of [...names].filter((n) => !TRUNK_NAMES.has(n)).sort()) {
+  const drawn = neighbors.flat().filter((n): n is string => n !== null)
+  for (const name of [...new Set([...names, ...drawn])].filter((n) => !TRUNK_NAMES.has(n)).sort()) {
+    const taken = new Set(beside(name).map((other) => (other === null ? BLUE_SLOT : slots.get(other))))
     const start = nameHash(name) % SLOTS
-    let best = start
-    for (let i = 0; i < SLOTS; i++) {
-      const slot = (start + i) % SLOTS
-      if (uses[slot] < uses[best]) best = slot
-    }
+    const order = Array.from({ length: SLOTS }, (_, i) => (start + i) % SLOTS)
+    const free = order.filter((slot) => !taken.has(slot))
+    const best = (free.length > 0 ? free : order).reduce((a, b) => (uses[b] < uses[a] ? b : a))
     uses[best]++
     slots.set(name, best)
   }

@@ -28,6 +28,35 @@
   @include patterns.search-field;
 }
 
+.history-toolbar-search-hint {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: var(--z-overlay);
+  display: none;
+  width: max-content;
+  max-width: 420px;
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--surface-raised);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
+  pointer-events: none;
+
+  code {
+    color: var(--ink);
+    font: var(--mono-sm);
+  }
+
+  // Until typing starts.
+  .history-toolbar-search:focus:placeholder-shown ~ & {
+    display: block;
+  }
+}
+
 .history-toolbar-filter {
   flex-shrink: 0;
   min-width: 0;

@@ -21,6 +21,7 @@ import { suggestedPatchFilename } from '../../lib/patchFilename'
 import { useDialogs } from '../../lib/useDialogs'
 import ResetDialog, { type ResetMode } from './ResetDialog'
 import { hostLogo } from '../../components/git/hostLogos'
+import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
 
 export interface CommitAction {
@@ -140,6 +141,25 @@ export function useCommitActions(repoPath: string, onChanged?: () => void, hostL
       : []),
   ]
 
+  // Newest first, as History lists them. Git can't pick a merge along with other commits.
+  const actionsForRange = (commits: CommitInfo[]) => {
+    const newest = commits.map((c) => c.sha)
+    const count = plural(newest.length, 'commit')
+    const disabled = commits.some((c) => c.parentShas.length > 1)
+    return [
+      {
+        label: `Cherry-pick ${count}`,
+        disabled,
+        run: () => run(CommitService.CherryPickAll(repoPath, [...newest].reverse()), 'Could not cherry-pick', true),
+      },
+      {
+        label: `Revert ${count}`,
+        disabled,
+        run: () => run(CommitService.RevertAll(repoPath, newest), 'Could not revert', true),
+      },
+    ]
+  }
+
   const overlays: ReactNode = resetTarget && (
     <ResetDialog
       repoPath={repoPath}
@@ -149,5 +169,5 @@ export function useCommitActions(repoPath: string, onChanged?: () => void, hostL
     />
   )
 
-  return { actionsFor, error, overlays }
+  return { actionsFor, actionsForRange, error, overlays }
 }

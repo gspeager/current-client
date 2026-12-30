@@ -10,11 +10,8 @@
   }
 }
 
-.overview-strip-line {
-  fill: none;
-  stroke: var(--ink-subtle);
-  stroke-width: 1.25;
-  stroke-linejoin: round;
+.overview-strip-bar {
+  fill: var(--ink-subtle);
 }
 
 .overview-strip-date {
@@ -23,6 +20,7 @@
   left: var(--space-3);
   color: var(--ink-subtle);
   font: var(--meta-compact);
+  white-space: nowrap;
   pointer-events: none;
 }
 
