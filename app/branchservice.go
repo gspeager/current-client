@@ -271,7 +271,7 @@ func (s *BranchService) MergedBranches(repoPath string) (MergedBranches, error) 
 		}
 		result.Branches = append(result.Branches, MergedBranchInfo{
 			Name: b.Name, Current: b.Current, Upstream: b.Upstream, Tip: b.Tip,
-			Newer: b.Tip != change.HeadSHA, Number: change.Number, Prefix: change.Prefix,
+			Newer: b.Tip != change.HeadSHA, LongLived: longLived[b.Name], Number: change.Number, Prefix: change.Prefix,
 		})
 	}
 	return result, nil
