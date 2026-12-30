@@ -44,7 +44,7 @@ function PushGraph({ preview: p, graph, secretCommits, destination }: PushGraphP
     ...p.base.map((commit): Row => ({
       commit,
       side: 'base',
-      marks: commit.sha === p.remoteTip ? [] : ['On remote'],
+      marks: ['Already on remote'],
     })),
   ]
   const refsFor = (sha: string): RefInfo[] => [

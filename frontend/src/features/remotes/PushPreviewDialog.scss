@@ -95,6 +95,10 @@
   color: var(--ink-subtle);
 }
 
+.push-preview-sha {
+  color: var(--accent-text);
+}
+
 .push-preview-sha-link {
   padding: 0;
   @include patterns.link-button;

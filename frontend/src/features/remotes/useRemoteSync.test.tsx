@@ -221,7 +221,7 @@ describe('useRemoteSync', () => {
 
     act(() => void result.current.push())
     dialog = await screen.findByRole('dialog', { name: 'Push' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Push/ }))
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
   })
 
@@ -490,7 +490,7 @@ describe('useRemoteSync', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Push and set upstream' })
     expect(dialog).toHaveTextContent('topic to origin/topicNew branch')
     expect(RemoteService.PreviewPush).toHaveBeenCalledWith(REPO, 'set-upstream', 'origin', 'topic')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Push/ }))
 
     await vi.waitFor(() => expect(then).toHaveBeenCalledWith(expect.objectContaining({ branch: 'topic' })))
     expect(RemoteService.PushSetUpstream).toHaveBeenCalledWith(REPO, 'origin', 'topic', null)
@@ -513,7 +513,7 @@ describe('useRemoteSync', () => {
       void result.current.push()
     })
     const dialog = await screen.findByRole('dialog', { name: 'Push and set upstream' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Push' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Push/ }))
 
     await vi.waitFor(() => expect(onSynced).toHaveBeenCalled())
     expect(RemoteService.PushSetUpstream).toHaveBeenCalledWith(REPO, 'origin', 'feature', null)

@@ -8,6 +8,7 @@ import PathText from '../../components/git/PathText'
 import PushGraph from './PushGraph'
 import { formatSize } from '../../lib/fileSize'
 import { LaneSlotsContext, LaneThemeContext, type LaneThemeName } from '../../lib/laneColor'
+import { plural } from '../../lib/plural'
 import { relativeTime } from '../../lib/relativeTime'
 import type { Dialogs } from '../../lib/useDialogs'
 import './PushPreviewDialog.scss'
@@ -25,7 +26,8 @@ export interface PushPreviewLinks {
 
 export interface PushPreviewOptions extends PushPreviewLinks {
   title: string
-  confirmLabel: string
+  // Without one, the button counts the commits.
+  confirmLabel?: string
   destructive?: boolean
   // Shown above what the preview found, such as the host's branch protection.
   notice?: string
@@ -117,6 +119,7 @@ function PushPreviewDialog({
             {p.branch && <span className="dialog-result">{p.branch}</span>}
             {p.branch && ' to '}
             <span className="dialog-result">{destination}</span>
+            {p.defaultBranch && <span className="push-preview-kind">Default branch</span>}
             {p.newBranch && <span className="push-preview-kind">New branch</span>}
             {p.force && <span className="push-preview-kind push-preview-kind-force">Force</span>}
           </p>
@@ -259,7 +262,7 @@ function PushPreviewDialog({
           Nothing was contacted to read this.
         </p>
         <DialogActions onCancel={() => onSettle(false)} onConfirm={() => onSettle(true)} destructive={destructive}>
-          {confirmLabel}
+          {confirmLabel ?? (p.commitCount > 0 ? `Push ${plural(p.commitCount, 'commit')}` : 'Push')}
         </DialogActions>
       </div>
     </Modal>

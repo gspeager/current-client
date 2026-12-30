@@ -12,8 +12,13 @@
   text-decoration: line-through;
 }
 
-.push-graph-base .push-preview-subject {
+.push-graph-base .push-preview-subject,
+.push-graph-base .push-preview-sha {
   color: var(--ink-subtle);
+}
+
+.push-graph-base .commit-graph {
+  opacity: 0.5;
 }
 
 .push-graph-other-email {

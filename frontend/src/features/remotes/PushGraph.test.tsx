@@ -62,7 +62,7 @@ describe('PushGraph', () => {
     expect(rows[2]).toHaveTextContent('Replaced')
     expect(rows[2].querySelector('circle[stroke-dasharray]')?.getAttribute('style')).toContain('--accent-mark')
     expect(rows[3].querySelectorAll('path')).toHaveLength(1)
-    expect(rows[3]).toHaveTextContent('On remote')
+    expect(rows[3]).toHaveTextContent('Already on remote')
   })
 
   it('rings HEAD where nothing is sent, and notes sent commits past the list', () => {
