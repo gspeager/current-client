@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent, type MouseEvent, useMemo } from 'react'
-import { BrushCleaning, GitBranchPlus, Search, X, Table } from 'lucide-react'
+import { Ellipsis, GitBranchPlus, Search, X } from 'lucide-react'
 import {
   StackService,
   type BranchInfo,
@@ -13,6 +13,7 @@ import { useDialogs } from '../../lib/useDialogs'
 import CompareModal from '../history/CompareModal'
 import { useOpenReadThrough } from '../../lib/readThrough'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
+import { useRowMenu } from '../../components/controls/RowActions'
 import { useDeleteRemoteBranch } from '../remotes/useDeleteRemoteBranch'
 import { localNameFor } from './branches'
 import SidebarSection from '../../components/chrome/SidebarSection'
@@ -163,6 +164,7 @@ function BranchSidebar({
     },
     stackList !== null && !!branchStatus,
   )
+  const toolsMenu = useRowMenu()
   const [upstreamFor, setUpstreamFor] = useState<BranchInfo | null>(null)
 
   const cleanedUp = (branches: DeletedBranch[]) => {
@@ -377,20 +379,16 @@ function BranchSidebar({
             <button
               type="button"
               className="branch-sidebar-add"
-              onClick={() => setCleanUp(true)}
-              aria-label="Clean up merged branches"
-              title="Clean up merged branches"
+              onClick={toolsMenu.open([
+                { label: 'Clean up merged branches…', run: () => setCleanUp(true) },
+                { label: 'Review branches…', run: () => setBranchReview(true) },
+                { label: 'Conflict grid…', run: () => setConflictGrid(true) },
+              ])}
+              aria-haspopup="menu"
+              aria-label="Branch tools"
+              title="Branch tools"
             >
-              <BrushCleaning size={18} strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              className="branch-sidebar-add"
-              onClick={() => setBranchReview(true)}
-              aria-label="Branch review"
-              title="Branch review"
-            >
-              <Table size={18} strokeWidth={1.75} />
+              <Ellipsis size={18} strokeWidth={1.75} />
             </button>
           </>
         }
@@ -584,6 +582,7 @@ function BranchSidebar({
           }}
         />
       )}
+      {toolsMenu.menu}
       {contextMenu && <ContextMenu state={contextMenu} onClose={() => setContextMenu(null)} />}
       {compareWith && (
         <CompareModal

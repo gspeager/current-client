@@ -18,8 +18,16 @@ export type GraphShape =
 
 export const LANE_WIDTH = 22
 export const GRAPH_LINE = 2.5
+const MAX_GRAPH_WIDTH = 154
+const MIN_LANE_WIDTH = 12
 const OWN_RADIUS = 5.5
 const OTHER_RADIUS = 4.5
+
+// The graph takes the room its lanes need. Past what fits, they move closer.
+export function graphColumn(laneCount: number): { laneWidth: number; width: number } {
+  const laneWidth = Math.max(MIN_LANE_WIDTH, Math.min(LANE_WIDTH, MAX_GRAPH_WIDTH / laneCount))
+  return { laneWidth, width: Math.min(MAX_GRAPH_WIDTH, laneCount * laneWidth) }
+}
 
 export interface GraphRow {
   node: GraphNode

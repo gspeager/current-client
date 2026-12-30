@@ -22,6 +22,9 @@ interface OverviewStripProps {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+const dayText = (day: OverviewDayInfo) =>
+  new Date(Date.parse(day.date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
 // Busy days would flatten the rest on a linear scale.
 function activityLine(days: OverviewDayInfo[], x: (ms: number) => number, width: number, spacing: number): string {
   const counts = new Array<number>(Math.max(1, Math.ceil(width / spacing))).fill(0)
@@ -124,12 +127,7 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
       onMouseMove={(e) => {
         const left = e.currentTarget.getBoundingClientRect().left
         const day = dayAt(e.clientX, left)
-        const date = new Date(Date.parse(day.date)).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
-        setHover({ x: e.clientX - left, text: `${date}: ${plural(day.commits, 'commit')}. Click to go there` })
+        setHover({ x: e.clientX - left, text: `${dayText(day)}: ${plural(day.commits, 'commit')}. Click to go there` })
       }}
     >
       <svg width={width} height={HEIGHT} aria-hidden="true">
@@ -161,6 +159,8 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
           )
         })}
       </svg>
+      <span className="overview-strip-date">Commits per day from {dayText(days[0])}</span>
+      <span className="overview-strip-date overview-strip-date-end">{dayText(days[days.length - 1])}</span>
       {hover && (
         <span className="overview-strip-tip" style={{ left: Math.min(hover.x, width - 220) }}>
           {hover.text}

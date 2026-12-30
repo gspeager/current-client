@@ -17,6 +17,22 @@
   stroke-linejoin: round;
 }
 
+.overview-strip-date {
+  position: absolute;
+  top: 2px;
+  left: var(--space-3);
+  padding: 0 var(--space-half);
+  background: color-mix(in srgb, var(--background) 80%, transparent);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
+  pointer-events: none;
+}
+
+.overview-strip-date-end {
+  right: var(--space-4);
+  left: auto;
+}
+
 .overview-strip-window {
   fill: var(--accent-mark);
   fill-opacity: 0.25;

@@ -7,7 +7,7 @@
 // focused.
 .commit-row {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr) 124px 64px 20px 60px;
+  grid-template-columns: var(--graph-width) minmax(0, 1fr) 124px 64px 20px 60px;
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-4) 0 var(--space-3);
@@ -31,12 +31,12 @@
 }
 
 .commit-row-sized {
-  grid-template-columns: 132px minmax(0, 1fr) 124px 40px 64px 20px 60px;
+  grid-template-columns: var(--graph-width) minmax(0, 1fr) 124px 40px 64px 20px 60px;
 }
 
 @container (max-width: 960px) {
   .commit-row-sized {
-    grid-template-columns: 132px minmax(0, 1fr) 124px 64px 20px 60px;
+    grid-template-columns: var(--graph-width) minmax(0, 1fr) 124px 64px 20px 60px;
 
     .commit-row-size {
       display: none;
@@ -48,7 +48,7 @@
 // the badge, then the hash drops. CI and time never do.
 @container (max-width: 880px) {
   .commit-row {
-    grid-template-columns: 132px minmax(0, 1fr) 20px 64px 20px 60px;
+    grid-template-columns: var(--graph-width) minmax(0, 1fr) 20px 64px 20px 60px;
   }
 
   .commit-row-author-name {
@@ -58,7 +58,7 @@
 
 @container (max-width: 620px) {
   .commit-row {
-    grid-template-columns: 132px minmax(0, 1fr) 20px 20px 60px;
+    grid-template-columns: var(--graph-width) minmax(0, 1fr) 20px 20px 60px;
   }
 
   .commit-row-sha {

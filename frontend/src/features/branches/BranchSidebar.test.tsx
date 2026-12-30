@@ -453,7 +453,8 @@ describe('BranchSidebar', () => {
     vi.mocked(BranchService.CreateBranchAt).mockResolvedValue()
     const onBranchChanged = renderSidebar()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Clean up merged branches' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Branch tools' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clean up merged branches…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Clean up merged branches' })
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Delete 2 branches' }))
 

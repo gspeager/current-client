@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type KeyboardEvent } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { BranchService, HistoryService, type CommitInfo, type WorktreeChanges } from '@current-client-bindings/app'
 import ContextMenu, { menuAnchor, type ContextMenuState } from '../../components/controls/ContextMenu'
@@ -25,6 +25,7 @@ import { useStableValue } from '../../lib/useStableValue'
 import { useCommitActions } from './useCommitActions'
 import { useCommitGraph } from './useCommitGraph'
 import { withWorkingTrees, type WorkingTree } from './workingTrees'
+import { graphColumn } from './graphShapes'
 import { assignLaneColors, withoutRemote } from './laneOwners'
 import type { GraphPictureOptions, GraphPictureRow } from './graphPicture'
 import SaveGraphDialog, { MOST_ROWS } from './SaveGraphDialog'
@@ -520,7 +521,11 @@ function HistoryView({
               />
             )}
 
-            <div ref={parentRef} className="history-scroll">
+            <div
+              ref={parentRef}
+              className="history-scroll"
+              style={{ '--graph-width': `${graphColumn(laneCount).width}px` } as CSSProperties}
+            >
               <div
                 ref={rovingRows}
                 role="grid"

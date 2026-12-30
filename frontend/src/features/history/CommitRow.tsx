@@ -5,7 +5,7 @@ import { Ellipsis } from 'lucide-react'
 import { rowKeyDown } from '../../components/controls/ContextMenu'
 import { highlightMatch } from '../../lib/highlightMatch'
 import { useLaneColors } from '../../lib/laneColor'
-import { relativeTime } from '../../lib/relativeTime'
+import { exactTime, relativeTime } from '../../lib/relativeTime'
 import { useClockTick } from '../../lib/useClockTick'
 import type {
   CIMark as CIMarkInfo,
@@ -220,7 +220,7 @@ function CommitRow({
         <CIMark repoPath={repoPath} mark={ci} onOpenJobs={onOpenChecks} />
       </span>
       <span className="commit-row-time" role="gridcell">
-        {time}
+        <span title={exactTime(new Date(commit.date))}>{time}</span>
       </span>
       <span className="commit-row-actions" role="gridcell">
         <button

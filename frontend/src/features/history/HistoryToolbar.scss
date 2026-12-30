@@ -134,25 +134,25 @@
   }
 }
 
-.history-toolbar-copy-graph {
+.history-toolbar-button {
   @include patterns.eased;
 
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: var(--control-md);
+  gap: var(--space-1);
   height: var(--control-md);
-  background: var(--surface-raised);
-  border: var(--border-line);
+  padding: 0 var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  color: var(--ink-muted);
+  color: var(--ink);
+  font: var(--body-compact-strong);
   cursor: pointer;
 
   @include patterns.disabled-neutral;
 
   &:hover:not(:disabled) {
     background: var(--surface-sunken);
-    color: var(--ink);
   }
 }

@@ -1,6 +1,6 @@
 import { arrowIntoList } from '../../lib/useRovingRows'
-import { BookOpen, ImageDown, Search, SlidersHorizontal } from 'lucide-react'
-import CopyIcon from '../../components/controls/CopyIcon'
+import { BookOpen, Check, Search, Share, SlidersHorizontal } from 'lucide-react'
+import { useRowMenu } from '../../components/controls/RowActions'
 import type { HistoryFilterInfo } from '@current-client-bindings/app'
 import Checkbox from '../../components/forms/Checkbox'
 import { BREAKING_FILTER, COMMIT_TYPES } from '../../lib/conventionalCommit'
@@ -51,6 +51,7 @@ function HistoryToolbar({
   copied,
 }: HistoryToolbarProps) {
   const filtersRef = useDismissibleDetails()
+  const exportMenu = useRowMenu()
   const active = [typed.since !== '', typed.until !== '', typed.type !== '', typed.author !== '', hideMerges].filter(
     Boolean,
   ).length
@@ -170,32 +171,31 @@ function HistoryToolbar({
       </details>
       <button
         type="button"
-        className="history-toolbar-copy-graph"
-        onClick={onCopyAsciiGraph}
-        aria-label="Copy as ASCII graph"
-        title="Copy as ASCII graph"
+        className="history-toolbar-button"
+        aria-haspopup="menu"
+        onClick={exportMenu.open([
+          { label: 'Copy as ASCII graph', run: onCopyAsciiGraph },
+          { label: 'Save as image…', run: () => onSaveImage?.(), disabled: !onSaveImage },
+        ])}
       >
-        <CopyIcon copied={copied} />
+        {copied ? <Check size={14} strokeWidth={1.75} /> : <Share size={14} strokeWidth={1.5} />}
+        {copied ? 'Copied' : 'Export'}
       </button>
+      {exportMenu.menu}
       <button
         type="button"
-        className="history-toolbar-copy-graph"
-        disabled={!onSaveImage}
-        onClick={onSaveImage}
-        aria-label="Save as image"
-        title="Save as image"
-      >
-        <ImageDown size={14} strokeWidth={1.5} />
-      </button>
-      <button
-        type="button"
-        className="history-toolbar-copy-graph"
+        className="history-toolbar-button"
         disabled={!readThrough}
         onClick={readThrough?.open}
         aria-label={readThrough ? `Read through ${readThrough.branch}` : 'Read through'}
-        title={readThrough ? `Read through ${readThrough.branch}` : 'Read through a branch'}
+        title={
+          readThrough
+            ? `Read every change on ${readThrough.branch}, file by file`
+            : 'Read a branch’s changes, file by file'
+        }
       >
         <BookOpen size={14} strokeWidth={1.5} />
+        Read through
       </button>
     </div>
   )
