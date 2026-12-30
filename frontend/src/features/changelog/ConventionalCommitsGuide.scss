@@ -30,7 +30,7 @@
 
   th {
     text-align: center;
-    @include patterns.eyebrow;
+    font: var(--section-label);
     color: var(--ink-subtle);
   }
 

@@ -1,5 +1,3 @@
-@use '../../styles/patterns';
-
 .shortcut-sheet-modal {
   width: 640px;
 }
@@ -21,7 +19,7 @@
 .shortcut-sheet-name {
   margin: 0 0 var(--space-2);
   color: var(--ink-subtle);
-  @include patterns.eyebrow;
+  font: var(--section-label);
 }
 
 .shortcut-sheet-list {

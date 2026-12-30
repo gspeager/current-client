@@ -43,14 +43,14 @@
 // In a narrow pane the label gives way, so the count stays clear of the
 // section's buttons.
 .sidebar-section-label {
-  @include patterns.eyebrow;
+  font: var(--section-label);
   @include patterns.truncate;
   min-width: 0;
   color: var(--ink-muted);
 }
 
 .sidebar-section-header-subgroup .sidebar-section-label {
-  @include patterns.subgroup-label;
+  font: var(--label);
 }
 
 .sidebar-section-count {

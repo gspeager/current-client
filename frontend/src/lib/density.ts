@@ -8,4 +8,4 @@ export const useDensity = () => useContext(DensityContext)
 
 // Virtualized lists position rows themselves, so these must match the row styles.
 export const commitRowHeight = (density: Density) => (density === 'compact' ? 28 : 38)
-export const fileRowHeight = (density: Density) => (density === 'compact' ? 28 : 34)
+export const fileRowHeight = (density: Density) => (density === 'compact' ? 26 : 30)

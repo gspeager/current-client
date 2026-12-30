@@ -93,7 +93,7 @@
 }
 
 .changes-section-label {
-  @include patterns.eyebrow;
+  font: var(--section-label);
 }
 
 .changes-section-label-conflicted {
@@ -147,7 +147,7 @@
 }
 
 [data-density='compact'] .changes-folder-row {
-  height: var(--control-sm);
+  height: var(--row-file-compact);
 }
 
 .changes-folder-row-icon {

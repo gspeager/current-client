@@ -146,13 +146,13 @@
   min-width: 0;
 }
 
-// Ref pills shorten before the subject does: the subject keeps at least half
+// Ref pills shorten before the subject does: the subject keeps more than half
 // the column, and the pills share what is left, clipped to their own box.
 // A pill with a PR marker shortens its name and keeps the marker whole.
 .commit-row-refs {
   display: flex;
   flex: 0 0 auto;
-  max-width: 36%;
+  max-width: 44%;
   gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
@@ -165,6 +165,11 @@
   // Enough of a name to tell the pills apart.
   .ref-badge {
     min-width: 32px;
+  }
+
+  .ref-badge-short,
+  .ref-badge-with-change:has(> .ref-badge-short) {
+    flex-shrink: 0;
   }
 }
 

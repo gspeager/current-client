@@ -144,5 +144,5 @@
 .changelog-section-title {
   margin: 0;
   color: var(--ink-subtle);
-  @include patterns.eyebrow;
+  font: var(--section-label);
 }

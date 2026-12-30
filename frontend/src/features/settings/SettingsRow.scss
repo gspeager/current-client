@@ -1,8 +1,6 @@
-@use '../../styles/patterns';
-
 .settings-group-title {
   margin: 0;
-  @include patterns.eyebrow;
+  font: var(--section-label);
   color: var(--ink-subtle);
 }
 

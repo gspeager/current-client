@@ -82,7 +82,7 @@
   gap: var(--space-1);
   margin: var(--space-1) 0 0;
   padding: 0 var(--space-1);
-  @include patterns.eyebrow;
+  font: var(--section-label);
   color: var(--ink-subtle);
 }
 
@@ -94,8 +94,6 @@
 .inbox-group-action {
   margin-left: auto;
   @include patterns.secondary-button-sm;
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 .inbox-repo-toggle {

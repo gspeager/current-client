@@ -187,7 +187,7 @@
   dt {
     margin-bottom: var(--space-half);
     color: var(--ink-muted);
-    @include patterns.eyebrow;
+    font: var(--section-label);
   }
 
   dd {
@@ -248,7 +248,7 @@
 .host-change-overview-heading {
   margin: 0 0 var(--space-2);
   color: var(--ink-subtle);
-  @include patterns.eyebrow;
+  font: var(--section-label);
 }
 
 .host-change-verdict-text {

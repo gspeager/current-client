@@ -19,7 +19,6 @@
 
 .repo-stat-strip-value.repo-stat-strip-branch {
   font: var(--mono);
-  letter-spacing: 0;
 }
 
 .repo-stat-strip-group {
@@ -37,7 +36,7 @@
 }
 
 .repo-stat-strip-label {
-  @include patterns.eyebrow;
+  font: var(--section-label);
   color: var(--ink-subtle);
 }
 

@@ -144,7 +144,7 @@
 }
 
 .read-through-section-title {
-  @include patterns.eyebrow;
+  font: var(--section-label);
 
   flex-shrink: 0;
   margin: 0;
@@ -201,12 +201,9 @@
   white-space: pre-wrap;
 }
 
-// Beside a section's heading, in words of its own rather than the eyebrow's capitals.
 .read-through-scope {
   color: var(--ink-subtle);
   font: var(--meta-compact);
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 .read-through-subgroup {
@@ -215,7 +212,7 @@
   gap: var(--space-2);
   margin: var(--space-3) 0 var(--space-1);
   color: var(--ink);
-  @include patterns.subgroup-label;
+  font: var(--label);
 }
 
 .read-through-again {

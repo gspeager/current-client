@@ -16,11 +16,12 @@
 
   // Rows. lib/density.ts must match.
   --row-commit: 38px;
-  --row-file: 34px;
+  --row-file: 30px;
+  --row-file-compact: 26px;
 
   // Chrome
-  --title-bar: 52px;
-  --tab-bar: 44px;
+  --title-bar: 48px;
+  --tab-bar: 38px;
   --status-bar: 28px;
 
   // Panes: defaults only; panes are user-resizable.

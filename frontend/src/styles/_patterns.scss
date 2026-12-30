@@ -6,20 +6,13 @@
   white-space: nowrap;
 }
 
-// Callers set the color.
-@mixin eyebrow {
-  font: var(--overline);
-  letter-spacing: var(--overline-tracking);
-  text-transform: uppercase;
-}
-
 // HEAD's badge, the accent's clearest use.
 @mixin head-badge {
   padding: 0 var(--space-1);
   background: var(--accent);
   border-radius: var(--radius-xs);
   color: var(--on-accent);
-  font: 800 10.5px/17px var(--font-sans);
+  font: 800 11px/17px var(--font-sans);
   letter-spacing: 0.04em;
 }
 
@@ -134,12 +127,6 @@
   }
 
   @include disabled-neutral;
-}
-
-@mixin subgroup-label {
-  font: var(--overline);
-  letter-spacing: var(--overline-tracking);
-  text-transform: uppercase;
 }
 
 // A 24px target around a smaller control, with no change to how it looks.

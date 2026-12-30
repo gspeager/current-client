@@ -54,7 +54,7 @@
 
 // Lines up with the text of the collapsible sub-groups below, past their chevron.
 .branch-sidebar-group-label {
-  @include patterns.subgroup-label;
+  font: var(--label);
   height: var(--control-xs);
   padding-left: 18px;
   line-height: var(--control-xs);

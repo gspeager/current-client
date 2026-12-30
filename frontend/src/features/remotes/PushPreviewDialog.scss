@@ -23,7 +23,7 @@
   border-radius: var(--radius-2xs);
   color: var(--ink-muted);
   white-space: nowrap;
-  @include patterns.eyebrow;
+  font: var(--section-label);
 }
 
 .push-preview-kind-force {
@@ -58,7 +58,7 @@
 .push-preview-heading {
   margin: 0;
   color: var(--ink-subtle);
-  @include patterns.eyebrow;
+  font: var(--section-label);
 }
 
 .push-preview-list {

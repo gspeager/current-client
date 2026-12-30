@@ -76,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  @include patterns.eyebrow;
+  font: var(--section-label);
   color: var(--ink-subtle);
 }
 

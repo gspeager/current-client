@@ -30,7 +30,7 @@
   flex-direction: column;
   gap: var(--space-1);
   color: var(--ink-subtle);
-  @include patterns.eyebrow;
+  font: var(--section-label);
 
   input {
     height: var(--control-md);
@@ -40,8 +40,6 @@
     border-radius: var(--radius-md);
     color: var(--ink);
     font: var(--mono-sm);
-    text-transform: none;
-    letter-spacing: normal;
   }
 }
 

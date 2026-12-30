@@ -4,6 +4,9 @@ import type { BranchChange, RefInfo } from '@current-client-bindings/app'
 import ChangeMarker from '../../components/git/ChangeMarker'
 import './RefBadge.scss'
 
+// Up to here a name shows whole; longer ones give up the room.
+const SHORT_NAME = 8
+
 interface RefBadgeProps {
   refInfo: RefInfo
   color: string
@@ -24,6 +27,7 @@ function RefBadge({ refInfo, color, current, onClick, active, change, upstream }
   if (current) classes.push('ref-badge-current')
   if (onClick) classes.push('ref-badge-clickable')
   if (active) classes.push('ref-badge-active')
+  if (refInfo.name.length <= SHORT_NAME) classes.push('ref-badge-short')
   const handleClick = onClick
     ? (e: MouseEvent) => {
         e.stopPropagation()

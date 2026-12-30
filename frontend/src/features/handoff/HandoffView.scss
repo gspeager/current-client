@@ -174,7 +174,7 @@
 }
 
 .handoff-panel-title {
-  @include patterns.eyebrow;
+  font: var(--section-label);
 
   display: flex;
   align-items: center;
@@ -195,8 +195,6 @@
   border-radius: var(--radius-sm);
   color: var(--ink-muted);
   font: var(--meta-compact);
-  letter-spacing: 0;
-  text-transform: none;
   cursor: pointer;
 
   &:hover {
