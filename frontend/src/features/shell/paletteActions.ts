@@ -1,7 +1,7 @@
 import type { WorkspaceAction } from './useWorkspaceActions'
 
 // The palette's action groups, in the order they are listed.
-export const PALETTE_SECTIONS = ['Views', 'Create', 'Release', 'Sync', 'Tools', 'Settings'] as const
+export const PALETTE_SECTIONS = ['Sync', 'Views', 'Commit', 'Create', 'Release', 'Tools', 'Settings'] as const
 
 type PaletteSection = (typeof PALETTE_SECTIONS)[number]
 

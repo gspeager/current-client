@@ -901,7 +901,8 @@ describe('ChangesView conflicts', () => {
     vi.mocked(ConflictService.KeepSide).mockResolvedValue()
     const workingTree = renderChanges([conflictedFile()])
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Use feature-x for the whole file' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use one side' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Use feature-x for the whole file' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('Use feature-x for the whole file')
     expect(dialog).toHaveTextContent('Resolve src/app.ts this way? Changes to it from main are discarded.')
@@ -913,6 +914,7 @@ describe('ChangesView conflicts', () => {
 
   it('offers to keep a file deleted when one side deleted it', async () => {
     sides()
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({ version: 'v1', parts: [], whole: true })
     renderChanges([file('src/app.ts', { indexStatus: 'D', worktreeStatus: 'U', conflicted: true })])
 
     await userEvent.click(await screen.findByRole('button', { name: 'Keep it deleted, as in main' }))
@@ -925,6 +927,7 @@ describe('ChangesView conflicts', () => {
 
   it('offers to remove a file that only the other side added', async () => {
     sides()
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({ version: 'v1', parts: [], whole: true })
     renderChanges([file('src/app.ts', { indexStatus: 'A', worktreeStatus: 'U', conflicted: true })])
 
     expect(await screen.findByRole('button', { name: 'Remove it, as in feature-x' })).toBeInTheDocument()

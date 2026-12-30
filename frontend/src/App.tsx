@@ -29,7 +29,13 @@ import type { ActionResult } from './lib/actionResult'
 import { assignLaneSlots, toLaneThemeName } from './lib/laneColor'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
-import { createSidebarCommands, type SidebarCommand } from './lib/sidebarCommands'
+import {
+  ChangesCommandsContext,
+  createChangesCommands,
+  createSidebarCommands,
+  type ChangesCommand,
+  type SidebarCommand,
+} from './lib/sidebarCommands'
 import { useWindowKeydown } from './lib/useWindowKeydown'
 import { commandOnMac, isTypingTarget, matchesShortcut } from './lib/shortcuts'
 import { NARROW_SIDEBAR_WIDTH, useWindowNarrowerThan } from './lib/useWindowNarrowerThan'
@@ -112,6 +118,15 @@ export interface AppProps {
 const SIDEBAR_KEYS: [string, SidebarCommand][] = [
   ['mod+shift+B', 'new-branch'],
   ['mod+shift+S', 'new-stash'],
+  ['mod+shift+J', 'filter-branches'],
+]
+const CHANGES_KEYS: [string, ChangesCommand][] = [
+  ['mod+G', 'write-message'],
+  ['mod+shift+A', 'stage-all'],
+  ['mod+shift+U', 'unstage-all'],
+  ['mod+shift+M', 'amend'],
+  ['mod+shift+Enter', 'commit-and-push'],
+  ['mod+shift+E', 'open-in-editor'],
 ]
 
 function App({
@@ -326,6 +341,17 @@ function App({
       e.preventDefault()
       requestSidebar(sidebar[1])
     }
+    const command = CHANGES_KEYS.find(([keys]) => matchesShortcut(e, keys))?.[1]
+    // From another view only the message is gone to; the rest act on what Changes shows.
+    if (
+      command &&
+      repo.repoPath &&
+      (command === 'write-message' || activeTab === 'working-copy') &&
+      !document.querySelector('.modal-panel')
+    ) {
+      e.preventDefault()
+      requestChanges(command)
+    }
     const view = matchesShortcut(e, `mod+${e.key}`) && /^[1-9]$/.test(e.key) ? viewTabs[Number(e.key) - 1] : undefined
     if (view && repo.repoPath) {
       e.preventDefault()
@@ -523,6 +549,11 @@ function App({
   // Clean up merged branches; the palette asks for its forms the same way.
   const [sidebarCommands] = useState(createSidebarCommands)
   const requestSidebar = sidebarCommands.run
+  const [changesCommands] = useState(createChangesCommands)
+  const requestChanges = (command: ChangesCommand) => {
+    changeTab('working-copy')
+    requestAnimationFrame(() => changesCommands.run(command))
+  }
   // Host rows the Inbox hasn't shown: counted after each refresh, and again
   // once the Inbox closes, since showing them counts as seeing them.
   const [inboxUnseen, setInboxUnseen] = useState(0)
@@ -630,6 +661,7 @@ function App({
     viewShortcut: (tab) => `mod+${viewTabs.indexOf(tab) + 1}`,
     changeTab,
     requestSidebar,
+    requestChanges,
     createIssue: issueActions.create,
     requestCreateChange,
     openShortcuts: () => setShortcutsOpen(true),
@@ -827,28 +859,30 @@ function App({
           <div className="app-content">
             <main className="app-main" data-pane="main">
               <KeepAlive active={activeTab === 'working-copy'}>
-                <ChangesView
-                  key={`${repo.repoPath}-${memoryBranch}-${repoVersion}-${nav.fileFocus}`}
-                  repoPath={repo.repoPath}
-                  workingTree={workingTree}
-                  onPushRequested={push}
-                  onBranchChanged={onBranchChanged}
-                  onCommitted={onCommitted}
-                  onTidyUp={() => requestSidebar('tidy-up')}
-                  onFixUpHunks={setFixupRequest}
-                  onReviewProposals={setProposalPaths}
-                  diffExpanded={prefs.diffExpanded}
-                  onDiffExpandedChange={settings.setDiffExpanded}
-                  initialSelectedPath={restored.selectedFilePath}
-                  onSelectedPathChange={(path) => remember({ selectedFilePath: path })}
-                  initialDiffScrollTop={restored.diffScrollTop}
-                  onDiffScrollChange={(top) => remember({ diffScrollTop: top })}
-                  initialCommitDraft={restored.commitDraft}
-                  onCommitDraftChange={(message) => remember({ commitDraft: message })}
-                  showCommitTypePicker={conventionalCommitsOn}
-                  conflict={conflictState}
-                  riskRulesOff={prefs.riskRulesOff}
-                />
+                <ChangesCommandsContext.Provider value={changesCommands}>
+                  <ChangesView
+                    key={`${repo.repoPath}-${memoryBranch}-${repoVersion}-${nav.fileFocus}`}
+                    repoPath={repo.repoPath}
+                    workingTree={workingTree}
+                    onPushRequested={push}
+                    onBranchChanged={onBranchChanged}
+                    onCommitted={onCommitted}
+                    onTidyUp={() => requestSidebar('tidy-up')}
+                    onFixUpHunks={setFixupRequest}
+                    onReviewProposals={setProposalPaths}
+                    diffExpanded={prefs.diffExpanded}
+                    onDiffExpandedChange={settings.setDiffExpanded}
+                    initialSelectedPath={restored.selectedFilePath}
+                    onSelectedPathChange={(path) => remember({ selectedFilePath: path })}
+                    initialDiffScrollTop={restored.diffScrollTop}
+                    onDiffScrollChange={(top) => remember({ diffScrollTop: top })}
+                    initialCommitDraft={restored.commitDraft}
+                    onCommitDraftChange={(message) => remember({ commitDraft: message })}
+                    showCommitTypePicker={conventionalCommitsOn}
+                    conflict={conflictState}
+                    riskRulesOff={prefs.riskRulesOff}
+                  />
+                </ChangesCommandsContext.Provider>
               </KeepAlive>
               <KeepAlive active={activeTab === 'history'}>
                 <HistoryView

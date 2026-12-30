@@ -316,10 +316,10 @@ function QuickSwitchPalette({
   const actions: PaletteAction[] = [
     ...appActions,
     { id: 'fetch-all', label: 'Fetch all remotes', section: 'Sync', icon: Cloud, run: onFetchAll },
-    { id: 'pull', label: 'Pull', section: 'Sync', icon: ArrowDown, run: onPull },
+    { id: 'pull', label: 'Pull', section: 'Sync', icon: ArrowDown, shortcut: 'mod+shift+L', run: onPull },
     { id: 'pull-merge', label: 'Pull (merge)', section: 'Sync', icon: ArrowDown, run: onPullMerge },
     { id: 'pull-rebase', label: 'Pull (rebase)', section: 'Sync', icon: ArrowDown, run: onPullRebase },
-    { id: 'push', label: 'Push', section: 'Sync', icon: ArrowUp, run: onPush },
+    { id: 'push', label: 'Push', section: 'Sync', icon: ArrowUp, shortcut: 'mod+shift+K', run: onPush },
     {
       id: 'search-files',
       label: 'Search in files',
@@ -522,7 +522,6 @@ function QuickSwitchPalette({
                 <span className="quick-switch-row-name">{highlight(b.name)}</span>
                 <span className="quick-switch-row-meta">
                   {b.current && <span className="quick-switch-head-badge">HEAD</span>}
-                  {b.current && <span className="quick-switch-current-label">current</span>}
                   {b.current && ahead > 0 && <span className="quick-switch-ahead">↑{ahead}</span>}
                 </span>
               </Row>

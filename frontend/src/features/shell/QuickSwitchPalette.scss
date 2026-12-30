@@ -160,10 +160,6 @@
   @include patterns.head-badge;
 }
 
-.quick-switch-current-label {
-  color: var(--ink-subtle);
-}
-
 .quick-switch-ahead,
 .quick-switch-dirty {
   color: var(--warning);

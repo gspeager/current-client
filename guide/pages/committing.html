@@ -170,14 +170,14 @@
 <li>A subject line (with a 72-character counter) and an optional body.</li>
 <li>A type picker, and a scope field once a type is chosen, add a <a href="https://www.conventionalcommits.org" target="_blank" rel="noopener">Conventional Commits</a> prefix to the subject. Turn them off with <strong>Conventional Commits</strong> in <strong>Settings → Git</strong>. History shows commit types either way.</li>
 <li>Add co-authors from a picker of recently used authors: this adds <code>Co-authored-by:</code> trailers.</li>
-<li><strong>Amend last commit</strong> prefills the previous commit&#39;s message, to edit and replace it; the button then reads <strong>Amend</strong>.</li>
+<li><strong>Amend last commit</strong>, under the message, prefills the previous commit&#39;s message, to edit and replace it; the button then reads <strong>Amend</strong>.</li>
 <li>After <strong>Squash into current</strong> (see <a href="branches.html#merging-and-rebasing">Branches</a>), the message starts out listing the squashed commits, ready to edit.</li>
 <li><strong>Allow empty commit</strong> commits with nothing staged (for marker commits).</li>
 <li><strong>Sign this commit</strong> signs it with the key Git is set up to sign with; it starts on when <code>commit.gpgsign</code> is set.</li>
 </ul>
 <figure class="shot small"><a class="zoom" href="images/commit-composer.webp" title="Open full size" aria-label="Open full size: The commit composer with the type feat, the scope checkout, a summary, a description and the subject counter."><img src="images/commit-composer.webp" width="644" height="434" loading="lazy" alt="The commit composer with the type feat, the scope checkout, a summary, a description and the subject counter."></a><figcaption>Type feat, scope checkout, and the subject counter at 46 of 72.</figcaption></figure><p>Press <strong>⌘/Ctrl+Enter</strong> to commit from the message field.</p>
 <h2 id="commit-and-push">Commit and push</h2>
-<p>The Commit button is a split button. Its dropdown has <strong>Amend last commit</strong>, <strong>Allow empty commit</strong> and <strong>Sign this commit</strong>, then <strong>Commit and push</strong>, as one step, and <strong>Undo last commit</strong>, which removes the last commit and keeps its changes staged. The push shows its <a href="push-preview.html">preview</a> first.</p>
+<p>The Commit button is a split button. Its dropdown has <strong>Allow empty commit</strong> and <strong>Sign this commit</strong>, then <strong>Commit and push</strong>, as one step, and <strong>Undo last commit</strong>, which removes the last commit and keeps its changes staged. The push shows its <a href="push-preview.html">preview</a> first.</p>
 <p>If the commit being undone is already pushed, the confirmation says that this rewrites published history.</p>
 <h2 id="if-your-identity-isnt-set">If your identity isn&#39;t set</h2>
 <p>If your name or email isn&#39;t set, a prompt in the composer sets them before committing, for this repository only or globally. See <strong><a href="settings.html">Settings and preferences</a></strong>.</p>

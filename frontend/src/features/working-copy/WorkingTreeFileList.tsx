@@ -23,6 +23,8 @@ import { buildFileTreeRows } from './fileTree'
 import { baseName } from '../../lib/paths'
 import { suggestedWorkingTreePatchFilename } from '../../lib/patchFilename'
 import { toggled } from '../../lib/sets'
+import { withShortcut } from '../../lib/shortcuts'
+import { useChangesCommand } from '../../lib/sidebarCommands'
 import { useSidebarSections } from '../../lib/useSidebarSections'
 import { useFileTools } from '../history/useFileTools'
 import type { WorkingTreeSection, useWorkingTree } from './useWorkingTree'
@@ -109,6 +111,13 @@ function WorkingTreeFileList({
     [conflicted, staged, unstaged],
   )
   const landed = useLandedRow(actions.moved, files, sectionFiles)
+  const pathsIn = (section: WorkingTreeSection) => sectionFiles[section].map((f) => f.path)
+  useChangesCommand('stage-all', () => {
+    if (sectionFiles.unstaged.length > 0) void actions.stagePaths(pathsIn('unstaged'))
+  })
+  useChangesCommand('unstage-all', () => {
+    if (sectionFiles.staged.length > 0) void actions.unstagePaths(pathsIn('staged'))
+  })
   const [viewMode, setViewMode] = useState<'flat' | 'tree'>('flat')
   const [filter, setFilter] = useState('')
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
@@ -315,6 +324,7 @@ function WorkingTreeFileList({
               : { label: 'Stage', onClick: () => actions.stage(f) },
           ]),
       ...fileTools.pathItems(f.path, !untracked),
+      ...(section === 'conflicted' ? [] : [{ label: 'Open in editor', onClick: () => conflicts.openInEditor(f) }]),
       { label: noteMenuLabel(notes, 'file', f.path), onClick: () => notes.edit({ kind: 'file', target: f.path }) },
     ]
     const inHead =
@@ -363,7 +373,8 @@ function WorkingTreeFileList({
             <button
               type="button"
               className="changes-section-bulk"
-              onClick={() => (isStaged ? actions.unstagePaths : actions.stagePaths)(all.map((f) => f.path))}
+              title={withShortcut(isStaged ? 'Unstage all' : 'Stage all', isStaged ? 'mod+shift+U' : 'mod+shift+A')}
+              onClick={() => (isStaged ? actions.unstagePaths : actions.stagePaths)(pathsIn(row.section))}
             >
               {isStaged ? 'Unstage all' : 'Stage all'}
             </button>

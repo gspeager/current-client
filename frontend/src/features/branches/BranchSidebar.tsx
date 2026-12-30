@@ -95,6 +95,7 @@ function BranchSidebar({
   const changes = useBranchChanges(repoPath, refreshKey)
   const issueTexts = useMemo(() => (branches ?? []).map((b) => b.name.replace(/^(\d+)-.*/, '#$1')), [branches])
   const newBranchButton = useRef<HTMLButtonElement>(null)
+  const filterInput = useRef<HTMLInputElement>(null)
   const referenceCards = useReferenceCards(repoPath, issueTexts, changes)
   // Branch tips, joined so the lookup only reruns when a tip moves.
   const tipsKey = (branches ?? [])
@@ -146,6 +147,7 @@ function BranchSidebar({
     onBranchesChanged: branchesChanged,
   })
   const error = loadError ?? actions.error
+  useSidebarCommand('filter-branches', () => filterInput.current?.focus(), branches !== null)
   useSidebarCommand('clean-up', () => setCleanUp(true))
   useSidebarCommand('branch-review', () => setBranchReview(true))
   useSidebarCommand('conflict-grid', () => setConflictGrid(true))
@@ -480,6 +482,7 @@ function BranchSidebar({
             <div className="branch-sidebar-filter">
               <Search size={14} strokeWidth={1.5} />
               <input
+                ref={filterInput}
                 aria-label="Filter branches"
                 onKeyDown={(e) => arrowIntoList(e, '.branch-row')}
                 placeholder="Filter branches…"

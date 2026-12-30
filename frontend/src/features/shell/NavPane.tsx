@@ -38,6 +38,7 @@ type SectionId = 'branches' | 'stash' | 'tags' | 'remotes' | 'worktrees'
 
 // Every command, so a new one can't fall into another section.
 const SECTION_OF: Record<SidebarCommand, SectionId> = {
+  'filter-branches': 'branches',
   'new-branch': 'branches',
   'clean-up': 'branches',
   'branch-review': 'branches',

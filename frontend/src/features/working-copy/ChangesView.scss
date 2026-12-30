@@ -180,8 +180,12 @@
   flex-wrap: wrap;
   gap: var(--space-1);
 
-  button {
+  > button {
     @include patterns.secondary-button-sm;
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
   }
 }
 

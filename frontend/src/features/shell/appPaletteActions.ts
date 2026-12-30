@@ -1,4 +1,5 @@
 import {
+  ArrowUpFromLine,
   BookOpen,
   BookText,
   Broom,
@@ -12,6 +13,7 @@ import {
   FolderGit2,
   GitBranchPlus,
   Handshake,
+  GitCommitHorizontal,
   GitCommitVertical,
   GitPullRequest,
   Grid3x3,
@@ -19,17 +21,22 @@ import {
   Keyboard,
   Layers,
   ListChecks,
+  ListFilter,
   ListOrdered,
+  ListPlus,
+  ListX,
   Map as MapIcon,
   Package,
   PackagePlus,
   Play,
+  SquareArrowOutUpRight,
+  SquarePen,
   StickyNote,
   Table,
   Tag,
 } from 'lucide-react'
 import { BranchService, PlatformService } from '@current-client-bindings/app'
-import type { SidebarCommand } from '../../lib/sidebarCommands'
+import type { ChangesCommand, SidebarCommand } from '../../lib/sidebarCommands'
 import type { AppTab } from '../repositories/TabBar'
 import type { useTasks } from '../tasks/useTasks'
 import type { PaletteAction } from './paletteActions'
@@ -48,6 +55,7 @@ interface AppPaletteOptions {
   viewShortcut: (tab: AppTab) => string
   changeTab: (tab: AppTab) => void
   requestSidebar: (command: SidebarCommand) => void
+  requestChanges: (command: ChangesCommand) => void
   createIssue: (() => void) | undefined
   requestCreateChange: ((branch: string) => void) | undefined
   openShortcuts: () => void
@@ -75,6 +83,7 @@ export function appPaletteActions({
   viewShortcut,
   changeTab,
   requestSidebar,
+  requestChanges,
   createIssue,
   requestCreateChange,
   openShortcuts,
@@ -86,27 +95,6 @@ export function appPaletteActions({
   openWorktreeBoard,
 }: AppPaletteOptions): PaletteAction[] {
   return [
-    {
-      id: 'keyboard-shortcuts',
-      label: 'Keyboard shortcuts',
-      section: 'Views',
-      icon: Keyboard,
-      keywords: ['keys', 'help', 'hotkeys'],
-      shortcut: '?',
-      run: openShortcuts,
-    },
-    ...(hasGuide
-      ? [
-          {
-            id: 'user-guide',
-            label: 'User guide',
-            section: 'Views' as const,
-            icon: BookText,
-            keywords: ['help', 'docs', 'documentation', 'manual'],
-            run: () => void PlatformService.OpenGuide(),
-          },
-        ]
-      : []),
     {
       id: 'view-changes',
       label: 'Changes',
@@ -348,10 +336,10 @@ export function appPaletteActions({
     },
     {
       id: 'tidy-up',
-      label: 'Tidy up history',
+      label: 'Tidy up history (interactive rebase)…',
       section: 'Tools',
       icon: ListOrdered,
-      keywords: ['interactive rebase', 'reorder', 'squash', 'fixup', 'reword', 'drop'],
+      keywords: ['reorder', 'squash', 'fixup', 'reword', 'drop'],
       run: () => requestSidebar('tidy-up'),
     },
     {
@@ -394,5 +382,86 @@ export function appPaletteActions({
       keywords: ['delete merged', 'tidy', 'stale'],
       run: () => requestSidebar('clean-up'),
     },
+    {
+      id: 'write-message',
+      label: 'Write commit message',
+      section: 'Commit',
+      icon: SquarePen,
+      shortcut: 'mod+G',
+      keywords: ['commit', 'summary', 'description'],
+      run: () => requestChanges('write-message'),
+    },
+    {
+      id: 'stage-all',
+      label: 'Stage all',
+      section: 'Commit',
+      icon: ListPlus,
+      shortcut: 'mod+shift+A',
+      keywords: ['add'],
+      run: () => requestChanges('stage-all'),
+    },
+    {
+      id: 'unstage-all',
+      label: 'Unstage all',
+      section: 'Commit',
+      icon: ListX,
+      shortcut: 'mod+shift+U',
+      run: () => requestChanges('unstage-all'),
+    },
+    {
+      id: 'amend',
+      label: 'Amend last commit',
+      section: 'Commit',
+      icon: GitCommitHorizontal,
+      shortcut: 'mod+shift+M',
+      keywords: ['reword', 'edit commit'],
+      run: () => requestChanges('amend'),
+    },
+    {
+      id: 'commit-and-push',
+      label: 'Commit and push',
+      section: 'Commit',
+      icon: ArrowUpFromLine,
+      shortcut: 'mod+shift+Enter',
+      run: () => requestChanges('commit-and-push'),
+    },
+    {
+      id: 'open-file-in-editor',
+      label: 'Open the selected file in the editor',
+      section: 'Commit',
+      icon: SquareArrowOutUpRight,
+      shortcut: 'mod+shift+E',
+      run: () => requestChanges('open-in-editor'),
+    },
+    {
+      id: 'filter-branches',
+      label: 'Filter branches',
+      section: 'Tools',
+      icon: ListFilter,
+      shortcut: 'mod+shift+J',
+      keywords: ['find branch', 'search branches'],
+      run: () => requestSidebar('filter-branches'),
+    },
+    {
+      id: 'keyboard-shortcuts',
+      label: 'Keyboard shortcuts',
+      section: 'Settings',
+      icon: Keyboard,
+      keywords: ['keys', 'help', 'hotkeys'],
+      shortcut: '?',
+      run: openShortcuts,
+    },
+    ...(hasGuide
+      ? [
+          {
+            id: 'user-guide',
+            label: 'User guide',
+            section: 'Settings' as const,
+            icon: BookText,
+            keywords: ['help', 'docs', 'documentation', 'manual'],
+            run: () => void PlatformService.OpenGuide(),
+          },
+        ]
+      : []),
   ]
 }
