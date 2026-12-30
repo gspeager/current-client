@@ -9,6 +9,8 @@
 }
 
 .conflict-scroll {
+  --conflict-gutter: calc(var(--conflict-digits) * 1ch + var(--space-3));
+
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -17,10 +19,27 @@
   background: var(--surface);
 }
 
+// The two sides share the width, with the result under them, until there's room for three.
 .conflict-headers,
 .conflict-columns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.conflict-headers .conflict-header-result {
+  display: none;
+}
+
+.conflict-column-result {
+  grid-column: 1 / -1;
+  border-top: var(--border-line);
+}
+
+.conflict-result-label {
+  align-self: center;
+  margin-right: var(--space-1);
+  color: var(--ink);
+  font: var(--label);
 }
 
 .conflict-headers {
@@ -58,7 +77,8 @@
 }
 
 .conflict-field pre,
-.conflict-field textarea {
+.conflict-field textarea,
+.conflict-numbers {
   margin: 0;
   padding: 0 var(--space-2);
   font: var(--mono-diff);
@@ -66,7 +86,7 @@
   tab-size: 4;
 }
 
-.conflict-scroll-wrapped :is(.conflict-lines, .conflict-field pre, .conflict-field textarea) {
+.conflict-scroll-wrapped :is(.conflict-lines, .conflict-numbers, .conflict-field pre, .conflict-field textarea) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -78,15 +98,23 @@
   min-width: 0;
 
   pre,
-  textarea {
+  textarea,
+  .conflict-numbers {
     grid-area: 1 / 1;
     min-width: 0;
     border: none;
   }
 
-  pre {
+  pre,
+  .conflict-numbers {
     overflow: hidden;
     color: var(--ink);
+  }
+
+  // The same text, unseen, so a number stays beside a line that wraps.
+  .conflict-numbers {
+    color: transparent;
+    pointer-events: none;
   }
 
   textarea {
@@ -109,6 +137,11 @@
       outline-offset: -2px;
     }
   }
+}
+
+// In line with the numbered lines around it, though a result has no numbers.
+.conflict-field :is(pre, textarea) {
+  padding-left: calc(var(--space-2) + var(--conflict-gutter));
 }
 
 // Quieter than the conflicts it surrounds.
@@ -272,7 +305,38 @@
   }
 }
 
-// Too narrow for three, so the sides stack with the result under them.
+@container (min-width: 1100px) {
+  .conflict-headers,
+  .conflict-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .conflict-headers .conflict-header-result {
+    display: flex;
+  }
+
+  .conflict-column-result {
+    grid-column: auto;
+    border-top: none;
+  }
+
+  .conflict-result-label {
+    display: none;
+  }
+
+  // The result is between the sides, but after both from the keyboard, as its keys are.
+  .conflict-header-result,
+  .conflict-column-result {
+    order: 1;
+  }
+
+  .conflict-header-tinted:nth-child(2),
+  .conflict-column-theirs {
+    order: 2;
+  }
+}
+
+// Too narrow for two, so the sides stack.
 @container (max-width: 640px) {
   .conflict-headers {
     display: none;
@@ -280,10 +344,5 @@
 
   .conflict-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .conflict-column-result {
-    order: 1;
-    border-top: var(--border-line);
   }
 }

@@ -37,6 +37,8 @@ const CONTEXT = 3
 const FOLDED_FROM = 2 * CONTEXT + 3
 // Longer text than this is typed into without syntax colors.
 const COLORED_UP_TO = 20000
+// And longer than this without line numbers.
+const NUMBERED_UP_TO = 200000
 
 // A field shows text without its last line ending, which would look like a line more.
 // The colored text is behind a field whose own is transparent.
@@ -45,6 +47,7 @@ function Field({
   text,
   ends,
   language,
+  line,
   placeholder,
   disabled,
   onChange,
@@ -53,12 +56,16 @@ function Field({
   text: string
   ends: boolean
   language: string | null
+  // The first line's number, to number them.
+  line?: number
   placeholder?: string
   disabled?: boolean
   onChange: (text: string) => void
 }) {
   const colored = useRef<HTMLPreElement>(null)
+  const numbers = useRef<HTMLDivElement>(null)
   const shown = ends ? text.replace(/\n$/, '') : text
+  const numbered = line !== undefined && shown.length <= NUMBERED_UP_TO
   const change = (value: string) => {
     // The first Enter in an empty field makes the one line it already shows.
     if (value === '' || (ends && text === '' && value === '\n')) onChange(value)
@@ -66,6 +73,15 @@ function Field({
   }
   return (
     <div className="conflict-field">
+      {numbered && (
+        <div ref={numbers} className="conflict-numbers" aria-hidden="true">
+          {shown.split('\n').map((text, n) => (
+            <span key={n} className="conflict-line" data-line={line + n}>
+              {text}
+            </span>
+          ))}
+        </div>
+      )}
       <pre ref={colored} aria-hidden="true">
         {renderTokens(shown, shown.length > COLORED_UP_TO ? null : language, 'field')}{' '}
       </pre>
@@ -80,7 +96,7 @@ function Field({
         rows={1}
         onChange={(e) => change(e.target.value)}
         onScroll={(e) => {
-          if (colored.current) colored.current.scrollLeft = e.currentTarget.scrollLeft
+          for (const { current } of [colored, numbers]) if (current) current.scrollLeft = e.currentTarget.scrollLeft
         }}
       />
     </div>
@@ -150,6 +166,7 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
             text={text}
             ends={ends(part, i)}
             language={language}
+            line={part.line}
             disabled={disabled}
             onChange={(text) => onChoose(i, text === part.text ? null : { take: 'text', text })}
           />
@@ -158,7 +175,7 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
     }
     return (
       <div key={i} className="conflict-text">
-        {before > 0 && <Lines text={lines.slice(0, before).join('\n')} language={language} />}
+        {before > 0 && <Lines text={lines.slice(0, before).join('\n')} language={language} line={part.line} />}
         <button
           type="button"
           className="conflict-fold"
@@ -168,7 +185,9 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
           <UnfoldVertical size={12} strokeWidth={1.75} aria-hidden="true" />
           {plural(lines.length - before - after, 'line')} without a conflict
         </button>
-        {after > 0 && <Lines text={lines.slice(-after).join('\n')} language={language} />}
+        {after > 0 && (
+          <Lines text={lines.slice(-after).join('\n')} language={language} line={part.line + lines.length - after} />
+        )}
       </div>
     )
   }
@@ -199,7 +218,12 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
         aria-label={name}
       >
         <div className="conflict-column-actions">{takeButton(which, `Use ${name}`, `Use ${name}`, key)}</div>
-        <Lines text={part[which]} other={part[which === 'ours' ? 'theirs' : 'ours']} language={language} />
+        <Lines
+          text={part[which]}
+          other={part[which === 'ours' ? 'theirs' : 'ours']}
+          language={language}
+          line={which === 'ours' ? part.line : part.theirsLine}
+        />
       </div>
     )
     return (
@@ -256,8 +280,10 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
         )}
         <div className="conflict-columns">
           {side('ours', ours, '1')}
+          {side('theirs', theirs, '2')}
           <div className="conflict-column conflict-column-result">
             <div className="conflict-column-actions">
+              <span className="conflict-result-label">Result</span>
               {takeButton('ours-theirs', 'Use both', `Use both: ${ours}, then ${theirs}`, '3')}
               {takeButton('theirs-ours', 'Incoming first', `Use both: ${theirs}, then ${ours}`, '4')}
               {choice?.text &&
@@ -279,7 +305,6 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
               onChange={(text) => onChoose(i, { take: 'text', text })}
             />
           </div>
-          {side('theirs', theirs, '2')}
         </div>
       </section>
     )
@@ -287,7 +312,7 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
 
   const header = (label: string, branch?: string, color?: string) => (
     <span
-      className={clsx('conflict-header', color && 'conflict-header-tinted')}
+      className={clsx('conflict-header', color ? 'conflict-header-tinted' : 'conflict-header-result')}
       style={{ '--side': color } as CSSProperties}
       title={branch ? `${label}: ${branch}` : undefined}
     >
@@ -296,14 +321,25 @@ function ConflictResolver({ path, file, choices, ours, theirs, disabled = false,
     </span>
   )
 
+  const lastLine = Math.max(
+    1,
+    ...file.parts.flatMap((part) => [
+      part.line + linesOf(part.conflict ? part.ours : part.text).length,
+      part.theirsLine + linesOf(part.theirs).length,
+    ]),
+  )
+
   return (
     <div className="conflict-resolver" ref={root}>
-      <div className={clsx('conflict-scroll', wrap && 'conflict-scroll-wrapped')}>
+      <div
+        className={clsx('conflict-scroll', wrap && 'conflict-scroll-wrapped')}
+        style={{ '--conflict-digits': String(lastLine).length } as CSSProperties}
+      >
         {conflicts.length > 0 && (
           <div className="conflict-headers">
             {header('Current', ours, OURS_COLOR)}
-            {header('Result')}
             {header('Incoming', theirs, THEIRS_COLOR)}
+            {header('Result')}
           </div>
         )}
         {file.parts.map((part, i) => (part.conflict ? renderConflict(part, i) : renderText(part, i)))}

@@ -8,6 +8,26 @@
   tab-size: 4;
 }
 
+.conflict-line {
+  display: block;
+  min-height: 22px;
+
+  &[data-line] {
+    position: relative;
+    padding-left: var(--conflict-gutter);
+  }
+
+  &[data-line]::before {
+    content: attr(data-line);
+    position: absolute;
+    left: 0;
+    width: calc(var(--conflict-gutter) - var(--space-3));
+    color: var(--code-linenum);
+    text-align: right;
+    user-select: none;
+  }
+}
+
 .conflict-none {
   margin: 0;
   padding: 0 var(--space-2);

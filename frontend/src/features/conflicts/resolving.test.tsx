@@ -9,7 +9,7 @@ import { useWorkingTree } from '../working-copy/useWorkingTree'
 import { setConflictDraft } from './drafts'
 
 const PATH = 'src/app.ts'
-const conflict = (ours: string, theirs: string, base?: string) => ({
+const conflict = (ours: string, theirs: string, base?: string, line = 1, theirsLine = 1) => ({
   conflict: true,
   text: '',
   markers: [],
@@ -17,9 +17,11 @@ const conflict = (ours: string, theirs: string, base?: string) => ({
   theirs,
   base: base ?? '',
   hasBase: base !== undefined,
+  line,
+  theirsLine,
   proposal: null,
 })
-const text = (text: string, markers: string[] = []) => ({
+const text = (text: string, markers: string[] = [], line = 1) => ({
   conflict: false,
   text,
   markers,
@@ -27,13 +29,20 @@ const text = (text: string, markers: string[] = []) => ({
   theirs: '',
   base: '',
   hasBase: false,
+  line,
+  theirsLine: 0,
   proposal: null,
 })
 const LONG = Array.from({ length: 12 }, (_, i) => `line ${i + 1}\n`).join('')
 const FILE: ConflictFileInfo = {
   version: 'v1',
   whole: false,
-  parts: [text('top\n'), conflict('A\n', 'AA\n', 'a\n'), text(LONG), conflict('', 'B\n')],
+  parts: [
+    text('top\n'),
+    conflict('A\n', 'AA\n', 'a\n', 3, 5),
+    text(LONG, [], 7),
+    conflict('', 'B\n', undefined, 20, 21),
+  ],
 }
 
 const conflicted = fileStatus(PATH, { indexStatus: 'U', worktreeStatus: 'U', conflicted: true })
@@ -109,6 +118,27 @@ describe('resolving a conflicted file', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(saved()[0][3]).toEqual([{ part: 0, take: 'text', text: 'top line\n' }])
     expect(StatusService.StageFile).not.toHaveBeenCalled()
+  })
+
+  it('numbers lines as the file on disk has them, on both sides of a fold and in a field', async () => {
+    show()
+    const numbers = (within: Element) =>
+      [...within.querySelectorAll('[data-line]')].map((line) => [
+        line.getAttribute('data-line'),
+        line.textContent?.trim(),
+      ])
+    const first = await region(1)
+    expect(numbers(within(first).getByRole('group', { name: 'main' }))).toEqual([['3', 'A']])
+    expect(numbers(within(first).getByRole('group', { name: 'feature' }))).toEqual([['5', 'AA']])
+    expect(numbers(result(1).parentElement!)).toEqual([])
+
+    const fold = screen.getByRole('button', { name: '6 lines without a conflict' })
+    const around = numbers(fold.parentElement!)
+    expect(around[0]).toEqual(['7', 'line 1'])
+    expect(around[3]).toEqual(['16', 'line 10'])
+    await userEvent.click(fold)
+    const between = screen.getByRole('textbox', { name: 'Text after a conflict' })
+    expect(numbers(between.parentElement!)[11]).toEqual(['18', 'line 12'])
   })
 
   it('shows what both sides started from, where that is known', async () => {

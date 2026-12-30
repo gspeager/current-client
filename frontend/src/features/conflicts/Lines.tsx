@@ -8,16 +8,17 @@ interface LinesProps {
   language?: string | null
   // What the lines are compared with, to mark the words that differ.
   other?: string
+  // The first line's number, to number them.
+  line?: number
 }
 
-function Lines({ text, language = null, other }: LinesProps) {
+function Lines({ text, language = null, other, line }: LinesProps) {
   if (text === '' || text === '\n') return <p className="conflict-none">{text ? 'One blank line' : 'No lines'}</p>
   const lines = other ? markedLines(text, other) : linesOf(text).map((line) => [{ text: line, changed: false }])
   return (
     <pre className="conflict-lines">
       {lines.map((spans, n) => (
-        <Fragment key={n}>
-          {n > 0 && '\n'}
+        <span key={n} className="conflict-line" data-line={line && line + n}>
           {spans.map((span, i) =>
             span.changed ? (
               <mark key={i} className="conflict-word">
@@ -27,7 +28,8 @@ function Lines({ text, language = null, other }: LinesProps) {
               <Fragment key={i}>{renderTokens(span.text, language, i)}</Fragment>
             ),
           )}
-        </Fragment>
+          {n < lines.length - 1 && '\n'}
+        </span>
       ))}
     </pre>
   )
