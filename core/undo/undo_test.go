@@ -298,3 +298,20 @@ func TestUndoPull(t *testing.T) {
 		t.Errorf("HEAD = %s, want %s", head(t, dir), before)
 	}
 }
+
+func TestUndoPassesOverACommitLeftOutOfARange(t *testing.T) {
+	dir := initRepo(t)
+	gittest.Run(t, dir, "checkout", "-q", "-b", "topic")
+	x, y := commitFile(t, dir, "x.txt", "x\n", "x"), commitFile(t, dir, "y.txt", "y\n", "y")
+	gittest.Run(t, dir, "checkout", "-q", "main")
+	before := commitFile(t, dir, "y.txt", "y\n", "y already")
+	if err := git.CherryPickAll(context.Background(), dir, []string{x, y}); err != nil {
+		t.Fatal(err)
+	}
+
+	plan := undoOnce(t, dir, CherryPick)
+
+	if head(t, dir) != before || plan.Removed != 1 {
+		t.Errorf("plan %+v, HEAD %s, want x removed", plan, head(t, dir))
+	}
+}

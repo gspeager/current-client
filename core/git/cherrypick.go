@@ -3,6 +3,7 @@ package git
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 
 	"github.com/gspeager/current-client/core/gitexec"
@@ -17,8 +18,8 @@ func Revert(ctx context.Context, repoPath, sha string) error {
 }
 
 // CherryPickAll applies several commits in the order given, as one operation: on
-// a conflict, continuing applies the rest. One that would change nothing is left out,
-// and when one can't be applied, none are. None may be a merge.
+// a conflict, continuing applies the rest. One that would change nothing is left
+// out, and one that can't be applied stops there. None may be a merge.
 func CherryPickAll(ctx context.Context, repoPath string, shas []string) error {
 	return applyAll(ctx, repoPath, "cherry-pick", shas)
 }
@@ -34,67 +35,67 @@ func applyAll(ctx context.Context, repoPath, command string, shas []string) erro
 	if err != nil {
 		return err
 	}
-	head, err := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "HEAD")
-	if err != nil {
-		return err
-	}
-	// Git refuses to start over an operation that isn't finished, which stays as it is.
-	unfinished := conflictOperation(dir) != ConflictNone || dirExists(filepath.Join(dir, "sequencer"))
+	// Git refuses to start over one that isn't finished, which stays as it is.
+	unfinished := pickedCommit(dir) != "" || dirExists(filepath.Join(dir, "sequencer"))
+	// Empty on a branch with no commits yet.
+	head, _ := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "--verify", "--quiet", "HEAD")
 	_, err = runStoppable(ctx, gitexec.Command{Dir: repoPath, Args: args})
 	if unfinished {
 		return err
 	}
-	err = skipEmpty(ctx, repoPath, dir, err)
-	if conflictOperation(dir) != ConflictNone {
+	if err = finishRange(ctx, repoPath, dir, command, head, err); err != nil || pickedCommit(dir) != "" {
+		return err
+	}
+	if after, _ := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "--verify", "--quiet", "HEAD"); after == head {
+		return &gitexec.AppError{Message: "Nothing to apply: the branch already is as these commits would leave it."}
+	}
+	return nil
+}
+
+// pickedCommit is the commit a cherry-pick or revert stopped at, or "".
+func pickedCommit(dir string) string {
+	return readLine(filepath.Join(dir, "CHERRY_PICK_HEAD")) + readLine(filepath.Join(dir, "REVERT_HEAD"))
+}
+
+// finishRange takes a range that stopped with err past commits that would change
+// nothing, which Git won't continue from. When one can't be applied, Git is left with
+// the rest still waiting, which blocks the next range and isn't an operation to
+// continue or abort, so they're dropped and the error counts what was applied since head.
+func finishRange(ctx context.Context, repoPath, dir, command, head string, err error) error {
+	for last := ""; err != nil; {
+		stoppedAt := pickedCommit(dir)
+		if stoppedAt == "" || stoppedAt == last {
+			break
+		}
+		if _, changed := gitexec.RunIn(ctx, repoPath, "diff", "--cached", "--quiet"); changed != nil {
+			break
+		}
+		last = stoppedAt
+		_, err = runStoppable(ctx, gitexec.Command{Dir: repoPath, Args: []string{command, "--skip"}, Env: []string{"GIT_EDITOR=true"}})
+	}
+	if err == nil || pickedCommit(dir) != "" || !dirExists(filepath.Join(dir, "sequencer")) {
 		return err
 	}
 	ctx = context.WithoutCancel(ctx)
-	after, headErr := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "HEAD")
-	if err == nil {
-		if headErr == nil && after == head {
-			return &gitexec.AppError{Message: "Nothing to apply: the branch already is as these commits would leave it."}
-		}
-		return headErr
-	}
-	quitErr := quitSequence(ctx, repoPath, dir, command)
-	if after != head {
-		// Unlike cherry-pick --abort, --keep never drops uncommitted changes.
-		_, resetErr := gitexec.RunIn(ctx, repoPath, "reset", "--keep", head)
-		quitErr = errors.Join(quitErr, resetErr)
-	}
-	if quitErr != nil {
+	if _, quitErr := gitexec.RunIn(ctx, repoPath, command, "--quit"); quitErr != nil {
 		return errors.Join(err, quitErr)
 	}
-	return err
-}
-
-// quitSequence forgets the commits of a range still to be applied. Left there after
-// a failure, they block the next range, and nothing says so.
-func quitSequence(ctx context.Context, repoPath, dir, command string) error {
-	if !dirExists(filepath.Join(dir, "sequencer")) {
-		return nil
+	revs := []string{"HEAD"}
+	if head != "" {
+		revs = append(revs, "^"+head)
 	}
-	_, err := gitexec.RunIn(ctx, repoPath, command, "--quit")
-	return err
-}
-
-// skipEmpty goes past commits that would change nothing, which Git stops at and
-// won't continue from. err is what the command that stopped returned.
-func skipEmpty(ctx context.Context, repoPath, dir string, err error) error {
-	last := ""
-	for err != nil {
-		op := conflictOperation(dir)
-		stoppedAt := readLine(filepath.Join(dir, "CHERRY_PICK_HEAD")) + readLine(filepath.Join(dir, "REVERT_HEAD"))
-		if op != ConflictCherryPick && op != ConflictRevert || stoppedAt == last {
-			return err
-		}
-		if _, changed := gitexec.RunIn(ctx, repoPath, "diff", "--cached", "--quiet"); changed != nil {
-			return err
-		}
-		last = stoppedAt
-		_, err = runStoppable(ctx, gitexec.Command{Dir: repoPath, Args: []string{string(op), "--skip"}, Env: []string{"GIT_EDITOR=true"}})
+	applied, countErr := CountCommits(ctx, repoPath, revs...)
+	var failure *gitexec.AppError
+	if countErr != nil || applied == 0 || !errors.As(err, &failure) {
+		return err
 	}
-	return nil
+	stopped := *failure
+	noun := "commits were"
+	if applied == 1 {
+		noun = "commit was"
+	}
+	stopped.Message += fmt.Sprintf(" %d %s applied first; the rest weren't.", applied, noun)
+	return &stopped
 }
 
 // Git needs -m for a merge commit; parent 1 is the branch it was merged into,

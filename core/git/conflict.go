@@ -330,6 +330,12 @@ func ContinueConflictOperation(ctx context.Context, repoPath string, op Conflict
 	if err != nil {
 		return err
 	}
+	dir, err := GitDir(ctx, repoPath)
+	if err != nil {
+		return err
+	}
+	stoppedAt := pickedCommit(dir)
+	head, _ := gitexec.OutputIn(ctx, repoPath, nil, "rev-parse", "--verify", "--quiet", "HEAD")
 	_, err = runStoppable(ctx, gitexec.Command{
 		Dir:  repoPath,
 		Args: args,
@@ -338,16 +344,14 @@ func ContinueConflictOperation(ctx context.Context, repoPath string, op Conflict
 	if err == nil || op != ConflictCherryPick && op != ConflictRevert {
 		return err
 	}
-	dir, dirErr := GitDir(ctx, repoPath)
-	if dirErr != nil {
-		return err
+	if pickedCommit(dir) == stoppedAt {
+		// With nothing staged, the commit is only empty if its conflict wasn't settled
+		// in edits still to be staged.
+		if _, unstaged := gitexec.RunIn(ctx, repoPath, "diff", "--quiet"); unstaged != nil {
+			return err
+		}
 	}
-	err = skipEmpty(ctx, repoPath, dir, err)
-	if err != nil && conflictOperation(dir) == ConflictNone {
-		// The commits up to here stay: one of them is a conflict someone settled.
-		return errors.Join(err, quitSequence(context.WithoutCancel(ctx), repoPath, dir, string(op)))
-	}
-	return err
+	return finishRange(ctx, repoPath, dir, string(op), head, err)
 }
 
 func AbortConflictOperation(ctx context.Context, repoPath string, op ConflictOperation) error {

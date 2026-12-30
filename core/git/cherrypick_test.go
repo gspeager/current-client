@@ -193,29 +193,62 @@ func TestCherryPickAllLeavesOutACommitTheBranchHas(t *testing.T) {
 	}
 }
 
-func TestCherryPickAllAppliesNoneWhenOneIsBlocked(t *testing.T) {
+// Git also starts a range while a rebase is stopped, and on a branch with no commits.
+func TestARangeThatIsBlockedSaysWhatWasAppliedAndDoesNotBlockTheNext(t *testing.T) {
 	ctx := context.Background()
-	dir := gittest.InitRepo(t)
-	gittest.CommitFile(t, dir, "b", "v1", "base")
-	gittest.Run(t, dir, "checkout", "-q", "-b", "topic")
-	gittest.CommitFile(t, dir, "a", "v1", "a")
-	gittest.CommitFile(t, dir, "b", "v2", "b")
-	shas := strings.Fields(gittest.Run(t, dir, "rev-list", "--reverse", "-2", "HEAD"))
-	gittest.Run(t, dir, "checkout", "-q", "main")
-	gittest.WriteFile(t, dir, "b", "mine")
+	for _, where := range []string{"on a branch", "during a rebase", "with no commits yet"} {
+		dir := gittest.InitRepo(t)
+		gittest.CommitFile(t, dir, "base", "v1", "base")
+		gittest.Run(t, dir, "checkout", "-q", "-b", "topic")
+		gittest.CommitFile(t, dir, "a", "v1", "a")
+		gittest.CommitFile(t, dir, "b", "v1", "b")
+		shas := strings.Fields(gittest.Run(t, dir, "rev-list", "--reverse", "-2", "HEAD"))
+		gittest.Run(t, dir, "checkout", "-q", "main")
+		want := "b\na\nbase"
+		switch where {
+		case "during a rebase":
+			gittest.CommitFile(t, dir, "own", "v1", "own")
+			gittest.Run(t, dir, "-c", "sequence.editor=echo break >", "rebase", "-q", "-i", "HEAD~1")
+		case "with no commits yet":
+			gittest.Run(t, dir, "checkout", "-q", "--orphan", "fresh")
+			gittest.Run(t, dir, "rm", "-rfq", ".")
+			want = "b\na"
+		}
+		gittest.WriteFile(t, dir, "b", "mine")
 
-	if err := CherryPickAll(ctx, dir, shas); err == nil {
-		t.Fatal("CherryPickAll reported success over an uncommitted change")
+		err := CherryPickAll(ctx, dir, shas)
+		if err == nil || !strings.Contains(err.Error(), "1 commit was applied first") {
+			t.Fatalf("%s: err = %v, want it to say 1 commit was applied", where, err)
+		}
+		if got, _ := os.ReadFile(filepath.Join(dir, "b")); string(got) != "mine" {
+			t.Errorf("%s: b = %q, want the untracked file kept", where, got)
+		}
+		if err := os.Remove(filepath.Join(dir, "b")); err != nil {
+			t.Fatal(err)
+		}
+		if err := CherryPickAll(ctx, dir, shas[1:]); err != nil {
+			t.Errorf("%s: the next try is blocked: %v", where, err)
+		}
+		if got := gittest.Run(t, dir, "log", "--pretty=%s"); got != want {
+			t.Errorf("%s: subjects = %q, want %q", where, got, want)
+		}
 	}
-	if got := gittest.Run(t, dir, "log", "--pretty=%s"); got != "base" {
-		t.Errorf("subjects = %q, want none of the range", got)
+}
+
+func TestContinuingKeepsAResolutionThatIsNotStaged(t *testing.T) {
+	ctx := context.Background()
+	dir := initConflictRepo(t)
+	if err := CherryPick(ctx, dir, gittest.Run(t, dir, "rev-parse", "theirs")); err != nil {
+		t.Fatal(err)
 	}
-	if got, _ := os.ReadFile(filepath.Join(dir, "b")); string(got) != "mine" {
-		t.Errorf("b = %q, want the uncommitted change kept", got)
+	gittest.Run(t, dir, "checkout", "--theirs", ".")
+	gittest.Run(t, dir, "add", ".")
+	gittest.Run(t, dir, "restore", "--staged", ".")
+	if err := ContinueConflictOperation(ctx, dir, ConflictCherryPick); err == nil {
+		t.Error("continuing reported success without committing the resolution")
 	}
-	gittest.Run(t, dir, "checkout", "--", "b")
-	if err := CherryPickAll(ctx, dir, shas); err != nil {
-		t.Errorf("the next try is blocked: %v", err)
+	if op, _ := OperationInProgress(ctx, dir); op != ConflictCherryPick {
+		t.Errorf("operation = %q, want the cherry-pick still open", op)
 	}
 }
 
