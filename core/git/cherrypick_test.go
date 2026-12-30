@@ -263,28 +263,34 @@ func TestContinuingKeepsAResolutionThatIsNotStaged(t *testing.T) {
 	}
 }
 
-func TestContinuingLeavesOutACommitSettledAsOursPastUnrelatedEdits(t *testing.T) {
+// An edit in another file may be where the change was settled, so only an untracked
+// file elsewhere is known to be something else.
+func TestContinuingACommitSettledAsOurs(t *testing.T) {
 	ctx := context.Background()
-	dir := initConflictRepo(t)
-	gittest.CommitFile(t, dir, "other", "v1", "other")
-	gittest.WriteFile(t, dir, "other", "mine")
-	if err := CherryPick(ctx, dir, gittest.Run(t, dir, "rev-parse", "theirs")); err != nil {
-		t.Fatal(err)
-	}
-	state, err := DetectConflictState(ctx, dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, path := range state.ConflictedPaths {
-		if err := KeepConflictSide(ctx, dir, path, Ours); err != nil {
+	for _, name := range []string{"edited", "untracked"} {
+		dir := initConflictRepo(t)
+		gittest.CommitFile(t, dir, "edited", "v1", "other")
+		if err := CherryPick(ctx, dir, gittest.Run(t, dir, "rev-parse", "theirs")); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if err := ContinueConflictOperation(ctx, dir, ConflictCherryPick); err != nil {
-		t.Errorf("ContinueConflictOperation: %v", err)
-	}
-	if got, _ := os.ReadFile(filepath.Join(dir, "other")); string(got) != "mine" {
-		t.Errorf("other = %q, want the edit kept", got)
+		gittest.WriteFile(t, dir, name, "mine")
+		state, err := DetectConflictState(ctx, dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range state.ConflictedPaths {
+			if err := KeepConflictSide(ctx, dir, path, Ours); err != nil {
+				t.Fatal(err)
+			}
+		}
+		err = ContinueConflictOperation(ctx, dir, ConflictCherryPick)
+		op, _ := OperationInProgress(ctx, dir)
+		if refused := name == "edited"; (err != nil) != refused || (op != ConflictNone) != refused {
+			t.Errorf("with a file %s: err = %v, operation = %q, want refused %v", name, err, op, refused)
+		}
+		if got, _ := os.ReadFile(filepath.Join(dir, name)); string(got) != "mine" {
+			t.Errorf("%s = %q, want it kept", name, got)
+		}
 	}
 }
 

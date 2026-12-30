@@ -345,9 +345,15 @@ func ContinueConflictOperation(ctx context.Context, repoPath string, op Conflict
 		return err
 	}
 	if pickedCommit(dir) == stoppedAt {
-		// With nothing staged it looks like a commit that would change nothing.
-		if unstaged, checkErr := hasUnstagedResolution(ctx, repoPath, stoppedAt); unstaged || checkErr != nil {
+		if _, staged := gitexec.RunIn(ctx, repoPath, "diff", "--cached", "--quiet"); staged != nil {
 			return err
+		}
+		unstaged, checkErr := mayBeUnstaged(ctx, repoPath, stoppedAt)
+		if checkErr != nil {
+			return err
+		}
+		if unstaged {
+			return &gitexec.AppError{Message: "Nothing is staged to commit. Stage the changes that settle this commit, or discard them to leave it out."}
 		}
 	}
 	return finishRange(ctx, repoPath, dir, string(op), head, err)

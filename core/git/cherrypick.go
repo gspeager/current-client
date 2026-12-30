@@ -102,14 +102,14 @@ func finishRange(ctx context.Context, repoPath, dir, command, head string, err e
 	return &stopped
 }
 
-// hasUnstagedResolution says whether sha's changes may be in the working tree without
-// being staged, for a cherry-pick or revert of it with nothing staged.
-func hasUnstagedResolution(ctx context.Context, repoPath, sha string) (bool, error) {
-	touched, err := gitexec.RunIn(ctx, repoPath, "diff-tree", "--root", "-r", "-m", "-z", "--name-only", "--no-commit-id", sha)
-	if err != nil {
-		return false, err
+// mayBeUnstaged says whether what settles sha, stopped at with nothing staged, may be
+// waiting in the working tree. Any unstaged edit may be it, as a change can be settled in
+// a file sha doesn't touch; an untracked file only where sha has one.
+func mayBeUnstaged(ctx context.Context, repoPath, sha string) (bool, error) {
+	if _, err := gitexec.RunIn(ctx, repoPath, "diff", "--quiet"); err != nil {
+		return true, nil
 	}
-	tracked, err := gitexec.RunIn(ctx, repoPath, "ls-files", "-z", "--full-name", ":/")
+	touched, err := gitexec.RunIn(ctx, repoPath, "diff-tree", "--root", "-r", "-m", "-z", "--name-only", "--no-commit-id", sha)
 	if err != nil {
 		return false, err
 	}
@@ -117,16 +117,7 @@ func hasUnstagedResolution(ctx context.Context, repoPath, sha string) (bool, err
 	if err != nil {
 		return false, err
 	}
-	paths, known := nulFields(touched.Stdout), map[string]bool{}
-	for _, path := range nulFields(tracked.Stdout) {
-		known[path] = true
-	}
-	for _, path := range paths {
-		// Deleted, renamed or not added here, so its resolution can be in any file.
-		if !known[path] {
-			return len(statuses) > 0, nil
-		}
-	}
+	paths := nulFields(touched.Stdout)
 	return slices.ContainsFunc(statuses, func(s Status) bool { return slices.Contains(paths, s.Path) }), nil
 }
 
