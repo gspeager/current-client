@@ -105,6 +105,7 @@ function LineNumber({ line, side, select }: { line: DiffLine | null; side: Side;
       className="diff-line-number diff-line-select"
       aria-label={`Select ${line?.kind} line ${n}`}
       aria-pressed={select.selected.has(key)}
+      title="Select this line to stage, unstage or discard it alone. Shift-click selects up to it."
       onClick={(e) => select.onToggle(key, e.shiftKey)}
     >
       {n}

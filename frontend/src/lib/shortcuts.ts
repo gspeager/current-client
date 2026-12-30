@@ -44,7 +44,7 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
   {
     name: 'Lists',
     shortcuts: [
-      { keys: '↑ ↓', label: 'Move between rows' },
+      { keys: '↑ ↓', label: 'Move between rows, and the sidebar’s sections' },
       { keys: 'Home End', label: 'First or last row' },
       { keys: 'shift+↑ ↓', label: 'Select several commits, in History' },
       { keys: '← →', label: 'Controls in a row' },
@@ -66,9 +66,10 @@ export const SHORTCUT_GROUPS: { name: string; shortcuts: Shortcut[] }[] = [
       { keys: 'Space', label: 'Stage or unstage the selected file' },
       { keys: 'F7', also: ['alt+↓'], label: 'Next hunk or conflict' },
       { keys: 'shift+F7', also: ['alt+↑'], label: 'Previous hunk or conflict' },
-      { keys: 'S', label: 'Stage the hunk, from the diff' },
-      { keys: 'U', label: 'Unstage the hunk, from the diff' },
-      { keys: 'D', label: 'Discard the hunk, from the diff' },
+      { keys: 'Click a line number', label: 'Select lines to stage, in the diff' },
+      { keys: 'S', label: 'Stage the hunk or the selected lines' },
+      { keys: 'U', label: 'Unstage the hunk or the selected lines' },
+      { keys: 'D', label: 'Discard the hunk or the selected lines' },
     ],
   },
   {

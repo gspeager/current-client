@@ -18,6 +18,7 @@ const restarts = new MutationObserver((changes) => {
 // the element's toggle event, so a controlled menu's onToggle still sees it.
 export function useDismissibleDetails() {
   const ref = useRef<HTMLDetailsElement>(null)
+  const lastFocus = useRef<Node | null>(null)
   const close = () => {
     if (ref.current?.open) ref.current.open = false
   }
@@ -29,6 +30,12 @@ export function useDismissibleDetails() {
     close()
     // Focus inside the menu would be lost with it.
     if (inside) menu.querySelector('summary')?.focus()
+  })
+  // Tabbing out of the menu closes it, so it doesn't stay over what has focus.
+  useEventListener('focusin', (e) => {
+    const menu = ref.current
+    if (menu?.open && menu.contains(lastFocus.current) && !menu.contains(e.target as Node)) close()
+    lastFocus.current = e.target as Node
   })
   useEffect(() => {
     if (ref.current) restarts.observe(ref.current, { attributeFilter: ['open'] })

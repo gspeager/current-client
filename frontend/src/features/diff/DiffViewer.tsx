@@ -167,14 +167,15 @@ function DiffViewer({
   })
   useEffect(() => setLineStops(paneRef.current))
   const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set())
+  const lineSelection = useLineSelection(diff)
   const { currentHunk, currentBlock, stepBlock } = useHunkNavigation({
     diff,
     blockStarts: blocks.blockStarts,
     pane: paneRef,
     handle,
     hunkActions,
+    selectedLines: lineSelection.byHunk,
   })
-  const lineSelection = useLineSelection(diff)
   const initialScrollApplied = useRef(false)
   const [showRawDiff, setShowRawDiff] = useState(false)
   const fileVersions = JSON.stringify([images?.before, images?.after])

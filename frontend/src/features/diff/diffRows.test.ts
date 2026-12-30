@@ -54,14 +54,19 @@ describe('buildDisplayRows', () => {
     expect(rows[0]).toEqual({ header: '@@ -1 +1 @@', raw: 'raw' })
   })
 
-  it('collapses a long unchanged run but keeps a short one', () => {
+  it('collapses a long unchanged run past the lines beside the change, and keeps a short one', () => {
     const context = (count: number) => Array.from({ length: count }, (_, i) => line('context', `c${i}`, i + 1))
     const long = buildDisplayRows([hunk([line('added', 'x'), ...context(9)])])
     const short = buildDisplayRows([hunk([line('added', 'x'), ...context(8)])])
 
-    expect(long[2]).toMatchObject({ collapsed: expect.any(Array) })
-    expect(long).toHaveLength(3)
+    expect(long).toHaveLength(6)
+    expect(long[5]).toMatchObject({ collapsed: { length: 6 } })
     expect(short).toHaveLength(10)
+
+    const between = buildDisplayRows([hunk([line('added', 'x'), ...context(9), line('added', 'y')])])
+    expect(between.map((row) => ('collapsed' in row ? row.collapsed.length : 0))).toEqual([
+      0, 0, 0, 0, 0, 3, 0, 0, 0, 0,
+    ])
   })
 })
 
@@ -108,18 +113,18 @@ describe('buildPaneRows', () => {
 
   it('lists headers, pairs, collapsed lines and the blocks under a line', () => {
     const paneRows = buildPaneRows(rows, new Set(), (ref) => ref === '+1')
-    expect(paneRows.map((row) => row.kind)).toEqual(['header', 'pair', 'blocks', 'collapsed'])
-    expect(paneRows[3]).toMatchObject({ group: 2, count: 9 })
+    expect(paneRows.map((row) => row.kind)).toEqual(['header', 'pair', 'blocks', 'pair', 'pair', 'pair', 'collapsed'])
+    expect(paneRows[6]).toMatchObject({ group: 5, count: 6 })
   })
 
   it('lists every line of an expanded group, under keys of their own', () => {
-    const paneRows = buildPaneRows(rows, new Set([2]), () => false)
+    const paneRows = buildPaneRows(rows, new Set([5]), () => false)
     expect(paneRows).toHaveLength(11)
     expect(new Set(paneRows.map((row) => row.key)).size).toBe(11)
   })
 
   it('lists the lines of a group that holds a block', () => {
-    const paneRows = buildPaneRows(rows, new Set(), (ref) => ref === '+5')
+    const paneRows = buildPaneRows(rows, new Set(), (ref) => ref === '+7')
     expect(paneRows.filter((row) => row.kind === 'collapsed')).toHaveLength(0)
     expect(paneRows.map((row) => row.kind)).toContain('blocks')
   })

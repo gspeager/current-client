@@ -68,7 +68,7 @@ func GetWorkingTreeDiff(ctx context.Context, repoPath, path string, force, ignor
 			return FileDiff{TooLarge: true, SizeBytes: info.Size()}, nil
 		}
 	}
-	fd, err := runDiff(ctx, repoPath, diffArgs(nil, ignoreWhitespace, path))
+	fd, err := runStagingDiff(ctx, repoPath, diffArgs(nil, ignoreWhitespace, path))
 	if err != nil || len(fd.Hunks) > 0 || fd.Binary || !isUntracked(ctx, repoPath, path) {
 		return fd, err
 	}
@@ -97,7 +97,7 @@ func untrackedDiff(ctx context.Context, repoPath, path string) (FileDiff, error)
 }
 
 func GetIndexDiff(ctx context.Context, repoPath, path string, ignoreWhitespace bool) (FileDiff, error) {
-	return runDiff(ctx, repoPath, diffArgs([]string{"--cached"}, ignoreWhitespace, path))
+	return runStagingDiff(ctx, repoPath, diffArgs([]string{"--cached"}, ignoreWhitespace, path))
 }
 
 // GetUnconvertedDiff is the index's diff, or else the working tree's, in the file's own
@@ -107,13 +107,13 @@ func GetUnconvertedDiff(ctx context.Context, repoPath, path string, staged bool)
 	if staged {
 		args = append(args, "--cached")
 	}
-	return runDiff(ctx, repoPath, diffArgs(args, false, path))
+	return runStagingDiff(ctx, repoPath, diffArgs(args, false, path))
 }
 
 // GetRenamedIndexDiff is GetIndexDiff for a staged rename: given both paths,
 // git pairs them and shows only what changed, rather than the whole file as new.
 func GetRenamedIndexDiff(ctx context.Context, repoPath, origPath, path string, ignoreWhitespace bool) (FileDiff, error) {
-	return runDiff(ctx, repoPath, diffArgs([]string{"--cached", "-M"}, ignoreWhitespace, origPath, path))
+	return runStagingDiff(ctx, repoPath, diffArgs([]string{"--cached", "-M"}, ignoreWhitespace, origPath, path))
 }
 
 // An empty toRef compares fromRef against the working tree, not a second ref.
@@ -181,6 +181,12 @@ func runDiff(ctx context.Context, repoPath string, args []string) (FileDiff, err
 		return FileDiff{}, err
 	}
 	return ParseUnifiedDiff(result.Stdout)
+}
+
+// runStagingDiff is runDiff with a hunk for each change that can be staged apart.
+func runStagingDiff(ctx context.Context, repoPath string, args []string) (FileDiff, error) {
+	fd, err := runDiff(ctx, repoPath, args)
+	return splitHunks(fd), err
 }
 
 func StageHunk(ctx context.Context, repoPath, path, hunkText string) error {

@@ -419,7 +419,9 @@
 }
 
 // A removed line's strings shouldn't read as added.
-.diff-row-removed .diff-content .token-string {
+.diff-row-removed .diff-content .token-string,
+// The syntax colors are too faint on a changed word's stronger ground.
+:is(.diff-word-added, .diff-word-removed) [class^='token-'] {
   color: inherit;
 }
 
