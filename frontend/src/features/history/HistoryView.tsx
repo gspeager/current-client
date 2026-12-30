@@ -702,7 +702,6 @@ function HistoryView({
           options={{
             width: saving.width,
             rowHeight,
-            laneCount,
             upstreams,
             currentBranch,
             laneColor,

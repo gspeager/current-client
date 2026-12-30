@@ -29,6 +29,13 @@ export function graphColumn(laneCount: number): { laneWidth: number; width: numb
   return { laneWidth, width: Math.min(MAX_GRAPH_WIDTH, laneCount * laneWidth) }
 }
 
+export function lanesUsed(nodes: GraphNode[]): number {
+  return Math.max(
+    1,
+    ...nodes.flatMap((n) => [n.lane, ...n.passThrough, ...n.parentLanes, ...n.convergingLanes].map((l) => l + 1)),
+  )
+}
+
 export interface GraphRow {
   node: GraphNode
   rowHeight: number

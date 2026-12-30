@@ -47,7 +47,6 @@ const save = async (tokens: Map<string, string>, over: Partial<GraphPictureOptio
     rows: ROWS,
     width: 900,
     rowHeight: 38,
-    laneCount: 2,
     names: true,
     upstreams: { main: 'origin/main' },
     laneColor: (lane) => ['var(--lane-main)', 'var(--person-1)'][lane],
@@ -120,6 +119,16 @@ describe('the saved graph', () => {
     expect(said).not.toContain('AL')
     expect(svg.documentElement.outerHTML).not.toContain('ada@example.com')
     expect(svg.querySelector('circle[r="10"]')).toBeNull()
+  })
+
+  it('keeps the text clear of every lane it draws', async () => {
+    const { svg } = await save(dark, {
+      rows: [ROWS[3], { ...ROWS[2], node: node({ lane: 5, parentLanes: [5] }) }],
+      laneColor: () => 'var(--person-1)',
+    })
+    const subjects = [...svg.querySelectorAll('text')].filter((el) => /^(Add|Initial)/.test(el.textContent ?? ''))
+    // The sixth lane is centered at 121px and starts 12px in.
+    expect(subjects.map((el) => Number(el.getAttribute('x')) > 138)).toEqual([true, true])
   })
 
   it('counts branches there is no room for', async () => {

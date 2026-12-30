@@ -2,7 +2,7 @@ import type { CommitInfo, GraphNode, IdentityInfo, RefInfo } from '@current-clie
 import { cut, textWidth, type Painter, type Picture } from '../../lib/picture'
 import { personColors } from '../../lib/personColor'
 import { shortSha } from '../../lib/text'
-import { GRAPH_LINE, graphShapes, LANE_WIDTH } from './graphShapes'
+import { GRAPH_LINE, graphShapes, LANE_WIDTH, lanesUsed } from './graphShapes'
 import type { RowLaneColors } from './laneOwners'
 import { pairUpstreams } from './refPills'
 
@@ -23,7 +23,6 @@ export interface GraphPictureOptions {
   rows: GraphPictureRow[]
   width: number
   rowHeight: number
-  laneCount: number
   // False leaves out who made each commit.
   names: boolean
   upstreams: Record<string, string>
@@ -61,20 +60,20 @@ function pillColors(ref: RefInfo, currentBranch?: string): { ground: string; bor
 // The commit list as one picture: what's a small SVG and HTML for each row on screen.
 export function graphPicture(options: GraphPictureOptions): Picture {
   const { rows, width, rowHeight } = options
+  const graph = lanesUsed(rows.flatMap((row) => row.node ?? [])) * LANE_WIDTH
   return {
     width,
     height: rows.length * rowHeight,
     draw: (painter) =>
       rows.forEach((row, i) =>
-        painter.within(0, i * rowHeight, row.dimmed ? 0.4 : 1, () => drawRow(painter, row, options)),
+        painter.within(0, i * rowHeight, row.dimmed ? 0.4 : 1, () => drawRow(painter, row, graph, options)),
       ),
   }
 }
 
-function drawRow(painter: Painter, row: GraphPictureRow, options: GraphPictureOptions) {
-  const { width, rowHeight, laneCount, names, color } = options
+function drawRow(painter: Painter, row: GraphPictureRow, graph: number, options: GraphPictureOptions) {
+  const { width, rowHeight, names, color } = options
   const baseline = rowHeight / 2 + 4
-  const graph = laneCount * LANE_WIDTH
   if (row.node) drawGraph(painter, row, options)
   const right = width - PAD
   const time = right - TIME

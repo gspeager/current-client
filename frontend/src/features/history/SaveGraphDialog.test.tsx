@@ -34,7 +34,6 @@ const open = (rows: number) =>
       options={{
         width: 900,
         rowHeight: 38,
-        laneCount: 1,
         upstreams: {},
         laneColor: () => '#fff',
         refColor: () => '#fff',
