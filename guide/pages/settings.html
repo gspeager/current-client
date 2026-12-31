@@ -166,7 +166,7 @@
     <p class="lead">Theme, Git identity, tools, diff, network and integrations. Open Settings from your initials in the header or from Go to anything.</p>
     <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#appearance">Appearance</a></li><li><a href="#git">Git</a></li><li><a href="#tools-and-folders">Tools and folders</a></li><li><a href="#diff">Diff</a></li><li><a href="#network">Network</a></li><li><a href="#integrations">Integrations</a></li><li><a href="#identity-colors">Identity colors</a></li><li><a href="#support">Support</a></li><li><a href="#git-hooks">Git hooks</a></li><li><a href="#managed-by-your-organization">Managed by your organization</a></li></ul></details></nav>
 <p>Settings shows one group at a time; pick one from the list on its left. In Go to anything (<strong>⌘K</strong>/<strong>Ctrl+K</strong>), typing a group&#39;s name or something in it (<code>theme</code>, <code>jira</code>, <code>editor</code>) opens Settings on that group.</p>
-<figure class="shot narrow"><a class="zoom" href="images/settings.webp" title="Open full size" aria-label="Open full size: Settings, with its groups down the left and Appearance open: theme, density, commit sizes, changes in other worktrees and lane colors."><img src="images/settings.webp" width="1936" height="1336" loading="lazy" alt="Settings, with its groups down the left and Appearance open: theme, density, commit sizes, changes in other worktrees and lane colors."></a><figcaption>Groups down the left, one open at a time.</figcaption></figure><h2 id="appearance">Appearance</h2>
+<figure class="shot narrow"><a class="zoom" href="images/settings.webp" title="Open full size" aria-label="Open full size: Settings, with its groups down the left and Appearance open: theme, text size, density, commit sizes, changes in other worktrees and lane colors."><img src="images/settings.webp" width="1936" height="1336" loading="lazy" alt="Settings, with its groups down the left and Appearance open: theme, text size, density, commit sizes, changes in other worktrees and lane colors."></a><figcaption>Groups down the left, one open at a time.</figcaption></figure><h2 id="appearance">Appearance</h2>
 <ul>
 <li><strong>Theme</strong>: System, Dark or Light; Dark by default. System follows the operating system&#39;s setting.</li>
 <li><strong>Text size</strong>: 100% to 200%. It enlarges the whole window, and views fold as they do in a narrower one.</li>
@@ -231,7 +231,7 @@
 </ul>
 <p>Current Client never runs a hook from this window.</p>
 <h2 id="managed-by-your-organization">Managed by your organization</h2>
-<p>An administrator can fix the network switches for every user of a machine with a <code>policy.json</code> file: lock a host&#39;s integration off, force it on, set background fetch, turn <a href="#offline">Offline</a> on or off, set the company&#39;s Jira or OpenProject site as every repository&#39;s default issue tracker, or turn off the terminal panel and Tasks. With those off, <strong>Terminal shell</strong> isn&#39;t shown. A setting the policy controls shows disabled with the label <strong>Managed by organization policy</strong>, and the app won&#39;t contact a locked host whatever the switch said before. The file&#39;s place on each platform, and its shape, are in the <a href="https://github.com/gspeager/current-client/blob/main/docs/integrations.md#managed-policy" target="_blank" rel="noopener">integrations guide</a>. With no file, nothing changes.</p>
+<p>An administrator can fix the network switches for every user of a machine with a <code>policy.json</code> file: lock a host&#39;s integration off, force it on, set background fetch, turn <a href="#offline">Offline</a> on or off, set the company&#39;s Jira or OpenProject site as every repository&#39;s default issue tracker, or turn off the terminal panel and Tasks. With those off, <strong>Terminal shell</strong> isn&#39;t shown. A setting the policy controls shows disabled with the label <strong>Managed by organization policy</strong>, and the app won&#39;t contact a locked host whatever the switch said before. The file&#39;s place on each platform, and its shape, are in the <a href="https://github.com/gspeager/current-client/blob/main/docs/integrations.md#managed-policy" target="_blank" rel="noopener">integrations guide</a>. With no file, nothing changes. If the file is there but can&#39;t be read, its limits aren&#39;t in effect: the status bar says <strong>Policy not in effect</strong>, and Settings and Copy diagnostics say why.</p>
 
     <nav class="pager" aria-label="Previous and next page">
       <a class="prev" href="changelog-generator.html"><span>Previous</span><strong>Releases and the changelog</strong></a>
@@ -243,7 +243,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>
