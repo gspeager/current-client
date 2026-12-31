@@ -1,5 +1,5 @@
 import { useLaneColors } from '../../lib/laneColor'
-import { GRAPH_LINE, graphShapes, LANE_WIDTH, type GraphRow, type GraphShape } from './graphShapes'
+import { GRAPH_LINE, graphColumn, graphShapes, type GraphRow, type GraphShape } from './graphShapes'
 import './CommitGraph.scss'
 
 interface CommitGraphProps extends GraphRow {
@@ -15,7 +15,7 @@ function shapeElement(shape: GraphShape, i: number) {
     case 'path':
       return <path key={i} d={shape.d} fill="none" style={{ stroke: shape.color }} strokeWidth={GRAPH_LINE} />
     case 'circle': {
-      const { x, y, radius, fill = 'none', stroke, dash } = shape
+      const { x, y, radius, fill = 'none', stroke, width = GRAPH_LINE, dash } = shape
       return (
         <circle
           key={i}
@@ -23,7 +23,7 @@ function shapeElement(shape: GraphShape, i: number) {
           cy={y}
           r={radius}
           style={{ fill, stroke }}
-          strokeWidth={stroke && GRAPH_LINE}
+          strokeWidth={stroke && width}
           strokeDasharray={dash && `${dash} ${dash}`}
         />
       )
@@ -33,10 +33,11 @@ function shapeElement(shape: GraphShape, i: number) {
 
 function CommitGraph({ laneCount, ...row }: CommitGraphProps) {
   const { laneColor } = useLaneColors()
-  const { node, rowHeight, laneWidth = LANE_WIDTH } = row
+  const { node, rowHeight } = row
+  const { laneWidth } = graphColumn(laneCount)
   return (
     <svg width={Math.max(laneCount, node.lane + 1) * laneWidth} height={rowHeight} className="commit-graph">
-      {graphShapes(row, laneColor).map(shapeElement)}
+      {graphShapes({ ...row, laneWidth }, laneColor).map(shapeElement)}
     </svg>
   )
 }

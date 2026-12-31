@@ -1,22 +1,18 @@
-// design-system.md: a CI result is an icon in its status color, never color
-// alone, and never HEAD's cyan.
+// A CI result is an icon in its status color, never color alone.
 .ci-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 
   &.ci-icon-success {
-    color: var(--tertiary);
+    color: var(--success);
   }
 
   &.ci-icon-failed {
-    color: var(--error);
+    color: var(--danger);
   }
 
+  &.ci-icon-running,
   &.ci-icon-canceled {
     color: var(--warning);
-  }
-
-  &.ci-icon-quiet.ci-icon-success {
-    color: var(--outline);
   }
 }

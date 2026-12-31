@@ -3,14 +3,14 @@
 .stack-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .stack-header {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--h-row-tree);
+  gap: var(--space-1);
+  min-height: var(--control-sm);
 }
 
 .stack-undo {
@@ -20,30 +20,30 @@
 .stack-mark {
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .stack-base {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .stack-action {
   @include patterns.micro-button;
 
   flex-shrink: 0;
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 
   &:hover:not(:disabled) {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 
   &:disabled {
-    color: var(--outline);
+    color: var(--ink-subtle);
     cursor: default;
   }
 }

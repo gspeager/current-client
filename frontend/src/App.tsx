@@ -26,10 +26,17 @@ import { appPaletteActions } from './features/shell/appPaletteActions'
 import { useNavigation } from './features/shell/useNavigation'
 import { useWorkspaceActions } from './features/shell/useWorkspaceActions'
 import type { ActionResult } from './lib/actionResult'
-import { assignLaneSlots, toLaneThemeName } from './lib/laneColor'
+import { toLaneThemeName } from './lib/laneColor'
+import { useLaneSlots } from './lib/useLaneSlots'
 import { useAsyncData } from './lib/useAsyncData'
 import { usePerRepository } from './lib/usePerRepository'
-import { createSidebarCommands } from './lib/sidebarCommands'
+import {
+  ChangesCommandsContext,
+  createChangesCommands,
+  createSidebarCommands,
+  type ChangesCommand,
+  type SidebarCommand,
+} from './lib/sidebarCommands'
 import { useWindowKeydown } from './lib/useWindowKeydown'
 import { commandOnMac, isTypingTarget, matchesShortcut } from './lib/shortcuts'
 import { NARROW_SIDEBAR_WIDTH, useWindowNarrowerThan } from './lib/useWindowNarrowerThan'
@@ -107,8 +114,24 @@ export interface AppProps {
   hideExplore?: boolean
   // False for a host app that asks about turning on a host's integration in its own words.
   hostPrompt?: boolean
+  // For the app that has the window to itself: Settings then has a text size, which zooms all of it.
+  ownsWindow?: boolean
   handle?: Ref<CurrentClientAppHandle>
 }
+const SIDEBAR_KEYS: [string, SidebarCommand][] = [
+  ['mod+shift+B', 'new-branch'],
+  ['mod+shift+S', 'new-stash'],
+  ['mod+shift+J', 'filter-branches'],
+]
+const CHANGES_KEYS: [string, ChangesCommand][] = [
+  ['mod+G', 'write-message'],
+  ['mod+shift+A', 'stage-all'],
+  ['mod+shift+U', 'unstage-all'],
+  ['mod+shift+M', 'amend'],
+  ['mod+shift+Enter', 'commit-and-push'],
+  ['mod+shift+E', 'open-in-editor'],
+]
+const IN_COMPOSER: ChangesCommand[] = ['write-message', 'amend', 'commit-and-push']
 
 function App({
   headerAccessory,
@@ -118,6 +141,7 @@ function App({
   hideTerminal = false,
   hideExplore = false,
   hostPrompt = true,
+  ownsWindow = false,
   handle,
 }: AppProps = {}) {
   const {
@@ -153,8 +177,8 @@ function App({
   // The branch's known change, to offer a create link only while it has none.
   const changes = useBranchChanges(viewPath ?? '', repoVersion)
   const { lastFetchedAt, reloadLastFetchTime } = useLastFetchTime(viewPath)
-  const navWidth = useResizableWidth('pane-width-nav', 212, 180, 400)
-  const settings = useSettings()
+  const navWidth = useResizableWidth('pane-width-nav', 248, 180, 400)
+  const settings = useSettings(ownsWindow)
   const prefs = settings.values
 
   // Per repository: another repository starts without them.
@@ -295,8 +319,7 @@ function App({
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   useWindowKeydown((e) => {
     if (e.key === 'Escape' && inboxOpen && !document.querySelector('.modal-panel, .context-menu')) {
-      setInboxOpen(false)
-      document.querySelector<HTMLElement>('.header-bar-user')?.focus()
+      closeInbox()
       return
     }
     if (isTerminalToggle(e)) {
@@ -316,6 +339,23 @@ function App({
     if (matchesShortcut(e, 'mod+B') && commandOnMac(e)) {
       e.preventDefault()
       setNavCollapsed(!navCollapsed)
+    }
+    const sidebar = SIDEBAR_KEYS.find(([keys]) => matchesShortcut(e, keys))
+    if (sidebar && repo.repoPath && !isTypingTarget(e.target)) {
+      e.preventDefault()
+      requestSidebar(sidebar[1])
+    }
+    const command = CHANGES_KEYS.find(([keys]) => matchesShortcut(e, keys))?.[1]
+    // From another view only the message is gone to; the rest act on what Changes shows.
+    if (
+      command &&
+      commandOnMac(e) &&
+      repo.repoPath &&
+      (command === 'write-message' || activeTab === 'working-copy') &&
+      !document.querySelector('.modal-panel')
+    ) {
+      e.preventDefault()
+      requestChanges(command)
     }
     const view = matchesShortcut(e, `mod+${e.key}`) && /^[1-9]$/.test(e.key) ? viewTabs[Number(e.key) - 1] : undefined
     if (view && repo.repoPath) {
@@ -408,7 +448,7 @@ function App({
     'handoff',
     'changelog',
   ]
-  const laneSlots = useMemo(() => assignLaneSlots((localBranches ?? []).map((b) => b.name)), [localBranches])
+  const laneSlots = useLaneSlots(repo.repoPath ?? '', localBranches)
   const activeTab =
     (rememberedTab === 'changes' && !changesLabel) ||
     (rememberedTab === 'issues' && !issuesOn) ||
@@ -431,6 +471,10 @@ function App({
   // A row in the Inbox switches to its repository first; the jump itself
   // waits until that repository is the open one.
   const [inboxOpen, setInboxOpen] = useState(false)
+  const closeInbox = () => {
+    setInboxOpen(false)
+    document.querySelector<HTMLElement>('.header-bar-inbox')?.focus()
+  }
   const [inboxTarget, setInboxTarget] = useState<InboxTarget | null>(null)
   // A row opens its target in the Inbox's place; the badge keeps the count.
   const goFromInbox = (target: InboxTarget) => {
@@ -514,6 +558,13 @@ function App({
   // Clean up merged branches; the palette asks for its forms the same way.
   const [sidebarCommands] = useState(createSidebarCommands)
   const requestSidebar = sidebarCommands.run
+  const [changesCommands] = useState(createChangesCommands)
+  const requestChanges = (command: ChangesCommand) => {
+    changeTab('working-copy')
+    // An expanded diff hides the commit message.
+    if (prefs.diffExpanded && IN_COMPOSER.includes(command)) settings.setDiffExpanded(false)
+    requestAnimationFrame(() => changesCommands.run(command))
+  }
   // Host rows the Inbox hasn't shown: counted after each refresh, and again
   // once the Inbox closes, since showing them counts as seeing them.
   const [inboxUnseen, setInboxUnseen] = useState(0)
@@ -567,6 +618,7 @@ function App({
 
   const settingsPanel = settingsOpen && (
     <SettingsPanel
+      textSize={ownsWindow}
       settings={settings}
       repoPath={repo.repoPath}
       repoPaths={repo.tabs}
@@ -592,10 +644,14 @@ function App({
         onCheckGitAgain={reloadGitVersion}
         defaultLocation={prefs.defaultRepoLocation}
         onOpenSettings={() => openSettings()}
+        onOpenGuide={prefs.hasGuide ? () => void PlatformService.OpenGuide() : undefined}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenNetwork={() => openSettings('Network')}
         accessory={headerAccessory}
         notice={resetNotice}
       >
         {settingsPanel}
+        {shortcutsOpen && <ShortcutSheet onClose={() => setShortcutsOpen(false)} />}
       </WelcomeScreen>
     )
   }
@@ -618,9 +674,11 @@ function App({
     viewShortcut: (tab) => `mod+${viewTabs.indexOf(tab) + 1}`,
     changeTab,
     requestSidebar,
+    requestChanges,
     createIssue: issueActions.create,
     requestCreateChange,
     openShortcuts: () => setShortcutsOpen(true),
+    openHead: () => void openRevision(repoPath, 'HEAD', null).catch(() => undefined),
     openReadThrough: (ref) => openReadThrough({ ref }),
     openInbox: () => setInboxOpen(true),
     openStandup: () => setStandupOpen(true),
@@ -676,6 +734,7 @@ function App({
           onCloseTab={closeRepoTab}
           terminalsRunning={terminals.running}
           syncing={pullOp.running || pushOp.running}
+          committing={activeTab === 'working-copy' && changedCount > 0}
           operation={operation}
           defaultRepoLocation={prefs.defaultRepoLocation}
           accessory={headerAccessory}
@@ -686,6 +745,7 @@ function App({
           active={activeTab}
           onChange={changeTab}
           changesLabel={changesLabel}
+          toReviewCount={host.toReviewCount}
           issueCount={host.issueCount}
           hideExplore={hideExplore}
           offHost={host.offHost}
@@ -800,6 +860,7 @@ function App({
             onOpenChange={openChange}
             onOpenFile={openWorkingFile}
             onCreateChange={requestCreateChange}
+            inHistory={activeTab === 'history'}
             onOpenRepository={repo.openRecent}
             onOpenWorktreeBoard={() => openHandoff('worktrees')}
             addedWorktree={addedWorktrees[repo.repoPath] ?? null}
@@ -814,28 +875,30 @@ function App({
           <div className="app-content">
             <main className="app-main" data-pane="main">
               <KeepAlive active={activeTab === 'working-copy'}>
-                <ChangesView
-                  key={`${repo.repoPath}-${memoryBranch}-${repoVersion}-${nav.fileFocus}`}
-                  repoPath={repo.repoPath}
-                  workingTree={workingTree}
-                  onPushRequested={push}
-                  onBranchChanged={onBranchChanged}
-                  onCommitted={onCommitted}
-                  onTidyUp={() => requestSidebar('tidy-up')}
-                  onFixUpHunks={setFixupRequest}
-                  onReviewProposals={setProposalPaths}
-                  diffExpanded={prefs.diffExpanded}
-                  onDiffExpandedChange={settings.setDiffExpanded}
-                  initialSelectedPath={restored.selectedFilePath}
-                  onSelectedPathChange={(path) => remember({ selectedFilePath: path })}
-                  initialDiffScrollTop={restored.diffScrollTop}
-                  onDiffScrollChange={(top) => remember({ diffScrollTop: top })}
-                  initialCommitDraft={restored.commitDraft}
-                  onCommitDraftChange={(message) => remember({ commitDraft: message })}
-                  showCommitTypePicker={conventionalCommitsOn}
-                  conflict={conflictState}
-                  riskRulesOff={prefs.riskRulesOff}
-                />
+                <ChangesCommandsContext.Provider value={changesCommands}>
+                  <ChangesView
+                    key={`${repo.repoPath}-${memoryBranch}-${repoVersion}-${nav.fileFocus}`}
+                    repoPath={repo.repoPath}
+                    workingTree={workingTree}
+                    onPushRequested={push}
+                    onBranchChanged={onBranchChanged}
+                    onCommitted={onCommitted}
+                    onTidyUp={() => requestSidebar('tidy-up')}
+                    onFixUpHunks={setFixupRequest}
+                    onReviewProposals={setProposalPaths}
+                    diffExpanded={prefs.diffExpanded}
+                    onDiffExpandedChange={settings.setDiffExpanded}
+                    initialSelectedPath={restored.selectedFilePath}
+                    onSelectedPathChange={(path) => remember({ selectedFilePath: path })}
+                    initialDiffScrollTop={restored.diffScrollTop}
+                    onDiffScrollChange={(top) => remember({ diffScrollTop: top })}
+                    initialCommitDraft={restored.commitDraft}
+                    onCommitDraftChange={(message) => remember({ commitDraft: message })}
+                    showCommitTypePicker={conventionalCommitsOn}
+                    conflict={conflictState}
+                    riskRulesOff={prefs.riskRulesOff}
+                  />
+                </ChangesCommandsContext.Provider>
               </KeepAlive>
               <KeepAlive active={activeTab === 'history'}>
                 <HistoryView
@@ -984,7 +1047,7 @@ function App({
               onBranchChanged={onBranchChanged}
             />
           )}
-          {inboxOpen && <div className="inbox-scrim" onClick={() => setInboxOpen(false)} />}
+          {inboxOpen && <div className="inbox-scrim" onClick={closeInbox} />}
           {inboxOpen && (
             <InboxView
               paths={repo.tabs}
@@ -992,7 +1055,7 @@ function App({
               refreshKey={`${repoVersion}:${host.hostRefresh}`}
               onGo={goFromInbox}
               onRefreshed={host.bumpHostRefresh}
-              onClose={() => setInboxOpen(false)}
+              onClose={closeInbox}
             />
           )}
         </div>
@@ -1005,11 +1068,14 @@ function App({
           onToggleTerminal={terminalsOff ? undefined : toggleTerminal}
           repoPath={repo.repoPath}
           repoVersion={repoVersion}
+          hideReading={activeTab === 'handoff'}
           readingKey={readingKey}
           gitVersion={gitVersion}
+          integrations={host.hostIntegration}
           integration={integration}
           lastFetchedAt={lastFetchedAt}
           offline={settings.values.offline}
+          policyError={prefs.policyError}
           onOpenSettings={openSettings}
         />
       </div>

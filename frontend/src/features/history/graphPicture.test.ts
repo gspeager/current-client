@@ -47,11 +47,10 @@ const save = async (tokens: Map<string, string>, over: Partial<GraphPictureOptio
     rows: ROWS,
     width: 900,
     rowHeight: 38,
-    laneCount: 2,
     names: true,
     upstreams: { main: 'origin/main' },
-    laneColor: (lane) => ['var(--branch-main)', 'var(--branch-feature)'][lane],
-    refColor: () => 'var(--branch-main)',
+    laneColor: (lane) => ['var(--lane-main)', 'var(--person-1)'][lane],
+    refColor: () => 'var(--lane-main)',
     color: (color) => (color.startsWith('var(') ? tokens.get(tokenOf(color))! : color),
     ...over,
   }
@@ -69,17 +68,35 @@ describe.each(Object.entries(themeTokens()))('the saved graph, %s theme', (_them
     expect(svg.documentElement.outerHTML).not.toMatch(/var\(|undefined/)
     const row = [...svg.documentElement.children].filter((el) => el.tagName === 'g')
     expect(row).toHaveLength(4)
-    // HEAD's ring, then its node.
+    // HEAD's node is hollow.
     const circles = [...row[1].querySelectorAll(':scope > g circle')]
     expect(circles.map((el) => [el.getAttribute('stroke'), el.getAttribute('fill')])).toEqual([
-      [tokens.get('--primary'), 'none'],
-      [null, tokens.get('--branch-main')],
+      [tokens.get('--accent-mark'), tokens.get('--background')],
     ])
-    expect(row[1].querySelector('path')?.getAttribute('stroke')).toBe(tokens.get('--branch-feature'))
+    expect(row[1].querySelector('path')?.getAttribute('stroke')).toBe(tokens.get('--person-1'))
     expect(row[0].querySelector('circle')?.getAttribute('stroke-dasharray')).toBe('2')
     const subject = [...row[2].querySelectorAll('text')].find((el) => el.textContent === 'Add x < y & z')
-    expect(subject?.getAttribute('fill')).toBe(tokens.get('--on-surface'))
+    expect(subject?.getAttribute('fill')).toBe(tokens.get('--ink'))
     expect(row[3].getAttribute('opacity')).toBe('0.4')
+  })
+
+  it('tells the current branch, a remote one and a tag apart', async () => {
+    const refs = [ref('main', 'branch'), ref('next', 'branch'), ref('origin/old', 'remote'), ref('v1', 'tag')]
+    const { svg } = await save(tokens, {
+      rows: [{ ...ROWS[1], head: false, refs }],
+      width: 1400,
+      currentBranch: 'main',
+    })
+    const fills = [...svg.querySelectorAll('rect[rx]')].map((el) => el.getAttribute('fill'))
+    const token = (name: string) => tokens.get(name)!
+    expect(fills).toEqual([
+      ...[token('--accent-mark'), token('--accent-soft')],
+      ...[token('--line'), token('--surface-raised')],
+      ...[token('--line'), token('--background')],
+      ...[token('--line-strong'), token('--background')],
+    ])
+    const main = [...svg.querySelectorAll('text')].find((el) => el.textContent === 'main')
+    expect(main?.getAttribute('fill')).toBe(token('--accent-text'))
   })
 
   it('says what each row does', async () => {
@@ -102,6 +119,24 @@ describe('the saved graph', () => {
     expect(said).not.toContain('AL')
     expect(svg.documentElement.outerHTML).not.toContain('ada@example.com')
     expect(svg.querySelector('circle[r="10"]')).toBeNull()
+  })
+
+  it('keeps the text clear of every lane it draws', async () => {
+    const { svg } = await save(dark, {
+      rows: [ROWS[3], { ...ROWS[2], node: node({ lane: 5, parentLanes: [5] }) }],
+      laneColor: () => 'var(--person-1)',
+    })
+    const subjects = [...svg.querySelectorAll('text')].filter((el) => /^(Add|Initial)/.test(el.textContent ?? ''))
+    // The sixth lane is centered at 121px and starts 12px in.
+    expect(subjects.map((el) => Number(el.getAttribute('x')) > 138)).toEqual([true, true])
+  })
+
+  it('widens for more lanes than fit on screen, so subjects keep their room', async () => {
+    const wide = { ...ROWS[2], node: node({ lane: 29, parentLanes: [29] }) }
+    const { svg, said } = await save(dark, { width: 600, rows: [ROWS[3], wide], laneColor: () => 'var(--person-1)' })
+    expect(said).toContain('Initial commit')
+    // 30 lanes of 12px, of which the list shows 154px.
+    expect(svg.documentElement.getAttribute('width')).toBe('806')
   })
 
   it('counts branches there is no room for', async () => {

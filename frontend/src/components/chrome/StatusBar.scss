@@ -4,13 +4,13 @@
   container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  height: var(--h-status-bar);
-  padding: 0 var(--space-md);
-  background: var(--surface-lowest);
-  border-top: var(--border-structure);
-  color: var(--outline);
-  font: var(--ui-xs);
+  gap: var(--space-3);
+  height: var(--status-bar);
+  padding: 0 var(--space-3);
+  background: var(--surface-sunken);
+  border-top: var(--border-line);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
   overflow: hidden;
 }
 
@@ -21,10 +21,17 @@
   max-width: 40cqi;
   @include patterns.truncate;
 
-  .wave-mark {
-    margin-right: var(--space-xs);
-    color: var(--on-surface-variant);
-    vertical-align: middle;
+  > svg {
+    margin-right: var(--space-1);
+    vertical-align: text-bottom;
+  }
+
+  .lucide-circle-check {
+    color: var(--success);
+  }
+
+  .lucide-triangle-alert {
+    color: var(--warning);
   }
 }
 
@@ -41,7 +48,7 @@
 .status-bar-branch {
   flex-shrink: 1;
   min-width: 0;
-  font: var(--data-sm);
+  font: var(--mono-sm);
   @include patterns.truncate;
 }
 
@@ -52,6 +59,11 @@
 .status-bar > span {
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.status-bar-repo-path,
+.status-bar-host {
+  @include patterns.outer-ring;
 }
 
 .status-bar-repo-path,
@@ -75,12 +87,12 @@
   background: none;
   border: none;
   color: inherit;
-  font: var(--data-sm);
+  font: var(--mono-sm);
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
@@ -93,7 +105,7 @@
 
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex-shrink: 0;
   padding: 0;
   background: none;
@@ -104,44 +116,44 @@
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .status-bar-host-dot {
   @include patterns.dot;
-  border: 1px solid var(--on-surface-variant);
+  background: var(--accent-mark);
 
-  .status-bar-host-busy & {
-    background: var(--on-surface-variant);
+  // Its room is kept, so the bar doesn't shift with each request.
+  .status-bar-host:not(.status-bar-host-busy) & {
+    visibility: hidden;
   }
 }
 
 .status-bar-host-name {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .status-bar-button {
   display: inline-flex;
-  gap: var(--space-xs);
-  padding: 0 var(--space-xs);
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
   background: none;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-xs);
   color: inherit;
   font: inherit;
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
 .status-bar-reading {
   flex-shrink: 0;
   align-items: center;
-  font: var(--data-sm);
 }
 
 // What a window can spare goes first: versions, then the folder name, and the
@@ -162,15 +174,35 @@
   }
 }
 
+@container (max-width: 820px) {
+  .status-bar-host,
+  .status-bar-reading {
+    display: none;
+  }
+}
+
+.status-bar-policy {
+  color: var(--warning);
+}
+
 .status-bar-button,
 .status-bar-repo-path,
 .status-bar-host {
   align-items: center;
-  height: var(--h-micro);
+  white-space: nowrap;
+  height: var(--control-xs);
 }
 
-.status-bar-api-label {
+// Short enough for the bar to hold the ring around them.
+.status-bar-repo-path,
+.status-bar-host {
+  height: 20px;
+}
+
+.status-bar > .status-bar-api-label {
+  display: inline-flex;
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success);
 }

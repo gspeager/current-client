@@ -5,29 +5,32 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  // Room for a focus ring at the left edge.
+  margin: 0 calc(var(--space-1) * -1);
+  padding: 0 var(--space-1);
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-3);
 }
 
 .changelog-range,
 .changelog-output-toolbar {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-field);
+  gap: var(--space-2);
+  min-height: var(--control-md);
 }
 
 .changelog-label {
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .changelog-count,
 .changelog-date {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
   @include typography.mono-numeric;
 }
 
@@ -44,33 +47,34 @@
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  font: var(--title-md);
+  font: var(--body-compact);
 }
 
 .changelog-entry-sha {
   @include patterns.eased;
 
   flex-shrink: 0;
-  padding: 0 var(--space-xs);
+  padding: 0 var(--space-1);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--outline);
-  font: var(--data-sm);
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
   cursor: pointer;
   @include patterns.hit-target(4px);
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
   }
 }
 
 .changelog-filter-toggle {
-  color: var(--outline);
+  @include patterns.outer-ring;
+
+  color: var(--ink-subtle);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   cursor: pointer;
   list-style: none;
   @include patterns.hit-target(4px);
@@ -90,16 +94,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-field);
-  height: var(--h-field);
-  background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
+  width: var(--control-md);
+  height: var(--control-md);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-high);
+    background: var(--surface-sunken);
   }
 
   @include patterns.disabled;
@@ -117,15 +121,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-md);
-  color: var(--on-surface);
+  gap: var(--space-3);
+  color: var(--ink);
   text-align: center;
 }
 
 .changelog-explainer-title {
   margin: 0;
-  font: var(--headline-sm);
-  letter-spacing: var(--headline-sm-tracking);
+  font: var(--pane-title);
+  letter-spacing: var(--pane-title-tracking);
 }
 
 .changelog-guide-modal {
@@ -133,12 +137,12 @@
 }
 
 .changelog-guide-body {
-  padding: var(--space-lg);
+  padding: var(--space-4);
   overflow-y: auto;
 }
 
 .changelog-section-title {
   margin: 0;
-  color: var(--outline);
-  @include patterns.eyebrow;
+  color: var(--ink-subtle);
+  font: var(--section-label);
 }

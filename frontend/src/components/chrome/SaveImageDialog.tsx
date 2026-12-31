@@ -48,6 +48,7 @@ function SaveImageDialog({ name, picture, children, onClose }: SaveImageDialogPr
     <Modal title="Save as image" onClose={onClose} className="dialog-panel">
       <div className="dialog-body">
         <SegmentedControl
+          label="Format"
           value={kind}
           onChange={setKind}
           options={[

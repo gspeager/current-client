@@ -21,6 +21,8 @@ interface TabBarProps {
   conflictCount?: number
   // Issues assigned to the user while a host or tracker lists them; null hides the tab.
   issueCount?: number | null
+  // Open changes waiting on the user's review.
+  toReviewCount?: number
   // A host a remote points at whose integration is off (and not locked off):
   // its tabs show dimmed and open its settings, so the features can be found.
   offHost?: { hostname: string; changesLabel: string } | null
@@ -37,6 +39,7 @@ function TabBar({
   changedCount = 0,
   conflictCount = 0,
   issueCount = null,
+  toReviewCount = 0,
   offHost = null,
   onOffHost,
   hideExplore = false,
@@ -96,9 +99,8 @@ function TabBar({
         >
           <CircleDot size={14} strokeWidth={1.75} aria-hidden="true" />
           Issues
-          <span className="tab-count" style={issueCount > 0 ? undefined : { visibility: 'hidden' }}>
-            {issueCount}
-          </span>
+          {/* Its room is kept, so the tabs after it hold still as the count loads. */}
+          <span className="tab-count tab-count-kept">{issueCount > 0 ? issueCount : ''}</span>
         </Tab>
       )}
       {changesLabel && (
@@ -106,9 +108,11 @@ function TabBar({
           active={active === 'changes'}
           onClick={() => onChange('changes')}
           shortcut={issueCount === null ? 'mod+3' : 'mod+4'}
+          label={toReviewCount > 0 ? `${changesLabel}, ${toReviewCount} to review` : changesLabel}
         >
           <GitPullRequest size={14} strokeWidth={1.75} aria-hidden="true" />
           {changesLabel}
+          <span className="tab-count tab-count-kept">{toReviewCount > 0 ? toReviewCount : ''}</span>
         </Tab>
       )}
       {offHost && !changesLabel && onOffHost && (
@@ -117,21 +121,41 @@ function TabBar({
         </Tab>
       )}
       <span className="tab-bar-divider" aria-hidden="true" />
-      <Tab active={active === 'activity'} onClick={() => onChange('activity')} shortcut={`mod+${3 + hostTabs}`}>
+      <Tab
+        active={active === 'activity'}
+        onClick={() => onChange('activity')}
+        about="Who changed what, and when"
+        shortcut={`mod+${3 + hostTabs}`}
+      >
         <ChartColumn size={14} strokeWidth={1.75} aria-hidden="true" />
         Activity
       </Tab>
       {!hideExplore && (
-        <Tab active={active === 'explore'} onClick={() => onChange('explore')} shortcut={`mod+${4 + hostTabs}`}>
+        <Tab
+          active={active === 'explore'}
+          onClick={() => onChange('explore')}
+          about="Maps of the code and how it changed"
+          shortcut={`mod+${4 + hostTabs}`}
+        >
           <Map size={14} strokeWidth={1.75} aria-hidden="true" />
           Explore
         </Tab>
       )}
-      <Tab active={active === 'handoff'} onClick={() => onChange('handoff')} shortcut={`mod+${handoffKey}`}>
+      <Tab
+        active={active === 'handoff'}
+        onClick={() => onChange('handoff')}
+        about="Read a branch before you send it for review"
+        shortcut={`mod+${handoffKey}`}
+      >
         <Handshake size={14} strokeWidth={1.75} aria-hidden="true" />
         Handoff
       </Tab>
-      <Tab active={active === 'changelog'} onClick={() => onChange('changelog')} shortcut={`mod+${handoffKey + 1}`}>
+      <Tab
+        active={active === 'changelog'}
+        onClick={() => onChange('changelog')}
+        about="Tags, releases and their notes"
+        shortcut={`mod+${handoffKey + 1}`}
+      >
         <Tag size={14} strokeWidth={1.75} aria-hidden="true" />
         Releases
       </Tab>

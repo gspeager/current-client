@@ -4,9 +4,7 @@ const numbered = (palette: string) => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(-
 
 // Tokens, so each palette follows the dark or light theme.
 export const LANE_THEMES = {
-  default: ['main', 'feature', 'release', 'hotfix', 'experimental', 'integration', 'spare', 'sand'].map(
-    (b) => `var(--branch-${b})`,
-  ),
+  default: ['var(--lane-main)', ...[1, 2, 3, 4, 5, 6, 7].map((n) => `var(--person-${n})`)],
   vivid: numbered('vivid'),
   muted: numbered('muted'),
 }
@@ -26,6 +24,8 @@ export function laneColor(theme: LaneThemeName, lane: number): string {
 
 const TRUNK_NAMES = new Set(['main', 'master', 'trunk'])
 const SLOTS = LANE_THEMES.default.length - 1
+// --person-3, close to the accent.
+const BLUE_SLOT = 2
 
 function nameHash(name: string): number {
   let hash = 0
@@ -35,26 +35,25 @@ function nameHash(name: string): number {
   return hash
 }
 
-// Spreads a repository's branches across the colors: each, in name order,
-// takes its hashed color unless another color is less used. Stable for a given
-// set of names, and a new branch moves few others.
-export function assignLaneSlots(names: string[]): Map<string, number> {
-  const uses = new Array<number>(SLOTS).fill(0)
+// Gives each branch a color once: kept is what earlier calls gave, and stays.
+// The rest, newest first, take the least used one, so branches worked on at the
+// same time, which the graph draws side by side, differ. The blue close to
+// HEAD's comes last.
+export function assignLaneSlots(names: string[], kept: Record<string, number> = {}): Map<string, number> {
   const slots = new Map<string, number>()
-  for (const name of [...names].filter((n) => !TRUNK_NAMES.has(n)).sort()) {
-    const start = nameHash(name) % SLOTS
-    let best = start
-    for (let i = 0; i < SLOTS; i++) {
-      const slot = (start + i) % SLOTS
-      if (uses[slot] < uses[best]) best = slot
-    }
-    uses[best]++
-    slots.set(name, best)
+  const uses = new Array<number>(SLOTS).fill(0)
+  uses[BLUE_SLOT] = 0.5
+  const branches = [...new Set(names)].filter((name) => !TRUNK_NAMES.has(name))
+  const give = (name: string, slot: number) => {
+    uses[slot]++
+    slots.set(name, slot)
   }
+  for (const name of branches) if (name in kept) give(name, kept[name] % SLOTS)
+  for (const name of branches) if (!slots.has(name)) give(name, uses.indexOf(Math.min(...uses)))
   return slots
 }
 
-// HEAD always uses --primary. The trunk has the palette's first color, which no
+// HEAD always uses --accent-mark. The trunk has the palette's first color, which no
 // other branch shares.
 export function branchColor(
   theme: LaneThemeName,
@@ -63,7 +62,7 @@ export function branchColor(
   slots?: Map<string, number>,
 ): string {
   if (isCurrent) {
-    return 'var(--primary)'
+    return 'var(--accent-mark)'
   }
   if (TRUNK_NAMES.has(name)) return laneColor(theme, 0)
   const palette = LANE_THEMES[theme]

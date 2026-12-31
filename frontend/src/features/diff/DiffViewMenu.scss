@@ -8,19 +8,12 @@
 .diff-view-menu-toggle {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  @include patterns.secondary-button;
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  @include patterns.secondary-button-sm;
   list-style: none;
 
   &::-webkit-details-marker {
     display: none;
-  }
-
-  &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
   }
 }
 
@@ -28,16 +21,16 @@
   @include patterns.menu-below;
 
   position: absolute;
-  top: calc(100% + var(--space-xs));
+  top: calc(100% + var(--space-1));
   right: 0;
   z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-width: 180px;
-  padding: var(--space-sm);
-  background: var(--surface-high);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-modal);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
 }

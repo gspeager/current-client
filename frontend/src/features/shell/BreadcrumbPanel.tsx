@@ -31,6 +31,7 @@ function BreadcrumbPanel({
   return (
     <div className="breadcrumb-panel">
       <SegmentedControl
+        label="Switch"
         fill
         value={view}
         onChange={onViewChange}

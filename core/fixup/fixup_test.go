@@ -99,7 +99,7 @@ func TestTargets(t *testing.T) {
 		{"one commit each, for a changed line and a removed one", change, []string{"1 ten", "80 hundred"}},
 		{"lines from two commits", both(write(edited(map[int]string{15: "fifteen\n"})), run("commit", "-qam", "fifteen"),
 			write(edited(map[int]string{10: "TEN\n", 15: "15\n"}))), nil},
-		{"one of them older than the branch", write(edited(map[int]string{10: "TEN\n", 30: "thirty\n"})), nil},
+		{"one of them older than the branch", write(edited(map[int]string{10: "TEN\n", 14: "fourteen\n"})), nil},
 		{"lines older than the branch", write(edited(map[int]string{150: "", 151: "x\n"})), nil},
 		{"only added lines", write(edited(map[int]string{10: "ten\nmore\n"})), nil},
 		{"with staged lines among them", both(write(edited(map[int]string{11: "ELEVEN\n"})), run("add", "a.txt"),

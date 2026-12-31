@@ -13,7 +13,7 @@
 .file-churn-heading {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .file-churn-title {
@@ -21,19 +21,19 @@
 }
 
 .file-churn-subtitle {
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .file-churn-body {
   flex: 1;
-  padding: var(--space-md);
+  padding: var(--space-3);
 }
 
 .file-churn-hint {
-  margin: var(--space-sm) 0;
-  color: var(--outline);
-  font: var(--ui-sm);
+  margin: var(--space-2) 0;
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .file-churn-list {
@@ -43,46 +43,45 @@
 .file-churn-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius);
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .file-churn-extension {
   flex: 0 0 36px;
-  font: var(--data-sm);
-  font-weight: 600;
+  font: var(--mono-sm);
 }
 
 .file-churn-path {
   flex: 1 1 40%;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .file-churn-bar-wrap {
   flex: 1;
   min-width: 0;
   height: 8px;
-  background: var(--surface-container);
-  border-radius: var(--radius-xs);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-2xs);
   overflow: hidden;
 }
 
 .file-churn-bar {
   display: block;
   height: 100%;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-2xs);
 }
 
 .file-churn-count {
   flex-shrink: 0;
   width: 24px;
   text-align: right;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }

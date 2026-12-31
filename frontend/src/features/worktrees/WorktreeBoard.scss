@@ -11,9 +11,9 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  gap: var(--space-md);
+  gap: var(--space-3);
   min-height: 0;
-  padding: var(--space-md);
+  padding: var(--space-3);
   overflow: hidden;
 
   > * {
@@ -23,46 +23,48 @@
 
 .worktree-board-new {
   @include patterns.micro-button;
-  margin-left: var(--space-sm);
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
-// Six columns at 1400px, all of one height, which is the height the rest leaves.
+// Six columns at 1400px, all of one height, which is the height the rest leaves,
+// and never less than a task and a file need.
 .worktree-board > .worktree-board-columns {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   display: grid;
   grid-auto-columns: minmax(212px, 1fr);
   grid-auto-flow: column;
   grid-template-rows: minmax(0, 1fr);
-  gap: var(--space-sm);
-  min-height: calc(var(--h-row-double) * 3);
+  gap: var(--space-2);
+  min-height: calc(var(--control-md) * 7 + 2px);
   overflow-x: auto;
 }
 
 .worktree-board-cues {
   display: flex;
   justify-content: space-between;
-  margin: calc(var(--space-sm) * -1) 0;
+  margin: calc(var(--space-2) * -1) 0;
 
   button {
+    @include patterns.outer-ring;
+
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
-    height: var(--h-micro);
+    gap: var(--space-1);
+    height: var(--control-xs);
     padding: 0;
     background: none;
     border: none;
-    color: var(--outline);
-    font: var(--ui-xs);
+    color: var(--ink-subtle);
+    font: var(--meta-compact);
     cursor: pointer;
 
     &:hover {
-      color: var(--on-surface);
+      color: var(--ink);
     }
 
     &[data-shown='false'] {
@@ -74,14 +76,14 @@
 .worktree-column {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   min-height: 0;
-  padding: var(--space-sm);
+  padding: var(--space-2);
   overflow: hidden;
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
 
   // Only the file list gives way, and is cut to the rows that fit.
   > * {
@@ -92,8 +94,8 @@
 .worktree-column-head {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-chip);
+  gap: var(--space-2);
+  min-height: var(--control-sm);
 }
 
 .worktree-column-name {
@@ -101,9 +103,8 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  color: var(--on-surface);
-  font: var(--ui-md);
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--body-compact-strong);
 }
 
 // One line: a badge with no room beside the whole branch name wraps out of sight,
@@ -113,9 +114,9 @@
   flex-wrap: wrap;
   align-content: flex-start;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
-  height: var(--h-chip);
+  height: var(--control-sm);
   overflow: hidden;
 
   > * {
@@ -124,50 +125,50 @@
 }
 
 .worktree-column-detached {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .worktree-column-running {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 // One height whatever a line holds, so the rows under it line up across columns.
 .worktree-column-facts {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--h-micro);
+  gap: var(--space-1);
+  min-height: var(--control-xs);
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 // In place of the commits ahead and behind, in the column of the base itself.
 .worktree-column-base {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .worktree-column-base-name {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .worktree-column-counts {
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .worktree-column-tasks {
   @include patterns.list-reset;
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 
   li {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
-    min-height: var(--h-row-tree);
+    gap: var(--space-1);
+    min-height: var(--control-sm);
   }
 
   button {
@@ -179,31 +180,31 @@
   @include patterns.truncate;
   flex: 1;
   min-width: 0;
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .worktree-column-result {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--outline);
+  gap: var(--space-1);
+  color: var(--ink-subtle);
 }
 
 .worktree-column > .worktree-column-files {
-  flex: 1 1 calc(var(--rows) * var(--h-row-tree));
-  min-height: var(--h-row-tree);
+  flex: 1 1 calc(var(--rows) * var(--control-sm));
+  min-height: var(--control-sm);
   @include patterns.list-reset;
   overflow: hidden;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 
   li {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
-    min-height: var(--h-row-tree);
+    gap: var(--space-1);
+    min-height: var(--control-sm);
   }
 }
 
@@ -220,12 +221,12 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--outline);
+    background: var(--ink-subtle);
   }
 }
 
 .worktree-column-colliding {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .worktree-column-warning {
@@ -236,23 +237,29 @@
 .worktree-column-actions {
   flex-shrink: 0;
   display: flex;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 
   button {
     @include patterns.icon-button;
     @include patterns.hit-target(1px);
-    width: var(--h-chip);
-    height: var(--h-chip);
+    width: var(--control-sm);
+    height: var(--control-sm);
   }
 }
 
 .worktree-board > .worktree-board-collisions {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
+  flex-shrink: 1;
+  min-height: 0;
   max-height: 45vh;
-  padding-top: var(--space-md);
-  border-top: var(--border-structure);
+  padding-top: var(--space-3);
+  border-top: var(--border-line);
+
+  > h3 {
+    flex: none;
+  }
 
   > .conflict-grid {
     flex-shrink: 1;
@@ -260,24 +267,31 @@
 }
 
 .worktree-column-conflicts {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .worktree-column-reading {
+  @include patterns.outer-ring;
+
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   align-self: flex-start;
-  min-height: var(--h-micro);
+  min-height: var(--control-xs);
   padding: 0;
   background: none;
   border: none;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
+  white-space: nowrap;
   cursor: pointer;
 
+  > svg {
+    flex-shrink: 0;
+  }
+
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
     text-decoration: underline;
   }
 }

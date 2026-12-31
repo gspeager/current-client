@@ -152,8 +152,25 @@ func TestReadFindsTheConflicts(t *testing.T) {
 			if test.edit != nil {
 				gittest.WriteFile(t, dir, "a.txt", test.edit(onDisk(t, dir)))
 			}
-			if got := brief(mustRead(t, dir)); !reflect.DeepEqual(got, test.want) {
+			file := mustRead(t, dir)
+			if got := brief(file); !reflect.DeepEqual(got, test.want) {
 				t.Errorf("got  %q\nwant %q", got, test.want)
+			}
+			disk := strings.Split(unix(onDisk(t, dir)), "\n")
+			startsAt := func(what string, line int, text string) {
+				for i, want := range lines(text) {
+					if got := disk[line-1+i]; got != strings.TrimSuffix(want, "\n") {
+						t.Errorf("%s: line %d on disk is %q, not %q", what, line+i, got, want)
+					}
+				}
+			}
+			for _, p := range file.Parts {
+				if p.Conflict {
+					startsAt("ours", p.Line, p.Ours)
+					startsAt("theirs", p.TheirsLine, p.Theirs)
+				} else {
+					startsAt("text", p.Line, p.Text)
+				}
 			}
 		})
 	}

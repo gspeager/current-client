@@ -218,7 +218,7 @@ describe('StatusBar', () => {
     )
     const readThrough = vi.fn()
     render(<ReadThroughContext.Provider value={readThrough}>{bar({})}</ReadThroughContext.Provider>)
-    await userEvent.click(await screen.findByRole('button', { name: '2 of 5 read' }))
+    await userEvent.click(await screen.findByRole('button', { name: '2 of 5 files read' }))
     expect(readThrough).toHaveBeenCalledWith({ ref: 'refs/heads/feat' })
     expect(vi.mocked(ReadThroughService.Progress).mock.calls[0][1]).toMatchObject({
       ref: 'refs/heads/feat',

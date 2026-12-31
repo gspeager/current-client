@@ -1,17 +1,17 @@
 .branch-sidebar-new {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-xs);
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
 }
 
 .branch-sidebar-new-prefix {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .branch-sidebar-new-result-name {
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }

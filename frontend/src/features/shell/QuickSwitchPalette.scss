@@ -15,26 +15,26 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-action);
-  padding: 0 var(--space-md);
-  border-bottom: var(--border-structure);
-  color: var(--outline);
+  gap: var(--space-2);
+  height: 48px;
+  padding: 0 var(--space-4);
+  border-bottom: var(--border-line);
+  color: var(--ink-subtle);
 
   input {
     flex: 1;
     min-width: 0;
     background: none;
     border: none;
-    color: var(--on-surface);
-    font: var(--title-md);
+    color: var(--ink);
+    font: var(--body);
 
     &:focus {
       outline: none;
     }
 
     &::placeholder {
-      color: var(--outline);
+      color: var(--ink-subtle);
     }
   }
 }
@@ -42,67 +42,67 @@
 .quick-switch-error {
   flex-shrink: 0;
   @include patterns.panel-error;
-  padding: var(--space-xs) var(--space-md);
+  padding: var(--space-1) var(--space-3);
 }
 
 .quick-switch-results {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-md);
+  padding: var(--space-3);
 
   [cmdk-list-sizer] {
     display: flex;
     flex-direction: column;
-    gap: var(--space-md);
+    gap: var(--space-3);
   }
 }
 
 .quick-switch-section [cmdk-group-items] {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .quick-switch-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-sm);
-  margin-bottom: var(--space-xs);
+  padding: 0 var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .quick-switch-label {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  @include patterns.eyebrow;
-  color: var(--outline);
+  gap: var(--space-1);
+  font: var(--section-label);
+  color: var(--ink-subtle);
 }
 
 .quick-switch-count {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .quick-switch-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   width: 100%;
-  height: var(--h-row-table);
-  padding: 0 var(--space-sm);
+  height: var(--row-file);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--data-md);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
   cursor: pointer;
   text-align: left;
 }
 
 .quick-switch-row-action {
-  font: var(--ui-sm);
+  font: var(--body-compact);
   justify-content: space-between;
 
   .quick-switch-row-name {
@@ -116,7 +116,7 @@
 
 .quick-switch-row-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .quick-switch-dot {
@@ -129,7 +129,7 @@
 }
 
 .quick-switch-dot-clean {
-  background: var(--tertiary);
+  background: var(--success);
 }
 
 // A row is one line high, so a long name, such as a commit subject, is cut
@@ -137,14 +137,14 @@
 .quick-switch-row-name {
   flex: 0 1 auto;
   min-width: 0;
-  color: var(--on-surface);
+  color: var(--ink);
   @include patterns.truncate;
 }
 
 .quick-switch-path {
   flex: 1;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .quick-switch-row-meta {
@@ -152,60 +152,53 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  font: var(--data-sm);
+  gap: var(--space-2);
+  font: var(--mono-sm);
 }
 
 .quick-switch-head-badge {
   @include patterns.head-badge;
 }
 
-.quick-switch-current-label {
-  color: var(--outline);
-}
-
-.quick-switch-ahead {
-  color: var(--tertiary);
-}
-
+.quick-switch-ahead,
 .quick-switch-dirty {
   color: var(--warning);
 }
 
 .quick-switch-clean {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .quick-switch-repo-branch {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .quick-switch-commit-sha {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .quick-switch-commit-date {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .quick-switch-footer {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-md);
-  border-top: var(--border-structure);
-  color: var(--outline);
-  font: var(--ui-xs);
+  gap: var(--space-3);
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border-top: var(--border-line);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .quick-switch-hint {
   display: flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .quick-switch-result-count {
@@ -214,23 +207,21 @@
 
 .quick-switch-empty {
   margin: 0;
-  padding: var(--space-xl) var(--space-lg);
-  color: var(--outline);
-  font: var(--ui-md);
+  padding: var(--space-6) var(--space-4);
+  color: var(--ink-subtle);
+  font: var(--body-compact-strong);
   text-align: center;
 }
 
 .quick-switch-scope {
   display: flex;
-  padding: var(--space-xs) var(--space-md);
-  border-bottom: var(--border-structure);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: var(--border-line);
 }
 
 .quick-switch-row-blame {
   flex-shrink: 0;
-  height: var(--h-chip);
-  @include patterns.secondary-button;
-  font: var(--ui-xs);
+  @include patterns.secondary-button-sm;
   visibility: hidden;
 
   [cmdk-item]:hover &,

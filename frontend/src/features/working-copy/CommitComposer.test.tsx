@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   CommitService,
@@ -7,6 +7,7 @@ import {
   IdentityService,
   type CurrentUserInfo,
 } from '@current-client-bindings/app'
+import { ChangesCommandsContext, createChangesCommands } from '../../lib/sidebarCommands'
 import CommitComposer from './CommitComposer'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -213,5 +214,33 @@ describe('CommitComposer button', () => {
     failHook(new Error('Lint failed.'))
     expect(await screen.findByText('Could not commit: Lint failed.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Commit 1 file/ })).toBeEnabled()
+  })
+})
+
+describe('CommitComposer commands', () => {
+  it('amends from a command, and commits and pushes only what can be committed', async () => {
+    vi.mocked(IdentityService.GetCurrentUser).mockResolvedValue(user('Ada Lovelace', 'ada@example.com'))
+    vi.mocked(CommitService.GetLastCommitMessage).mockResolvedValue('fix: old words')
+    vi.mocked(CommitService.Commit).mockResolvedValue()
+    const commands = createChangesCommands()
+    const onPushRequested = vi.fn()
+    renderWithDialogs(
+      <ChangesCommandsContext.Provider value={commands}>
+        <CommitComposer repoPath={REPO} stagedCount={1} onCommitted={vi.fn()} onPushRequested={onPushRequested} />
+      </ChangesCommandsContext.Provider>,
+    )
+    const summary = await screen.findByRole('textbox', { name: 'Summary' })
+
+    act(() => commands.run('commit-and-push'))
+    expect(summary).toHaveFocus()
+    expect(CommitService.Commit).not.toHaveBeenCalled()
+
+    act(() => commands.run('amend'))
+    expect(await screen.findByRole('checkbox', { name: 'Amend last commit' })).toBeChecked()
+    expect(summary).toHaveValue('fix: old words')
+
+    act(() => commands.run('commit-and-push'))
+    await vi.waitFor(() => expect(onPushRequested).toHaveBeenCalled())
+    expect(vi.mocked(CommitService.Commit).mock.calls[0].slice(0, 3)).toEqual([REPO, 'fix: old words', true])
   })
 })

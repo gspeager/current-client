@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { capitalize } from '../../lib/text'
+import './ChangeStateLabel.scss'
 
 const CHANGE_ICONS: Record<string, LucideIcon> = {
   open: GitPullRequest,
@@ -21,7 +22,7 @@ const ISSUE_ICONS: Record<string, LucideIcon> = { open: CircleDot, closed: Circl
 function ChangeStateLabel({ state, issue = false }: { state: string; issue?: boolean }) {
   const Icon = (issue ? ISSUE_ICONS : CHANGE_ICONS)[state]
   return (
-    <span className={`host-change-state host-change-state-${state}`}>
+    <span className={`change-state change-state-${state}`}>
       {Icon && <Icon size={12} strokeWidth={1.75} aria-hidden="true" />}
       {capitalize(state)}
     </span>

@@ -3,21 +3,19 @@
 // A glyph, not a chip: the commit's row has no room for names, and a check
 // here would read as CI.
 .environment-marker {
+  @include patterns.hit-target(5px);
+
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   padding: 0;
   background: none;
   border: none;
-  color: var(--outline);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
-  }
-
-  &:focus-visible {
-    outline: 1px solid var(--primary);
+    color: var(--ink);
   }
 }
 
@@ -26,13 +24,14 @@
 
   li {
     display: flex;
-    gap: var(--space-sm);
+    align-items: baseline;
+    gap: var(--space-2);
   }
 }
 
 .environment-reach-name {
-  font: var(--data-sm);
-  color: var(--on-surface);
+  font: var(--mono-sm);
+  color: var(--ink);
 }
 
 .environment-reach-out {
@@ -40,5 +39,5 @@
 }
 
 .environment-reach-unknown {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }

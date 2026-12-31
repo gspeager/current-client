@@ -22,6 +22,7 @@ import PathText from '../../components/git/PathText'
 import { plural } from '../../lib/plural'
 import { shortSha } from '../../lib/text'
 import { useDiffWrap } from './diffWrap'
+import { renderTokens } from './renderTokens'
 import {
   buildPaneRows,
   columnsOf,
@@ -35,7 +36,7 @@ import {
   type UnifiedRow,
 } from './diffRows'
 import type { MoveEnd, MovedLines, OpenMove } from './moves'
-import { languageForPath, tokenizeLine } from './syntaxHighlight'
+import { languageForPath } from './syntaxHighlight'
 import { selectedRows, useDiffWindow } from './useDiffWindow'
 import { diffLineWords } from './wordDiff'
 import './DiffPane.scss'
@@ -104,6 +105,7 @@ function LineNumber({ line, side, select }: { line: DiffLine | null; side: Side;
       className="diff-line-number diff-line-select"
       aria-label={`Select ${line?.kind} line ${n}`}
       aria-pressed={select.selected.has(key)}
+      title="Select this line to stage, unstage or discard it alone. Shift-click selects up to it."
       onClick={(e) => select.onToggle(key, e.shiftKey)}
     >
       {n}
@@ -160,18 +162,6 @@ function lineNumber(line: DiffLine | null, side: Side): string {
   if (!line) return ''
   const n = side === 'left' ? line.oldLine : line.newLine
   return n ? String(n) : ''
-}
-
-function renderTokens(text: string, language: string | null, keyPrefix: Key): ReactNode[] {
-  return tokenizeLine(text, language).map((span, i) =>
-    span.role ? (
-      <span key={`${keyPrefix}-${i}`} className={`token-${span.role}`}>
-        {span.text}
-      </span>
-    ) : (
-      span.text
-    ),
-  )
 }
 
 function DiffContent({ pair, side, language }: { pair: PairedLine; side: Side; language: string | null }) {
@@ -421,7 +411,7 @@ interface DiffPaneProps extends HunkActions {
   onScrollTopChange?: (top: number) => void
 }
 
-const ROW_HEIGHT = 20
+const ROW_HEIGHT = 22
 // Only for rows that haven't been drawn; a drawn row is measured.
 const BLOCKS_ESTIMATE = 120
 const CHARACTER_WIDTH = 7.8
@@ -644,6 +634,8 @@ function DiffPane(props: DiffPaneProps) {
         !wrap && 'diff-pane-nowrap',
       )}
       ref={scrollRef}
+      role="region"
+      aria-label={`Diff of ${path}`}
       tabIndex={0}
       style={longest ? ({ '--longest-line': `${longest}ch` } as CSSProperties) : undefined}
       onContextMenu={lineMenu}

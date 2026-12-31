@@ -72,7 +72,7 @@ describe('IssuesView', () => {
     expect(within(rows).getByText('#18')).toBeInTheDocument()
     expect(within(rows).getByText('WEB-57')).toBeInTheDocument()
     expect(within(rows).getByText('18-coupon-codes')).toBeInTheDocument()
-    expect(screen.getByText(/github\.com · acme\.atlassian\.net · fetched/)).toBeInTheDocument()
+    expect(screen.getByText(/github\.com · acme\.atlassian\.net · updated/)).toBeInTheDocument()
     expect(await screen.findByRole('article', { name: '#18' })).toBeInTheDocument()
     expect(HostService.Refresh).not.toHaveBeenCalled()
 

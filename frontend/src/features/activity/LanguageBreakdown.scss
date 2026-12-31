@@ -8,7 +8,7 @@
 
 .language-breakdown-header {
   @include card.card-header;
-  min-height: var(--h-row-double);
+  min-height: var(--control-xl);
 }
 
 .language-breakdown-title {
@@ -18,31 +18,31 @@
 
 .language-breakdown-total {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .language-breakdown-body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-sm) var(--space-md) var(--space-md);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-3);
 }
 
 .language-breakdown-hint {
-  margin: var(--space-sm) 0;
-  color: var(--outline);
-  font: var(--ui-sm);
+  margin: var(--space-2) 0;
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .language-breakdown-stacked-bar {
   flex-shrink: 0;
   display: flex;
   height: 10px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-pill);
   overflow: hidden;
-  background: var(--surface-container);
+  background: var(--surface-sunken);
 }
 
 .language-breakdown-segment {
@@ -56,13 +56,13 @@
 .language-breakdown-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius);
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
@@ -76,21 +76,20 @@
 .language-breakdown-extension {
   flex: 1;
   min-width: 0;
-  color: var(--on-surface);
-  font: var(--data-md);
+  color: var(--ink);
+  font: var(--mono);
 }
 
 .language-breakdown-count {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .language-breakdown-percent {
   flex-shrink: 0;
   width: 48px;
   text-align: right;
-  color: var(--on-surface);
-  font: var(--data-sm);
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--mono-sm);
 }

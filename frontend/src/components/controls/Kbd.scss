@@ -2,13 +2,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 16px;
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius-sm);
-  background: var(--surface-highest);
-  color: var(--on-surface-variant);
-  box-shadow: var(--keycap-shadow);
-  font: var(--kbd);
-  letter-spacing: var(--kbd-tracking);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  border: var(--border-line);
+  border-radius: var(--radius-xs);
+  color: var(--ink-muted);
+  font: var(--mono-xs);
   font-style: normal;
+  white-space: nowrap;
 }

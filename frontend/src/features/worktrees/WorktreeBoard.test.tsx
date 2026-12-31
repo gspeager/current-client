@@ -206,9 +206,9 @@ it('opens a pair of the grid to its files', async () => {
   expect(screen.getByRole('gridcell', { name: 'main and one, not checked' })).toBeInTheDocument()
 })
 
-it('says why collisions are not predicted', async () => {
+it('says why conflicts are not predicted', async () => {
   await open(board({ unpredicted: 'partial' }))
-  expect(screen.getByText(/Collisions aren’t predicted in a partial clone/)).toBeInTheDocument()
+  expect(screen.getByText(/Conflicts aren’t predicted in a partial clone/)).toBeInTheDocument()
   expect(screen.queryByRole('grid')).toBeNull()
 })
 
@@ -407,7 +407,7 @@ it('says how much of each worktree has been read, and opens its Read through', a
       ) as never,
   )
   await open(board())
-  const reading = col('one').getByRole('button', { name: '1 of 4 read · 2 again' })
+  const reading = col('one').getByRole('button', { name: '1/4 read · 2 changed' })
   expect(col('two').queryByText(/ read/)).not.toBeInTheDocument()
   expect(col('main').queryByText(/ read/)).not.toBeInTheDocument()
   fireEvent.click(reading)

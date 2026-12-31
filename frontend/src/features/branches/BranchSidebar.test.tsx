@@ -17,6 +17,7 @@ import {
 import { CIStatus, Job } from '@current-client-bindings/core/hostapi'
 import { Links, Style } from '@current-client-bindings/core/hostlink'
 import BranchSidebar from './BranchSidebar'
+import { OpenCommitContext } from '../../lib/openCommit'
 import { defaultSections } from '../../test/sections'
 import { renderWithDialogs } from '../../test/render'
 import { REPO } from '../../test/factories'
@@ -69,7 +70,7 @@ describe('BranchSidebar groups', () => {
     renderSidebar()
 
     const checkedOut = (await screen.findByText('Checked out')).parentElement!
-    expect(within(checkedOut).getByRole('button', { name: /^main/ })).toBeInTheDocument()
+    expect(within(checkedOut).getByRole('row', { name: /^main/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Local branches, 2' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Remote branches, 2' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('origin/login')).not.toBeInTheDocument()
@@ -84,7 +85,7 @@ describe('BranchSidebar groups', () => {
     expect(screen.getByRole('button', { name: 'Local branches, 0' })).toBeInTheDocument()
     expect(screen.getByText('origin/login')).toBeInTheDocument()
     expect(screen.queryByText('origin/feature')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^main/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^main/ })).toBeInTheDocument()
   })
 
   it('checks out a remote branch by its local name, and says when it has none yet', async () => {
@@ -112,8 +113,8 @@ describe('BranchSidebar groups', () => {
     )
 
     expect(await screen.findByText('merging')).toHaveClass('branch-row-mode')
-    expect(screen.getByRole('button', { name: /^feature/ })).toHaveTextContent('incoming')
-    expect(screen.getByRole('button', { name: /^docs/ })).not.toHaveTextContent('incoming')
+    expect(screen.getByRole('row', { name: /^feature/ })).toHaveTextContent('incoming')
+    expect(screen.getByRole('row', { name: /^docs/ })).not.toHaveTextContent('incoming')
   })
 
   it('blocks checking out and new branches until the merge is finished', async () => {
@@ -129,7 +130,7 @@ describe('BranchSidebar groups', () => {
       />,
     )
 
-    const docs = await screen.findByRole('button', { name: /^docs/ })
+    const docs = await screen.findByRole('row', { name: /^docs/ })
     expect(docs).toHaveAttribute('aria-disabled', 'true')
     expect(docs).toHaveAttribute('title', 'Finish the merge first')
     await userEvent.dblClick(docs)
@@ -203,14 +204,16 @@ describe('BranchSidebar', () => {
     renderSidebar()
 
     await userEvent.click(await screen.findByRole('button', { name: 'More actions for feature' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Keep local' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Upstream and pushing' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Block pushing' }))
     expect(BranchService.SetKeepLocal).toHaveBeenCalledWith(REPO, 'feature', true)
-    expect(await screen.findByRole('button', { name: /^feature.*Kept local/ })).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: 'feature, pushing blocked' })).toBeInTheDocument()
     expect(screen.getByText(/git push in a terminal still does\. /)).toHaveTextContent(
       "What's already on origin/feature stays there.",
     )
 
     await userEvent.click(screen.getByRole('button', { name: 'More actions for feature' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Upstream and pushing' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Allow pushing' }))
     expect(BranchService.SetKeepLocal).toHaveBeenLastCalledWith(REPO, 'feature', false)
     await waitFor(() => expect(screen.queryByRole('img', { name: /Kept local/ })).not.toBeInTheDocument())
@@ -257,9 +260,9 @@ describe('BranchSidebar', () => {
     })
     renderSidebar()
 
-    const row = await screen.findByRole('button', { name: /^feature/ })
+    const row = await screen.findByRole('row', { name: /^feature/ })
     expect(within(row).getByRole('button', { name: '!138 · Add the thing · open' })).toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: /^other/ })).queryByText(/!/)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /^other/ })).queryByText(/!/)).not.toBeInTheDocument()
     expect(HostService.BranchChanges).toHaveBeenCalledWith(REPO)
   })
 
@@ -281,7 +284,7 @@ describe('BranchSidebar', () => {
     vi.mocked(BranchService.CheckoutBranch).mockResolvedValue()
     renderSidebar()
 
-    const row = await screen.findByRole('button', { name: /^feature/ })
+    const row = await screen.findByRole('row', { name: /^feature/ })
     await userEvent.click(within(row).getByRole('button', { name: 'CI failed' }))
     const dialog = await screen.findByRole('dialog', { name: 'CI failed' })
     // A sidebar row has no commit details to open, so a failed job opens on the host.
@@ -292,12 +295,39 @@ describe('BranchSidebar', () => {
     expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
   })
 
+  it('finds a branch in the graph when its row is clicked in History', async () => {
+    vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), { ...branch('docs'), tip: 'abc123' }])
+    const openCommit = vi.fn()
+    const sidebar = (inHistory: boolean) => (
+      <OpenCommitContext.Provider value={openCommit}>
+        <BranchSidebar
+          repoPath={REPO}
+          dirty={false}
+          refreshKey={0}
+          sections={defaultSections()}
+          onBranchChanged={vi.fn()}
+          onOpenRepository={vi.fn()}
+          inHistory={inHistory}
+        />
+      </OpenCommitContext.Provider>
+    )
+    const elsewhere = renderWithDialogs(sidebar(false))
+    await userEvent.click(await screen.findByRole('row', { name: /^docs/ }))
+    expect(openCommit).not.toHaveBeenCalled()
+    elsewhere.unmount()
+
+    renderWithDialogs(sidebar(true))
+    await userEvent.click(await screen.findByRole('row', { name: /^docs/ }))
+    expect(openCommit).toHaveBeenCalledWith('abc123')
+    expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
+  })
+
   it('checks out a branch when its row is double-clicked', async () => {
     vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true), branch('feature/login')])
     vi.mocked(BranchService.CheckoutBranch).mockResolvedValue()
     const onBranchChanged = renderSidebar()
 
-    await userEvent.dblClick(await screen.findByRole('button', { name: /^feature\/login/ }))
+    await userEvent.dblClick(await screen.findByRole('row', { name: /^feature\/login/ }))
 
     expect(BranchService.CheckoutBranch).toHaveBeenCalledWith(REPO, 'feature/login')
     expect(onBranchChanged).toHaveBeenCalled()
@@ -313,7 +343,7 @@ describe('BranchSidebar', () => {
 
     const link = await screen.findByRole('link', { name: '123' })
     expect(link).toHaveAttribute('href', 'https://gitlab.com/g/r/-/issues/123')
-    expect(screen.getByRole('button', { name: /^123-fix-login/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^123-fix-login/ })).toBeInTheDocument()
 
     await userEvent.click(link)
 
@@ -380,7 +410,7 @@ describe('BranchSidebar', () => {
     ])
     renderSidebar()
 
-    const marker = await screen.findByText('worktree')
+    const marker = (await screen.findByText('worktree')).parentElement!
     expect(marker.title).toContain('Checked out in the worktree at /projects/app-review')
     expect(screen.getAllByText('worktree')).toHaveLength(1)
   })
@@ -394,16 +424,13 @@ describe('BranchSidebar', () => {
     const onOpenRepository = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValue('/projects/app-review')
     renderSidebar(vi.fn(), defaultSections(), onOpenRepository)
 
-    const row = await screen.findByRole('button', { name: /^review/ })
-    expect(screen.getByRole('button', { name: 'Delete spike' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete review' })).not.toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Open worktree for review' }))
+    const row = await screen.findByRole('row', { name: /^review/ })
+    await userEvent.dblClick(row)
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not open the worktree at /projects/app-review')
     await userEvent.dblClick(row)
     await userEvent.click(screen.getByRole('button', { name: 'More actions for review' }))
     expect(screen.queryByRole('menuitem', { name: 'Check out' })).not.toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: 'Delete local branch' })).toBeDisabled()
     await userEvent.click(screen.getByRole('menuitem', { name: 'Open worktree' }))
 
     expect(onOpenRepository.mock.calls).toEqual(Array(3).fill(['/projects/app-review']))
@@ -414,7 +441,7 @@ describe('BranchSidebar', () => {
     vi.mocked(BranchService.ListLocal).mockResolvedValue([branch('main', true)])
     renderSidebar()
 
-    const main = await screen.findByRole('button', { name: /^main/ })
+    const main = await screen.findByRole('row', { name: /^main/ })
     await userEvent.dblClick(main)
     main.focus()
     await userEvent.keyboard('{Enter}')
@@ -428,7 +455,8 @@ describe('BranchSidebar', () => {
     vi.mocked(BranchService.CreateBranchAt).mockResolvedValue()
     renderSidebar()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete spike' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for spike' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete local branch' }))
     const notice = await screen.findByRole('status')
     expect(notice).toHaveTextContent('Deleted spike')
     await userEvent.click(within(notice).getByRole('button', { name: 'Undo' }))
@@ -444,8 +472,26 @@ describe('BranchSidebar', () => {
         default: 'main',
         base: 'origin/main',
         branches: [
-          { name: 'a', current: false, upstream: 'origin/a', tip: 'aaa', newer: false, number: 0, prefix: '' },
-          { name: 'b', current: false, upstream: 'origin/b', tip: 'bbb', newer: false, number: 0, prefix: '' },
+          {
+            name: 'a',
+            current: false,
+            upstream: 'origin/a',
+            tip: 'aaa',
+            newer: false,
+            longLived: false,
+            number: 0,
+            prefix: '',
+          },
+          {
+            name: 'b',
+            current: false,
+            upstream: 'origin/b',
+            tip: 'bbb',
+            newer: false,
+            longLived: false,
+            number: 0,
+            prefix: '',
+          },
         ],
       }),
     )
@@ -453,7 +499,8 @@ describe('BranchSidebar', () => {
     vi.mocked(BranchService.CreateBranchAt).mockResolvedValue()
     const onBranchChanged = renderSidebar()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Clean up merged branches' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Branch tools' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clean up merged branches…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Clean up merged branches' })
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Delete 2 branches' }))
 
@@ -474,7 +521,8 @@ describe('BranchSidebar', () => {
       .mockResolvedValueOnce('abc1234def')
     renderSidebar()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete spike' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for spike' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete local branch' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete branch' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
@@ -489,8 +537,8 @@ describe('BranchSidebar', () => {
     const onBranchChanged = renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into current' }))
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature\/login/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into feature/login' }))
 
     expect(BranchService.MergeBranch).toHaveBeenCalledWith(REPO, 'main', '')
     await vi.waitFor(() => expect(onBranchChanged).toHaveBeenCalled())
@@ -502,8 +550,9 @@ describe('BranchSidebar', () => {
     const onBranchChanged = renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge into current (no fast-forward)' }))
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge another way' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge into main (no fast-forward)' }))
 
     expect(BranchService.MergeBranch).toHaveBeenCalledWith(REPO, 'feature', 'no-ff')
     await vi.waitFor(() => expect(onBranchChanged).toHaveBeenCalled())
@@ -516,8 +565,9 @@ describe('BranchSidebar', () => {
     renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Squash into current' }))
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge another way' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Squash into main' }))
 
     expect(BranchService.MergeBranch).toHaveBeenCalledWith(REPO, 'feature', 'squash')
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -532,7 +582,7 @@ describe('BranchSidebar', () => {
     const onBranchChanged = renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature\/login/ }) })
     await user.click(await screen.findByRole('menuitem', { name: 'Delete origin/feature/login on remote…' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Delete on remote' })
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
@@ -547,7 +597,7 @@ describe('BranchSidebar', () => {
     renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^spike/ }) })
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^spike/ }) })
 
     expect(await screen.findByRole('menuitem', { name: 'Rename…' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: /on remote/ })).not.toBeInTheDocument()
@@ -561,7 +611,8 @@ describe('BranchSidebar', () => {
     const onBranchChanged = renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature/ }) })
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Upstream and pushing' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Set upstream…' }))
     const dialog = await screen.findByRole('dialog', { name: 'Set upstream' })
     const select = await within(dialog).findByRole('combobox', { name: 'Upstream' })
@@ -582,7 +633,8 @@ describe('BranchSidebar', () => {
     const onBranchChanged = renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature/ }) })
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Upstream and pushing' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Unset upstream' }))
 
     expect(BranchService.UnsetUpstream).toHaveBeenCalledWith(REPO, 'feature')
@@ -594,8 +646,9 @@ describe('BranchSidebar', () => {
     renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^spike/ }) })
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^spike/ }) })
 
+    await user.click(await screen.findByRole('menuitem', { name: 'Upstream and pushing' }))
     expect(await screen.findByRole('menuitem', { name: 'Set upstream…' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: 'Unset upstream' })).not.toBeInTheDocument()
   })
@@ -607,10 +660,10 @@ describe('BranchSidebar', () => {
     const user = userEvent.setup()
 
     await vi.waitFor(() => expect(BranchService.DefaultBranch).toHaveBeenCalled())
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^main/ }) })
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^main/ }) })
 
-    expect(screen.getByRole('menuitem', { name: 'Merge into current' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'Merge main into current' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'main' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: /^Merge/ })).not.toBeInTheDocument()
   })
 
   it('asks before merging a default branch that is behind its upstream', async () => {
@@ -621,8 +674,8 @@ describe('BranchSidebar', () => {
     renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into current' }))
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature\/login/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into feature/login' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Merge main' })
     expect(dialog).toHaveTextContent('main is 3 commits behind origin/main.')
     await user.click(within(dialog).getByRole('button', { name: 'Merge anyway' }))
@@ -637,8 +690,8 @@ describe('BranchSidebar', () => {
     renderSidebar()
     const user = userEvent.setup()
 
-    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('button', { name: /^feature\/login/ }) })
-    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into current' }))
+    await user.pointer({ keys: '[MouseRight]', target: await screen.findByRole('row', { name: /^feature\/login/ }) })
+    await user.click(await screen.findByRole('menuitem', { name: 'Merge main into feature/login' }))
     const dialog = await screen.findByRole('alertdialog', { name: 'Merge main' })
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
 
@@ -655,9 +708,9 @@ describe('BranchSidebar', () => {
     expect(BranchService.CheckoutBranch).not.toHaveBeenCalled()
     await user.keyboard('{Escape}')
 
-    screen.getByRole('button', { name: /^main/ }).focus()
+    screen.getByRole('row', { name: /^main/ }).focus()
     await user.keyboard('{Shift>}{F10}{/Shift}')
-    expect(await screen.findByRole('menuitem', { name: 'Set upstream…' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Rename…' })).toBeInTheDocument()
   })
 
   it('names the branch a new repository is on instead of saying it has none', async () => {
@@ -694,8 +747,8 @@ describe('BranchSidebar overlap prediction', () => {
     renderSidebar(vi.fn(), sections)
 
     const badge = await screen.findByTitle('Would conflict with the current branch: src/app.ts, README.md')
-    expect(screen.getByRole('button', { name: /^spike/ })).toContainElement(badge)
-    expect(within(screen.getByRole('button', { name: /^docs/ })).queryByLabelText('Conflicts')).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /^spike/ })).toContainElement(badge)
+    expect(within(screen.getByRole('row', { name: /^docs/ })).queryByLabelText('Conflicts')).not.toBeInTheDocument()
 
     // The Remote group is closed by default, so its header carries the count.
     expect(screen.getByTitle('1 remote branch would conflict with the current branch')).toHaveTextContent('1 conflicts')

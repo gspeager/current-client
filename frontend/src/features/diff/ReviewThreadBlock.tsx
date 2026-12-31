@@ -41,7 +41,12 @@ function ReviewThreadBlock({ thread, where, actions }: ReviewThreadBlockProps) {
         <span className="review-thread-summary">
           {thread.resolved ? 'Resolved' : plural(thread.notes?.length ?? 0, 'note')}
           {first ? ` · ${first.author}` : ''}
-          {where ? ` · ${where}` : ''}
+          {where && (
+            <>
+              {' · '}
+              <span className="review-thread-where">{where}</span>
+            </>
+          )}
         </span>
       </button>
       {open && (

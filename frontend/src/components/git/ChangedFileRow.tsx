@@ -52,7 +52,7 @@ function ChangedFileRow({
       <button
         type="button"
         className={clsx('changed-file', read && 'changed-file-read', selected && !onRead && 'changed-file-selected')}
-        aria-current={onRead && selected ? 'true' : undefined}
+        aria-current={selected || undefined}
         onClick={onSelect}
         onContextMenu={onContextMenu}
         onKeyDown={(e) => onContextMenu && isMenuKey(e) && onContextMenu(e)}

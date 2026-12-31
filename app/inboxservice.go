@@ -147,6 +147,9 @@ func localInboxRows(ctx context.Context, repoPath string) ([]InboxRow, error) {
 				continue
 			}
 			merged[b.Name] = true
+			if longLived[b.Name] {
+				continue
+			}
 			rows = append(rows, InboxRow{Kind: "merged", Branch: b.Name, Detail: report.Base})
 		}
 	}

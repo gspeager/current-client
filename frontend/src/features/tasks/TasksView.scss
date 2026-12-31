@@ -11,10 +11,10 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   overflow-y: auto;
-  padding-right: var(--space-sm);
-  border-right: var(--border-structure);
+  padding-right: var(--space-2);
+  border-right: var(--border-line);
 }
 
 .tasks-list {
@@ -24,15 +24,15 @@
 .tasks-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-row-tree);
-  border-radius: var(--radius);
-  font: var(--ui-xs);
-  color: var(--on-surface-variant);
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  border-radius: var(--radius-sm);
+  font: var(--meta-compact);
+  color: var(--ink-muted);
 }
 
 .tasks-row-selected {
-  background: var(--surface-container);
+  background: var(--accent-soft);
 }
 
 .tasks-icon {
@@ -44,47 +44,49 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
   padding: 0;
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .tasks-name {
+  @include patterns.outer-ring;
+
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: baseline;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   padding: 0;
   overflow: hidden;
   background: none;
   border: none;
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tasks-source {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .tasks-status {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 // One heading over each column of checkboxes.
@@ -93,9 +95,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-sm);
-  color: var(--outline);
-  @include patterns.subgroup-label;
+  gap: var(--space-2);
+  color: var(--ink-subtle);
+  font: var(--label);
 }
 
 .tasks-toggle {
@@ -106,53 +108,55 @@
 }
 
 .tasks-remove {
-  flex: 0 0 var(--h-chip);
+  flex: 0 0 var(--control-sm);
   display: flex;
 }
 
 .tasks-status-passed {
-  color: var(--on-surface-variant);
+  color: var(--success);
 }
 
 .tasks-status-failed {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .tasks-status-running,
 .tasks-status-stopped {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .tasks-add {
   @include patterns.micro-button;
 
   align-self: flex-start;
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .tasks-hint,
 .tasks-error,
 .tasks-warning {
   margin: 0;
-  font: var(--ui-xs);
+  font: var(--meta-compact);
 }
 
 .tasks-hint {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .tasks-error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .tasks-warning {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   color: var(--warning);
 
   button {
+    @include patterns.outer-ring;
+
     padding: 0;
     background: none;
     border: none;
@@ -166,24 +170,24 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding-left: var(--space-sm);
+  padding-left: var(--space-2);
 }
 
 .tasks-output-header {
   flex-shrink: 0;
   display: flex;
   justify-content: space-between;
-  gap: var(--space-sm);
-  margin: 0 0 var(--space-xs);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .tasks-result {
   flex-shrink: 0;
-  margin: 0 0 var(--space-xs);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  margin: 0 0 var(--space-1);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .tasks-output-command {
@@ -199,8 +203,8 @@
   min-height: 0;
   margin: 0;
   overflow: auto;
-  color: var(--on-surface);
-  font: var(--code);
+  color: var(--ink);
+  font: var(--mono-diff);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

@@ -1,9 +1,7 @@
-@use '../../styles/patterns';
-
 .settings-group-title {
   margin: 0;
-  @include patterns.eyebrow;
-  color: var(--outline);
+  font: var(--pane-heading);
+  color: var(--ink);
 }
 
 .settings-row {
@@ -11,8 +9,8 @@
   // The control column takes what it needs, up to half the row, so a long path can't squeeze the label.
   grid-template-columns: minmax(0, 1fr) fit-content(50%);
   align-items: center;
-  gap: var(--space-xs) var(--space-lg);
-  padding: var(--space-sm) 0;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) 0;
 
   > .settings-error {
     grid-column: 1 / -1;
@@ -26,16 +24,16 @@
 .settings-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
-// Rows in a group are separated by the in-panel divider from design-system.md §6.
+// Rows in a group are separated by the in-panel divider.
 .settings-group-rows {
   display: flex;
   flex-direction: column;
 
   > .settings-row + .settings-row {
-    border-top: 1px solid var(--surface-highest);
+    border-top: var(--border-line);
   }
 }
 
@@ -44,15 +42,15 @@
 }
 
 .settings-row-label {
-  color: var(--on-surface);
-  font: var(--ui-md);
+  color: var(--ink);
+  font: var(--body-compact-strong);
 }
 
 .settings-row-control {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
 
   .settings-row-stacked & {

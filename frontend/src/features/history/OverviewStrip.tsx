@@ -1,14 +1,17 @@
 import { plural } from '../../lib/plural'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { OverviewDayInfo, OverviewMarkerInfo } from '@current-client-bindings/app'
 import { useLaneColors } from '../../lib/laneColor'
 import './OverviewStrip.scss'
 
-const HEIGHT = 44
-const PLOT_HEIGHT = 30
+const HEIGHT = 64
+// The dates have the row above it.
+const PLOT_TOP = 16
+const PLOT_BOTTOM = 49
 const MIN_POINT_SPACING = 12
+const PAGE_DAYS = 10
 // Where a ref's short tick sits. Any other marker is a full-height line.
-const MARKER_ROW_TOP: Record<string, number> = { branch: 32, tag: 38, stash: 38 }
+const MARKER_ROW_TOP: Record<string, number> = { branch: 52, tag: 58, stash: 58 }
 const MARKER_ROW_TICK = { width: 3, height: 4 }
 const MIN_WINDOW_WIDTH = 4
 
@@ -22,6 +25,9 @@ interface OverviewStripProps {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
+const dayText = (day: OverviewDayInfo) =>
+  new Date(Date.parse(day.date)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+
 // Busy days would flatten the rest on a linear scale.
 function activityLine(days: OverviewDayInfo[], x: (ms: number) => number, width: number, spacing: number): string {
   const counts = new Array<number>(Math.max(1, Math.ceil(width / spacing))).fill(0)
@@ -30,7 +36,7 @@ function activityLine(days: OverviewDayInfo[], x: (ms: number) => number, width:
     counts[Math.min(counts.length - 1, Math.max(0, index))] += day.commits
   }
   const peak = Math.sqrt(Math.max(...counts, 1))
-  const y = (count: number) => (PLOT_HEIGHT - (Math.sqrt(count) / peak) * (PLOT_HEIGHT - 4)).toFixed(1)
+  const y = (count: number) => (PLOT_BOTTOM - (Math.sqrt(count) / peak) * (PLOT_BOTTOM - PLOT_TOP)).toFixed(1)
   const points = counts.map((count, i) => ({ x: (i + 0.5) * spacing, y: y(count) }))
   const curves = points.slice(1).map((point, i) => {
     const middle = (points[i].x + point.x) / 2
@@ -61,21 +67,18 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
     [days],
   )
   const x = useCallback((ms: number) => ((ms - start) / (end - start)) * width, [start, end, width])
-  const line = useMemo(() => {
-    if (width <= 0) return ''
-    const dayWidth = (DAY_MS / (end - start)) * width
-    return activityLine(days, x, width, Math.max(MIN_POINT_SPACING, dayWidth))
-  }, [days, x, width, start, end])
+  const spacing = Math.max(MIN_POINT_SPACING, (DAY_MS / (end - start)) * width)
+  const line = useMemo(() => (width > 0 ? activityLine(days, x, width, spacing) : ''), [days, x, width, spacing])
 
   const color = useCallback(
     (marker: OverviewMarkerInfo): string => {
       switch (marker.kind) {
         case 'head':
-          return 'var(--primary)'
+          return 'var(--accent-mark)'
         case 'branch':
           return branchColor(marker.name, false)
         case 'tag':
-          return 'var(--secondary)'
+          return 'var(--person-5)'
         default:
           return 'var(--warning)'
       }
@@ -91,6 +94,30 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
       if (middle(Date.parse(day.date)) < middle(Date.parse(nearest.date))) nearest = day
     }
     return nearest
+  }
+
+  // The keyboard's day, until focus leaves; otherwise the newest on screen.
+  const [cursor, setCursor] = useState<number | null>(null)
+  const dayLabel = (day: OverviewDayInfo) => `${dayText(day)}: ${plural(day.commits, 'commit')}`
+  const onScreen = visible ? days.filter((day) => Date.parse(day.date) <= visible.newest).length - 1 : days.length - 1
+  const current = Math.min(cursor ?? Math.max(0, onScreen), days.length - 1)
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Enter') return onJump(days[current].firstRow)
+    const next = {
+      ArrowLeft: current - 1,
+      ArrowDown: current - 1,
+      ArrowRight: current + 1,
+      ArrowUp: current + 1,
+      PageDown: current - PAGE_DAYS,
+      PageUp: current + PAGE_DAYS,
+      Home: 0,
+      End: days.length - 1,
+    }[e.key]
+    if (next === undefined) return
+    e.preventDefault()
+    const at = Math.min(days.length - 1, Math.max(0, next))
+    setCursor(at)
+    setHover({ x: x(Date.parse(days[at].date)), text: `${dayLabel(days[at])}. Enter to go there` })
   }
 
   const jump = (e: MouseEvent<HTMLDivElement>) => {
@@ -117,19 +144,26 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
     <div
       ref={box}
       className="overview-strip"
-      role="img"
-      aria-label="Commit activity over time"
+      role="slider"
+      tabIndex={0}
+      aria-label="Commit activity"
+      aria-valuemin={0}
+      aria-valuemax={days.length - 1}
+      aria-valuenow={current}
+      aria-valuetext={dayLabel(days[current])}
       onClick={jump}
+      onKeyDown={onKeyDown}
+      onBlur={() => {
+        setCursor(null)
+        setHover(null)
+      }}
       onMouseLeave={() => setHover(null)}
       onMouseMove={(e) => {
         const left = e.currentTarget.getBoundingClientRect().left
-        const day = dayAt(e.clientX, left)
-        const date = new Date(Date.parse(day.date)).toLocaleDateString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-        })
-        setHover({ x: e.clientX - left, text: `${date}: ${plural(day.commits, 'commit')}. Click to go there` })
+        const at = e.clientX - left
+        const names = ticks.filter((t) => Math.abs(x(Date.parse(t.date)) + 1.5 - at) <= 3).map((t) => t.name)
+        const day = [dayLabel(dayAt(e.clientX, left)), ...names.slice(0, 3)].join(' · ')
+        setHover({ x: at, text: `${day}. Click to go there` })
       }}
     >
       <svg width={width} height={HEIGHT} aria-hidden="true">
@@ -138,12 +172,12 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
             className="overview-strip-window"
             data-testid="overview-window"
             x={Math.min(windowLeft, width - windowWidth)}
-            y={0}
+            y={PLOT_TOP}
             width={windowWidth}
-            height={HEIGHT}
+            height={HEIGHT - PLOT_TOP}
           />
         )}
-        <path className="overview-strip-line" d={line} />
+        <path className="overview-strip-line" data-testid="overview-line" d={line} />
         {ticks.map((marker, index) => {
           const rowTop = MARKER_ROW_TOP[marker.kind]
           return (
@@ -151,16 +185,16 @@ function OverviewStrip({ days, markers, visible, onJump }: OverviewStripProps) {
               key={`${marker.kind}-${marker.name}-${index}`}
               data-marker={marker.kind}
               x={x(Date.parse(marker.date))}
-              y={rowTop ?? 0}
+              y={rowTop ?? PLOT_TOP}
               width={rowTop === undefined ? 1 : MARKER_ROW_TICK.width}
-              height={rowTop === undefined ? HEIGHT : MARKER_ROW_TICK.height}
+              height={rowTop === undefined ? HEIGHT - PLOT_TOP : MARKER_ROW_TICK.height}
               fill={color(marker)}
-            >
-              <title>{marker.name}</title>
-            </rect>
+            />
           )
         })}
       </svg>
+      <span className="overview-strip-date">Commit activity from {dayText(days[0])}</span>
+      <span className="overview-strip-date overview-strip-date-end">{dayText(days[days.length - 1])}</span>
       {hover && (
         <span className="overview-strip-tip" style={{ left: Math.min(hover.x, width - 220) }}>
           {hover.text}

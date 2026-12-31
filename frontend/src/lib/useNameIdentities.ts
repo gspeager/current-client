@@ -39,7 +39,7 @@ export function useNameIdentities(names: string[], repoPath = ''): Map<string, H
       if (unique.length === 0) return new Map<string, HostIdentity>()
       const authors = repoPath ? await ContributorsService.GetContributors(repoPath, '', '').catch(() => null) : null
       const refs = unique.map((name) => matchAuthor(name, authors ?? []) ?? { name, email: '' })
-      const infos = await IdentityService.GetIdentities(refs)
+      const infos = await IdentityService.GetIdentities(repoPath, refs)
       return new Map(
         unique.flatMap((name, i) => (infos?.[i] ? [[name, { ...infos[i], displayName: refs[i].name }] as const] : [])),
       )

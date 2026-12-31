@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: var(--surface-lowest, var(--surface));
-  border-top: var(--border-structure);
+  background: var(--surface-sunken);
+  border-top: var(--border-line);
 
   &[hidden] {
     display: none;
@@ -17,16 +17,16 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-table);
-  padding: 0 var(--space-sm);
-  border-bottom: var(--border-structure);
+  gap: var(--space-2);
+  height: var(--row-file);
+  padding: 0 var(--space-2);
+  border-bottom: var(--border-line);
 }
 
 .terminal-panel-tabs {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
 }
@@ -34,26 +34,26 @@
 .terminal-tab {
   display: inline-flex;
   align-items: center;
-  height: var(--h-micro);
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
+  height: var(--control-xs);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
 
   button {
     display: inline-flex;
     align-items: center;
     height: 100%;
-    padding: 0 var(--space-xs);
+    padding: 0 var(--space-1);
     background: none;
     border: none;
     color: inherit;
-    font: var(--ui-xs);
+    font: var(--meta-compact);
     cursor: pointer;
   }
 }
 
 .terminal-tab-active {
-  background: var(--surface-container);
-  color: var(--on-surface);
+  background: var(--surface-raised);
+  color: var(--ink);
 }
 
 .terminal-panel-hide {
@@ -66,25 +66,25 @@
 
   display: inline-flex;
   align-items: center;
-  height: var(--h-micro);
-  padding: 0 var(--space-xs);
+  height: var(--control-xs);
+  padding: 0 var(--space-1);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
 .terminal-panel-body {
   flex: 1;
   min-height: 0;
-  padding: var(--space-xs) 0 0 var(--space-sm);
+  padding: var(--space-1) 0 0 var(--space-2);
 }
 
 .terminal-panel-tabs[hidden],
@@ -95,5 +95,5 @@
 .terminal-panel-tasks {
   flex: 1;
   min-height: 0;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--space-1) var(--space-2);
 }

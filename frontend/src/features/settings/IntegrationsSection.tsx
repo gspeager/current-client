@@ -46,8 +46,9 @@ function IntegrationsSection({ repoPath, onChanged }: IntegrationsSectionProps) 
     <div className="settings-integrations">
       <h4 className="settings-subheading">Hosts</h4>
       <p className="settings-hint">
-        Off by default. A host’s API is contacted only while its switch is on, and only when pull requests or merge
-        requests are opened or refreshed. Links to the host work either way.
+        Off by default. While a host is on, its API is contacted when you fetch or refresh, and for the pull requests,
+        issues and CI results on screen, such as in History. Network lists every request. Links to the host work either
+        way.
       </p>
       {error && <p className="settings-error">{error}</p>}
       {hosts?.map((host) => (
@@ -171,7 +172,7 @@ function HostRow({ host, repoPath, run }: HostRowProps) {
       <ConnectionActions
         enabled={host.enabled}
         hasToken={host.hasToken}
-        noTokenHint="Uses Git’s own credential for the host."
+        noTokenHint="Uses Git’s own credential for the host. A token is kept by Git’s credential helper."
         onSetToken={() => void setToken()}
         onRemoveToken={() => void run(HostService.RemoveToken(host.hostname))}
         testConnection={() => HostService.TestConnection(repoPath ? [repoPath] : [], host.hostname)}

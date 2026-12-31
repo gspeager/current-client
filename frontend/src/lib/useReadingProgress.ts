@@ -1,4 +1,5 @@
 import { ReadThroughRequest, ReadThroughService, type ReadThroughProgress } from '@current-client-bindings/app'
+import { plural } from './plural'
 import { useAsyncData } from './useAsyncData'
 import type { ReadThroughTarget } from './readThrough'
 
@@ -23,6 +24,9 @@ export function useReadingProgress(
   return data && data.files > 0 ? data : null
 }
 
-export function readingText({ files, read, again }: ReadThroughProgress): string {
-  return `${read} of ${files} read${again > 0 ? ` · ${again} again` : ''}`
+// Brief fits a worktree's column.
+export function readingText({ files, read, again }: ReadThroughProgress, brief = false): string {
+  if (read === 0 && again === 0) return `${plural(files, 'file')} to read`
+  if (brief) return `${read}/${files} read${again > 0 ? ` · ${again} changed` : ''}`
+  return `${read} of ${plural(files, 'file')} read${again > 0 ? ` · ${again} changed again` : ''}`
 }

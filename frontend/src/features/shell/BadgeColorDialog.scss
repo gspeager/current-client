@@ -1,13 +1,13 @@
 .badge-color-user {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .badge-color-email {
   min-width: 0;
   overflow-wrap: anywhere;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .badge-color-swatches {
@@ -16,8 +16,8 @@
 }
 
 .badge-color-swatch {
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -30,7 +30,7 @@
   &[aria-pressed='true'] {
     box-shadow:
       0 0 0 2px var(--surface),
-      0 0 0 4px var(--on-surface);
+      0 0 0 4px var(--ink);
   }
 }
 
@@ -38,7 +38,7 @@
   align-items: center;
 
   .color-input {
-    height: var(--h-action);
+    height: var(--control-md);
     margin-right: auto;
   }
 }

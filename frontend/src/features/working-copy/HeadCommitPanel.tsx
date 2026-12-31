@@ -23,9 +23,10 @@ function HeadCommitPanel({ repoPath, refreshKey, onOpen }: HeadCommitPanelProps)
       className="head-commit-panel"
       onClick={() => onOpen(commit.sha)}
       aria-label={`HEAD ${shortSha(commit.sha)} ${commit.subject}`}
-      title={commit.subject}
+      title={`Last commit: ${shortSha(commit.sha)} ${commit.subject}`}
     >
       <GitCommitVertical size={16} strokeWidth={1.75} className="head-commit-panel-icon" />
+      <span className="head-commit-panel-label">Last commit</span>
       <span className="head-commit-panel-sha">{shortSha(commit.sha)}</span>
       <span className="head-commit-panel-subject">{commit.subject}</span>
     </button>

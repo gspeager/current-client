@@ -496,6 +496,19 @@ describe('DiffViewer line selection', () => {
     expect(onDiscardHunk).toHaveBeenCalledWith('raw-changed', { added: [2, 3], removed: [2] })
   })
 
+  it('stages the selected lines with S, and the hunk with none selected', async () => {
+    const onStageHunk = vi.fn()
+    render(<DiffViewer diff={changed} path="a.ts" viewMode="unified" onStageHunk={onStageHunk} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Select added line 3' }))
+    await userEvent.keyboard('s')
+    expect(onStageHunk).toHaveBeenLastCalledWith('raw-changed', { added: [3], removed: [] })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Select added line 3' }))
+    await userEvent.keyboard('s')
+    expect(onStageHunk).toHaveBeenLastCalledWith('raw-changed')
+  })
+
   it('offers no line discard where only whole hunks can be discarded', async () => {
     render(<DiffViewer diff={changed} path="a.ts" viewMode="unified" onUnstageHunk={vi.fn()} onDiscardHunk={vi.fn()} />)
 

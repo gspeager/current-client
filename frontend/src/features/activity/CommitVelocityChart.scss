@@ -13,7 +13,7 @@
 .commit-velocity-heading {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .commit-velocity-title {
@@ -21,15 +21,15 @@
 }
 
 .commit-velocity-subtitle {
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 .commit-velocity-body {
   flex: 1;
   min-height: 0;
   display: flex;
-  padding: var(--space-lg) var(--space-md);
+  padding: var(--space-4) var(--space-3);
 }
 
 .commit-velocity-hint {
@@ -41,7 +41,7 @@
   flex: 1;
   display: flex;
   align-items: flex-end;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   height: 144px;
 }
 
@@ -53,7 +53,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   height: 100%;
 }
 
@@ -68,12 +68,12 @@
 .commit-velocity-bar {
   width: 100%;
   min-height: 4px;
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-  background: color-mix(in srgb, var(--tertiary) 60%, var(--surface-low));
+  border-radius: var(--radius-2xs) var(--radius-2xs) 0 0;
+  background: color-mix(in srgb, var(--accent-mark) 60%, var(--surface));
 }
 
 .commit-velocity-bar-current {
-  background: var(--tertiary);
+  background: var(--accent-mark);
 }
 
 .commit-velocity-average {
@@ -81,7 +81,7 @@
   left: 0;
   right: 0;
   z-index: var(--z-raised);
-  border-top: 1px dashed var(--outline);
+  border-top: 1px dashed var(--ink-subtle);
 }
 
 .commit-velocity-week-label {
@@ -91,11 +91,11 @@
   display: flex;
   justify-content: center;
   white-space: nowrap;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .commit-velocity-week-label-current {
-  color: var(--on-surface);
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--label);
 }

@@ -23,6 +23,8 @@ import { buildFileTreeRows } from './fileTree'
 import { baseName } from '../../lib/paths'
 import { suggestedWorkingTreePatchFilename } from '../../lib/patchFilename'
 import { toggled } from '../../lib/sets'
+import { withShortcut } from '../../lib/shortcuts'
+import { useChangesCommand } from '../../lib/sidebarCommands'
 import { useSidebarSections } from '../../lib/useSidebarSections'
 import { useFileTools } from '../history/useFileTools'
 import type { WorkingTreeSection, useWorkingTree } from './useWorkingTree'
@@ -54,9 +56,8 @@ type ListRow =
   | { kind: 'folder'; section: WorkingTreeSection; path: string; name: string; depth: number }
   | { kind: 'file'; section: WorkingTreeSection; file: FileStatus; depth: number }
 
-// Must match --h-micro and --h-row-tree.
-const HEADER_ROW_HEIGHT = 20
-const FOLDER_ROW_HEIGHT = 26
+// Must match --control-xs and --control-md.
+const HEADER_ROW_HEIGHT = 24
 const TREE_INDENT_PX = 12
 
 function label(f: FileStatus): string {
@@ -110,6 +111,13 @@ function WorkingTreeFileList({
     [conflicted, staged, unstaged],
   )
   const landed = useLandedRow(actions.moved, files, sectionFiles)
+  const pathsIn = (section: WorkingTreeSection) => sectionFiles[section].map((f) => f.path)
+  useChangesCommand('stage-all', () => {
+    if (sectionFiles.unstaged.length > 0) void actions.stagePaths(pathsIn('unstaged'))
+  })
+  useChangesCommand('unstage-all', () => {
+    if (sectionFiles.staged.length > 0) void actions.unstagePaths(pathsIn('staged'))
+  })
   const [viewMode, setViewMode] = useState<'flat' | 'tree'>('flat')
   const [filter, setFilter] = useState('')
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(new Set())
@@ -195,7 +203,6 @@ function WorkingTreeFileList({
     estimateSize: (i) => {
       const row = listRows[i]
       if (row.kind === 'header') return HEADER_ROW_HEIGHT
-      if (row.kind === 'folder') return FOLDER_ROW_HEIGHT
       return fileHeight
     },
     // A new function when the rows change, which is what makes it measure them again:
@@ -317,6 +324,7 @@ function WorkingTreeFileList({
               : { label: 'Stage', onClick: () => actions.stage(f) },
           ]),
       ...fileTools.pathItems(f.path, !untracked),
+      ...(section === 'conflicted' ? [] : [{ label: 'Open in editor', onClick: () => conflicts.openInEditor(f) }]),
       { label: noteMenuLabel(notes, 'file', f.path), onClick: () => notes.edit({ kind: 'file', target: f.path }) },
     ]
     const inHead =
@@ -365,7 +373,8 @@ function WorkingTreeFileList({
             <button
               type="button"
               className="changes-section-bulk"
-              onClick={() => (isStaged ? actions.unstagePaths : actions.stagePaths)(all.map((f) => f.path))}
+              title={withShortcut(isStaged ? 'Unstage all' : 'Stage all', isStaged ? 'mod+shift+U' : 'mod+shift+A')}
+              onClick={() => (isStaged ? actions.unstagePaths : actions.stagePaths)(pathsIn(row.section))}
             >
               {isStaged ? 'Unstage all' : 'Stage all'}
             </button>
@@ -381,7 +390,7 @@ function WorkingTreeFileList({
           key={`folder-${row.section}-${row.path}`}
           type="button"
           className="changes-folder-row"
-          style={{ ...style, paddingLeft: `calc(var(--space-sm) + ${row.depth * TREE_INDENT_PX}px)` }}
+          style={{ ...style, paddingLeft: `calc(var(--space-2) + ${row.depth * TREE_INDENT_PX}px)` }}
           onClick={() => toggleFolder(row.section, row.path)}
         >
           <Chevron open={!collapsed} />
@@ -429,6 +438,7 @@ function WorkingTreeFileList({
         <h2 className="changes-files-title">Files</h2>
         <div className="changes-files-header-spacer" />
         <SegmentedControl
+          label="File layout"
           value={viewMode}
           onChange={setViewMode}
           options={[

@@ -202,7 +202,7 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Commits carry an email other than Git's user.email (test@example.com): me@home.example."
+	want := "Commits carry an email other than Git's user.email (test@example.com): me@home.example. Expected if you are pushing others' work."
 	if !slices.Equal(p.Callouts, []string{want}) || p.Commits[0].OtherEmail != "me@home.example" {
 		t.Fatalf("callouts = %q, commits %+v", p.Callouts, p.Commits)
 	}
@@ -230,7 +230,7 @@ func TestPreviewPushNamesOtherEmailsAndTagsItSendsAlong(t *testing.T) {
 		}
 		return p.Callouts[i]
 	}
-	if got := emailCallout([]identity.Rule{{Pattern: "github.com/acme", Email: "me@acme.example"}}); got != "Commits carry an email other than me@acme.example, the identity for github.com/acme: me@home.example." {
+	if got := emailCallout([]identity.Rule{{Pattern: "github.com/acme", Email: "me@acme.example"}}); got != "Commits carry an email other than me@acme.example, the identity for github.com/acme: me@home.example. Expected if you are pushing others' work." {
 		t.Errorf("with a rule: %q", got)
 	}
 	if got := emailCallout([]identity.Rule{{Pattern: "gitlab.example.com", Email: "me@acme.example"}}); !strings.Contains(got, "Git's user.email") {
@@ -253,11 +253,11 @@ func TestPreviewPushNamesAFewOtherEmailsAndCountsTheRest(t *testing.T) {
 		}
 	}
 	commitAs("dev1@example.com", "dev2@example.com", "DEV2@example.com", "dev3@example.com")
-	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev3@example.com, DEV2@example.com, dev1@example.com."; got != want {
+	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev3@example.com, DEV2@example.com, dev1@example.com. Expected if you are pushing others' work."; got != want {
 		t.Errorf("three: %q", got)
 	}
 	commitAs("dev4@example.com", "dev5@example.com", "dev1@example.com")
-	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev1@example.com, dev5@example.com, dev4@example.com and 2 more."; got != want {
+	if got, want := callout(), "Commits carry an email other than Git's user.email (test@example.com): dev1@example.com, dev5@example.com, dev4@example.com and 2 more. Expected if you are pushing others' work."; got != want {
 		t.Errorf("five: %q", got)
 	}
 }

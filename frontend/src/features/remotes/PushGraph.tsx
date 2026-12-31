@@ -3,12 +3,12 @@ import type { GraphNode, RefInfo } from '@current-client-bindings/app'
 import type { PushCommit, PushPreview } from '@current-client-bindings/core/git'
 import CommitGraph from '../history/CommitGraph'
 import RefBadge from '../history/RefBadge'
-import { assignLaneColors } from '../history/laneOwners'
+import { assignLaneColors, withoutRemote } from '../history/laneOwners'
 import { useLaneColors } from '../../lib/laneColor'
 import './PushGraph.scss'
 
-// Matches --h-row-table, so each row's lanes meet the next row's.
-const ROW_HEIGHT = 28
+// Matches --row-file, so each row's lanes meet the next row's.
+const ROW_HEIGHT = 30
 
 interface Row {
   commit: PushCommit
@@ -44,24 +44,15 @@ function PushGraph({ preview: p, graph, secretCommits, destination }: PushGraphP
     ...p.base.map((commit): Row => ({
       commit,
       side: 'base',
-      marks: commit.sha === p.remoteTip ? [] : ['On remote'],
+      marks: ['Already on remote'],
     })),
   ]
   const refsFor = (sha: string): RefInfo[] => [
     ...(sha === head ? [{ kind: 'branch', name: p.branch, sha }] : []),
     ...(sha === p.remoteTip ? [{ kind: 'remote', name: destination, sha }] : []),
   ]
-  // What leaves the remote isn't HEAD's, so it takes the branch's own color, not the accent.
-  const colorFor = (name: string, isCurrent: boolean) =>
-    name === destination ? branchColor(p.remoteBranch, false) : branchColor(name, isCurrent)
   const nodes = graph.length === rows.length ? graph : []
-  const colors = assignLaneColors(
-    nodes,
-    (sha) => refsFor(sha).map((ref) => ({ ...ref, kind: 'branch' })),
-    p.branch,
-    colorFor,
-    laneColor,
-  )
+  const colors = assignLaneColors(nodes, refsFor, p.branch, branchColor, laneColor)
   const laneCount = Math.max(1, ...nodes.flatMap((n) => [n.lane, ...n.parentLanes, ...n.passThrough].map((l) => l + 1)))
   const unsent = p.commitCount - p.commits.length
   return (
@@ -83,9 +74,10 @@ function PushGraph({ preview: p, graph, secretCommits, destination }: PushGraphP
             <span className="push-preview-subject" title={commit.subject}>
               {commit.subject}
             </span>
-            {refsFor(commit.sha).map((ref) => (
-              <RefBadge key={ref.kind} refInfo={ref} color={colors[i]?.node ?? laneColor(0)} />
-            ))}
+            {refsFor(commit.sha).map((ref) => {
+              const name = withoutRemote(ref)
+              return <RefBadge key={ref.kind} refInfo={ref} color={branchColor(name, name === p.branch)} />
+            })}
             {marks.map((m) => (
               <span key={m} className="push-preview-kind">
                 {m}

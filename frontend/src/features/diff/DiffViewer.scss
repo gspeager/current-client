@@ -17,36 +17,46 @@
   }
 }
 
-// Diff grid values from design-system.md §5.4, separate from the seven control heights.
+// Diff grid values, separate from the control heights.
 .diff-viewer {
-  --row-height: 20px;
+  --row-height: 22px;
   --gutter-width: 40px;
   --marker-width: 14px;
 
   display: flex;
   max-height: 60vh;
+  border: var(--border-line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  font: var(--code);
+  font: var(--mono-diff);
   @include typography.mono-numeric;
 }
 
 .diff-side-headers {
   display: flex;
+  flex-shrink: 0;
   gap: 1px;
-  margin-bottom: 1px;
+  border: var(--border-line);
+  border-bottom: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+
+  + .diff-viewer {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
 }
 
 .diff-side-header {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex: 1;
   min-width: 0;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
-  background: var(--surface-low);
-  font: var(--ui-xs);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  background: var(--surface-sunken);
+  font: var(--meta-compact);
 }
 
 .diff-side-header-dot {
@@ -55,85 +65,79 @@
 }
 
 .diff-side-header-dot-base {
-  background: var(--outline);
+  background: var(--ink-subtle);
 }
 
 .diff-side-header-dot-target {
-  background: var(--tertiary);
+  background: var(--success);
 }
 
 .diff-side-header-label {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .diff-side-header-sha {
-  margin-left: var(--space-xs);
-  color: var(--on-surface-variant);
+  margin-left: var(--space-1);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .diff-side-header-count {
   flex-shrink: 0;
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .diff-side-header-count-removed {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .diff-side-header-count-added {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .diff-empty-state {
   @include patterns.panel-hint;
-  padding: var(--space-lg);
+  padding: var(--space-4);
   text-align: center;
 }
 
 .diff-conflict-note {
-  margin: 0 0 var(--space-sm);
-  color: var(--error);
-  font: var(--ui-sm);
+  margin: 0 0 var(--space-2);
+  color: var(--danger);
+  font: var(--body-compact);
 }
 
 .diff-empty-state-action {
-  height: var(--h-chip);
-  @include patterns.secondary-button;
-  font: var(--ui-xs);
-
-  &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
-  }
+  @include patterns.secondary-button-sm;
 }
 
 .diff-image-toggle {
   display: flex;
   justify-content: flex-start;
-  margin-bottom: var(--space-xs);
+  margin-bottom: var(--space-1);
 }
 
 .diff-review-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-chip);
-  margin-bottom: var(--space-xs);
-  padding: 0 var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 
   svg {
-    color: var(--outline);
+    color: var(--ink-subtle);
   }
 }
 
 .diff-review-bar-change {
-  color: var(--on-surface);
-  font: var(--data-sm);
+  color: var(--ink);
+  font: var(--mono-sm);
 }
 
 .diff-review-bar-note {
@@ -143,21 +147,7 @@
 }
 
 .diff-review-bar-button {
-  @include patterns.eased;
-
-  height: var(--h-chip);
-  padding: 0 var(--space-sm);
-  background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-xs);
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--surface-container);
-  }
+  @include patterns.secondary-button-sm;
 }
 
 .review-threads-outdated {
@@ -166,12 +156,12 @@
   flex-direction: column;
   max-height: 40%;
   overflow-y: auto;
-  gap: var(--space-xs);
-  padding: var(--space-sm);
-  border-top: var(--border-structure);
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-top: var(--border-line);
 }
 
 .review-threads-outdated-label {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

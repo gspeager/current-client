@@ -9,7 +9,7 @@ import { useWorkingTree } from '../working-copy/useWorkingTree'
 import { setConflictDraft } from './drafts'
 
 const PATH = 'src/app.ts'
-const conflict = (ours: string, theirs: string, base?: string) => ({
+const conflict = (ours: string, theirs: string, base?: string, line = 1, theirsLine = 1) => ({
   conflict: true,
   text: '',
   markers: [],
@@ -17,9 +17,11 @@ const conflict = (ours: string, theirs: string, base?: string) => ({
   theirs,
   base: base ?? '',
   hasBase: base !== undefined,
+  line,
+  theirsLine,
   proposal: null,
 })
-const text = (text: string, markers: string[] = []) => ({
+const text = (text: string, markers: string[] = [], line = 1) => ({
   conflict: false,
   text,
   markers,
@@ -27,13 +29,20 @@ const text = (text: string, markers: string[] = []) => ({
   theirs: '',
   base: '',
   hasBase: false,
+  line,
+  theirsLine: 0,
   proposal: null,
 })
 const LONG = Array.from({ length: 12 }, (_, i) => `line ${i + 1}\n`).join('')
 const FILE: ConflictFileInfo = {
   version: 'v1',
   whole: false,
-  parts: [text('top\n'), conflict('A\n', 'AA\n', 'a\n'), text(LONG), conflict('', 'B\n')],
+  parts: [
+    text('top\n'),
+    conflict('A\n', 'AA\n', 'a\n', 3, 5),
+    text(LONG, [], 7),
+    conflict('', 'B\n', undefined, 20, 21),
+  ],
 }
 
 const conflicted = fileStatus(PATH, { indexStatus: 'U', worktreeStatus: 'U', conflicted: true })
@@ -62,9 +71,9 @@ describe('resolving a conflicted file', () => {
     expect(screen.getByText('2 of 2 conflicts left')).toBeInTheDocument()
     await userEvent.click(within(first).getByRole('button', { name: /^Use main/ }))
     expect(result(1)).toHaveValue('A')
-    await userEvent.click(within(first).getByRole('button', { name: /^Use both/ }))
+    await userEvent.click(within(first).getByRole('button', { name: /^Use both( |$|3)/ }))
     expect(result(1)).toHaveValue('A\nAA')
-    await userEvent.click(within(first).getByRole('button', { name: 'Other way around' }))
+    await userEvent.click(within(first).getByRole('button', { name: /^Incoming first/ }))
     expect(result(1)).toHaveValue('AA\nA')
     await userEvent.type(result(1), '!')
     expect(screen.getByText('1 of 2 conflicts left')).toBeInTheDocument()
@@ -111,6 +120,27 @@ describe('resolving a conflicted file', () => {
     expect(StatusService.StageFile).not.toHaveBeenCalled()
   })
 
+  it('numbers lines as the file on disk has them, on both sides of a fold and in a field', async () => {
+    show()
+    const numbers = (within: Element) =>
+      [...within.querySelectorAll('[data-line]')].map((line) => [
+        line.getAttribute('data-line'),
+        line.textContent?.trim(),
+      ])
+    const first = await region(1)
+    expect(numbers(within(first).getByRole('group', { name: 'main' }))).toEqual([['3', 'A']])
+    expect(numbers(within(first).getByRole('group', { name: 'feature' }))).toEqual([['5', 'AA']])
+    expect(numbers(result(1).parentElement!)).toEqual([])
+
+    const fold = screen.getByRole('button', { name: '6 lines without a conflict' })
+    const around = numbers(fold.parentElement!)
+    expect(around[0]).toEqual(['7', 'line 1'])
+    expect(around[3]).toEqual(['16', 'line 10'])
+    await userEvent.click(fold)
+    const between = screen.getByRole('textbox', { name: 'Text after a conflict' })
+    expect(numbers(between.parentElement!)[11]).toEqual(['18', 'line 12'])
+  })
+
   it('shows what both sides started from, where that is known', async () => {
     show()
     const first = await region(1)
@@ -135,11 +165,12 @@ describe('resolving a conflicted file', () => {
     show()
     const first = await region(1)
     expect(first).toHaveTextContent('The sides differ only in whitespace.')
-    expect(await region(2)).toHaveTextContent('Both sides only added lines. The order may matter.')
+    expect(within(first).getByRole('group', { name: 'feature' })).toHaveTextContent('·a')
+    expect(await region(2)).toHaveTextContent('Suggested: use both. Both sides only added lines. The order may matter.')
     expect(result(1)).toHaveValue('')
-    await userEvent.click(within(first).getByRole('button', { name: 'Keep main' }))
+    await userEvent.click(within(first).getByRole('button', { name: /^Accept/ }))
     expect(result(1)).toHaveValue('a')
-    await userEvent.click(within(await region(2)).getByRole('button', { name: 'Keep both' }))
+    await userEvent.click(within(await region(2)).getByRole('button', { name: /^Accept/ }))
     expect(result(2)).toHaveValue('b\nc')
   })
 
@@ -356,7 +387,8 @@ describe('resolving a conflicted file', () => {
   it('says that keeping a side drops the choices too', async () => {
     show()
     await userEvent.click(within(await region(1)).getByRole('button', { name: /^Use feature/ }))
-    await userEvent.click(screen.getByRole('button', { name: "Keep main's version" }))
+    await userEvent.click(screen.getByRole('button', { name: 'Use one side' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Use main for the whole file' }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('So is what was chosen and typed for it here.')
   })
 

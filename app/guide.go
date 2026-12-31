@@ -64,7 +64,7 @@ func OpenGuide() {
 		Height:           800,
 		MinWidth:         480,
 		MinHeight:        400,
-		BackgroundColour: application.NewRGB(15, 19, 28), // the guide's --surface (#0f131c)
+		BackgroundColour: application.NewRGB(20, 21, 24), // the guide's --background (#141518)
 		Windows:          application.WindowsWindow{Theme: TitleBarTheme()},
 		URL:              guidePath + "index.html?theme=" + normalizeTheme(configOrDefault().Theme),
 	})

@@ -38,7 +38,7 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
     const without = withoutFile(f, side)
     if (without === 'deleted') return `Keep it deleted, as in ${name(side)}`
     if (without === 'absent') return `Remove it, as in ${name(side)}`
-    return `Keep ${name(side)}'s version`
+    return `Use ${name(side)} for the whole file`
   }
 
   const keep = async (f: FileStatus, side: Side) => {
@@ -51,7 +51,7 @@ export function useConflictResolution(repoPath: string, active: boolean, run: (a
       ]
         .filter(Boolean)
         .join(' '),
-      confirmLabel: 'Keep',
+      confirmLabel: 'Resolve',
       destructive: true,
     })
     if (confirmed) {

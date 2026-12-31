@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gspeager/current-client/core/git"
+	"github.com/gspeager/current-client/core/gitexec"
 )
 
 // Check is one item of the release readiness list.
@@ -85,6 +86,9 @@ func CheckRelease(ctx context.Context, repoPath, ref, version, target string, ve
 	if r.Target == "" {
 		r.Target, _ = git.DefaultBranch(ctx, repoPath)
 	}
+	if r.Target != "" {
+		r.Checks = append(r.Checks, targetCheck(ctx, repoPath, sha, r.Target))
+	}
 	r.Checks = append(r.Checks, workingTreeCheck(ctx, repoPath))
 	r.Checks = append(r.Checks, versionFileChecks(ctx, repoPath, sha, r.Version, versionOf(r.Previous), versionFiles)...)
 	r.Checks = append(r.Checks, changelogCheck(ctx, repoPath, sha, r.Version), commitsCheck(r.Previous, release))
@@ -115,6 +119,34 @@ func capped(lines []string) []string {
 		return lines
 	}
 	return append(lines[:evidenceCap:evidenceCap], fmt.Sprintf("and %d more", len(lines)-evidenceCap))
+}
+
+// targetCheck warns of commits the release would have that its target branch,
+// here or on origin, doesn't: a tag on work not merged yet.
+func targetCheck(ctx context.Context, repoPath, sha, target string) Check {
+	check := Check{Label: "On " + target}
+	args := []string{"rev-list", "--count", sha, "--not"}
+	for _, ref := range []string{"refs/heads/" + target, "refs/remotes/origin/" + target} {
+		if _, err := git.ResolveCommit(ctx, repoPath, ref); err == nil {
+			args = append(args, ref)
+		}
+	}
+	if args[len(args)-1] == "--not" {
+		check.Level, check.Value = "unknown", "No branch "+target
+		return check
+	}
+	result, err := gitexec.RunIn(ctx, repoPath, append(args, "--")...)
+	if err != nil {
+		check.Level, check.Value = "unknown", err.Error()
+		return check
+	}
+	n, _ := strconv.Atoi(strings.TrimSpace(result.Stdout))
+	if n == 0 {
+		check.Level, check.Value = "ok", "Every commit is on "+target
+		return check
+	}
+	check.Level, check.Value = "warn", fmt.Sprintf("%d %s not on %s", n, pluralWord(n, "commit is", "commits are"), target)
+	return check
 }
 
 func workingTreeCheck(ctx context.Context, repoPath string) Check {

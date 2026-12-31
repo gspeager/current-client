@@ -9,6 +9,8 @@ import {
 import { ModalInPlace } from '../../components/chrome/Modal'
 import LoadingLine from '../../components/chrome/LoadingLine'
 import SegmentedControl from '../../components/controls/SegmentedControl'
+import Tab from '../../components/controls/Tab'
+import { useSlidingMarker } from '../../components/controls/useSlidingMarker'
 import RefSelect, { useRefGroups } from '../../components/git/RefSelect'
 import { baseName } from '../../lib/paths'
 import type { ReadThroughOpening } from '../../lib/readThrough'
@@ -82,6 +84,7 @@ function HandoffView({
   const [chosen, setChosen] = useState<ReadThroughOpening | null>(null)
   const [target, setTarget] = useState('')
   const [view, setView] = useState<HandoffTabView>('summary')
+  const tabMarker = useSlidingMarker<HTMLElement>(view)
   const [chosenScope, setScope] = useState<HandoffScope>('branch')
   const [at, setAt] = useState<ReadThroughOpening['at']>(undefined)
   // A request from elsewhere takes over until something is chosen here again.
@@ -175,6 +178,7 @@ function HandoffView({
     <div className="handoff-view">
       <h2 className="visually-hidden">Handoff</h2>
       <div className="handoff-toolbar">
+        <p className="handoff-about">Read a branch and see what it could break, before you send it for review.</p>
         <select
           className="handoff-select"
           aria-label="Branch"
@@ -200,7 +204,9 @@ function HandoffView({
             <option value={valueOf(head)}>{info?.name ?? baseName(head.path)}</option>
           )}
         </select>
-        {checkedOut?.checkedOut && <SegmentedControl value={scope} onChange={setScope} options={SCOPES} />}
+        {checkedOut?.checkedOut && (
+          <SegmentedControl label="Commits to include" value={scope} onChange={setScope} options={SCOPES} />
+        )}
         {scope === 'uncommitted' ? (
           <span className="handoff-against">since the last commit</span>
         ) : (
@@ -220,8 +226,14 @@ function HandoffView({
             ↑{standing.ahead} ↓{standing.behind}
           </span>
         )}
-        <SegmentedControl value={view} onChange={setView} options={VIEWS} />
       </div>
+      <nav ref={tabMarker} className="handoff-tabs" aria-label="Handoff views">
+        {VIEWS.map(({ value, label }) => (
+          <Tab key={value} active={view === value} onClick={() => setView(value)}>
+            {label}
+          </Tab>
+        ))}
+      </nav>
 
       <div className="handoff-body">
         {view === 'summary' &&
@@ -237,7 +249,6 @@ function HandoffView({
             </p>
           ) : (
             <HandoffSummary
-              repoPath={repoPath}
               info={info}
               scope={scope}
               standing={standing}

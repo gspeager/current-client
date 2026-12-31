@@ -48,6 +48,7 @@ interface SettingsPanelProps {
   hostIntegration?: boolean
   // false when an embedding app has its own releases page and version.
   updateCheck?: boolean
+  textSize?: boolean
   // The group to open on, such as from the palette.
   initialGroup?: string | null
   onClose: () => void
@@ -73,6 +74,8 @@ const PREVIEW_ROWS = [
   { branch: 'fix/login', subject: 'Keep the session after sign-in' },
 ]
 
+const TEXT_SIZES = [100, 110, 125, 150, 175, 200]
+
 // The lane colors and density in effect, on rows like History's.
 function AppearancePreview({ colors }: { colors: readonly string[] }) {
   return (
@@ -95,6 +98,7 @@ function SettingsPanel({
   repoPaths = NO_REPOS,
   hostIntegration = true,
   updateCheck = true,
+  textSize = false,
   initialGroup = null,
   onClose,
   onHostsChanged,
@@ -110,6 +114,7 @@ function SettingsPanel({
     setAutoFetchIntervalMinutes,
     setLaneColorTheme,
     setDensity,
+    setTextSize,
     setHistoryCommitSizes,
     setHistoryHideWorktrees,
     setDisableConventionalCommits,
@@ -172,11 +177,17 @@ function SettingsPanel({
         </nav>
         <div ref={body} className="settings-body">
           {error && <p className="settings-error">{error}</p>}
+          {values.policyError && (
+            <p className="settings-error" role="alert">
+              The organization policy can’t be read, so its limits aren’t in effect. {values.policyError}
+            </p>
+          )}
 
           <SettingsSectionContext.Provider value={section}>
             <SettingsGroup title="Appearance">
               <SettingsRow label="Theme" hint="System follows the operating system's light or dark setting.">
                 <SegmentedControl
+                  label="Theme"
                   value={values.theme}
                   onChange={setTheme}
                   options={[
@@ -186,8 +197,28 @@ function SettingsPanel({
                   ]}
                 />
               </SettingsRow>
+              {textSize && (
+                <SettingsRow
+                  label="Text size"
+                  hint="Enlarges the whole window. Views fold as they do in a narrower one."
+                >
+                  <select
+                    className="settings-field"
+                    aria-label="Text size"
+                    value={values.textSize || 100}
+                    onChange={(e) => setTextSize(Number(e.target.value))}
+                  >
+                    {TEXT_SIZES.map((size) => (
+                      <option key={size} value={size}>
+                        {size}%
+                      </option>
+                    ))}
+                  </select>
+                </SettingsRow>
+              )}
               <SettingsRow label="Density" hint="How tightly History, the file list and the sidebar pack their rows.">
                 <SegmentedControl
+                  label="Density"
                   value={values.density}
                   onChange={setDensity}
                   options={[

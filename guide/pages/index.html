@@ -161,23 +161,22 @@
 </div>
   </nav>
   <main class="doc" id="main" tabindex="-1">
-    <span class="eyebrow">Current Client 0.9.0</span>
+    <span class="eyebrow">Current Client 0.10.0</span>
     <h1>Current Client docs</h1>
     <p class="lead">Current Client is a desktop Git client that runs entirely on your machine. It works with any Git host, or none, and talks to the network only when you fetch, pull, push or clone, or turn on a host's or issue tracker's integration. These pages explain what each part of the app does and how to use it.</p>
 
     <div class="note note-new"><svg class="icon"><use href="#i-sparkle"/></svg><div>
-      <p><strong>New in 0.9.0: conflicts settled in the app, and more to see of every worktree.</strong></p>
+      <p><strong>New in 0.10.0: a new look, with room for larger text.</strong></p>
       <ul>
-        <li><a href="resolving-conflicts.html#conflict-by-conflict">Resolve</a> settles a conflict in three columns, and lists the <a href="resolving-conflicts.html#conflicts-that-need-no-decision">conflicts that need no decision</a>.</li>
-        <li><a href="changes-and-staging.html#fixing-up-an-earlier-commit">Fixup into</a> puts a hunk in the commit it belongs to.</li>
-        <li><a href="diff-viewer.html#moved-code">Moved code</a> is marked in the diff, at both ends.</li>
-        <li><a href="history.html#several-commits-as-one-change">Several commits</a> read as one change, and History shows your other worktrees&#39; uncommitted changes.</li>
-        <li><a href="blame-and-bisect.html#file-history">File history</a> has a timeline, and Explore shows what was <a href="explore.html#just-edited">just edited</a>.</li>
-        <li><a href="worktrees-and-submodules.html#copying-ignored-files">A new worktree</a> can bring your ignored files and <a href="worktrees-and-submodules.html#running-a-setup-task">run a setup task</a>.</li>
-        <li><a href="branches.html#keeping-a-branch-local">Keep local</a> stops a branch from being pushed.</li>
-        <li><a href="getting-started.html#from-outside-the-app">From a terminal</a>, <code>current-client history</code>, <code>blame</code>, <code>show</code> and <code>handoff</code> go straight to a view.</li>
+        <li>The whole app is redrawn, in light and dark, and <a href="settings.html#appearance">Text size</a> makes everything up to twice as large.</li>
+        <li><a href="resolving-conflicts.html#conflict-by-conflict">Resolve</a> shows the two sides of a conflict side by side, with the result under them and your file&#39;s own line numbers.</li>
+        <li><a href="history.html#several-commits-as-one-change">Several commits</a> can be cherry-picked or reverted at once.</li>
+        <li><a href="diff-viewer.html#acting-on-a-hunk">Nearby changes</a> can be staged apart, and <kbd>S</kbd>, <kbd>U</kbd> and <kbd>D</kbd> act on the lines you select.</li>
+        <li><a href="keyboard-shortcuts.html">More shortcuts</a>: stage all, amend, commit and push, a new branch, and others.</li>
+        <li><a href="changelog-generator.html#next-release">Next release</a> warns of commits that aren&#39;t on the branch you release from.</li>
+        <li><a href="getting-started.html#installing">On a Mac</a>, it needs macOS 13 or newer.</li>
       </ul>
-      <p>0.8.1 built <a href="settings.html#support">this guide</a> into the app. 0.8.0 added the <a href="push-preview.html">push preview</a>, <a href="settings.html#offline">Offline</a>, the <a href="committing.html#the-right-email-for-each-remote">right email for each remote</a>, and <a href="host-integration.html#gitea-and-forgejo">Gitea and Forgejo</a>.</p>
+      <p>0.9.0 added <a href="resolving-conflicts.html">resolving conflicts</a> in the app, <a href="changes-and-staging.html#fixing-up-an-earlier-commit">Fixup into</a>, <a href="diff-viewer.html#moved-code">moved code</a>, and <a href="worktrees-and-submodules.html#copying-ignored-files">ignored files</a> in a new worktree. 0.8.0 added the <a href="push-preview.html">push preview</a>, <a href="settings.html#offline">Offline</a> and <a href="host-integration.html#gitea-and-forgejo">Gitea and Forgejo</a>.</p>
     </div></div>
 
     <figure class="shot full" style="--fx:15.3;--fy:5.7"><a class="zoom" href="images/history-graph.webp" title="Open full size" aria-label="Open full size: Current Client's History: every branch of acme-website on the commit graph, with pull request markers and CI results."><img src="images/history-graph.webp" width="2800" height="1668" loading="lazy" alt="Current Client's History: every branch of acme-website on the commit graph, with pull request markers and CI results."></a><figcaption>History on acme-website, the sample repository most screenshots use.</figcaption></figure>
@@ -265,7 +264,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

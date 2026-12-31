@@ -4,7 +4,7 @@
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .branch-sidebar-add {
@@ -14,43 +14,51 @@
 .branch-sidebar-filter {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-field);
-  margin-bottom: var(--space-xs);
-  padding: 0 var(--space-xs);
+  gap: var(--space-1);
+  height: var(--control-md);
+  margin-bottom: var(--space-1);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--outline);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-subtle);
+
+  &:focus-within {
+    border-color: var(--focus);
+    box-shadow: var(--focus-ring);
+  }
 
   input {
     flex: 1;
     min-width: 0;
     background: none;
     border: none;
-    color: var(--on-surface);
-    font: var(--ui-sm);
-    outline: none;
+    color: var(--ink);
+    font: var(--body-compact);
+
+    &:focus-visible {
+      outline: none;
+    }
   }
 }
 
 .branch-sidebar-group {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 
   & + & {
-    margin-top: var(--space-xs);
+    margin-top: var(--space-1);
   }
 }
 
 // Lines up with the text of the collapsible sub-groups below, past their chevron.
 .branch-sidebar-group-label {
-  @include patterns.subgroup-label;
-  height: var(--h-micro);
+  font: var(--label);
+  height: var(--control-xs);
   padding-left: 18px;
-  line-height: var(--h-micro);
-  color: var(--outline);
+  line-height: var(--control-xs);
+  color: var(--ink-muted);
 }
 
 .branch-sidebar-new-kind {
@@ -60,21 +68,17 @@
 .branch-sidebar-new-row {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 
   input {
     flex: 1;
     min-width: 0;
     @include patterns.text-field;
   }
+}
 
-  button {
-    @include patterns.primary-button;
-    flex-shrink: 0;
-    white-space: nowrap;
-
-    @include patterns.disabled;
-  }
+.branch-sidebar-new-create {
+  @include patterns.primary-button;
 }
 
 .branch-sidebar-new-result {
@@ -94,7 +98,7 @@
 .branch-sidebar-kept-local {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 
   > span {
     flex: 1;
@@ -102,6 +106,8 @@
   }
 
   button {
+    @include patterns.outer-ring;
+
     flex-shrink: 0;
     padding: 0;
     background: none;
@@ -115,10 +121,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 
   > span {
     min-width: 0;
@@ -127,29 +133,29 @@
 
   button {
     flex-shrink: 0;
-    height: var(--h-micro);
-    padding: 0 var(--space-sm);
+    height: var(--control-xs);
+    padding: 0 var(--space-2);
     background: none;
-    border: var(--border-structure);
-    border-radius: var(--radius);
-    color: var(--on-surface);
-    font: var(--ui-xs);
+    border: var(--border-line);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font: var(--label);
     cursor: pointer;
 
     &:hover {
-      background: var(--surface-high);
+      background: var(--hover);
     }
   }
 }
 
 .branch-sidebar-deleted-name {
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .branch-sidebar-notice {
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .branch-sidebar-list {

@@ -22,9 +22,6 @@ interface CleanUpBranchesDialogProps {
   onClose: () => void
 }
 
-// Merged right now, but kept on purpose by most teams, so never ticked by default.
-const LONG_LIVED = new Set(['develop', 'dev', 'staging', 'production', 'release'])
-
 // Local branches whose work is already merged: found with Git alone, which
 // sees squash and rebase merges too, or merged on the host as a change the
 // cache knows. Building the list makes no request.
@@ -37,8 +34,7 @@ function CleanUpBranchesDialog({ repoPath, onDeleted, onClose }: CleanUpBranches
   const branches = report?.branches ?? []
 
   useEffect(() => {
-    if (report)
-      setSelected(new Set(report.branches.filter((b) => !b.newer && !LONG_LIVED.has(b.name)).map((b) => b.name)))
+    if (report) setSelected(new Set(report.branches.filter((b) => !b.newer && !b.longLived).map((b) => b.name)))
   }, [report])
 
   const toggle = (name: string, checked: boolean) => setSelected((prev) => toggled(prev, name, checked))
@@ -80,12 +76,14 @@ function CleanUpBranchesDialog({ repoPath, onDeleted, onClose }: CleanUpBranches
             {branches.map((b) => (
               <li key={b.name} className="clean-up-row">
                 <Checkbox
+                  mono
                   checked={selected.has(b.name)}
                   onChange={(checked) => toggle(b.name, checked)}
-                  ariaLabel={b.name}
+                  label={b.name}
                 />
-                <span className="clean-up-name">{b.name}</span>
-                <span className="clean-up-reason">{reason(b, report?.base ?? '')}</span>
+                <span className="clean-up-reason">
+                  {b.longLived ? 'Long-lived, kept unless ticked' : reason(b, report?.base ?? '')}
+                </span>
                 {b.newer && <span className="clean-up-newer">Newer commits</span>}
               </li>
             ))}
@@ -94,6 +92,11 @@ function CleanUpBranchesDialog({ repoPath, onDeleted, onClose }: CleanUpBranches
         {current && (
           <p className="dialog-note">
             Switches to {report?.default} and pulls first, since {current.name} is checked out.
+          </p>
+        )}
+        {branches.length > 0 && (
+          <p className="dialog-note">
+            Only local branches are deleted. Branches on a remote stay, and Undo brings these back.
           </p>
         )}
         <DialogError>{error}</DialogError>

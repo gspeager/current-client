@@ -1,3 +1,4 @@
+import { TriangleAlert } from 'lucide-react'
 import { RemoteService, type PushPreviewInfo } from '@current-client-bindings/app'
 import type { PushPreview } from '@current-client-bindings/core/git'
 import type { CommitSecret } from '@current-client-bindings/core/risk'
@@ -7,6 +8,7 @@ import PathText from '../../components/git/PathText'
 import PushGraph from './PushGraph'
 import { formatSize } from '../../lib/fileSize'
 import { LaneSlotsContext, LaneThemeContext, type LaneThemeName } from '../../lib/laneColor'
+import { plural } from '../../lib/plural'
 import { relativeTime } from '../../lib/relativeTime'
 import type { Dialogs } from '../../lib/useDialogs'
 import './PushPreviewDialog.scss'
@@ -24,7 +26,8 @@ export interface PushPreviewLinks {
 
 export interface PushPreviewOptions extends PushPreviewLinks {
   title: string
-  confirmLabel: string
+  // Without one, the button counts the commits.
+  confirmLabel?: string
   destructive?: boolean
   // Shown above what the preview found, such as the host's branch protection.
   notice?: string
@@ -57,6 +60,13 @@ export async function confirmPush(
 
 function more(shown: number, total: number) {
   return total > shown ? <li className="push-preview-more">{total - shown} more</li> : null
+}
+
+// Each file's size, for the few biggest that were measured.
+function sizesOf(p: PushPreview) {
+  const sizes = new Map<string, number>()
+  for (const o of p.largest) sizes.set(o.path, Math.max(o.size, sizes.get(o.path) ?? 0))
+  return sizes
 }
 
 function PushPreviewDialog({
@@ -96,6 +106,10 @@ function PushPreviewDialog({
     </li>
   )
   const callouts = [notice, ...p.callouts].filter(Boolean)
+  const sizes = sizesOf(p)
+  const files = [...p.files].sort((a, b) => (sizes.get(b) ?? 0) - (sizes.get(a) ?? 0))
+  // A list cut short may leave out the biggest, which then get a list of their own.
+  const largestApart = p.largest.some((o) => !p.files.includes(o.path))
   const destination = p.remoteBranch ? `${p.remote}/${p.remoteBranch}` : p.remote
   return (
     <Modal title={title} onClose={() => onSettle(false)} className="dialog-panel push-preview">
@@ -105,6 +119,7 @@ function PushPreviewDialog({
             {p.branch && <span className="dialog-result">{p.branch}</span>}
             {p.branch && ' to '}
             <span className="dialog-result">{destination}</span>
+            {p.defaultBranch && <span className="push-preview-kind">Default branch</span>}
             {p.newBranch && <span className="push-preview-kind">New branch</span>}
             {p.force && <span className="push-preview-kind push-preview-kind-force">Force</span>}
           </p>
@@ -113,7 +128,10 @@ function PushPreviewDialog({
         {callouts.length > 0 && (
           <ul className="push-preview-callouts" aria-label="Worth a second look">
             {callouts.map((c) => (
-              <li key={c}>{c}</li>
+              <li key={c}>
+                <TriangleAlert size={14} strokeWidth={1.75} aria-hidden="true" />
+                {c}
+              </li>
             ))}
           </ul>
         )}
@@ -181,16 +199,19 @@ function PushPreviewDialog({
           <section className="push-preview-section" aria-label="Files">
             <h3 className="push-preview-heading">Files · {p.fileCount}</h3>
             <ul className="push-preview-list">
-              {p.files.map((f) => (
-                <li key={f}>
+              {files.map((f) => (
+                <li key={f} className="push-preview-object">
                   <PathText path={f} />
+                  {!largestApart && sizes.has(f) && (
+                    <span className="push-preview-size">{formatSize(sizes.get(f)!)}</span>
+                  )}
                 </li>
               ))}
               {more(p.files.length, p.fileCount)}
             </ul>
           </section>
         )}
-        {p.largest.length > 0 && (
+        {largestApart && (
           <section className="push-preview-section" aria-label="Largest files">
             <h3 className="push-preview-heading">Largest files</h3>
             <ul className="push-preview-list">
@@ -241,7 +262,10 @@ function PushPreviewDialog({
           Nothing was contacted to read this.
         </p>
         <DialogActions onCancel={() => onSettle(false)} onConfirm={() => onSettle(true)} destructive={destructive}>
-          {confirmLabel}
+          {confirmLabel ??
+            (p.commitCount > 0
+              ? `Push ${plural(p.commitCount, 'commit')}${p.defaultBranch ? ` to ${p.remoteBranch}` : ''}`
+              : 'Push')}
         </DialogActions>
       </div>
     </Modal>

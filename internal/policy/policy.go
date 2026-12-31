@@ -6,6 +6,7 @@ package policy
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -49,6 +50,7 @@ var (
 	mu      sync.Mutex
 	path    string
 	current Policy
+	loadErr error
 )
 
 // Path is where the policy file lives: a machine-wide, administrator-owned
@@ -81,28 +83,39 @@ func defaultPath() string {
 func SetPath(p string) {
 	mu.Lock()
 	defer mu.Unlock()
-	path, current = p, Policy{}
+	path, current, loadErr = p, Policy{}, nil
 }
 
 // Load reads the file at Path. A missing file is no policy; one that can't
-// be read or parsed is reported and treated the same.
+// be read or parsed is reported, by Err too, and treated the same.
 func Load() error {
-	data, err := os.ReadFile(Path())
+	loaded, err := read(Path())
 	mu.Lock()
 	defer mu.Unlock()
-	current = Policy{}
+	current, loadErr = loaded, err
+	return err
+}
+
+func read(path string) (Policy, error) {
+	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil
+		return Policy{}, nil
 	}
 	if err != nil {
-		return err
+		return Policy{}, err
 	}
 	var loaded Policy
 	if err := json.Unmarshal(data, &loaded); err != nil {
-		return err
+		return Policy{}, fmt.Errorf("%s: %w", path, err)
 	}
-	current = loaded
-	return nil
+	return loaded, nil
+}
+
+// Err is why the policy file there is isn't in effect, or nil.
+func Err() error {
+	mu.Lock()
+	defer mu.Unlock()
+	return loadErr
 }
 
 // Host is what the policy fixes for a host's integration: managed says a

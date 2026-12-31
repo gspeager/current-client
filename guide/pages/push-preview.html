@@ -166,13 +166,13 @@
     <p class="lead">A push shows what it sends before it goes: the commits, files and tags, where they go, and anything worth a second look. It&#39;s read from the repository on your computer, as of the last fetch, and nothing is contacted.</p>
     <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#when-it-shows">When it shows</a></li><li><a href="#what-it-shows">What it shows</a></li><li><a href="#worth-a-second-look">Worth a second look</a></li><li><a href="#secrets">Secrets</a></li><li><a href="#before-a-force-push">Before a force-push</a></li></ul></details></nav>
 <h2 id="when-it-shows">When it shows</h2>
-<p><strong>Push</strong>, <strong>Commit and push</strong>, a branch&#39;s first push, <strong>Force-push (with lease)…</strong> and <strong>Push tags</strong> each show the preview first. Its button, such as <strong>Push</strong>, sends it. <strong>Cancel</strong> sends nothing, and after <strong>Commit and push</strong> leaves the commit made.</p>
+<p><strong>Push</strong>, <strong>Commit and push</strong>, a branch&#39;s first push, <strong>Force-push (with lease)…</strong> and <strong>Push tags</strong> each show the preview first. Its button, such as <strong>Push 3 commits</strong>, sends it. <strong>Cancel</strong> sends nothing, and after <strong>Commit and push</strong> leaves the commit made.</p>
 <p>To see it less often, turn off <strong>Preview every push</strong> in <a href="settings.html#network">Settings → Network</a>. It then shows only for a force-push, a new branch, tags, a push that runs a pre-push hook, or something worth a second look.</p>
 <p>Some pushes have no preview: one tag&#39;s <strong>Push tag</strong>, a stack&#39;s <strong>Push all</strong>, and the pushes that the <strong>Create pull request</strong> and <strong>Publish release</strong> forms make.</p>
 <h2 id="what-it-shows">What it shows</h2>
 <ul>
-<li><strong>Where it goes:</strong> the branch, the branch on the remote and the address Git pushes to, with <strong>New branch</strong> or <strong>Force</strong> when it is one. A password or token in the address is masked.</li>
-<li><strong>Commits:</strong> drawn on the commit graph, from <code>HEAD</code> down to the commits marked <strong>On remote</strong> that they build on. Each has the email it carries, in amber when that isn&#39;t the one expected for the remote. A commit with a secret in it is marked <strong>Secret</strong>.</li>
+<li><strong>Where it goes:</strong> the branch, the branch on the remote and the address Git pushes to, with <strong>Default branch</strong>, <strong>New branch</strong> or <strong>Force</strong> when it is one. A password or token in the address is masked.</li>
+<li><strong>Commits:</strong> drawn on the commit graph, from <code>HEAD</code> down to the commits marked <strong>Already on remote</strong> that they build on. Each has the email it carries, in amber when that isn&#39;t the one expected for the remote. A commit with a secret in it is marked <strong>Secret</strong>.</li>
 <li><strong>Files</strong>, and the five <strong>Largest files</strong>, with their sizes. They aren&#39;t read for more than 2,000 commits.</li>
 <li><strong>Tags</strong> that go along.</li>
 <li><strong>Runs first:</strong> the pre-push hooks Git runs before it sends anything, with the tool that wrote one, such as Husky. <strong>Open Hooks</strong> closes the preview and lists them, to <a href="settings.html#git-hooks">switch one off</a>. A hook that&#39;s off isn&#39;t listed, and finding them runs none.</li>
@@ -213,7 +213,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

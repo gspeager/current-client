@@ -13,14 +13,14 @@
 
 .file-history-timeline {
   flex: none;
-  border-bottom: var(--border-structure);
+  border-bottom: var(--border-line);
 }
 
 .file-history-list {
   width: 320px;
   flex-shrink: 0;
   overflow-y: auto;
-  border-right: var(--border-structure);
+  border-right: var(--border-line);
 
   // The selected row's ring stands in for the outline every focusable element gets.
   &[tabindex][role]:focus-visible {
@@ -28,7 +28,7 @@
   }
 
   &:focus-visible .file-history-row-selected {
-    box-shadow: inset 0 0 0 2px var(--primary);
+    box-shadow: inset 0 0 0 2px var(--focus);
   }
 }
 
@@ -39,19 +39,19 @@
 // Three lines, and a fourth for an old name, as tall as FileVersionList counts them.
 .file-history-row {
   position: absolute;
-  inset: 0 var(--space-xs) auto;
+  inset: 0 var(--space-1) auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
-  gap: var(--space-2xs) var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius);
-  color: var(--on-surface);
+  gap: var(--space-half) var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
@@ -62,33 +62,34 @@
 .file-history-row-subject {
   grid-column: 1 / 3;
   @include patterns.truncate;
-  font: var(--title-sm);
+  font: var(--body-compact-strong);
 }
 
 .file-history-row-author {
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .file-history-row-sha {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .file-history-row-time {
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .file-history-row-rename {
   grid-column: 1 / 3;
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
+  white-space: nowrap;
 }
 
 // The diff takes the pane's full height, as in Compare and Stash.
@@ -106,10 +107,17 @@
   > .diff-view-fill {
     flex: 1 0 240px;
   }
+
+  // The pane's edges are the diff's here.
+  .diff-side-headers,
+  .diff-viewer {
+    border: none;
+    border-radius: 0;
+  }
 }
 
 .file-history-hint {
-  margin: var(--space-md);
-  color: var(--outline);
-  font: var(--ui-sm);
+  margin: var(--space-3);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }

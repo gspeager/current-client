@@ -54,6 +54,9 @@ func TestReleaseReadinessReportsEachItemWithItsEvidence(t *testing.T) {
 	if c := checkNamed(t, r, "Working tree"); c.Level != "ok" {
 		t.Errorf("working tree = %+v", c)
 	}
+	if c := checkNamed(t, r, "On main"); c.Level != "ok" {
+		t.Errorf("on the target = %+v", c)
+	}
 	if c := checkNamed(t, r, "Version files"); c.Level != "unknown" {
 		t.Errorf("no files set = %+v", c)
 	}
@@ -94,6 +97,12 @@ func TestReleaseReadinessReportsEachItemWithItsEvidence(t *testing.T) {
 	commit("docs: 0.5.0")
 	gittest.Run(t, repo, "tag", "-a", "v0.5.0", "-m", "0.5.0")
 	commit("feat: more after the tag")
+	gittest.Run(t, repo, "switch", "-q", "-c", "feature")
+	commit("feat: not merged")
+	r, _ = s.ReleaseReadiness(repo, "HEAD", "", "main")
+	if c := checkNamed(t, r, "On main"); c.Level != "warn" || c.Value != "1 commit is not on main" {
+		t.Errorf("off the target = %+v", c)
+	}
 	r, _ = s.ReleaseReadiness(repo, "v0.4.0", "", "")
 	if r.Version != "0.4.0" {
 		t.Fatalf("a tagged candidate is its own tag's version: %+v", r)

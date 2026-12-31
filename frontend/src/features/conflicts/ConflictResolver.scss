@@ -9,99 +9,144 @@
 }
 
 .conflict-scroll {
+  --conflict-gutter: calc(var(--conflict-digits) * 1ch + var(--space-3));
+
   flex: 1;
   min-height: 0;
   overflow: auto;
+  border: var(--border-line);
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
+// The two sides share the width, with the result under them, until there's room for three.
 .conflict-headers,
 .conflict-columns {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.conflict-headers .conflict-header-result {
+  display: none;
+}
+
+.conflict-column-result {
+  grid-column: 1 / -1;
+  border-top: var(--border-line);
+}
+
+.conflict-result-label {
+  align-self: center;
+  margin-right: var(--space-1);
+  color: var(--ink);
+  font: var(--label);
 }
 
 .conflict-headers {
   position: sticky;
   top: 0;
   z-index: var(--z-raised);
-  background: var(--surface-low);
+  background: var(--surface-sunken);
 }
 
 .conflict-header {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   min-width: 0;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
-.conflict-header-dot {
-  @include patterns.dot;
+.conflict-header-tinted {
+  background: color-mix(in srgb, var(--side) 13%, transparent);
+}
 
+.conflict-header-side {
   flex-shrink: 0;
-  background: var(--outline);
+  color: var(--ink);
+  font: var(--label);
 }
 
-.conflict-header-name {
+.conflict-header-branch {
   @include patterns.truncate;
+
+  font: var(--mono-sm);
 }
 
 .conflict-field pre,
-.conflict-field textarea {
+.conflict-field textarea,
+.conflict-numbers {
   margin: 0;
-  padding: 0 var(--space-sm);
-  font: var(--code);
+  padding: 0 var(--space-2);
+  font: var(--mono-diff);
   white-space: pre;
   tab-size: 4;
 }
 
-.conflict-scroll-wrapped :is(.conflict-lines, .conflict-field pre, .conflict-field textarea) {
+.conflict-scroll-wrapped :is(.conflict-lines, .conflict-numbers, .conflict-field pre, .conflict-field textarea) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-// The hidden text gives the field its height.
+// The text behind gives the field its height.
 .conflict-field {
   flex: 1;
   display: grid;
   min-width: 0;
 
   pre,
-  textarea {
+  textarea,
+  .conflict-numbers {
     grid-area: 1 / 1;
     min-width: 0;
     border: none;
   }
 
-  pre {
-    visibility: hidden;
+  pre,
+  .conflict-numbers {
     overflow: hidden;
+    color: var(--ink);
+  }
+
+  // The same text, unseen, so a number stays beside a line that wraps.
+  .conflict-numbers {
+    color: transparent;
+    pointer-events: none;
   }
 
   textarea {
     width: 100%;
     height: 100%;
     background: none;
-    color: var(--on-surface);
+    color: transparent;
+    caret-color: var(--ink);
     resize: none;
     overflow-y: hidden;
 
     &::placeholder {
-      color: var(--outline);
-      font: var(--ui-xs);
-      line-height: 20px;
+      color: var(--ink-subtle);
+      font: var(--meta-compact);
+      line-height: 22px;
     }
 
     &:focus-visible {
-      outline: 2px solid var(--primary);
+      outline: 2px solid var(--focus);
       outline-offset: -2px;
     }
   }
+}
+
+// In line with the numbered lines around it, though a result has no numbers.
+.conflict-field :is(pre, textarea) {
+  padding-left: calc(var(--space-2) + var(--conflict-gutter));
+}
+
+// Quieter than the conflicts it surrounds.
+.conflict-text :is(pre, .conflict-lines) {
+  color: var(--ink-muted);
 }
 
 .conflict-fold {
@@ -109,30 +154,30 @@
 
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   width: 100%;
-  height: var(--h-micro);
-  padding: 0 var(--space-sm);
-  background: var(--surface-low);
+  height: var(--control-xs);
+  padding: 0 var(--space-2);
+  background: var(--surface-sunken);
   border: none;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
   cursor: pointer;
 
   &:hover {
-    color: var(--on-surface);
+    color: var(--ink);
   }
 }
 
 .conflict-part {
-  border-block: var(--border-structure);
+  border-block: var(--border-line);
 
   &:focus {
     outline: none;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
 }
@@ -140,33 +185,45 @@
 .conflict-part-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-table);
-  padding: 0 var(--space-sm);
-  background: var(--surface-low);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  gap: var(--space-2);
+  min-height: var(--row-file);
+  padding: var(--space-half) var(--space-2);
+  background: var(--surface-sunken);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
-.conflict-part-current .conflict-part-bar {
-  box-shadow: inset 2px 0 0 0 var(--on-surface-variant);
+// Room for the mark on the current conflict.
+.conflict-headers,
+.conflict-text,
+.conflict-part {
+  border-left: 2px solid transparent;
+}
+
+.conflict-part-current {
+  border-left-color: var(--accent-mark);
+}
+
+.conflict-part-name {
+  flex-shrink: 0;
 }
 
 .conflict-part-settled {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
-  color: var(--tertiary);
+  gap: var(--space-half);
+  color: var(--success);
 }
 
 .conflict-base-toggle,
 .conflict-use {
   @include patterns.micro-button;
 
-  color: var(--on-surface);
+  background: var(--surface);
+  color: var(--ink);
 
   &:hover:not(:disabled) {
-    background: var(--surface-high);
+    background: var(--hover);
   }
 
   @include patterns.disabled;
@@ -176,46 +233,47 @@
   margin-left: auto;
 }
 
+// Only the current conflict's choices are drawn as buttons, and what's rarer steps back there too.
+.conflict-base-toggle,
+.conflict-use-quiet,
+.conflict-part:not(.conflict-part-current, :hover) .conflict-use:not([aria-pressed='true']) {
+  background: none;
+  border-color: transparent;
+  color: var(--ink-muted);
+}
+
 .conflict-proposal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-sm);
-  background: var(--surface-low);
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  min-width: 0;
 }
 
 .conflict-base {
-  background: var(--surface-lowest);
-  border-bottom: var(--border-divider);
+  background: var(--surface-sunken);
+  border-bottom: var(--border-line);
 }
 
 .conflict-column {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding-bottom: var(--space-xs);
+  padding-bottom: var(--space-1);
 }
 
 .conflict-column-ours,
 .conflict-column-theirs {
-  background: color-mix(in srgb, var(--side) 9%, transparent);
-  box-shadow: inset 2px 0 0 0 var(--side);
+  background: color-mix(in srgb, var(--side) 13%, transparent);
 }
 
 .conflict-column-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
 }
 
 .conflict-use {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   max-width: 100%;
 
   > span:first-child {
@@ -223,12 +281,62 @@
   }
 
   &[aria-pressed='true'] {
-    background: var(--surface-highest);
-    border-color: var(--on-surface-variant);
+    background: var(--accent-soft);
+    border-color: var(--accent-mark);
+    color: var(--accent-text);
   }
 }
 
-// Too narrow for three, so the sides stack with the result under them.
+.conflict-accept {
+  @include patterns.filled-ring;
+
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  kbd {
+    border-color: currentcolor;
+    background: none;
+    color: inherit;
+  }
+}
+
+@container (min-width: 1100px) {
+  .conflict-headers,
+  .conflict-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .conflict-headers .conflict-header-result {
+    display: flex;
+  }
+
+  .conflict-column-result {
+    grid-column: auto;
+    border-top: none;
+  }
+
+  .conflict-result-label {
+    display: none;
+  }
+
+  // The result is between the sides, but after both from the keyboard, as its keys are.
+  .conflict-header-result,
+  .conflict-column-result {
+    order: 1;
+  }
+
+  .conflict-header-tinted:nth-child(2),
+  .conflict-column-theirs {
+    order: 2;
+  }
+}
+
+// Too narrow for two, so the sides stack.
 @container (max-width: 640px) {
   .conflict-headers {
     display: none;
@@ -236,10 +344,5 @@
 
   .conflict-columns {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .conflict-column-result {
-    order: 1;
-    border-top: var(--border-divider);
   }
 }

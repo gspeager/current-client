@@ -13,8 +13,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--space-3);
+  padding: var(--space-3);
 
   // A flex item whose overflow isn't visible may shrink to nothing, so with a
   // long description the changed files were squeezed out instead of the
@@ -27,24 +27,24 @@
 .commit-detail-header {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .commit-detail-title-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .commit-detail-title {
   flex: 1;
   min-width: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .commit-detail-label {
-  @include patterns.eyebrow;
-  color: var(--outline);
+  font: var(--section-label);
+  color: var(--ink-subtle);
 }
 
 .commit-detail-section-header {
@@ -54,13 +54,13 @@
 }
 
 .commit-detail-section-count {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .commit-detail-sha {
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--accent-text);
+  font: var(--mono-sm);
 }
 
 .commit-detail-copy-sha {
@@ -69,24 +69,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
   background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--outline);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
 .commit-detail-author {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .commit-detail-author-info {
@@ -98,20 +98,20 @@
 .commit-detail-author-name {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--on-surface);
-  font: var(--title-md);
+  gap: var(--space-1);
+  color: var(--ink);
+  font: var(--pane-heading);
 }
 
 .commit-detail-signature {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
-  font: var(--ui-xs);
+  gap: var(--space-half);
+  font: var(--meta-compact);
 }
 
 .commit-detail-signature-verified {
-  color: var(--tertiary);
+  color: var(--success);
 }
 
 .commit-detail-signature-unverified {
@@ -120,8 +120,8 @@
 
 .commit-detail-author-email {
   @include patterns.truncate;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .commit-detail-author .color-input {
@@ -130,14 +130,15 @@
 
 .commit-detail-subject {
   margin: 0;
-  color: var(--on-surface);
-  font: var(--title-md);
+  color: var(--ink);
+  font: var(--pane-title);
+  letter-spacing: var(--pane-title-tracking);
 }
 
 .commit-detail-body {
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--body-md);
+  color: var(--ink-muted);
+  font: var(--body-compact);
   white-space: pre-wrap;
 }
 
@@ -153,21 +154,15 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .commit-detail-actions > button,
 .commit-detail-more-toggle {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-field);
+  gap: var(--space-1);
   @include patterns.secondary-button;
-
-  &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
-  }
 }
 
 .commit-detail-more > summary {
@@ -184,16 +179,16 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% + var(--space-xs));
+  top: calc(100% + var(--space-1));
   z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
-  padding: var(--space-xs);
+  gap: var(--space-half);
+  padding: var(--space-1);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-modal);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
 
   button {
     @include patterns.eased;
@@ -201,20 +196,20 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: var(--space-xs);
+    gap: var(--space-1);
     width: 100%;
-    height: var(--h-row-tree);
-    padding: 0 var(--space-sm);
+    height: var(--control-sm);
+    padding: 0 var(--space-2);
     background: none;
     border: none;
-    border-radius: var(--radius-xs);
-    color: var(--on-surface);
-    font: var(--ui-sm);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font: var(--body-compact);
     text-align: left;
     cursor: pointer;
 
     &:hover {
-      background: var(--surface-container);
+      background: var(--hover);
     }
   }
 }
@@ -222,31 +217,33 @@
 .commit-detail-checks {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 // The section's header is its toggle: the jobs are asked for when it opens.
 .commit-detail-checks-toggle {
+  @include patterns.outer-ring;
+
   justify-content: flex-start;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   padding: 0;
   background: none;
   border: none;
-  color: var(--outline);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   .commit-detail-section-count {
     margin-left: auto;
-    font: var(--ui-xs);
+    font: var(--meta-compact);
   }
 }
 
 .commit-detail-more-menu .commit-detail-more-destructive {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .commit-detail-close {
   @include patterns.icon-button;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
 }

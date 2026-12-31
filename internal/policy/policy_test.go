@@ -83,3 +83,19 @@ func TestOfflineFollowsTheUserUnlessThePolicySetsIt(t *testing.T) {
 		t.Fatalf("forced on: %v, %v", on, managed)
 	}
 }
+
+func TestABrokenFileIsReportedUntilItLoads(t *testing.T) {
+	useFile(t, `{"offline": {"enabled": true},}`)
+	if err := Load(); err == nil || Err() == nil {
+		t.Fatalf("Load = %v, Err = %v", err, Err())
+	}
+	if err := os.WriteFile(Path(), []byte(`{"offline": {"enabled": true}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := Load(); err != nil || Err() != nil {
+		t.Fatalf("Load = %v, Err = %v", err, Err())
+	}
+	if on, managed := Offline(false); !on || !managed {
+		t.Fatalf("Offline = %v, %v", on, managed)
+	}
+}

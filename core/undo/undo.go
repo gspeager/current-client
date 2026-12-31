@@ -61,6 +61,10 @@ func Preview(ctx context.Context, repoPath string) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
+	// Skipping a commit that would change nothing leaves a reset that didn't move HEAD.
+	for len(entries) > 1 && entries[0].SHA == entries[1].SHA && strings.HasPrefix(entries[0].Action, "reset: ") {
+		entries = entries[1:]
+	}
 	if len(entries) < 2 {
 		return Plan{}, ErrNothingToUndo
 	}

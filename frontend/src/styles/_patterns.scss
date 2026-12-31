@@ -6,21 +6,38 @@
   white-space: nowrap;
 }
 
-// Callers set the color.
-@mixin eyebrow {
-  font: var(--eyebrow);
-  letter-spacing: var(--eyebrow-tracking);
-  text-transform: uppercase;
-}
-
 // HEAD's badge, the accent's clearest use.
 @mixin head-badge {
-  padding: 1px var(--space-xs);
-  background: var(--primary);
+  padding: 0 var(--space-1);
+  background: var(--accent);
   border-radius: var(--radius-xs);
-  color: var(--on-primary);
-  font: var(--eyebrow);
-  letter-spacing: var(--eyebrow-tracking);
+  color: var(--on-accent);
+  font: 800 11px/17px var(--font-sans);
+  letter-spacing: 0.04em;
+}
+
+// A state in words, on its color's soft ground. Callers set the two colors.
+@mixin status-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font: var(--label);
+  white-space: nowrap;
+}
+
+// A count beside a label.
+@mixin count {
+  min-width: 18px;
+  padding: 1px var(--space-1);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-pill);
+  color: var(--ink-muted);
+  font: var(--mono-xs);
+  text-align: center;
 }
 
 // Eases a hover. Not for rows of a list, where moving the pointer would leave a trail.
@@ -63,52 +80,53 @@
   }
 }
 
-// A primary with nothing to do steps back to a neutral fill, so the accent only
+// A button with nothing to do steps back to a neutral fill, so the accent only
 // ever marks an action that is available.
-@mixin disabled-primary {
+@mixin disabled-neutral {
   &:disabled {
-    background: var(--surface-high);
-    color: var(--outline);
-    box-shadow: none;
+    background: var(--surface-sunken);
+    // Its shape, on a ground as sunken as its fill.
+    border-color: var(--line);
+    color: var(--ink-subtle);
     cursor: default;
   }
 }
 
 @mixin text-field {
-  height: var(--h-field);
-  padding: 0 var(--space-xs);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--data-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--mono-sm);
+}
+
+// The focus ring's own blue is lost against a fill, so there it takes the text's color,
+// with the fill on both sides of it.
+@mixin filled-ring($ink: var(--on-accent)) {
+  --ring-color: #{$ink};
+  --ring-offset: -4px;
 }
 
 @mixin primary-button {
   @include eased;
+  @include filled-ring;
 
-  height: var(--h-field);
-  padding: 0 var(--space-sm);
-  background: var(--primary-container);
-  border: none;
-  border-radius: var(--radius);
-  color: var(--on-primary-container);
-  font: var(--ui-sm);
-  font-weight: 600;
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--on-accent);
+  font: var(--body-compact-strong);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    box-shadow: var(--glow-action);
+    background: var(--accent-hover);
   }
 
-  @include disabled-primary;
-}
-
-@mixin subgroup-label {
-  font: var(--ui-xs);
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
+  @include disabled-neutral;
 }
 
 // A 24px target around a smaller control, with no change to how it looks.
@@ -128,17 +146,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-row-tree);
-  height: var(--h-row-tree);
+  width: var(--control-sm);
+  height: var(--control-sm);
   background: none;
   border: none;
-  border-radius: var(--radius);
-  color: var(--outline);
+  border-radius: var(--radius-sm);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 
   @include disabled;
@@ -149,14 +167,16 @@
 // reveals them too.
 @mixin row-actions {
   position: absolute;
-  right: var(--space-xs);
+  right: var(--space-1);
   top: 0;
   height: 100%;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   opacity: 0;
-  background: var(--surface-container);
+  // The hovered row's own color, over the end of its name.
+  background: linear-gradient(var(--hover), var(--hover)) var(--surface-sunken);
+  border-radius: var(--radius-sm);
 
   &:focus-within {
     opacity: 1;
@@ -168,16 +188,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--h-row-tree);
+    width: var(--control-sm);
     height: 100%;
     background: none;
     border: none;
-    color: var(--outline);
+    color: var(--ink-subtle);
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: var(--surface-high);
-      color: var(--on-surface);
+      background: var(--hover);
+      color: var(--ink);
     }
 
     @include disabled;
@@ -189,42 +209,51 @@
   @include eased;
 
   width: 100%;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius-xs);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: var(--body-compact);
   text-align: left;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 
   @include disabled;
 }
 
-// Callers set the height.
 @mixin secondary-button {
   @include eased;
 
-  padding: 0 var(--space-sm);
-  background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact-strong);
   white-space: nowrap;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--surface-sunken);
   }
 
-  @include disabled;
+  @include disabled-neutral;
+}
+
+// The same in a toolbar or beside a row's text.
+@mixin secondary-button-sm {
+  @include secondary-button;
+
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font: var(--label);
 }
 
 @mixin tab-close {
@@ -235,43 +264,52 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: var(--h-micro);
-  height: var(--h-micro);
+  width: var(--control-xs);
+  height: var(--control-xs);
   padding: 0;
   background: none;
   border: none;
   border-radius: var(--radius-xs);
-  color: var(--outline);
+  color: var(--ink-subtle);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-high);
-    color: var(--on-surface);
+    background: var(--hover);
+    color: var(--ink);
   }
 }
 
 // Quieter while focus is in another pane. Without a focused pane, as after a click on
 // empty space or with a dialog open, every selection stays as it is.
+// The bar at its start marks it apart from the fill, which is faint in light.
 @mixin selected-row {
-  background: var(--surface-container);
-  box-shadow: inset 2px 0 0 0 var(--on-surface-variant);
+  --selected-bar: var(--accent-mark);
+  --selected-fill: var(--accent-soft);
+
+  &,
+  &:hover,
+  &:focus-within {
+    background:
+      linear-gradient(var(--selected-bar), var(--selected-bar)) 0 50% / 3px calc(100% - 12px) no-repeat,
+      var(--selected-fill);
+  }
 
   html:has([data-pane]:focus-within) [data-pane]:not(:focus-within) & {
-    background: var(--surface-low);
-    box-shadow: inset 2px 0 0 0 var(--outline-variant);
+    --selected-bar: var(--line-strong);
+    --selected-fill: color-mix(in srgb, var(--accent-soft) 60%, transparent);
   }
 }
 
 // The small outlined button in panel headers and rows. Callers set the color.
-@mixin micro-button($height: var(--h-micro)) {
+@mixin micro-button($height: var(--control-xs)) {
   @include eased;
 
   height: $height;
-  padding: 0 var(--space-xs);
+  padding: 0 var(--space-2);
   background: none;
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  font: var(--ui-xs);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: var(--label);
   cursor: pointer;
 }
 
@@ -281,10 +319,10 @@
   > summary {
     display: flex;
     align-items: center;
-    gap: var(--space-2xs);
+    gap: var(--space-half);
     width: fit-content;
     list-style: none;
-    border-radius: var(--radius-xs);
+    border-radius: var(--radius-2xs);
     cursor: pointer;
 
     &::-webkit-details-marker {
@@ -292,13 +330,13 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--primary);
+      outline: 2px solid var(--focus);
       outline-offset: 2px;
     }
 
     > svg:first-child {
       flex-shrink: 0;
-      color: var(--outline);
+      color: var(--ink-subtle);
       transition: transform var(--dur-base) var(--ease);
     }
   }
@@ -311,17 +349,17 @@
 // Leaves room on the left for a 14px search icon, which the caller positions.
 @mixin search-field {
   width: 100%;
-  height: var(--h-field);
-  padding: 0 var(--space-sm) 0 calc(var(--space-sm) * 2 + 14px);
+  height: var(--control-md);
+  padding: 0 var(--space-2) 0 calc(var(--space-2) * 2 + 14px);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--body-compact);
 
   &:focus {
     outline: none;
-    border-color: var(--primary);
+    border-color: var(--focus);
     box-shadow: var(--focus-ring);
   }
 }
@@ -329,14 +367,14 @@
 // A sidebar panel's empty-state line, error line and row list.
 @mixin panel-hint {
   margin: 0;
-  color: var(--outline);
-  font: var(--ui-sm);
+  color: var(--ink-subtle);
+  font: var(--body-compact);
 }
 
 @mixin panel-error {
   margin: 0;
-  color: var(--error);
-  font: var(--ui-xs);
+  color: var(--danger);
+  font: var(--meta-compact);
 }
 
 @mixin list-reset {
@@ -349,7 +387,7 @@
   @include list-reset;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 // A row of a sidebar panel's list: remotes, worktrees, submodules, tags, stashes.
@@ -357,22 +395,31 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
+  gap: var(--space-1);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
 }
 
 // A status dot. Callers set the color.
 @mixin dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
+}
+
+// For a button with no padding, whose ring would otherwise cross its words.
+@mixin outer-ring {
+  --ring-offset: 1px;
+
+  border-radius: var(--radius-xs);
 }
 
 // A button that reads as a link in running text. Callers set the color.
 @mixin link-button {
+  @include outer-ring;
+
   background: none;
   border: none;
   font: inherit;

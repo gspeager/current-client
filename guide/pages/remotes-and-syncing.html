@@ -179,7 +179,7 @@
 <li>All of these can be canceled mid-operation. Their progress and any error show in the tab of the repository they&#39;re for, and keep running if you switch to another tab.</li>
 </ul>
 <p>If a remote needs you to sign in, see <a href="signing-in.html">Signing in to remotes</a>.</p>
-<p>The header&#39;s Pull and Push buttons show how many commits you&#39;re behind and ahead of your upstream: <strong>Pull</strong> turns amber while there is something to pull, and <strong>Push</strong> green while there is something to push. The keys are <strong>⌘⇧T</strong> / <strong>Ctrl+Shift+T</strong> for Fetch, <strong>⌘⇧L</strong> / <strong>Ctrl+Shift+L</strong> for Pull and <strong>⌘⇧K</strong> / <strong>Ctrl+Shift+K</strong> for Push.</p>
+<p>The header&#39;s Pull and Push buttons show how many commits you&#39;re behind and ahead of your upstream: <strong>Pull</strong> turns blue while there is something to pull. Otherwise <strong>Push</strong> does while there is something to push. The keys are <strong>⌘⇧T</strong> / <strong>Ctrl+Shift+T</strong> for Fetch, <strong>⌘⇧L</strong> / <strong>Ctrl+Shift+L</strong> for Pull and <strong>⌘⇧K</strong> / <strong>Ctrl+Shift+K</strong> for Push.</p>
 <p>If your branch and its upstream have both gained commits and <code>pull.rebase</code> isn&#39;t set, Git won&#39;t choose how to combine them. Current Client says the branch has diverged and offers <strong>Pull (merge)</strong> or <strong>Pull (rebase)</strong>.</p>
 <h2 id="force-push-safely">Force push, safely</h2>
 <p>Force-pushing always shows the <a href="push-preview.html#before-a-force-push">preview</a> first, with the commits it takes off the remote and who wrote them. It then uses <code>--force-with-lease</code>, not a raw force push: if the remote branch is no longer at the commit the preview showed, it refuses and says so, rather than overwriting someone&#39;s work.</p>
@@ -213,7 +213,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

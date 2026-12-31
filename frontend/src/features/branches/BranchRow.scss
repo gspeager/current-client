@@ -1,30 +1,51 @@
 @use '../../styles/patterns';
 
 [data-density='compact'] .branch-row {
-  height: var(--h-chip);
+  height: var(--row-file-compact);
 }
 
 .branch-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-xs);
-  border-radius: var(--radius);
+  gap: var(--space-1);
+  height: var(--row-file);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
 
     .branch-row-actions {
       opacity: 1;
     }
+
+    // The one action takes this room, so it never covers a mark.
+    .branch-row-cell {
+      padding-right: var(--control-sm);
+    }
+  }
+}
+
+.branch-row-cell {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.branch-row-current {
+  &,
+  &:hover,
+  .branch-row-actions {
+    background: var(--accent-soft);
   }
 }
 
 .branch-row-blocked {
-  opacity: 0.75;
+  opacity: 0.9;
   cursor: default;
 }
 
@@ -33,10 +54,10 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding-right: var(--space-xs);
-  color: var(--outline);
-  font: var(--data-sm);
+  gap: var(--space-1);
+  padding-right: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .branch-row:hover .branch-row-time,
@@ -62,7 +83,7 @@
 .branch-row-remote-name {
   min-width: 0;
   @include patterns.truncate;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .branch-row-head {
@@ -77,25 +98,16 @@
 .branch-row-mode,
 .branch-conflicts-badge {
   flex-shrink: 0;
-  padding: 0 var(--space-xs);
-  border: 1px solid var(--error);
-  border-radius: var(--radius-sm);
-  color: var(--error);
-  font: var(--ui-xs);
+  padding: 1px var(--space-2);
+  background: var(--danger-soft);
+  border-radius: var(--radius-pill);
+  color: var(--danger);
+  font: var(--label);
 }
 
 .branch-row-mode-incoming {
-  border-color: var(--outline-variant);
-  color: var(--on-surface-variant);
-}
-
-// Rows are the shape here; a pill on each would only add noise.
-.branch-row {
-  --branch-pill-ink: var(--on-surface-variant);
-
-  &:hover {
-    --branch-pill-ink: var(--on-surface);
-  }
+  background: var(--surface-raised);
+  color: var(--ink-muted);
 }
 
 .branch-row-current {
@@ -108,16 +120,13 @@
   display: none;
 }
 
-.branch-row-ahead {
-  color: var(--tertiary);
-}
-
+.branch-row-ahead,
 .branch-row-behind {
   color: var(--warning);
 }
 
 .branch-row-worktree {
+  display: flex;
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
 }

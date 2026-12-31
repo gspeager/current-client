@@ -8,19 +8,19 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-2) var(--space-3);
 }
 
 .hooks-about {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  margin-bottom: var(--space-sm);
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
 }
 
 .hooks-dir {
-  font: var(--data-sm);
-  color: var(--on-surface-variant);
+  font: var(--mono-sm);
+  color: var(--ink-muted);
 }
 
 .hooks-hint {
@@ -30,9 +30,9 @@
 .hooks-error {
   flex-shrink: 0;
   margin: 0;
-  padding: var(--space-xs) var(--space-md);
-  color: var(--error);
-  font: var(--ui-sm);
+  padding: var(--space-1) var(--space-3);
+  color: var(--danger);
+  font: var(--body-compact);
 }
 
 .hooks-list {
@@ -42,32 +42,32 @@
 .hooks-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius);
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
 }
 
 .hooks-row-event {
   flex-shrink: 0;
   width: 168px;
-  font: var(--data-md);
+  font: var(--mono);
 }
 
 .hooks-row-off .hooks-row-event {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .hooks-row-source {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
 }
 
 .hooks-row-manager {
   flex-shrink: 0;
-  color: var(--outline);
-  font: var(--ui-xs);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }

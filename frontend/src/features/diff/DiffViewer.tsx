@@ -167,14 +167,15 @@ function DiffViewer({
   })
   useEffect(() => setLineStops(paneRef.current))
   const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set())
+  const lineSelection = useLineSelection(diff)
   const { currentHunk, currentBlock, stepBlock } = useHunkNavigation({
     diff,
     blockStarts: blocks.blockStarts,
     pane: paneRef,
     handle,
     hunkActions,
+    selectedLines: lineSelection.byHunk,
   })
-  const lineSelection = useLineSelection(diff)
   const initialScrollApplied = useRef(false)
   const [showRawDiff, setShowRawDiff] = useState(false)
   const fileVersions = JSON.stringify([images?.before, images?.after])
@@ -229,6 +230,7 @@ function DiffViewer({
   const summaryToggle = summarized && (
     <div className="diff-image-toggle">
       <SegmentedControl
+        label="Lockfile view"
         value={showRawDiff ? 'raw' : 'summary'}
         onChange={(value) => setShowRawDiff(value === 'raw')}
         options={[
@@ -256,6 +258,7 @@ function DiffViewer({
   const imageToggle = image && (
     <div className="diff-image-toggle">
       <SegmentedControl
+        label="File view"
         value={showImage ? 'image' : 'text'}
         onChange={(value) => setShowImage(value === 'image')}
         options={[

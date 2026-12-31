@@ -168,7 +168,7 @@
 <p>This page covers turning it on, its settings and what is contacted. <a href="pull-requests.html">Pull requests and reviews</a> and <a href="issues-and-trackers.html">Issues and trackers</a> cover what it adds to the app.</p>
 <h2 id="turning-it-on">Turning it on</h2>
 <p>When you open a repository whose remote is on a supported host, Current Client asks once:</p>
-<div class="note"><svg class="icon"><use href="#i-info"/></svg><div><p>Turn on GitLab integration? Turns on GitLab integration for gitlab.example.com. Current Client calls its API only when merge requests are opened or refreshed. Nothing is sent until then.</p>
+<div class="note"><svg class="icon"><use href="#i-info"/></svg><div><p>Turn on GitLab integration? Turns on GitLab integration for gitlab.example.com. While it is on, Current Client calls its API when you fetch or refresh, and for the merge requests, issues and CI results on screen. Settings → Network lists every request.</p>
 </div></div>
 <p><strong>Enable</strong> turns it on. <strong>Not now</strong> is remembered for that host; turn it on later in Settings. Showing the prompt makes no request: the host is read from the remote&#39;s address. While it is off, the <strong>Pull requests</strong> (or <strong>Merge requests</strong>) and <strong>Issues</strong> tabs show dimmed with <strong>off</strong> after the name, and hovering one names the host; clicking one opens Settings → Integrations. Nothing is asked of the host until you turn it on. A host your organization has locked off in <code>policy.json</code> shows no tabs at all, and a host it manages says <strong>Managed by organization policy</strong> with its switch disabled.</p>
 <h2 id="settings--integrations">Settings → Integrations</h2>
@@ -186,7 +186,7 @@
 <p>Whether integration is on or off, right-click a commit, a branch, a tag, or a file in a commit or in Changes, and <strong>Open on host</strong> opens the same thing in your browser: the commit page, the file at that commit, the branch&#39;s pull request (or its tree), the tag. <strong>Open repository on GitHub</strong> (or GitLab) in Go to anything opens the repository&#39;s home page. These are built from the remote&#39;s address and contact nothing. Each shows the host&#39;s logo (GitHub or GitLab) in place of the usual external-link icon, as do the other <strong>Open on host</strong> buttons in the app.</p>
 <h2 id="hover-cards">Hover cards</h2>
 <p>Rest the pointer on a pull request marker, a CI icon or a <code>#123</code> reference, or a tracker&#39;s <code>PROJ-123</code> / <code>OP#123</code>, in a commit message or branch name (or give it keyboard focus) and a card shows what Current Client already knows: the pull request&#39;s title, author, state, branches, CI and unresolved threads; the pipeline&#39;s state and failed jobs; the issue&#39;s title and state. Hovering never contacts the host or the tracker. Issue titles are fetched when references to them first come into view, in History, commit or pull request details, or branch names, each once until the next refresh. With integration off, a card shows the number and the link and says the rest needs the host.</p>
-<figure class="shot small"><a class="zoom" href="images/hover-card.webp" title="Open full size" aria-label="Open full size: A hover card over #14 in History: the title, state, author, branches and CI."><img src="images/hover-card.webp" width="736" height="302" loading="lazy" alt="A hover card over #14 in History: the title, state, author, branches and CI."></a><figcaption>A card shows what the last refresh knows. Hovering asks the host nothing.</figcaption></figure><h2 id="protected-branches">Protected branches</h2>
+<figure class="shot small"><a class="zoom" href="images/hover-card.webp" title="Open full size" aria-label="Open full size: A hover card over #14 in History: the title, state, author, branches and CI."><img src="images/hover-card.webp" width="736" height="322" loading="lazy" alt="A hover card over #14 in History: the title, state, author, branches and CI."></a><figcaption>A card shows what the last refresh knows. Hovering asks the host nothing.</figcaption></figure><h2 id="protected-branches">Protected branches</h2>
 <p>When you push, force-push, push a branch for the first time or delete a branch on the remote, and the host protects that branch, the app asks first and says what the host forbids. For a push, the <a href="push-preview.html">preview</a> says it.</p>
 <ul>
 <li><strong>What it names:</strong> direct pushes, pushes except by some roles, force-pushes, or deleting the branch. A wildcard rule such as <code>release/*</code> is named with the branch.</li>
@@ -197,7 +197,7 @@
 <li><strong>On Gitea and Forgejo</strong> the warning comes from each branch&#39;s own answer: whether it&#39;s protected, and whether you may push to it.</li>
 </ul>
 <h2 id="the-host-indicator">The host indicator</h2>
-<p>While integration is on for the current repository, the status bar reads <strong>API on</strong> and names the API host actually contacted (<code>api.github.com</code>, not only <code>github.com</code>) with a dot that fills while a request is in flight. Rest on it for when it is contacted, the request budget it last reported (&quot;42 of 60 requests left&quot;, with the reset time once it is spent), and when it was last asked: &quot;no requests yet&quot; or &quot;last request 2m ago&quot;. Clicking it opens this session&#39;s <a href="settings.html#connections">connections</a>.</p>
+<p>While nothing is on for the current repository, the status bar reads <strong>Integrations off</strong>, and clicking it opens the setting. While integration is on, it reads <strong>Integrations on</strong> and names the API host actually contacted (<code>api.github.com</code>, not only <code>github.com</code>) with a dot while a request is in flight. Rest on it for when it is contacted, the request budget it last reported (&quot;42 of 60 requests left&quot;, with the reset time once it is spent), and when it was last asked: &quot;no requests yet&quot; or &quot;last request 2m ago&quot;. Clicking it opens this session&#39;s <a href="settings.html#connections">connections</a>.</p>
 <h2 id="gitea-and-forgejo">Gitea and Forgejo</h2>
 <p>Integration works with your own Gitea or Forgejo server and with Codeberg: the Pull requests tab with reviews, threads, files and commits, CI results, the conflict forecast, protected-branch warnings, issues, creating and merging pull requests, and publishing a release. Codeberg, and a server with <code>gitea</code> or <code>forgejo</code> in its name, are recognized. For any other, choose it under <strong>Provider</strong>.</p>
 <p>Some things aren&#39;t offered there:</p>
@@ -221,7 +221,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

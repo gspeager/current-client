@@ -276,9 +276,13 @@ describe('HeaderBar sync cluster during a merge', () => {
     renderHeader({ operation: 'merge' })
 
     const fetch = screen.getByRole('button', { name: 'Fetch' })
-    expect(fetch).toBeDisabled()
+    // Still reached by keyboard, for the reason.
+    expect(fetch).toHaveAttribute('aria-disabled', 'true')
+    expect(fetch).toBeEnabled()
     expect(fetch).toHaveAttribute('title', 'Finish the merge first')
-    expect(screen.getByRole('button', { name: 'Push options' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Push options' })).toHaveAttribute('aria-disabled', 'true')
+    // Blue is for something that can be done now.
+    expect(await screen.findByRole('button', { name: 'Push 2' })).not.toHaveClass('header-bar-sync-due')
   })
 })
 
@@ -293,20 +297,34 @@ describe('HeaderBar repository pane', () => {
     expect(await screen.findByRole('dialog', { name: 'Open repository' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clone' })).toBeInTheDocument()
   })
+
+  it('closes on Escape from its branch filter, back to the tab that opened it', async () => {
+    renderHeader()
+    const tab = screen.getByText('app', { selector: '.header-bar-repo-name' }).closest('summary')!
+    await userEvent.click(await within(tab).findByText('main'))
+    expect(await screen.findByRole('textbox', { name: 'Filter branches' })).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('textbox', { name: 'Filter branches' })).not.toBeInTheDocument()
+    expect(tab).toHaveFocus()
+  })
 })
 
 describe('HeaderBar user menu', () => {
   const labels = async () => [...(await menu()).querySelectorAll('button')].map((b) => b.textContent)
   const ada = (color: string) => ({ name: 'Ada', email: 'ada@example.com', initials: 'AD', color }) as never
 
-  it('opens the Inbox, Settings and the guide, with the Inbox count on the initials', async () => {
+  it('opens Settings and the guide, and the Inbox from its own button with its count', async () => {
     const handlers = { onOpenInbox: vi.fn(), onOpenSettings: vi.fn(), onOpenGuide: vi.fn() }
     renderHeader({ ...handlers, inboxUnseen: 3 })
-    const initials = screen.getByRole('button', { name: 'User menu, 3 new in the Inbox' })
-    expect(initials).toHaveTextContent('3')
+    const inbox = screen.getByRole('button', { name: 'Inbox, 3 new' })
+    expect(inbox).toHaveTextContent('3')
+    await userEvent.click(inbox)
+    expect(handlers.onOpenInbox).toHaveBeenCalledOnce()
+
+    const initials = screen.getByRole('button', { name: 'User menu' })
 
     for (const [item, opened] of [
-      ['Inbox (3 new)', handlers.onOpenInbox],
       ['Settings', handlers.onOpenSettings],
       ['User guide', handlers.onOpenGuide],
     ] as const) {
@@ -319,7 +337,7 @@ describe('HeaderBar user menu', () => {
   it('leaves out what it can’t open: the guide, and a color for nobody', async () => {
     renderHeader({ onOpenInbox: vi.fn() })
     await userEvent.click(screen.getByRole('button', { name: 'User menu' }))
-    expect(await labels()).toEqual(['Inbox', 'Settings'])
+    expect(await labels()).toEqual(['Settings'])
   })
 
   it('closes on a second click', async () => {
@@ -353,7 +371,7 @@ describe('HeaderBar user menu', () => {
   it('changes and resets the badge color, and shows it at once', async () => {
     vi.mocked(IdentityService.GetCurrentUser)
       .mockResolvedValueOnce(ada('#111111'))
-      .mockResolvedValueOnce(ada('#74dc74'))
+      .mockResolvedValueOnce(ada('#b4bd72'))
       .mockResolvedValueOnce(ada('#111111'))
     vi.mocked(IdentityService.SetIdentityColor).mockResolvedValue()
     vi.mocked(SettingsService.RemoveIdentityColorOverride).mockResolvedValue()
@@ -362,10 +380,10 @@ describe('HeaderBar user menu', () => {
     await userEvent.click(badge)
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Badge color…' }))
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Green' }))
-    expect(IdentityService.SetIdentityColor).toHaveBeenCalledWith('Ada', 'ada@example.com', '#74dc74')
-    await waitFor(() => expect(badge).toHaveStyle({ background: '#74dc74' }))
-    expect(screen.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(await screen.findByRole('button', { name: 'Olive' }))
+    expect(IdentityService.SetIdentityColor).toHaveBeenCalledWith('Ada', 'ada@example.com', '#b4bd72')
+    await waitFor(() => expect(badge).toHaveStyle({ background: 'var(--person-6)' }))
+    expect(screen.getByRole('button', { name: 'Olive' })).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(SettingsService.RemoveIdentityColorOverride).toHaveBeenCalledWith('ada@example.com')

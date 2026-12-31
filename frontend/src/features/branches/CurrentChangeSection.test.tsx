@@ -81,7 +81,7 @@ describe('CurrentChangeSection', () => {
 
     const section = await screen.findByRole('region', { name: 'Merge request for feature' })
     expect(within(section).getByText('Add the thing')).toBeInTheDocument()
-    expect(within(section).getByText('draft')).toBeInTheDocument()
+    expect(within(section).getByText('Draft')).toBeInTheDocument()
     expect(within(section).getByText('failed: test, lint')).toBeInTheDocument()
     expect(within(section).getByText('2 unresolved')).toBeInTheDocument()
     await userEvent.click(within(section).getByRole('button', { name: 'Details' }))

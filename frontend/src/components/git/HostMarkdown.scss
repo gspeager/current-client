@@ -1,6 +1,6 @@
 .host-markdown {
-  color: var(--on-surface);
-  font: var(--prose);
+  color: var(--ink);
+  font: var(--body);
   overflow-wrap: anywhere;
 
   > :first-child {
@@ -17,14 +17,14 @@
   pre,
   table,
   blockquote {
-    margin: 0 0 var(--space-sm);
+    margin: 0 0 var(--space-2);
   }
 
   // A task list's checkbox is its marker; a bullet beside it says it twice.
   li:has(> input[type='checkbox']) {
     display: flex;
     align-items: baseline;
-    gap: var(--space-sm);
+    gap: var(--space-2);
     margin-left: -1.25em;
     list-style: none;
 
@@ -37,12 +37,12 @@
       width: 16px;
       height: 16px;
       margin: 0;
-      border: 1.5px solid var(--outline);
-      border-radius: var(--radius-xs);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-2xs);
 
       &:checked {
-        border-color: var(--on-surface-variant);
-        background: var(--on-surface-variant);
+        border-color: var(--accent);
+        background: var(--accent);
         box-shadow: inset 0 0 0 2px var(--surface);
       }
     }
@@ -52,14 +52,14 @@
   h2,
   h3,
   h4 {
-    margin: var(--space-md) 0 var(--space-xs);
-    font: var(--ui-md);
+    margin: var(--space-3) 0 var(--space-1);
+    font: var(--body-compact-strong);
   }
 
   a {
-    color: var(--on-surface);
+    color: var(--accent-text);
     text-decoration: underline;
-    text-decoration-color: var(--outline);
+    text-decoration-color: color-mix(in srgb, currentcolor 50%, transparent);
     cursor: pointer;
 
     &:hover {
@@ -68,20 +68,20 @@
   }
 
   code {
-    font: var(--data-sm);
+    font: var(--mono-sm);
   }
 
   pre {
-    padding: var(--space-sm);
+    padding: var(--space-2);
     overflow-x: auto;
-    background: var(--surface-lowest);
-    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-sm);
   }
 
   blockquote {
-    padding-left: var(--space-sm);
-    border-left: 2px solid var(--outline);
-    color: var(--on-surface-variant);
+    padding-left: var(--space-2);
+    border-left: 2px solid var(--line-strong);
+    color: var(--ink-muted);
   }
 
   table {
@@ -90,8 +90,8 @@
 
   th,
   td {
-    padding: var(--space-xs) var(--space-sm);
-    border: var(--border-structure);
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-line);
     text-align: left;
   }
 }

@@ -9,21 +9,25 @@ import { toggled } from '../../lib/sets'
 import { isTypingTarget, matchesShortcut } from '../../lib/shortcuts'
 import { useWindowKeydown } from '../../lib/useWindowKeydown'
 import { useDiffWrap } from '../diff/diffWrap'
+import { renderTokens } from '../diff/renderTokens'
 import StepFooter from '../diff/StepFooter'
+import { languageForPath } from '../diff/syntaxHighlight'
 import { resultOf, type Choice, type Take } from './drafts'
 import Lines from './Lines'
+import { linesOf } from './sideWords'
 import './ConflictResolver.scss'
 
-export interface ConflictSide {
-  name: string
-  color: string
-}
+// Fixed, so the two sides never share a color as two branches' lanes can.
+export const OURS_COLOR = 'var(--accent-mark)'
+export const THEIRS_COLOR = 'var(--person-2)'
 
 interface ConflictResolverProps {
+  path: string
   file: ConflictFileInfo
   choices: Record<number, Choice>
-  ours: ConflictSide
-  theirs: ConflictSide
+  // The branches' names.
+  ours: string
+  theirs: string
   disabled?: boolean
   onChoose: (part: number, choice: Choice | null) => void
 }
@@ -31,14 +35,19 @@ interface ConflictResolverProps {
 // Lines shown beside a conflict where the text around it is folded.
 const CONTEXT = 3
 const FOLDED_FROM = 2 * CONTEXT + 3
-
-const linesOf = (text: string) => (text === '' ? [] : text.replace(/\n$/, '').split('\n'))
+// Longer text than this is typed into without syntax colors.
+const COLORED_UP_TO = 20000
+// And longer than this without line numbers.
+const NUMBERED_UP_TO = 200000
 
 // A field shows text without its last line ending, which would look like a line more.
+// The colored text is behind a field whose own is transparent.
 function Field({
   label,
   text,
   ends,
+  language,
+  line,
   placeholder,
   disabled,
   onChange,
@@ -46,11 +55,17 @@ function Field({
   label: string
   text: string
   ends: boolean
+  language: string | null
+  // The first line's number, to number them.
+  line?: number
   placeholder?: string
   disabled?: boolean
   onChange: (text: string) => void
 }) {
+  const colored = useRef<HTMLPreElement>(null)
+  const numbers = useRef<HTMLDivElement>(null)
   const shown = ends ? text.replace(/\n$/, '') : text
+  const numbered = line !== undefined && shown.length <= NUMBERED_UP_TO
   const change = (value: string) => {
     // The first Enter in an empty field makes the one line it already shows.
     if (value === '' || (ends && text === '' && value === '\n')) onChange(value)
@@ -58,7 +73,18 @@ function Field({
   }
   return (
     <div className="conflict-field">
-      <pre aria-hidden="true">{shown + ' '}</pre>
+      {numbered && (
+        <div ref={numbers} className="conflict-numbers" aria-hidden="true">
+          {shown.split('\n').map((text, n) => (
+            <span key={n} className="conflict-line" data-line={line + n}>
+              {text}
+            </span>
+          ))}
+        </div>
+      )}
+      <pre ref={colored} aria-hidden="true">
+        {renderTokens(shown, shown.length > COLORED_UP_TO ? null : language, 'field')}{' '}
+      </pre>
       <textarea
         aria-label={label}
         value={shown}
@@ -69,12 +95,16 @@ function Field({
         autoCapitalize="off"
         rows={1}
         onChange={(e) => change(e.target.value)}
+        onScroll={(e) => {
+          for (const { current } of [colored, numbers]) if (current) current.scrollLeft = e.currentTarget.scrollLeft
+        }}
       />
     </div>
   )
 }
 
-function ConflictResolver({ file, choices, ours, theirs, disabled = false, onChoose }: ConflictResolverProps) {
+function ConflictResolver({ path, file, choices, ours, theirs, disabled = false, onChoose }: ConflictResolverProps) {
+  const language = languageForPath(path)
   const { element } = useCurrentClientRoot()
   const root = useRef<HTMLDivElement>(null)
   const { wrap } = useDiffWrap()
@@ -107,8 +137,10 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
       return
     }
     if (typing || e.metaKey || e.ctrlKey || e.altKey || !inside) return
-    const taken = ({ 1: 'ours', 2: 'theirs', 3: 'ours-theirs' } as Record<string, Take>)[e.key]
+    const taken = ({ 1: 'ours', 2: 'theirs', 3: 'ours-theirs', 4: 'theirs-ours' } as Record<string, Take>)[e.key]
     if (taken) take(conflicts[at], taken)
+    const proposal = file.parts[conflicts[at]].proposal
+    if (e.key.toLowerCase() === 'a' && proposal && !choices[conflicts[at]]) take(conflicts[at], proposal.take as Take)
   })
 
   // Whether a part ends in a line ending, which only the file's last one may not.
@@ -133,6 +165,8 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
             label={conflicts.length === 0 ? 'The file' : `Text ${i === 0 ? 'before the first' : 'after a'} conflict`}
             text={text}
             ends={ends(part, i)}
+            language={language}
+            line={part.line}
             disabled={disabled}
             onChange={(text) => onChoose(i, text === part.text ? null : { take: 'text', text })}
           />
@@ -141,7 +175,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
     }
     return (
       <div key={i} className="conflict-text">
-        {before > 0 && <pre className="conflict-lines">{lines.slice(0, before).join('\n')}</pre>}
+        {before > 0 && <Lines text={lines.slice(0, before).join('\n')} language={language} line={part.line} />}
         <button
           type="button"
           className="conflict-fold"
@@ -151,7 +185,9 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
           <UnfoldVertical size={12} strokeWidth={1.75} aria-hidden="true" />
           {plural(lines.length - before - after, 'line')} without a conflict
         </button>
-        {after > 0 && <pre className="conflict-lines">{lines.slice(-after).join('\n')}</pre>}
+        {after > 0 && (
+          <Lines text={lines.slice(-after).join('\n')} language={language} line={part.line + lines.length - after} />
+        )}
       </div>
     )
   }
@@ -164,7 +200,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
     const takeButton = (value: Take, label: string, title?: string, key?: string) => (
       <button
         type="button"
-        className="conflict-use"
+        className={clsx('conflict-use', value === 'theirs-ours' && 'conflict-use-quiet')}
         aria-pressed={choice?.take === value}
         disabled={disabled}
         title={title}
@@ -174,15 +210,20 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
         {isCurrent && key && <Kbd>{key}</Kbd>}
       </button>
     )
-    const side = (which: 'ours' | 'theirs', { name, color }: ConflictSide, key: string) => (
+    const side = (which: 'ours' | 'theirs', name: string, key: string) => (
       <div
         className={`conflict-column conflict-column-${which}`}
-        style={{ '--side': color } as CSSProperties}
+        style={{ '--side': which === 'ours' ? OURS_COLOR : THEIRS_COLOR } as CSSProperties}
         role="group"
         aria-label={name}
       >
         <div className="conflict-column-actions">{takeButton(which, `Use ${name}`, `Use ${name}`, key)}</div>
-        <Lines text={part[which]} />
+        <Lines
+          text={part[which]}
+          other={part[which === 'ours' ? 'theirs' : 'ours']}
+          language={language}
+          line={which === 'ours' ? part.line : part.theirsLine}
+        />
       </div>
     )
     return (
@@ -196,13 +237,30 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
         onMouseDown={() => setCurrent(n)}
       >
         <div className="conflict-part-bar">
-          <span>
+          <span className="conflict-part-name">
             Conflict {n + 1} of {conflicts.length}
           </span>
           {choice && (
             <span className="conflict-part-settled">
               <Check size={12} strokeWidth={2} aria-hidden="true" /> Settled
             </span>
+          )}
+          {part.proposal && !choice && (
+            <>
+              <span className="conflict-proposal">
+                Suggested: {part.proposal.take === 'ours' ? `use ${ours}` : 'use both'}. {part.proposal.reason}
+                {part.proposal.sure ? '.' : '. The order may matter.'}
+              </span>
+              <button
+                type="button"
+                className={clsx('conflict-use', isCurrent && 'conflict-accept')}
+                disabled={disabled}
+                onClick={() => take(i, part.proposal?.take as Take)}
+              >
+                <span>Accept</span>
+                {isCurrent && <Kbd>A</Kbd>}
+              </button>
+            </>
           )}
           <button
             type="button"
@@ -215,33 +273,19 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
             {based.has(i) ? 'Hide base' : 'Show base'}
           </button>
         </div>
-        {part.proposal && !choice && (
-          <div className="conflict-proposal">
-            <span>
-              {part.proposal.reason}
-              {part.proposal.sure ? '.' : '. The order may matter.'}
-            </span>
-            <button
-              type="button"
-              className="conflict-use"
-              disabled={disabled}
-              onClick={() => take(i, part.proposal?.take as Take)}
-            >
-              {part.proposal.take === 'ours' ? `Keep ${ours.name}` : 'Keep both'}
-            </button>
-          </div>
-        )}
         {based.has(i) && (
           <div className="conflict-base" role="group" aria-label="Base">
-            <Lines text={part.base} />
+            <Lines text={part.base} language={language} />
           </div>
         )}
         <div className="conflict-columns">
           {side('ours', ours, '1')}
+          {side('theirs', theirs, '2')}
           <div className="conflict-column conflict-column-result">
             <div className="conflict-column-actions">
-              {takeButton('ours-theirs', 'Use both', `${ours.name}, then ${theirs.name}`, '3')}
-              {takeButton('theirs-ours', 'Other way around', `${theirs.name}, then ${ours.name}`)}
+              <span className="conflict-result-label">Result</span>
+              {takeButton('ours-theirs', 'Use both', `Use both: ${ours}, then ${theirs}`, '3')}
+              {takeButton('theirs-ours', 'Incoming first', `Use both: ${theirs}, then ${ours}`, '4')}
               {choice?.text &&
                 choice.take !== 'text' &&
                 takeButton('text', 'Typed text', 'Back to what was typed here')}
@@ -255,32 +299,47 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
               label={`Result of conflict ${n + 1}`}
               text={result ?? ''}
               ends={ends(part, i)}
+              language={language}
               placeholder={choice ? 'Nothing is kept' : 'Choose a side, or type'}
               disabled={disabled}
               onChange={(text) => onChoose(i, { take: 'text', text })}
             />
           </div>
-          {side('theirs', theirs, '2')}
         </div>
       </section>
     )
   }
 
-  const header = (label: string, color?: string) => (
-    <span className="conflict-header" title={label}>
-      <span className="conflict-header-dot" style={color ? { background: color } : undefined} />
-      <span className="conflict-header-name">{label}</span>
+  const header = (label: string, branch?: string, color?: string) => (
+    <span
+      className={clsx('conflict-header', color ? 'conflict-header-tinted' : 'conflict-header-result')}
+      style={{ '--side': color } as CSSProperties}
+      title={branch ? `${label}: ${branch}` : undefined}
+    >
+      <span className="conflict-header-side">{label}</span>
+      {branch && <span className="conflict-header-branch">{branch}</span>}
     </span>
+  )
+
+  const lastLine = Math.max(
+    1,
+    ...file.parts.flatMap((part) => [
+      part.line + linesOf(part.conflict ? part.ours : part.text).length,
+      part.theirsLine + linesOf(part.theirs).length,
+    ]),
   )
 
   return (
     <div className="conflict-resolver" ref={root}>
-      <div className={clsx('conflict-scroll', wrap && 'conflict-scroll-wrapped')}>
+      <div
+        className={clsx('conflict-scroll', wrap && 'conflict-scroll-wrapped')}
+        style={{ '--conflict-digits': String(lastLine).length } as CSSProperties}
+      >
         {conflicts.length > 0 && (
           <div className="conflict-headers">
-            {header(ours.name, ours.color)}
+            {header('Current', ours, OURS_COLOR)}
+            {header('Incoming', theirs, THEIRS_COLOR)}
             {header('Result')}
-            {header(theirs.name, theirs.color)}
           </div>
         )}
         {file.parts.map((part, i) => (part.conflict ? renderConflict(part, i) : renderText(part, i)))}
@@ -291,7 +350,7 @@ function ConflictResolver({ file, choices, ours, theirs, disabled = false, onCho
           current={at}
           total={conflicts.length}
           onStep={step}
-          note={left === 0 ? 'All settled' : `${left} left`}
+          note={left === 0 ? 'All settled' : undefined}
         />
       )}
     </div>

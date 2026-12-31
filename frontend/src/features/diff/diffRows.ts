@@ -19,6 +19,8 @@ interface DiffStats {
 }
 
 const COLLAPSE_THRESHOLD = 8
+// Unchanged lines that stay in view beside a change.
+const KEPT_CONTEXT = 3
 
 export function diffStats(diff: FileDiff): DiffStats {
   let added = 0
@@ -79,8 +81,12 @@ function groupCollapsibleRuns(pairs: PairedLine[]): DisplayRow[] {
     let j = i
     while (j < pairs.length && isPureContext(pairs[j])) j++
     const run = pairs.slice(i, j)
+    const start = i === 0 ? 0 : KEPT_CONTEXT
+    const end = j === pairs.length ? run.length : run.length - KEPT_CONTEXT
     if (run.length > COLLAPSE_THRESHOLD) {
-      rows.push({ collapsed: run })
+      for (const pair of run.slice(0, start)) rows.push({ pair })
+      rows.push({ collapsed: run.slice(start, end) })
+      for (const pair of run.slice(end)) rows.push({ pair })
     } else {
       for (const pair of run) rows.push({ pair })
     }

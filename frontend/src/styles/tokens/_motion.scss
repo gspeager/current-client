@@ -1,10 +1,10 @@
-// design-system.md §8. --dur-move is for things that open, fold or change place.
+// --dur-move is for things that open, fold or change place.
 .current-client {
   --dur-instant: 60ms;
-  --dur-fast: 100ms;
-  --dur-base: 140ms;
+  --dur-fast: 120ms;
+  --dur-base: 150ms;
   --dur-move: 180ms;
-  --ease: cubic-bezier(0.2, 0, 0.3, 1);
+  --ease: ease-out;
 
   @media (prefers-reduced-motion: reduce) {
     --dur-instant: 0ms;

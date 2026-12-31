@@ -105,7 +105,8 @@ describe('WorktreesPanel', () => {
     expect(await screen.findByRole('button', { name: `Worktrees, ${listed.length}` })).toBeInTheDocument()
 
     const review = (await screen.findByText('app-review')).closest('li')!
-    expect(within(review).getByText('review')).toBeInTheDocument()
+    // Its folder's name ends with the branch, so that isn't said twice.
+    expect(within(review).queryByText('review')).not.toBeInTheDocument()
     expect(within(screen.getByText('app-old').closest('li')!).getByText('detached abc1234')).toBeInTheDocument()
     expect(screen.getByText('missing')).toBeInTheDocument()
     expect(screen.getByText('locked')).toBeInTheDocument()

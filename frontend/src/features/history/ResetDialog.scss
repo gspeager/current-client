@@ -1,56 +1,113 @@
+@use '../../styles/patterns';
+
 .reset-dialog-subject {
-  color: var(--on-surface);
+  color: var(--ink);
+}
+
+.reset-dialog-leaving {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
+
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font: var(--label);
+  }
+
+  ul {
+    @include patterns.list-reset;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  li {
+    display: flex;
+    gap: var(--space-2);
+  }
+}
+
+.reset-dialog-sha {
+  flex-shrink: 0;
+  color: var(--accent-text);
+  font: var(--mono-sm);
+}
+
+.reset-dialog-leaving-subject {
+  @include patterns.truncate;
+}
+
+.reset-dialog-pushed {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  background: var(--warning-soft);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+
+  svg {
+    flex-shrink: 0;
+    color: var(--warning);
+  }
 }
 
 .reset-dialog-modes {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .reset-dialog-mode {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-sm);
-  padding: var(--space-sm);
-  border: var(--border-structure);
-  border-radius: var(--radius);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   input {
     flex-shrink: 0;
-    margin: var(--space-2xs) 0 0;
-    accent-color: var(--primary);
+    margin: var(--space-half) 0 0;
+    accent-color: var(--accent);
   }
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .reset-dialog-mode-on {
-  border-color: var(--outline);
+  &,
+  &:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-mark);
+  }
 }
 
 .reset-dialog-mode-text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
   min-width: 0;
 }
 
 .reset-dialog-mode-label {
-  color: var(--on-surface);
-  font: var(--ui-md);
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--body-compact-strong);
 }
 
 .reset-dialog-mode-effect {
-  color: var(--on-surface-variant);
-  font: var(--ui-sm);
+  color: var(--ink-muted);
+  font: var(--body-compact);
 }
 
 .reset-dialog-mode-git {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }

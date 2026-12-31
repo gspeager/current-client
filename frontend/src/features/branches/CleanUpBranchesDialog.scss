@@ -11,26 +11,29 @@
 }
 
 .clean-up-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   min-height: 28px;
-}
 
-.clean-up-name {
-  font: var(--data-sm);
-  @include patterns.truncate;
+  .checkbox {
+    min-width: 0;
+  }
+
+  .checkbox-label {
+    @include patterns.truncate;
+  }
 }
 
 .clean-up-reason {
-  flex: 1;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
-  white-space: nowrap;
+  @include patterns.truncate;
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .clean-up-newer {
   color: var(--warning);
-  font: var(--ui-xs);
+  font: var(--meta-compact);
   white-space: nowrap;
 }

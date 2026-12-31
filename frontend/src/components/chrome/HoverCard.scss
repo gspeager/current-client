@@ -6,34 +6,38 @@
   position: fixed;
   z-index: var(--z-popover);
   width: 320px;
-  padding: var(--space-sm) var(--space-md);
-  background: var(--surface-highest);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-popover);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  color: var(--ink);
+  font: var(--body-compact);
 }
 
 .hover-card-title {
-  margin: 0 0 var(--space-xs);
-  font: var(--ui-md);
+  margin: 0 0 var(--space-1);
+  font: var(--body-compact-strong);
   overflow-wrap: anywhere;
 }
 
 .hover-card-line {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   margin: 0;
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
 }
 
 .hover-card-data {
-  font: var(--data-sm);
+  font: var(--mono-sm);
+}
+
+.hover-card-hash {
+  color: var(--accent-text);
 }
 
 .hover-card-muted {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }

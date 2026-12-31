@@ -33,7 +33,7 @@ function monthLabels(cells: { date: string; weekIndex: number }[]) {
 }
 
 function intensityColor(intensity: number) {
-  return `color-mix(in srgb, var(--tertiary) ${intensity}%, var(--surface-highest))`
+  return `color-mix(in srgb, var(--accent-mark) ${intensity}%, var(--line))`
 }
 
 function ActivityCalendar({ repoPath, repoVersion }: ActivityCalendarProps) {
@@ -57,7 +57,9 @@ function ActivityCalendar({ repoPath, repoVersion }: ActivityCalendarProps) {
     <div className="activity-calendar">
       <div className="activity-header">
         <h3 className="activity-title">Commits by day</h3>
-        {activity && <span className="activity-badge">{plural(totalCommits, 'commit')} in the last year</span>}
+        {activity && (
+          <span className="activity-badge">{plural(totalCommits, 'commit')} in the last year, all branches</span>
+        )}
         <div className="activity-header-meta">
           <div className="activity-legend">
             <span className="activity-legend-label">Less</span>

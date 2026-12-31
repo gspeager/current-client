@@ -63,7 +63,8 @@ describe('HistoryView', () => {
     const nodeOf = ({ sha }: { sha: string }) =>
       new GraphNode({ sha, lane: 0, hasChild: true, parentLanes: [0], convergingLanes: [], passThrough: [] })
     const opened = async () => {
-      await userEvent.click(screen.getByRole('button', { name: 'Save as image' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Export' }))
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Save as image…' }))
       return within(screen.getByRole('dialog', { name: 'Save as image' }))
     }
     const saved = async (dialog: ReturnType<typeof within>) => {
@@ -86,7 +87,9 @@ describe('HistoryView', () => {
     it('waits for something to save', async () => {
       vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
       renderHistory()
-      expect(screen.getByRole('button', { name: 'Save as image' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+      expect(screen.getByRole('menuitem', { name: 'Save as image…' })).toBeDisabled()
+      await userEvent.keyboard('{Escape}')
       await screen.findByRole('row', { name: /Initial commit/ })
       const said = await saved(await opened())
       expect(said).toEqual(expect.arrayContaining(['app', 'Fix login redirect', 'Initial commit']))
@@ -209,7 +212,7 @@ describe('HistoryView', () => {
       </DensityContext.Provider>,
     )
 
-    expect(await screen.findByRole('row', { name: /Initial commit/ })).toHaveStyle({ height: '28px' })
+    expect(await screen.findByRole('row', { name: /Initial commit/ })).toHaveStyle({ height: '24px' })
   })
 
   it('shows sizes in steps when they are on, asking for no merge and for each commit once', async () => {
@@ -318,7 +321,7 @@ describe('HistoryView', () => {
     const row = await screen.findByRole('row', { name: /3 uncommitted files/ })
     expect(row.querySelector('circle')).toHaveAttribute('stroke-dasharray')
     // The lane line starts at the node's rim, not its centre.
-    expect(row.querySelector('line')).toHaveAttribute('y1', String(38 / 2 + 4))
+    expect(row.querySelector('line')).toHaveAttribute('y1', String(32 / 2 + 4.5))
     expect(await within(row).findByText('Grace Hopper')).toBeInTheDocument()
     expect(within(row).getByText('GH')).toBeInTheDocument()
     expect(vi.mocked(HistoryService.ComputeGraphLayout).mock.lastCall?.[0][0]).toEqual({
@@ -352,7 +355,7 @@ describe('HistoryView', () => {
       screen
         .getAllByRole('row')
         .slice(1)
-        .map((row) => row.getAttribute('aria-label')!.replace(/, \w{7}, Ada Lovelace$/, ''))
+        .map((row) => row.getAttribute('aria-label')!.replace(/(, HEAD)?, \w{7}, Ada Lovelace, .*$/, ''))
     beforeEach(() => {
       vi.mocked(HistoryService.GetHistory).mockResolvedValue(history)
       vi.mocked(HistoryService.ComputeGraphLayout).mockImplementation(
@@ -414,13 +417,13 @@ describe('HistoryView', () => {
       scroller.scrollTop = 80
       await show(worktrees.slice(0, 3))
       expect(shownRows()).toHaveLength(5)
-      expect(scroller.scrollTop).toBe(80 + 2 * 38)
+      expect(scroller.scrollTop).toBe(80 + 2 * 32)
       await show([])
-      expect(scroller.scrollTop).toBe(80 - 38)
+      expect(scroller.scrollTop).toBe(80 - 32)
 
       // One that checks out an older commit goes from above what's on screen to below it.
       await show([worktrees[0], worktrees[1]])
-      scroller.scrollTop = 38
+      scroller.scrollTop = 32
       await show([worktrees[1], { ...worktrees[0], head: base.sha }])
       expect(shownRows()).toHaveLength(4)
       expect(scroller.scrollTop).toBe(0)
@@ -647,7 +650,11 @@ describe('HistoryView', () => {
       await panel().findByText('3 commits')
       const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
       fireEvent.contextMenu(row(/^Second/))
-      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Copy hashes'])
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Cherry-pick 3 commits',
+        'Revert 3 commits',
+        'Copy hashes',
+      ])
       await userEvent.click(screen.getByRole('menuitem', { name: 'Copy hashes' }))
       expect(writeText).toHaveBeenCalledWith([sha(3), sha(2), sha(1)].join('\n'))
 
@@ -690,7 +697,7 @@ describe('HistoryView', () => {
     expect(document.querySelector('.history-inspector')).not.toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'History' }))
-    expect(screen.getByPlaceholderText('Search commits, or author: type: since:')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search commits')).toBeInTheDocument()
   })
 
   it("counts the branch's review threads on the commit's files, as they are at that commit", async () => {
@@ -902,7 +909,7 @@ describe('HistoryView branch filter', () => {
     })
     renderHistory()
 
-    const strip = await screen.findByRole('img', { name: 'Commit activity over time' })
+    const strip = await screen.findByRole('slider', { name: 'Commit activity' })
     vi.spyOn(strip, 'getBoundingClientRect').mockReturnValue({ left: 0 } as DOMRect)
     const scroller = document.querySelector('.history-scroll') as HTMLElement
     const scrollTo = vi.fn()
@@ -913,6 +920,6 @@ describe('HistoryView branch filter', () => {
 
     await vi.waitFor(() => expect(HistoryService.GetHistory).toHaveBeenCalledWith(REPO, 450, 200, expect.anything()))
     await vi.waitFor(() => expect(scrollTo).toHaveBeenCalled())
-    expect(scrollTo.mock.lastCall?.[0].top).toBe(450 * 38)
+    expect(scrollTo.mock.lastCall?.[0].top).toBe(450 * 32)
   })
 })

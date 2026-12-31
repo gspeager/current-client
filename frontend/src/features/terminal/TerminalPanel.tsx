@@ -31,6 +31,7 @@ function TerminalPanel({ repoPath, terminals, focusRequest, theme, tasks }: Term
         <header className="terminal-panel-header">
           {tasks && (
             <SegmentedControl
+              label="Panel"
               value={view}
               onChange={(next) => {
                 terminals.setView(repoPath, next)

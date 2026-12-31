@@ -3,14 +3,15 @@
 .ci-mark {
   @include patterns.hit-target(5px);
 
-  min-width: var(--h-micro);
-  min-height: var(--h-micro);
+  min-width: var(--control-xs);
+  min-height: var(--control-xs);
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: none;
+  border-radius: var(--radius-xs);
   background: none;
   cursor: pointer;
 }
@@ -18,8 +19,8 @@
 .ci-jobs {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   min-width: 360px;
 }
 
@@ -29,15 +30,37 @@
   flex-direction: column;
 }
 
+// Fixed columns, and room for the actions on every row, so the rows line up.
 .ci-job,
 .ci-job-row {
+  --job-actions: calc(2 * var(--control-sm));
+
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) 128px 64px minmax(26px, max-content);
+  grid-template-columns: 14px 14px minmax(64px, 1fr) minmax(0, 128px) minmax(0, 64px) 56px;
   align-items: center;
-  gap: var(--space-sm);
-  min-height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
-  font: var(--ui-sm);
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding: 0 var(--space-2);
+  font: var(--body-compact);
+}
+
+.ci-job:not(.ci-job-glance, .ci-job-failed) {
+  padding-right: calc(var(--job-actions) + var(--space-2));
+}
+
+.ci-job-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: var(--job-actions);
+}
+
+.ci-job-chevron {
+  display: flex;
+  color: var(--ink-subtle);
+
+  [aria-expanded='true'] > & {
+    transform: rotate(90deg);
+  }
 }
 
 // At a glance there is no status word; the icon says it.
@@ -66,7 +89,7 @@
 }
 
 .ci-job {
-  border-bottom: var(--border-structure);
+  border-bottom: var(--border-line);
 }
 
 // A failed job is a button row with its log underneath.
@@ -84,15 +107,15 @@
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-high);
+    background: var(--hover);
   }
 }
 
 .ci-job-log {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-xs) var(--space-sm);
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-2);
 }
 
 // The log keeps its own lines; long ones scroll sideways rather than
@@ -100,37 +123,53 @@
 .ci-job-log-text {
   margin: 0;
   max-height: 50vh;
-  padding: var(--space-sm);
+  padding: var(--space-2);
   overflow: auto;
-  background: var(--surface-lowest);
-  border-radius: var(--radius);
-  color: var(--on-surface);
-  font: var(--data-sm);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--mono-sm);
   white-space: pre;
 }
 
 .ci-jobs-footer {
   display: flex;
   justify-content: flex-end;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .ci-job-log-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
+}
+
+.ci-job-name,
+.ci-job-stage {
+  @include patterns.truncate;
 }
 
 .ci-job-name {
-  @include patterns.truncate;
-  font: var(--data-sm);
+  font: var(--mono-sm);
 }
 
 .ci-job-stage,
 .ci-job-status,
 .ci-job-duration {
-  color: var(--on-surface-variant);
-  font: var(--ui-xs);
+  color: var(--ink-muted);
+  font: var(--meta-compact);
+}
+
+.ci-job-status-failed {
+  color: var(--danger);
+}
+
+.ci-job-status-success {
+  color: var(--success);
+}
+
+.ci-job-duration {
+  text-align: right;
 }
 
 .ci-jobs-hint,
@@ -139,13 +178,12 @@
 }
 
 .ci-jobs-error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .ci-jobs-button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-chip);
-  @include patterns.secondary-button;
+  gap: var(--space-1);
+  @include patterns.secondary-button-sm;
 }

@@ -45,6 +45,7 @@ function MergeChangeDialog({ repoPath, change, prefix, host, facts, onMerged, on
   }, [options])
   const title = `Merge ${prefix}${change.number}`
   const chosen = method ?? options?.methods[0] ?? 'merge'
+  const label = METHOD_LABELS[chosen] ?? 'Merge'
   const warnings = facts.filter((f) => f.level === 'warn' || f.level === 'unknown')
 
   const submit = (e: FormEvent) => {
@@ -109,7 +110,7 @@ function MergeChangeDialog({ repoPath, change, prefix, host, facts, onMerged, on
         )}
         <DialogError>{error}</DialogError>
         <DialogActions onCancel={onClose} disabled={!options || running}>
-          {running ? 'Merging…' : (METHOD_LABELS[chosen] ?? 'Merge')}
+          {running ? 'Merging…' : warnings.length === 0 ? label : `${chosen === 'merge' ? 'Merge' : label} anyway`}
         </DialogActions>
       </form>
     </Modal>

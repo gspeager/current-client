@@ -167,7 +167,7 @@
     <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#undo-last-operation">Undo last operation</a></li><li><a href="#the-reflog-panel">The Reflog panel</a></li><li><a href="#undoing-a-branch-delete">Undoing a branch delete</a></li><li><a href="#recover-discarded-work">Recover discarded work</a></li></ul></details></nav>
 <h2 id="undo-last-operation">Undo last operation</h2>
 <p><strong>Undo</strong> is in the header, under <strong>Tools</strong> in the Toolbox at the bottom of the sidebar, and in Go to anything. The header button&#39;s tooltip names what it will undo, such as &quot;Undo commit 2e37208&quot;. It reverses whatever most recently moved your branch: a commit, amend, merge, pull, rebase, reset, cherry-pick, revert, or branch switch.</p>
-<figure class="shot narrow"><a class="zoom" href="images/undo.webp" title="Open full size" aria-label="Open full size: Undo commit: main moves back one commit, its changes stay staged, same as git reset --soft."><img src="images/undo.webp" width="896" height="408" loading="lazy" alt="Undo commit: main moves back one commit, its changes stay staged, same as git reset --soft."></a><figcaption>The preview says what moves and what stays before anything is undone.</figcaption></figure><ul>
+<figure class="shot narrow"><a class="zoom" href="images/undo.webp" title="Open full size" aria-label="Open full size: Undo commit: main moves back one commit, its changes stay staged, same as git reset --soft."><img src="images/undo.webp" width="896" height="466" loading="lazy" alt="Undo commit: main moves back one commit, its changes stay staged, same as git reset --soft."></a><figcaption>The preview says what moves and what stays before anything is undone.</figcaption></figure><ul>
 <li>The confirmation says what will happen, with the equivalent Git command (for example, &quot;Same as <code>git reset --soft &lt;sha&gt;</code>&quot;).</li>
 <li>If undoing would remove a commit that&#39;s already been pushed, the confirmation is marked destructive.</li>
 <li>Undo can be undone: running it twice in a row redoes your last operation.</li>
@@ -178,7 +178,7 @@
 <figure class="shot full" style="--fx:16;--fy:1.2"><a class="zoom" href="images/reflog.webp" title="Open full size" aria-label="Open full size: The Reflog sheet: the last HEAD movements, each with the commit it moved to and when."><img src="images/reflog.webp" width="2800" height="1668" loading="lazy" alt="The Reflog sheet: the last HEAD movements, each with the commit it moved to and when."></a><figcaption>Each HEAD movement, newest first, with the commit it moved to.</figcaption></figure><h2 id="undoing-a-branch-delete">Undoing a branch delete</h2>
 <p>Deleting a branch shows its own <strong>Undo</strong> beside the delete action, which recreates the branch at its old tip. It lasts until another branch is deleted. To get a deleted branch back later, use <strong>Recover</strong>, or the Reflog panel if it was checked out.</p>
 <h2 id="recover-discarded-work">Recover discarded work</h2>
-<p>Undo takes back Git operations. <strong>Recover</strong> in the Toolbox (<strong>Recover discarded work</strong> in Go to anything) takes back uncommitted work.</p>
+<p>Undo takes back Git operations. <strong>Recover</strong>, beside the Toolbox at the bottom of the sidebar (<strong>Recover discarded work</strong> in Go to anything) takes back uncommitted work.</p>
 <p>Before a discard, checkout, stash, hard reset or undo that Current Client runs, and before it settles conflicts by rule or takes that back, it saves your tracked and untracked changes as a snapshot. Ignored files aren&#39;t included, and untracked files of 10 MB or more are left out, which the list says. Each snapshot shows its time, branch and the action that took it, with <strong>Restore</strong> for all of it or <strong>Restore one file</strong>. Restoring first saves what it overwrites, so it can be taken back too.</p>
 <p>Force-pushing, or deleting a branch whose commits nothing else reaches, keeps those commits too. Recover has <strong>Create branch</strong> to get them back.</p>
 <p>Snapshots stay on this computer. They&#39;re never pushed or shown as branches. <strong>Settings → Git → Snapshots kept</strong> sets how many each repository keeps, and they&#39;re deleted when you remove the repository from the recent list. Work done in a terminal outside the app isn&#39;t covered.</p>
@@ -193,7 +193,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

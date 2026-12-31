@@ -12,32 +12,32 @@
   flex-direction: column;
   width: 320px;
   min-height: 0;
-  padding: var(--space-md);
+  padding: var(--space-3);
   overflow-y: auto;
-  border-right: var(--border-structure);
+  border-right: var(--border-line);
 }
 
 .changed-files-browser-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-2);
 }
 
 .changed-files-browser-label {
-  @include patterns.eyebrow;
-  color: var(--outline);
+  font: var(--section-label);
+  color: var(--ink-subtle);
 }
 
 .changed-files-browser-count {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .changed-files-browser-diff {
   flex: 1;
   min-width: 0;
-  padding: var(--space-md);
+  padding: var(--space-3);
   overflow: auto;
 }
 

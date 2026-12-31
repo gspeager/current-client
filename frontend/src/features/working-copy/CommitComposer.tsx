@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import Checkbox from '../../components/forms/Checkbox'
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { GitCommitVertical, UserPlus, X } from 'lucide-react'
 import { useEventCallback } from 'usehooks-ts'
 import {
@@ -14,6 +14,7 @@ import { operationNoun } from '../../lib/conflictWords'
 import { COMMIT_TYPES, parsePrefix, withPrefix } from '../../lib/conventionalCommit'
 import { errorMessage, ignoreDecorativeFailure } from '../../lib/errors'
 import { plural } from '../../lib/plural'
+import { useChangesCommand } from '../../lib/sidebarCommands'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { useDialogs } from '../../lib/useDialogs'
 import { useDismissibleDetails } from '../../lib/useDismissibleDetails'
@@ -41,6 +42,8 @@ interface CommitComposerProps {
   // While a merge, rebase, cherry-pick or revert is in progress the composer
   // writes that operation's commit and its button continues the operation.
   conflict?: ConflictStateInfo | null
+  // Set while there are changes that could belong to an earlier commit.
+  onFixUp?: () => void
 }
 
 const SUBJECT_TARGET = 72
@@ -73,6 +76,7 @@ function CommitComposer({
   onMessageChange,
   showTypePicker = false,
   conflict = null,
+  onFixUp,
 }: CommitComposerProps) {
   const initialSplit = splitMessage(initialMessage)
   const [subject, setSubject] = useState(initialSplit.subject)
@@ -226,6 +230,17 @@ function CommitComposer({
       ? 'Commit (empty)'
       : `Commit ${plural(stagedCount, 'file')}`
 
+  const subjectInput = useRef<HTMLInputElement>(null)
+  useChangesCommand('write-message', () => subjectInput.current?.focus())
+  useChangesCommand('amend', () => {
+    if (!conflict) toggleAmend(!amend)
+    subjectInput.current?.focus()
+  })
+  useChangesCommand('commit-and-push', () => {
+    if (conflict || blockReason !== null || committing) subjectInput.current?.focus()
+    else commit(true)
+  })
+
   const onMessageKeyDown = (e: KeyboardEvent) => {
     if (matchesShortcut(e, 'mod+Enter') && blockReason === null) {
       e.preventDefault()
@@ -280,6 +295,7 @@ function CommitComposer({
           )}
           <div className="commit-composer-field">
             <input
+              ref={subjectInput}
               className="commit-composer-subject"
               value={subject}
               onChange={(e) => setMessage(e.target.value, body)}
@@ -329,9 +345,13 @@ function CommitComposer({
               </details>
             </div>
           </div>
-          <div className="commit-composer-meta" hidden={subject.length === 0}>
-            <span className="commit-composer-counter">
-              Subject
+        </>
+      )}
+      {!conflict && !needsIdentity && (
+        <div className="commit-composer-meta">
+          <Checkbox checked={amend} onChange={toggleAmend} label="Amend last commit" />
+          {!nothingToCommit && subject.length > 0 && (
+            <span className="commit-composer-counter" title={`${SUBJECT_TARGET} characters or fewer fit most tools`}>
               <span
                 className={clsx(
                   'commit-composer-counter-value',
@@ -350,8 +370,8 @@ function CommitComposer({
                 />
               </span>
             </span>
-          </div>
-        </>
+          )}
+        </div>
       )}
       {coAuthors.length > 0 && (
         <div className="commit-composer-coauthor-chips">
@@ -399,9 +419,6 @@ function CommitComposer({
           menu={
             <>
               <span className="commit-composer-menu-checkbox">
-                <Checkbox checked={amend} onChange={toggleAmend} label="Amend last commit" />
-              </span>
-              <span className="commit-composer-menu-checkbox">
                 <Checkbox checked={allowEmpty} onChange={setAllowEmpty} label="Allow empty commit" />
               </span>
               <span className="commit-composer-menu-checkbox">
@@ -415,7 +432,20 @@ function CommitComposer({
                 title={blockReason ?? undefined}
               >
                 Commit and push
+                <Kbd>{shortcutLabel('mod+shift+Enter')}</Kbd>
               </button>
+              {onFixUp && (
+                <button
+                  type="button"
+                  title="Move changes into the earlier commits they belong to"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    onFixUp()
+                  }}
+                >
+                  Fix up hunks…
+                </button>
+              )}
               <div className="split-button-menu-divider" />
               <button
                 type="button"

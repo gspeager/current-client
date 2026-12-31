@@ -3,32 +3,37 @@
 .branch-switcher {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  font: var(--ui-sm);
-  color: var(--on-surface);
+  gap: var(--space-3);
+  font: var(--body-compact);
+  color: var(--ink);
 }
 
 .branch-switcher-filter {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-field);
-  padding: 0 var(--space-sm);
+  gap: var(--space-1);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--outline);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--ink-subtle);
+
+  &:focus-within {
+    border-color: var(--focus);
+    box-shadow: var(--focus-ring);
+  }
 
   input {
     flex: 1;
     min-width: 0;
     background: none;
     border: none;
-    color: var(--on-surface);
-    font: var(--ui-md);
+    color: var(--ink);
+    font: var(--body-compact);
 
-    &:focus {
+    &:focus-visible {
       outline: none;
     }
   }
@@ -41,7 +46,7 @@
 .branch-switcher-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .branch-switcher-section-header {
@@ -51,98 +56,82 @@
 }
 
 .branch-switcher-label {
-  @include patterns.eyebrow;
-  color: var(--outline);
+  font: var(--section-label);
+  color: var(--ink-subtle);
 }
 
 .branch-switcher-count {
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
 .branch-switcher-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   width: 100%;
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .branch-switcher-row-current {
   cursor: default;
   @include patterns.selected-row;
-
-  &:hover {
-    background: var(--surface-container);
-  }
 }
 
 .branch-switcher-meta {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-2);
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--outline);
-  font: var(--data-sm);
+  color: var(--ink-subtle);
+  font: var(--mono-sm);
 }
 
-.branch-switcher-ahead {
-  color: var(--tertiary);
-}
-
-.branch-switcher-behind {
-  color: var(--warning);
-}
-
+.branch-switcher-ahead,
+.branch-switcher-behind,
 .branch-switcher-dirty {
   color: var(--warning);
 }
 
 .branch-switcher-time {
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .branch-switcher-remote-icon {
   flex-shrink: 0;
-  color: var(--outline);
+  color: var(--ink-subtle);
 }
 
 .branch-switcher-remote-name {
   flex: 1;
   min-width: 0;
   @include patterns.truncate;
-  color: var(--on-surface-variant);
-  font: var(--data-md);
+  color: var(--ink-muted);
+  font: var(--mono);
 }
 
 .branch-switcher-footer {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   flex-shrink: 0;
 
   button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-xs);
-    height: var(--h-action);
+    gap: var(--space-1);
     @include patterns.secondary-button;
-
-    &:hover {
-      background: var(--surface-container);
-      color: var(--on-surface);
-    }
   }
 
   button:first-child {

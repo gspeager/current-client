@@ -1,11 +1,11 @@
 @use '../../styles/patterns';
 
 .commit-composer {
-  padding-top: var(--space-md);
-  border-top: var(--border-structure);
+  padding-top: var(--space-3);
+  border-top: var(--border-line);
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-2);
 }
 
 .commit-composer-header[hidden] {
@@ -19,13 +19,13 @@
 }
 
 .commit-composer-label {
-  @include patterns.eyebrow;
-  color: var(--outline);
+  font: var(--section-label);
+  color: var(--ink-subtle);
 }
 
 .commit-composer-type {
   display: flex;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .commit-composer-type-select,
@@ -34,13 +34,13 @@
 
   &:focus {
     outline: none;
-    border-color: var(--primary);
+    border-color: var(--focus);
     box-shadow: var(--focus-ring);
   }
 }
 
 .commit-composer-type-select {
-  font: var(--ui-sm);
+  font: var(--body-compact);
 }
 
 .commit-composer-type-scope {
@@ -55,24 +55,24 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
 
   &:focus-within {
-    border-color: var(--primary);
+    border-color: var(--focus);
     box-shadow: var(--focus-ring);
   }
 }
 
 .commit-composer-subject {
-  height: var(--h-action);
-  padding: 0 var(--space-sm);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
   background: none;
   border: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--outline-variant) 40%, transparent);
-  color: var(--on-surface);
-  font: var(--title-md);
-  font-weight: 600;
+  // Not a border: every field's is the strong one.
+  box-shadow: inset 0 -1px 0 0 var(--line);
+  color: var(--ink);
+  font: var(--body-compact-strong);
 
   &:focus {
     outline: none;
@@ -81,11 +81,11 @@
 
 .commit-composer-body {
   resize: vertical;
-  padding: var(--space-xs) var(--space-sm) var(--space-sm);
+  padding: var(--space-1) var(--space-2) var(--space-2);
   background: none;
   border: none;
-  color: var(--outline);
-  font: var(--title-md);
+  color: var(--ink);
+  font: var(--body-compact);
   width: 100%;
 
   &:focus {
@@ -101,21 +101,22 @@
 .commit-composer-meta {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .commit-composer-counter {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  color: var(--outline);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .commit-composer-coauthors {
   position: absolute;
-  right: var(--space-xs);
-  bottom: var(--space-xs);
+  right: var(--space-1);
+  bottom: var(--space-1);
 
   > summary {
     list-style: none;
@@ -133,17 +134,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--h-chip);
-  height: var(--h-chip);
+  width: var(--control-sm);
+  height: var(--control-sm);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  color: var(--on-surface-variant);
+  border: var(--border-line);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
-    color: var(--on-surface);
+    background: var(--surface-sunken);
+    color: var(--ink);
   }
 }
 
@@ -156,11 +157,11 @@
   justify-content: center;
   min-width: 14px;
   height: 14px;
-  padding: 0 var(--space-2xs);
-  background: var(--primary);
-  border-radius: var(--radius-full);
-  color: var(--on-primary-container);
-  font: var(--kbd);
+  padding: 0 var(--space-half);
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+  color: var(--on-accent);
+  font: var(--mono-xs);
 }
 
 .commit-composer-coauthors-menu {
@@ -168,58 +169,58 @@
 
   position: absolute;
   right: 0;
-  bottom: calc(100% + var(--space-xs));
+  bottom: calc(100% + var(--space-1));
   z-index: var(--z-menu);
   min-width: 200px;
-  padding: var(--space-xs);
+  padding: var(--space-1);
   background: var(--surface);
-  border: var(--border-structure);
-  border-radius: var(--radius);
-  box-shadow: var(--elev-modal);
+  border: var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }
 
 .commit-composer-coauthors-option {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-xs);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  gap: var(--space-1);
+  height: var(--control-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: var(--body-compact);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 }
 
 .commit-composer-coauthors-empty {
   margin: 0;
-  padding: var(--space-xs) var(--space-sm);
-  color: var(--outline);
-  font: var(--ui-xs);
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-subtle);
+  font: var(--meta-compact);
 }
 
 .commit-composer-coauthor-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-xs);
+  gap: var(--space-1);
 }
 
 .commit-composer-coauthor-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-micro);
-  padding: 0 var(--space-xs);
-  background: var(--surface-container);
-  border-radius: var(--radius-full);
-  color: var(--on-surface);
-  font: var(--ui-xs);
+  gap: var(--space-1);
+  height: var(--control-xs);
+  padding: 0 var(--space-1);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: var(--meta-compact);
 
   button {
     @include patterns.eased;
@@ -229,32 +230,32 @@
     justify-content: center;
     background: none;
     border: none;
-    color: var(--outline);
+    color: var(--ink-subtle);
     cursor: pointer;
 
     &:hover {
-      color: var(--error);
+      color: var(--danger);
     }
   }
 }
 
 .commit-composer-counter-value {
-  color: var(--on-surface-variant);
+  color: var(--ink-muted);
 }
 
 .commit-composer-counter-bar {
   display: inline-block;
   width: 60px;
   height: 3px;
-  border-radius: var(--radius-full);
-  background: var(--surface-highest);
+  border-radius: var(--radius-pill);
+  background: var(--line);
   overflow: hidden;
 }
 
 .commit-composer-counter-fill {
   display: block;
   height: 100%;
-  background: var(--tertiary);
+  background: var(--success);
 }
 
 .commit-composer-menu-checkbox {
@@ -262,16 +263,16 @@
 
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
-  height: var(--h-row-tree);
-  padding: 0 var(--space-sm);
-  border-radius: var(--radius-xs);
-  color: var(--on-surface);
-  font: var(--ui-sm);
+  gap: var(--space-1);
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: var(--body-compact);
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-container);
+    background: var(--hover);
   }
 
   &:active {
@@ -289,17 +290,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-xs);
+  gap: var(--space-1);
   width: 100%;
-  height: var(--h-action);
+  height: var(--control-md);
 }
 
 // A short window gives the file list the room until the message is being written.
 @media (max-height: 700px) {
   .commit-composer:not(:focus-within) {
     .commit-composer-body {
-      height: var(--h-row-table);
-      min-height: var(--h-row-table);
+      height: var(--row-file);
+      min-height: var(--row-file);
     }
 
     .commit-composer-meta {

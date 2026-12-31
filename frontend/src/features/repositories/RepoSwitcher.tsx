@@ -54,7 +54,7 @@ function RepoSwitcher({ repo, defaultLocation = '', onOpenSettings, centered = f
               />
             )}
             <button type="button" className="repo-switcher-primary" onClick={repo.openRepository}>
-              Browse…
+              Open a repository…
             </button>
           </div>
           <RecentRepoGrid repo={repo} query={query} />

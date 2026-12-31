@@ -9,7 +9,7 @@ describe('ChangeStateLabel', () => {
     ['closed', 'Closed', 'lucide-git-pull-request-closed'],
   ])('gives %s its name in sentence case and its own icon', (state, name, icon) => {
     const { container } = render(<ChangeStateLabel state={state} />)
-    expect(screen.getByText(name)).toHaveClass(`host-change-state-${state}`)
+    expect(screen.getByText(name)).toHaveClass(`change-state-${state}`)
     expect(container.querySelector(`.${icon}`)).toBeInTheDocument()
   })
 

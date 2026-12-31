@@ -1,29 +1,30 @@
-// design-system.md §5.
+// Linen's sizes. What it doesn't name is marked as this app's own.
 .current-client {
-  // §5.1 4px base scale, and half a unit for the tightest gaps
-  --space-2xs: 2px;
-  --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 12px;
-  --space-lg: 16px;
-  --space-xl: 24px;
+  // 4px base scale
+  --space-half: 2px; // The app's own, for the tightest gaps
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
 
-  // §5.2 Control heights — seven, fixed. Don't add an eighth.
-  --h-micro: 20px; // Hunk actions, inline chips
-  --h-chip: 22px; // Segmented options, header icon buttons
-  --h-row-tree: 26px; // Branch/tree rows, status bar
-  --h-row-table: 28px; // File rows, commit-detail rows, hunk headers
-  --h-field: 30px; // Inputs, filter dropdowns
-  --h-action: 32px; // Primary actions
-  --h-commit-row: 38px; // History rows, toolbars — CommitGraph.rowHeight must match
+  // Controls
+  --control-xs: 24px; // The app's own: buttons inside a row, and tab closes
+  --control-sm: 28px;
+  --control-md: 32px;
+  --control-xl: 44px;
 
-  // Chrome and two-line rows, not controls.
-  --h-title-bar: 44px;
-  --h-row-double: 44px; // Two-line rows, card headers, the overview strip
-  --h-repo-tab-bar: 40px;
-  --h-tab-bar: 34px;
-  --h-status-bar: 26px;
+  // Rows. lib/density.ts must match.
+  --row-commit: 32px;
+  --row-file: 30px;
+  --row-file-compact: 26px;
 
-  // §5.3 Panes: defaults only; panes are user-resizable.
+  // Chrome
+  --title-bar: 48px;
+  --tab-bar: 38px;
+  --status-bar: 28px;
+
+  // Panes: defaults only; panes are user-resizable.
   --palette-width: 640px;
+  --pane-inspector: 480px;
 }

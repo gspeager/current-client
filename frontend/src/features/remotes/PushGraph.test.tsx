@@ -55,14 +55,14 @@ describe('PushGraph', () => {
     ])
     expect(container.querySelectorAll('.commit-graph')).toHaveLength(4)
     expect(within(rows[0]).getByText('feature')).toBeInTheDocument()
-    expect(rows[0].querySelector('circle[style*="--primary"]')).not.toBeNull()
+    expect(rows[0].querySelector('circle[style*="--accent-mark"]')).not.toBeNull()
     expect(within(rows[0]).getByText('ada@laptop.example')).toHaveClass('push-graph-other-email')
     expect(rows[1]).toHaveTextContent('Secret')
-    expect(within(rows[2]).getByText('origin/feature')).toBeInTheDocument()
+    expect(within(rows[2]).getByTitle('origin/feature')).toHaveStyle({ '--lane': 'var(--accent-mark)' })
     expect(rows[2]).toHaveTextContent('Replaced')
-    expect(rows[2].querySelector('circle[stroke-dasharray]')?.getAttribute('style')).not.toContain('--primary')
+    expect(rows[2].querySelector('circle[stroke-dasharray]')?.getAttribute('style')).toContain('--accent-mark')
     expect(rows[3].querySelectorAll('path')).toHaveLength(1)
-    expect(rows[3]).toHaveTextContent('On remote')
+    expect(rows[3]).toHaveTextContent('Already on remote')
   })
 
   it('rings HEAD where nothing is sent, and notes sent commits past the list', () => {

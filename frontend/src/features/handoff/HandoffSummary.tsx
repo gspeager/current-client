@@ -1,8 +1,7 @@
 import clsx from 'clsx'
 import { useMemo, type ReactNode } from 'react'
-import { ChevronRight, CircleCheck, TriangleAlert } from 'lucide-react'
+import { ChevronRight, CircleCheck, CircleX, TriangleAlert } from 'lucide-react'
 import {
-  ExploreService,
   ReadThroughInfo,
   ReadThroughService,
   TaskService,
@@ -18,14 +17,12 @@ import { RISK_RULES } from '../../lib/riskRules'
 import { shortSha } from '../../lib/text'
 import { useAsyncData } from '../../lib/useAsyncData'
 import { movedText } from '../diff/moves'
-import { folderAreas, slotFinder } from '../explore/folderAreas'
 import { STATE_LABEL, summarizeResults } from '../tasks/taskResult'
 import type { HandoffScope, HandoffTabView } from './HandoffView'
 
 const MOST_FOLDERS = 7
 
 interface HandoffSummaryProps {
-  repoPath: string
   info: ReadThroughInfo
   scope: HandoffScope
   standing: ReadThroughStanding | null
@@ -37,7 +34,7 @@ interface HandoffSummaryProps {
 
 // Where the change stands: a line that sums it up, where it changed and how it was
 // built, drawn from the change, and the checks beside them.
-function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, onUncommitted }: HandoffSummaryProps) {
+function HandoffSummary({ info, scope, standing, uncommitted, onView, onUncommitted }: HandoffSummaryProps) {
   // Read again only when what's compared changes, not on every reload of the same change.
   const at = `${info.key}:${info.target}:${info.base}:${info.head}:${info.files.map((f) => f.newBlob).join()}`
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a new info counts only when at changes
@@ -75,9 +72,6 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
     keep,
   )
   const { data: board } = useAsyncData(() => WorktreeService.Board(range.path).catch(() => null), [range], keep)
-  // The code map's folders, so a folder has the color it has in Map.
-  const { data: code } = useAsyncData(() => ExploreService.Files(repoPath, 'HEAD').catch(() => null), [repoPath], keep)
-  const slotOf = useMemo(() => slotFinder(folderAreas((code ?? []).filter((f) => f.kind !== 'lockfile'))), [code])
 
   const listed = info.files.filter((f) => !f.gone)
   const read = listed.filter((f) => f.read).length
@@ -97,7 +91,8 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
             {standing && merging && (
               <>
                 {' · '}
-                {plural(standing.ahead, 'commit')} ahead, {standing.behind} behind {info.target}
+                {plural(standing.ahead, 'commit')} ahead, {standing.behind} behind{' '}
+                <span className="handoff-data">{info.target}</span>
               </>
             )}
             {scope === 'uncommitted' && ' · since the last commit'}
@@ -106,7 +101,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
         </div>
         <button type="button" className="handoff-reading" onClick={() => onView('files')}>
           <span className="handoff-reading-label">
-            {read} of {listed.length} read{again > 0 && ` · ${again} changed again`}
+            {read} of {plural(listed.length, 'file')} read{again > 0 && ` · ${again} changed again`}
           </span>
           <span className="handoff-meter" aria-hidden="true">
             <span style={{ width: `${listed.length ? Math.round((read / listed.length) * 100) : 0}%` }} />
@@ -118,7 +113,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
         <div className="handoff-dashboard-main">
           {shape && shape.areas.length > 0 && (
             <Panel title="Where it changed" onOpen={() => onView('structure')} open="Structure">
-              <Folders areas={shape.areas} slotOf={slotOf} readPaths={readPaths} />
+              <Folders areas={shape.areas} readPaths={readPaths} />
               {shape.readFirst.length > 0 && (
                 <p className="handoff-panel-note">
                   Read <span className="handoff-data">{shape.readFirst[0].path}</span> first
@@ -130,7 +125,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
             <Panel title="How it was built" onOpen={() => onView('files')} open="Files">
               <Commits commits={rework.commits} />
               <p className="handoff-panel-note">
-                {plural(rework.commits.length, 'commit')}
+                Lines written in each of {plural(rework.commits.length, 'commit')}, oldest first
                 {rework.rewritten > 0 &&
                   ` · ${plural(rework.rewritten, 'line')} rewritten along the way, ${Math.round((rework.rewritten / rework.written) * 100)}% of what was written`}
                 {rework.capped && ' · the newest read'}
@@ -159,6 +154,7 @@ function HandoffSummary({ repoPath, info, scope, standing, uncommitted, onView, 
               <Check
                 label="Other branches"
                 value={`Conflicts with ${conflicts.branches.length}`}
+                attention
                 detail={conflicts.branches.map((b) => b.branch).join(', ')}
                 onOpen={() => onView('conflicts')}
               />
@@ -198,17 +194,8 @@ function Panel({ title, onOpen, open, children }: PanelProps) {
   )
 }
 
-// A row a folder, in its code map color, with a bar for its lines and how many of
-// its files are read.
-function Folders({
-  areas,
-  slotOf,
-  readPaths,
-}: {
-  areas: ChangeArea[]
-  slotOf: (path: string) => number
-  readPaths: Set<string>
-}) {
+// A row a folder, with a bar for its lines and how many of its files are read.
+function Folders({ areas, readPaths }: { areas: ChangeArea[]; readPaths: Set<string> }) {
   const ranked = [...areas].sort((a, b) => b.added + b.removed - (a.added + a.removed))
   const shown = ranked.slice(0, MOST_FOLDERS)
   const most = Math.max(1, ...shown.map((a) => a.added + a.removed))
@@ -216,20 +203,16 @@ function Folders({
   return (
     <ul className="handoff-folders">
       {shown.map((area) => {
-        const slot = slotOf(area.files[0] ?? `${area.path}/`)
         const lines = area.added + area.removed
         return (
           <li key={area.path}>
             <PathText path={area.path || 'Top folder'} className="handoff-folder-name" />
             <span className="handoff-folder-bar" aria-hidden="true">
-              <span
-                className={`handoff-folder-fill handoff-folder-${slot || 'other'}`}
-                style={{ width: `${Math.max(2, (lines / most) * 100)}%` }}
-              />
+              <span className="handoff-folder-fill" style={{ width: `${Math.max(2, (lines / most) * 100)}%` }} />
             </span>
             <span className="handoff-folder-lines">
-              <span className="handoff-added">+{area.added}</span>{' '}
-              <span className="handoff-removed">−{area.removed}</span>
+              {area.added > 0 && <span className="handoff-added">+{area.added}</span>}{' '}
+              {area.removed > 0 && <span className="handoff-removed">−{area.removed}</span>}
             </span>
             <span className="handoff-folder-read">
               {area.files.filter((path) => readPaths.has(path)).length}/{area.files.length} read
@@ -270,12 +253,14 @@ interface CheckProps {
   value: string
   detail?: string
   attention?: boolean
+  // Something is wrong now, rather than likely to be later.
+  failed?: boolean
   ok?: boolean
   onOpen?: () => void
 }
 
-function Check({ label, value, detail, attention = false, ok = false, onOpen }: CheckProps) {
-  const Icon = attention ? TriangleAlert : ok ? CircleCheck : null
+function Check({ label, value, detail, attention = false, failed = false, ok = false, onOpen }: CheckProps) {
+  const Icon = failed ? CircleX : attention ? TriangleAlert : ok ? CircleCheck : null
   const content = (
     <>
       <span className="handoff-check-label">{label}</span>
@@ -287,7 +272,10 @@ function Check({ label, value, detail, attention = false, ok = false, onOpen }: 
       {onOpen && <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" className="handoff-check-go" />}
     </>
   )
-  const className = clsx('handoff-check', attention && 'handoff-check-attention')
+  const className = clsx(
+    'handoff-check',
+    failed ? 'handoff-check-failed' : attention ? 'handoff-check-attention' : ok && 'handoff-check-ok',
+  )
   return (
     <li>
       {onOpen ? (
@@ -321,7 +309,7 @@ function TaskCheck({
           return `${task.name} ${result.passed ? 'passed' : 'failed'}${state}`
         })
         .join(' · ')}
-      attention={ran.some((task) => !results[task.id]!.passed)}
+      failed={ran.some((task) => !results[task.id]!.passed)}
       ok={value === 'Passed'}
     />
   )
@@ -342,13 +330,13 @@ function SecondLookCheck({
   })).filter(({ count }) => count > 0)
   const total = counts.reduce((sum, { count }) => sum + count, 0)
   return total === 0 ? (
-    <Check label="Second look" value="Nothing flagged" ok />
+    <Check label="Worth a second look" value="Nothing flagged" ok />
   ) : (
     <Check
-      label="Second look"
-      value={plural(total, 'thing')}
-      detail={counts.map(({ label, count }) => `${label} ${count}`).join(' · ')}
-      attention={findings.some((f) => f.rule === 'secret')}
+      label="Worth a second look"
+      value={`${plural(total, 'place')} to check`}
+      detail={counts.map(({ label, count }) => `${label}: ${count}`).join(' · ')}
+      failed={findings.some((f) => f.rule === 'secret')}
       onOpen={onOpen}
     />
   )
@@ -363,9 +351,12 @@ function WorktreeCheck({ board, path, onOpen }: { board: BoardInfo; path: string
   return (
     <Check
       label="Worktrees"
-      value={`${count} in flight`}
-      detail={colliding > 0 ? `${colliding} colliding with this one` : 'None collide with this one'}
+      value={
+        colliding > 0 ? `${colliding} ${colliding === 1 ? 'changes' : 'change'} the same files` : 'No files in common'
+      }
+      detail={`${plural(count, 'other worktree')} with work in progress`}
       attention={colliding > 0}
+      ok={colliding === 0}
       onOpen={onOpen}
     />
   )

@@ -1,41 +1,59 @@
 @use '../../styles/patterns';
 
-// Tags and other refs are neutral 3px squares; branches are tinted pills with
-// the same lane dot the sidebar uses.
+// Tags are outlined and squarer than branches, which are pills: local ones raised, with
+// the lane dot the sidebar uses, remote ones only outlined, and HEAD's in the accent.
 .ref-badge {
-  display: inline-block;
-  padding: 1px var(--space-xs);
-  background: var(--surface-high);
-  border-radius: var(--radius-sm);
-  color: var(--on-surface-variant);
-  font: var(--data-sm);
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  color: var(--ink-muted);
+  font: var(--mono-sm);
+  line-height: 20px;
   white-space: nowrap;
 }
 
 .ref-badge-pill {
-  padding: 1px var(--space-sm) 1px var(--space-xs);
-  background: color-mix(in srgb, var(--lane) 14%, transparent);
-  border-radius: var(--radius-full);
-  color: var(--on-surface);
+  background: var(--surface-raised);
+  border-color: var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+}
+
+.ref-badge-remote {
+  background: none;
+  color: var(--ink-muted);
+}
+
+.ref-badge-current {
+  background: var(--accent-soft);
+  border-color: var(--accent-mark);
+  color: var(--accent-text);
 }
 
 .ref-badge-dot {
-  display: inline-block;
+  flex-shrink: 0;
   @include patterns.dot;
-  margin-right: var(--space-xs);
+  margin-right: var(--space-1);
   background: var(--lane);
-  vertical-align: 1px;
 }
 
 .ref-badge-tag-icon {
-  margin-right: var(--space-2xs);
-  vertical-align: -1.5px;
+  flex-shrink: 0;
+  margin-right: var(--space-half);
+}
+
+// The name gives way, never the mark that says it's on the remote too.
+.ref-badge-name {
+  min-width: 0;
+  @include patterns.truncate;
 }
 
 .ref-badge-upstream {
   flex-shrink: 0;
-  margin-left: var(--space-2xs);
-  vertical-align: -1px;
+  margin-left: var(--space-half);
 }
 
 .ref-badge-clickable {
@@ -43,11 +61,11 @@
 }
 
 .ref-badge-active {
-  box-shadow: 0 0 0 1.5px var(--on-surface);
+  border-color: var(--ink);
 }
 
 .ref-badge-with-change {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-half);
 }

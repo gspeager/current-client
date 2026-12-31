@@ -187,8 +187,8 @@ describe('ChangesView staging', () => {
       await screen.findByRole('checkbox', { name: 'Unstage b.ts' })
       const top = (row: Element) => Number(/translateY\((\d+)px\)/.exec((row as HTMLElement).style.transform)![1])
       const tops = [...document.querySelectorAll('.changes-section-header, .file-row')].map(top)
-      // Two headers of 20 px and three files of 28 px, in the new order.
-      expect(tops).toEqual([0, 20, 48, 76, 96])
+      // Two headers of 24 px and three files of 34 px, in the new order.
+      expect(tops).toEqual([0, 24, 54, 84, 108])
     })
 
     it('waits for a slow status to show the row', async () => {
@@ -756,7 +756,7 @@ describe('ChangesView file groups', () => {
 describe('ChangesView conflicts', () => {
   const conflictedFile = () => file('src/app.ts', { indexStatus: 'U', worktreeStatus: 'U', conflicted: true })
 
-  it('groups files as Conflicted and Resolved during a merge, with Mark resolved beside the Keep actions', async () => {
+  it('groups files as Conflicted and Resolved during a merge, with Mark resolved beside the whole-file actions', async () => {
     vi.mocked(ConflictService.GetConflictSides).mockResolvedValue({ ours: 'main', theirs: 'feature' })
     const workingTree = workingTreeFor([
       conflictedFile(),
@@ -901,11 +901,12 @@ describe('ChangesView conflicts', () => {
     vi.mocked(ConflictService.KeepSide).mockResolvedValue()
     const workingTree = renderChanges([conflictedFile()])
 
-    await userEvent.click(await screen.findByRole('button', { name: "Keep feature-x's version" }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Use one side' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Use feature-x for the whole file' }))
     const dialog = await screen.findByRole('alertdialog')
-    expect(dialog).toHaveTextContent("Keep feature-x's version")
+    expect(dialog).toHaveTextContent('Use feature-x for the whole file')
     expect(dialog).toHaveTextContent('Resolve src/app.ts this way? Changes to it from main are discarded.')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Resolve' }))
 
     expect(ConflictService.KeepSide).toHaveBeenCalledWith(REPO, 'src/app.ts', 'theirs')
     await vi.waitFor(() => expect(workingTree.loadStatus).toHaveBeenCalled())
@@ -913,6 +914,7 @@ describe('ChangesView conflicts', () => {
 
   it('offers to keep a file deleted when one side deleted it', async () => {
     sides()
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({ version: 'v1', parts: [], whole: true })
     renderChanges([file('src/app.ts', { indexStatus: 'D', worktreeStatus: 'U', conflicted: true })])
 
     await userEvent.click(await screen.findByRole('button', { name: 'Keep it deleted, as in main' }))
@@ -920,15 +922,16 @@ describe('ChangesView conflicts', () => {
     expect(dialog).toHaveTextContent('Keep it deleted, as in main')
     expect(dialog).toHaveTextContent('Resolve src/app.ts this way? Changes to it from feature-x are discarded.')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
-    expect(screen.getByRole('button', { name: "Keep feature-x's version" })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use feature-x for the whole file' })).toBeInTheDocument()
   })
 
   it('offers to remove a file that only the other side added', async () => {
     sides()
+    vi.mocked(ConflictService.GetConflictFile).mockResolvedValue({ version: 'v1', parts: [], whole: true })
     renderChanges([file('src/app.ts', { indexStatus: 'A', worktreeStatus: 'U', conflicted: true })])
 
     expect(await screen.findByRole('button', { name: 'Remove it, as in feature-x' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: "Keep main's version" })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use main for the whole file' })).toBeInTheDocument()
   })
 
   it('opens the file in the editor at its first conflict marker', async () => {

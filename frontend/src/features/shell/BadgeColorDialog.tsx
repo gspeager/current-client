@@ -4,25 +4,13 @@ import Modal from '../../components/chrome/Modal'
 import ColorInput from '../../components/forms/ColorInput'
 import IdentityBadge from '../../components/git/IdentityBadge'
 import { resetBadgeColor, setBadgeColor } from '../../lib/identities'
+import { PERSON_COLORS, personColors } from '../../lib/personColor'
 import { useAction } from '../../lib/useAction'
 import '../../components/chrome/dialog.scss'
 import './BadgeColorDialog.scss'
 
-// core/identity's DefaultColor at every 30 degrees of hue, so all are readable under the initials.
-const SWATCHES = [
-  ['Red', '#dc7474'],
-  ['Orange', '#dca874'],
-  ['Yellow', '#dcdc74'],
-  ['Lime', '#a8dc74'],
-  ['Green', '#74dc74'],
-  ['Mint', '#74dca8'],
-  ['Cyan', '#74dcdc'],
-  ['Sky', '#74a8dc'],
-  ['Blue', '#7474dc'],
-  ['Purple', '#a874dc'],
-  ['Magenta', '#dc74dc'],
-  ['Pink', '#dc74a8'],
-]
+// In the order of PERSON_COLORS.
+const SWATCH_NAMES = ['Teal', 'Mauve', 'Blue', 'Amber', 'Violet', 'Olive', 'Sky']
 
 interface BadgeColorDialogProps {
   user: CurrentUserInfo
@@ -41,15 +29,15 @@ function BadgeColorDialog({ user, onClose }: BadgeColorDialogProps) {
           <span className="badge-color-email">{user.email || user.name}</span>
         </div>
         <div className="badge-color-swatches" role="group" aria-label="Colors">
-          {SWATCHES.map(([name, color]) => (
+          {PERSON_COLORS.map((color, i) => (
             <button
               key={color}
               type="button"
               className="badge-color-swatch"
-              aria-label={name}
-              title={name}
+              aria-label={SWATCH_NAMES[i]}
+              title={SWATCH_NAMES[i]}
               aria-pressed={user.color === color}
-              style={{ background: color }}
+              style={{ background: personColors(color).fill }}
               onClick={() => choose(color)}
             />
           ))}

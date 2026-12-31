@@ -67,14 +67,14 @@ describe('CIMark', () => {
     )
     const jobs = await screen.findByRole('list', { name: 'Jobs' })
     for (const status of statuses) {
-      expect(screen.getByRole('button', { name: ciLabel(status) }).querySelector('svg')).toHaveClass(
+      expect(screen.getByRole('button', { name: ciLabel(status) }).querySelector('.ci-icon')).toHaveClass(
         `lucide-${icons[status]}`,
         `ci-icon-${status}`,
       )
-      expect(screen.getByRole('button', { name: `#1 · open · ${ciLabel(status)}` }).querySelector('svg')).toHaveClass(
-        `lucide-${icons[status]}`,
-      )
-      expect(within(jobs).getByText(`job-${status}`).parentElement!.querySelector('svg')).toHaveClass(
+      expect(
+        screen.getByRole('button', { name: `#1 · open · ${ciLabel(status)}` }).querySelector('.ci-icon'),
+      ).toHaveClass(`lucide-${icons[status]}`)
+      expect(within(jobs).getByText(`job-${status}`).parentElement!.querySelector('.ci-icon')).toHaveClass(
         `lucide-${icons[status]}`,
       )
     }

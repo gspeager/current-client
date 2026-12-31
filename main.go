@@ -58,7 +58,7 @@ func main() {
 			Backdrop:                application.MacBackdropTranslucent,
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
-		BackgroundColour: application.NewRGB(10, 14, 22), // design-system.md --surface-lowest (#0a0e16)
+		BackgroundColour: application.NewRGB(15, 16, 19), // --surface-sunken (#0f1013)
 		Windows:          application.WindowsWindow{Theme: app.TitleBarTheme()},
 		URL:              "/",
 	})

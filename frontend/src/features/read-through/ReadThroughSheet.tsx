@@ -317,6 +317,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               {!!info?.marked && (
                 <div className="read-through-modes">
                   <SegmentedControl
+                    label="What to read"
                     value={mode}
                     onChange={showMode}
                     options={[
@@ -328,7 +329,7 @@ function ReadThroughSheet({ repoPath, opening, refreshKey, onNotesChanged, onClo
               )}
               <span className="read-through-progress" role="status">
                 {whole.length > 0 && progress}
-                {againCount > 0 && ` · ${againCount} changed again`}
+                {againCount > 0 && ` · ${againCount} changed`}
               </span>
               <button
                 type="button"
@@ -563,8 +564,9 @@ function Headline({ info, files }: { info: ReadThroughInfo; files: ReadThroughFi
   return (
     <p className="read-through-headline">
       <span className="read-through-headline-data">
-        {plural(files.length, 'file')} · +{sum((f) => f.added).toLocaleString()} -
-        {sum((f) => f.removed).toLocaleString()}
+        {plural(files.length, 'file')} ·{' '}
+        <span className="diff-stat-added">+{sum((f) => f.added).toLocaleString()}</span>{' '}
+        <span className="diff-stat-removed">−{sum((f) => f.removed).toLocaleString()}</span>
       </span>
       {totals.length > 0 && ` · ${totals.map(({ label, files }) => `${label} ${files}`).join(' · ')}`}
       {info.skipped > 0 && ` · ${plural(info.skipped, 'large untracked file')} left out`}

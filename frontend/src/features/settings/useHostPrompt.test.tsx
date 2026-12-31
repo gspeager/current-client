@@ -30,7 +30,7 @@ describe('useHostPrompt', () => {
     expect(confirm).toHaveBeenCalledWith({
       title: 'Turn on GitLab integration?',
       message:
-        'Turns on GitLab integration for gitlab.internal.example. Current Client calls its API only when merge requests are opened or refreshed. Nothing is sent until then.',
+        'Turns on GitLab integration for gitlab.internal.example. While it is on, Current Client calls its API when you fetch or refresh, and for the merge requests, issues and CI results on screen. Settings → Network lists every request.',
       confirmLabel: 'Enable',
       cancelLabel: 'Not now',
     })
@@ -49,7 +49,7 @@ describe('useHostPrompt', () => {
       expect(confirm).toHaveBeenCalledWith(
         expect.objectContaining({
           message:
-            'Turns on GitHub integration for github.com. Current Client calls its API only when pull requests are opened or refreshed. Nothing is sent until then.',
+            'Turns on GitHub integration for github.com. While it is on, Current Client calls its API when you fetch or refresh, and for the pull requests, issues and CI results on screen. Settings → Network lists every request.',
         }),
       ),
     )

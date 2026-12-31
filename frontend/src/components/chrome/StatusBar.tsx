@@ -1,8 +1,17 @@
 import { operationNoun } from '../../lib/conflictWords'
-import { BookOpen, CloudOff, Keyboard, SquareTerminal, Undo2 } from 'lucide-react'
+import {
+  BookOpen,
+  CircleCheck,
+  CloudOff,
+  Keyboard,
+  Plug,
+  SquareTerminal,
+  TriangleAlert,
+  Undo2,
+  Unplug,
+} from 'lucide-react'
 import { System } from '@wailsio/runtime'
 import { PlatformService, type HostStatusInfo } from '@current-client-bindings/app'
-import WaveMark from './WaveMark'
 import type { ActionResult } from '../../lib/actionResult'
 import { baseName, tildePath } from '../../lib/paths'
 import { relativeTime } from '../../lib/relativeTime'
@@ -23,12 +32,18 @@ interface StatusBarProps {
   onUndo?: () => void
   repoPath: string
   repoVersion: number
+  // Where the view itself shows how much is read, of a branch that may be another.
+  hideReading?: boolean
   // Changes with the working tree and when a Read through closes.
   readingKey?: unknown
   gitVersion: string | null
+  // False in a build without host integration.
+  integrations?: boolean
   integration?: HostIndicator | null
   lastFetchedAt?: Date | null
   offline?: boolean
+  // Why the organization's policy file can't be read, or "".
+  policyError?: string
   onOpenSettings?: (section: string) => void
   onToggleTerminal?: () => void
   onOpenShortcuts?: () => void
@@ -42,11 +57,14 @@ function StatusBar({
   onOpenShortcuts,
   repoPath,
   repoVersion,
+  hideReading = false,
   readingKey,
   gitVersion,
+  integrations = false,
   integration = null,
   lastFetchedAt = null,
   offline = false,
+  policyError = '',
   onOpenSettings,
 }: StatusBarProps) {
   const status = useBranchStatus(repoPath, repoVersion)
@@ -72,7 +90,7 @@ function StatusBar({
   return (
     <footer className="status-bar">
       <span className="status-bar-ready" role="status">
-        <WaveMark width={16} />
+        {operation ? <TriangleAlert size={13} /> : <CircleCheck size={13} />}
         {operation ? (
           `${capitalize(operationNoun(operation))} in progress`
         ) : result ? (
@@ -90,7 +108,7 @@ function StatusBar({
         </button>
       )}
       {branchLabel && <span className="status-bar-branch">{branchLabel}</span>}
-      {branchRef && reading?.committed && (
+      {branchRef && reading?.committed && !operation && !hideReading && (
         <button
           type="button"
           className="status-bar-button status-bar-reading"
@@ -112,6 +130,17 @@ function StatusBar({
         <button type="button" className="status-bar-button" title="Keyboard shortcuts (?)" onClick={onOpenShortcuts}>
           <Keyboard size={12} strokeWidth={1.75} />
           Shortcuts
+        </button>
+      )}
+      {policyError && onOpenSettings && (
+        <button
+          type="button"
+          className="status-bar-button status-bar-policy"
+          title={`The organization policy can’t be read, so its limits aren’t in effect. ${policyError}`}
+          onClick={() => onOpenSettings('Network')}
+        >
+          <TriangleAlert size={12} strokeWidth={1.75} />
+          Policy not in effect
         </button>
       )}
       {offline &&
@@ -140,12 +169,30 @@ function StatusBar({
       ) : (
         <span>{fetched}</span>
       )}
-      {(integration || trackerHost) && <span className="status-bar-api-label">API on</span>}
+      {integration || trackerHost ? (
+        <span className="status-bar-api-label">
+          <Plug size={12} strokeWidth={1.75} aria-hidden="true" />
+          Integrations on
+        </span>
+      ) : (
+        integrations &&
+        onOpenSettings && (
+          <button
+            type="button"
+            className="status-bar-button"
+            title="No host or issue tracker API is contacted for this repository. Turn one on in Settings → Integrations."
+            onClick={() => onOpenSettings('Integrations')}
+          >
+            <Unplug size={12} strokeWidth={1.75} />
+            Integrations off
+          </button>
+        )
+      )}
       {integration && (
         <ServiceItem
           name={integration.apiHost}
           status={integration.status}
-          about={`Integration is on for ${integration.host.hostname}. Its API is contacted on Refresh, when a list first opens, and when details need more.`}
+          about={`Integration is on for ${integration.host.hostname}. Its API is contacted on a fetch or refresh, and for what is on screen.`}
           onOpen={openConnections}
         />
       )}
@@ -153,7 +200,7 @@ function StatusBar({
         <ServiceItem
           name={trackerHost}
           status={trackerStatus}
-          about={`Integration is on for the issue tracker ${trackerHost}. Its API is contacted on Refresh and when an issue opens.`}
+          about={`Integration is on for the issue tracker ${trackerHost}. Its API is contacted on a refresh, when an issue opens, and for the titles of keys on screen.`}
           onOpen={openConnections}
         />
       )}
@@ -172,9 +219,9 @@ function StatusBar({
   )
 }
 
-// One service that is on: its name and a dot, filled while a request is in
-// flight. The budget and when it was last asked are in the tooltip, so two
-// services fit a narrow window.
+// One service that is on: its name, and a dot while a request is in flight. The
+// budget and when it was last asked are in the tooltip, so two services fit a
+// narrow window.
 function ServiceItem({
   name,
   status,
@@ -194,8 +241,8 @@ function ServiceItem({
       aria-label={`${name}, integration on`}
       title={`${about}\n${hostRequestLabel(status)}\nOpens this session's connections.`}
     >
-      <span className="status-bar-host-dot" />
       <span className="status-bar-host-name">{name}</span>
+      <span className="status-bar-host-dot" />
     </button>
   )
 }

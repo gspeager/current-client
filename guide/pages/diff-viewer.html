@@ -167,15 +167,15 @@
     <nav class="toc" aria-label="On this page"><details><summary>On this page</summary><ul><li><a href="#reading-a-diff">Reading a diff</a></li><li><a href="#acting-on-a-hunk">Acting on a hunk</a></li><li><a href="#staging-single-lines">Staging single lines</a></li><li><a href="#moved-code">Moved code</a></li><li><a href="#special-cases">Special cases</a></li><li><a href="#opening-elsewhere">Opening elsewhere</a></li><li><a href="#dependency-changes">Dependency changes</a></li></ul></details></nav>
 <h2 id="reading-a-diff">Reading a diff</h2>
 <ul>
-<li>Switch between <strong>Split</strong> and <strong>Unified</strong> view. In a narrow window the diff is unified only.</li>
+<li>Switch between <strong>Split</strong> and <strong>Unified</strong> view. The choice is remembered everywhere in the app. In a narrow window the diff is unified only.</li>
 <li>Clearing <strong>Wrap lines</strong>, in the diff header&#39;s <strong>View</strong> menu, keeps each line on one row. Side by side, each half then has its own scroll bars, and scrolling one side scrolls the other to match; unified, the diff scrolls sideways. The choice is remembered everywhere in the app.</li>
 <li>Changed words are highlighted within the line.</li>
 <li>Code gets syntax highlighting.</li>
-<li>Long stretches of unchanged lines collapse. Click to expand them.</li>
+<li>Long stretches of unchanged lines collapse, except the three nearest each change. Click to expand them.</li>
 <li><strong>Alt+↑</strong> and <strong>Alt+↓</strong> (<strong>⌥↑</strong> and <strong>⌥↓</strong> on macOS) jump to the previous or next hunk, as do <strong>F7</strong> and <strong>Shift+F7</strong>. With focus in the diff, <strong>S</strong>, <strong>U</strong> and <strong>D</strong> stage, unstage or discard the current hunk.</li>
 </ul>
-<figure class="shot"><a class="zoom" href="images/review-thread.webp" title="Open full size" aria-label="Open full size: A split diff of CardForm.tsx: Staged on the left with 3 lines removed, Working tree on the right with 12 added, the changed words highlighted inside each line, and a review thread under one line."><img src="images/review-thread.webp" width="1560" height="1146" loading="lazy" alt="A split diff of CardForm.tsx: Staged on the left with 3 lines removed, Working tree on the right with 12 added, the changed words highlighted inside each line, and a review thread under one line."></a><figcaption>Side by side, with the changed words highlighted inside each line.</figcaption></figure><h2 id="acting-on-a-hunk">Acting on a hunk</h2>
-<p>Where staging applies (Changes), each hunk has its own <strong>Stage hunk</strong> or <strong>Unstage hunk</strong> and <strong>Discard</strong> buttons, so a file needn&#39;t be staged or discarded whole. Discarding a hunk always asks for confirmation; discarding a staged hunk removes it from both the index and the working tree. A new, untracked file is staged or discarded whole.</p>
+<figure class="shot"><a class="zoom" href="images/review-thread.webp" title="Open full size" aria-label="Open full size: A split diff of CardForm.tsx: Staged on the left with 3 lines removed, Working tree on the right with 12 added, the changed words highlighted inside each line, and a review thread under one line."><img src="images/review-thread.webp" width="1564" height="1120" loading="lazy" alt="A split diff of CardForm.tsx: Staged on the left with 3 lines removed, Working tree on the right with 12 added, the changed words highlighted inside each line, and a review thread under one line."></a><figcaption>Side by side, with the changed words highlighted inside each line.</figcaption></figure><h2 id="acting-on-a-hunk">Acting on a hunk</h2>
+<p>Where staging applies (Changes), each hunk has its own <strong>Stage hunk</strong> or <strong>Unstage hunk</strong> and <strong>Discard</strong> buttons, so a file needn&#39;t be staged or discarded whole. Changes more than six unchanged lines apart are separate hunks. Discarding a hunk always asks for confirmation; discarding a staged hunk removes it from both the index and the working tree. A new, untracked file is staged or discarded whole.</p>
 <h2 id="staging-single-lines">Staging single lines</h2>
 <p>Click the line number of a changed line to select it; Shift-click another to select every changed line in between. The hunk&#39;s buttons then act on only those lines: <strong>Stage 2 lines</strong>, <strong>Unstage 1 line</strong>, and so on. Discarding selected lines is available for unstaged changes.</p>
 <h2 id="moved-code">Moved code</h2>
@@ -213,7 +213,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>

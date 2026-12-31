@@ -119,6 +119,9 @@ describe('InboxView', () => {
     const view = open()
     await load()
     expect(screen.getByRole('button', { name: /3 changed files/ })).toHaveFocus()
+    // Covered by the panel, so out of reach until it closes.
+    const covered = screen.getByLabelText('Elsewhere')
+    expect(covered).toHaveAttribute('inert')
 
     view.unmount()
     load = read()

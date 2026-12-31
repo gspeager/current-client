@@ -23,7 +23,7 @@ describe('ConflictBanner', () => {
   it('says what is merging into what, lists each conflicted file and opens the one clicked', async () => {
     const { onOpenFile } = renderBanner()
 
-    expect(screen.getByText('Merging feature into main · 2 files still conflicted')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Merging feature into main · 2 files still conflicted')
     expect(screen.getByText(/continue the merge from the commit message/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'readme.md' }))
@@ -34,7 +34,7 @@ describe('ConflictBanner', () => {
   it('points at the composer once every file is resolved', () => {
     renderBanner(new ConflictStateInfo({ ...merge, operation: 'rebase', conflictedPaths: [] }))
 
-    expect(screen.getByText('Rebasing feature onto main · all conflicts resolved')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Rebasing feature onto main · all conflicts resolved')
     expect(screen.getByText('Continue the rebase from the commit message.')).toBeInTheDocument()
   })
 

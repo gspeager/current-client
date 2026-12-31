@@ -1,6 +1,8 @@
+import { Pencil } from 'lucide-react'
 import type { Links } from '@current-client-bindings/core/hostlink'
 import { branchIssue, branchTrackerKey } from '../../lib/hostReferences'
 import { useTracker } from '../../lib/issuePanel'
+import PathText from './PathText'
 import { ReferenceLink } from './ReferenceText'
 import type { ReferenceCards } from '../../lib/useReferenceCards'
 import './BranchPill.scss'
@@ -40,10 +42,15 @@ function BranchPill({ name, color, current, bare, dirty, hostLinks = null, refer
             {name.slice(key.start + key.text.length)}
           </>
         ) : (
-          name
+          // The end tells agent/one from agent/two; without a folder, the start does.
+          <>{name.includes('/') ? <PathText path={name} /> : name}</>
         )}
       </span>
-      {current && dirty && <span className="branch-pill-dirty" title="Uncommitted changes" />}
+      {current && dirty && (
+        <span className="branch-pill-dirty" title="Uncommitted changes">
+          <Pencil size={12} strokeWidth={2} aria-hidden="true" />
+        </span>
+      )}
     </span>
   )
 }

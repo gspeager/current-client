@@ -1,5 +1,5 @@
-import clsx from 'clsx'
 import type { ReactNode } from 'react'
+import { Pencil } from 'lucide-react'
 import {
   ActivityService,
   DashboardService,
@@ -34,7 +34,7 @@ function formatDiskSize(kb: number): string {
 
 function statsFor(s: RepoStatsInfo, disk: RepoDiskUsageInfo): Stat[] {
   return [
-    { label: 'Commits', value: String(s.totalCommits) },
+    { label: 'Commits, all branches', value: String(s.totalCommits) },
     { label: 'Contributors', value: String(s.contributorCount) },
     { label: 'Tracked files', value: String(s.fileCount) },
     { label: 'Repository age', value: s.totalCommits === 0 ? '—' : formatAge(s.repoAgeDays) },
@@ -86,12 +86,14 @@ function RepoStatStrip({ repoPath, repoVersion, dirty, changedCount = 0, action 
               <span className="repo-stat-strip-label">Branch</span>
               <span className="repo-stat-strip-value repo-stat-strip-branch" title={data[0].currentBranch}>
                 <span className="repo-stat-strip-branch-name">{data[0].currentBranch}</span>
-                <span
-                  className={clsx(
-                    'repo-stat-strip-dot',
-                    dirty ? 'repo-stat-strip-dot-dirty' : 'repo-stat-strip-dot-clean',
-                  )}
-                />
+                {dirty && (
+                  <Pencil
+                    size={13}
+                    strokeWidth={2}
+                    className="repo-stat-strip-dirty"
+                    aria-label="Uncommitted changes"
+                  />
+                )}
               </span>
               {changedCount > 0 && (
                 <span className="repo-stat-strip-note">{plural(changedCount, 'uncommitted file')}</span>
@@ -104,7 +106,9 @@ function RepoStatStrip({ repoPath, repoVersion, dirty, changedCount = 0, action 
                 <span className="repo-stat-strip-label">{stat.label}</span>
                 <span className="repo-stat-strip-value">
                   {stat.value}
-                  {stat.label === 'Commits' && <CommitSparkline repoPath={repoPath} repoVersion={repoVersion} />}
+                  {stat.label.startsWith('Commits') && (
+                    <CommitSparkline repoPath={repoPath} repoVersion={repoVersion} />
+                  )}
                 </span>
               </div>
             </div>
