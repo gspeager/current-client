@@ -2,6 +2,50 @@
 
 All notable changes to Current Client are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (pre-1.0: minor versions may include breaking changes).
 
+## [0.10.0] - 2026-12-31
+
+This release redraws the whole app, in light and dark, and lets you make everything in it up to twice as large. Conflicts show their two sides side by side with the file's own line numbers, several commits can be cherry-picked or reverted at once, and changes that sit close together can be staged apart. Much more can be done from the keyboard. On a Mac it needs macOS 13 or newer. The app connects to nothing new, though an integration you've turned on now retries a first load that can't reach its host.
+
+### Added
+
+- **Text size,** in Settings → Appearance, enlarges the whole window to 110, 125, 150, 175 or 200%. Views fold as they do in a narrower window. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Cherry-pick or revert several commits at once.** Select a run of commits in History and choose **Cherry-pick 3 commits** or **Revert 3 commits** from the right-click menu. Each makes its own commit. If one conflicts, continuing goes on with the rest. A commit that would change nothing is left out, and one that can't be applied stops there and says how many were. Both are off for a run with a merge in it. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Nearby changes can be staged apart.** In Changes, changes more than six unchanged lines apart are separate hunks, each with its own buttons. The S, U and D keys act on the selected lines when there are any, and a folded stretch keeps the three lines nearest each change. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **More keyboard shortcuts:** new branch, stash changes, filter branches, go to the commit message, commit and push, amend, stage all, unstage all, and open the selected file in your editor. The same actions are in **Go to anything**, and **Shortcuts** in the status bar lists the keys. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Find a branch in History.** Clicking a branch while History is open selects its latest commit, and **Show in History** on a branch's menu does the same from any view. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Next release warns of commits that aren't on the branch you release from,** here or on `origin`, such as a tag on work that isn't merged yet. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **The push preview says more.** It marks a push to the default branch, its button says what it sends, as in **Push 3 commits to main**, and the file list has the largest files' sizes. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **The Pull requests tab counts what's waiting for your review.** ([#699](https://github.com/gspeager/current-client/pull/699))
+- **The reset dialog lists the commits that leave the branch,** and how many of them are already pushed. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **The status bar says when integrations are off,** with a click to their settings, and **Policy not in effect** when the organization's `policy.json` can't be read. Settings and Copy diagnostics say why. Before, its limits were dropped without a word. ([#699](https://github.com/gspeager/current-client/pull/699))
+- For Go code that embeds `core/`: `git.CherryPickAll`, `git.RevertAll`, `git.PushPreview.DefaultBranch`, `conflict.Part.Line` and `TheirsLine`, `hostapi.UnreachableError` and `identity.AssignColors`. ([#699](https://github.com/gspeager/current-client/pull/699))
+
+### Changed
+
+- **A new look throughout,** in light and dark, for the app and its guide. Text is set in Figtree and Fragment Mono, both bundled with the app, in place of Geist and JetBrains Mono. Buttons, tabs and status marks each have one style everywhere, uncommitted changes are marked by a pencil, and pull requests by an icon for their state. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **The app icon is blue.** ([#700](https://github.com/gspeager/current-client/pull/700))
+- **On a Mac, Current Client needs macOS 13 or newer.** macOS 12 now refuses to open it. The Go version it's built with doesn't support macOS 12. ([#698](https://github.com/gspeager/current-client/pull/698))
+- **Conflicts are easier to compare.** **Resolve** shows the two sides side by side with the result under them, in three columns in a wide window, or stacked in a narrow one. Lines are numbered as in the file on disk, the words and spaces that differ are marked, and code is colored. The 4 key takes both sides with the incoming one first, and A accepts a suggestion. The **Keep** buttons for a whole file are now in a **Use one side** menu. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Branches have steady colors.** Each keeps its color in every view and each time you open the repository, and branches beside each other in the graph differ. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Default badge colors come from a set of seven,** spread across a repository's contributors, so most people's badges change color. Colors you chose are kept. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **A branch's menu is shorter:** other ways to merge, stacks, and upstream and pushing have menus of their own. **Keep local** is now **Block pushing**, and cleaning up, Branch review and the Conflict grid are in the Branches header's **Branch tools** menu. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **The Inbox has its own button in the header,** with a count of what's new, instead of being under your initials. It no longer suggests deleting long-lived branches such as `develop` and `staging`. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Handoff's views are tabs,** and its checks name what they found more plainly. The worktree board's **Collisions** are now **Conflicts**. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **History's toolbar has an Export menu,** for the ASCII graph and Save as image, and **Read through** has its name on it. The overview strip is taller, shows the dates it covers, names the branches and tags under the pointer, and works from the keyboard. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Split or unified is one choice,** remembered for every diff in the app. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Amend last commit is under the commit message,** and **Fix up hunks…** is in the menu beside Commit until fixups are waiting. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Integration prompts and settings say exactly when a host is contacted:** on a fetch or refresh, and for what's on screen. When it's contacted hasn't changed, apart from the retry below. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Keyboard and screen reader use is better throughout.** Lists read as tables with full row names, menus and submenus work from the keyboard and give the focus back when they close, and the focused control always has a visible ring. ([#699](https://github.com/gspeager/current-client/pull/699))
+- For Go code that embeds `core/`: `diff.GetWorkingTreeDiff`, `GetIndexDiff`, `GetRenamedIndexDiff` and `GetUnconvertedDiff` return separate hunks for changes more than six unchanged lines apart, `identity.DefaultColor` returns one of seven colors, `changelog.CheckRelease` returns one more check, for the target branch, and `git.ContinueConflictOperation` skips a cherry-picked or reverted commit that would change nothing. Nothing was removed. ([#699](https://github.com/gspeager/current-client/pull/699))
+- For an app that embeds the whole client, as `examples/embed` does: install `([#699](https://github.com/gspeager/current-client/pull/699))fontsource/figtree` and `([#699](https://github.com/gspeager/current-client/pull/699))fontsource/fragment-mono` in place of the Geist and JetBrains Mono packages, and generate the bindings again. `IdentityService.GetIdentities` takes the repository's path first. Pass `ownsWindow` to `CurrentClientApp` only if the client has the window to itself: it turns on **Text size**, which zooms the whole window. ([#699](https://github.com/gspeager/current-client/pull/699))
+
+### Fixed
+
+- **Staging, unstaging or discarding a hunk no longer changes the wrong copy of repeated text.** In a file with the same block in several places and other changes above it, Git could apply the hunk to another copy. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Continue works on a cherry-pick or revert that has nothing left to change.** Git refused to go on. The commit is now left out, unless there are changes that may settle it and aren't staged, which the app asks you to stage or discard first. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Pull requests and Issues load by themselves once the host can be reached,** such as after a VPN connects. The first load is tried again until the host answers, and until then the tab says what's wrong and to check your connection or VPN. ([#699](https://github.com/gspeager/current-client/pull/699))
+- **Text in the terminal panel stays readable** when a program picks a color close to the background. ([#699](https://github.com/gspeager/current-client/pull/699))
+
 ## [0.9.0] - 2026-12-23
 
 This release settles conflicts in the app and shows more of every worktree. A conflicted file is resolved conflict by conflict in three columns, and conflicts that need no decision are proposed together. A hunk can go straight into the commit it belongs to, code that moved is marked as moved, and several commits read as one change. A new worktree can bring the files Git ignores and run a setup task, and History shows the uncommitted changes in all of them. Nothing here adds a network connection.
@@ -510,6 +554,7 @@ First public version.
 - A Changelog tab that writes Conventional Commits into `CHANGELOG.md`, or saves them as Markdown, HTML or PDF.
 - The Git layer as a Go library under `core/`, and an example of embedding the app in another Wails app.
 
+[0.10.0]: https://github.com/gspeager/current-client/releases/tag/v0.10.0
 [0.9.0]: https://github.com/gspeager/current-client/releases/tag/v0.9.0
 [0.8.2]: https://github.com/gspeager/current-client/releases/tag/v0.8.2
 [0.8.1]: https://github.com/gspeager/current-client/releases/tag/v0.8.1

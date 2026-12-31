@@ -172,12 +172,12 @@
 <p>With integration on, <strong>Create pull request</strong> opens a form in the app: the title and description are filled in from your branch&#39;s commits and your repository&#39;s pull request template, the target is the default branch, and a switch makes it a draft. If the branch isn&#39;t pushed yet, it is pushed first. It needs a token with write access, as merging, reviewing and writing to issues do (GitLab <code>api</code> scope; GitHub write access to pull requests; Gitea and Forgejo <code>write:repository</code>); with a read-only token the app tells you which scope is missing; turn integration off to use the host&#39;s own form instead. The new pull request appears on the branch at once. Above the title, the form says how much of the branch you&#39;ve read in <a href="read-through.html">Read through</a>, such as <strong>Read through 12 of 40 read</strong>. When the branch has <a href="read-through.html#notes-to-yourself">review notes</a>, the form lists them; choose the ones to keep and <strong>Add to description</strong> puts them in.</p>
 <p>When the repository has a <code>CODEOWNERS</code> file, the form lists <strong>Suggested reviewers</strong>: the owners of the files the branch changes against the target branch, read locally with your host&#39;s rules. The form doesn&#39;t request their review on the host; add them there once the pull request exists.</p>
 <h2 id="the-pull-requests-tab">The Pull requests tab</h2>
-<p>While integration is on for a repository, a tab named <strong>Pull requests</strong> (<strong>Merge requests</strong> for a GitLab repository) lists the open ones as cards.</p>
+<p>While integration is on for a repository, a tab named <strong>Pull requests</strong> (<strong>Merge requests</strong> for a GitLab repository) lists the open ones as cards. Its count is how many are waiting for your review.</p>
 <figure class="shot full" style="--fx:0;--fy:0"><a class="zoom" href="images/pull-requests.webp" title="Open full size" aria-label="Open full size: The Pull requests tab: four open pull requests with their CI and review state, and #17 selected with what stands between it and merging as tiles for checks, reviews, threads, conflicts and the base branch, then its description and commits."><img src="images/pull-requests.webp" width="2200" height="1400" loading="lazy" alt="The Pull requests tab: four open pull requests with their CI and review state, and #17 selected with what stands between it and merging as tiles for checks, reviews, threads, conflicts and the base branch, then its description and commits."></a><figcaption>Open pull requests, where their reviews stand, and the selected one's details.</figcaption></figure><ul>
 <li><strong>Each card</strong> has its number, CI result, title, branches, when it was updated, and where its reviews stand: changes requested, how many approved, <strong>Review requested</strong> when it waits on your review, or <strong>Waiting on</strong> whoever it waits on.</li>
 <li><strong>The header</strong> names the host and when the list was last refreshed, and filters the list to <strong>Open</strong>, <strong>Mine</strong>, <strong>To review</strong> (the open ones asking for your review) or <strong>Closed</strong>.</li>
 <li><strong>New pull request</strong> opens the in-app form for the checked-out branch. It is disabled, saying why, when that branch already has one.</li>
-<li><strong>Refreshing:</strong> the list comes from the last refresh. Opening the tab the first time refreshes it, and so does <strong>Refresh</strong>, a fetch or a pull. Background fetch refreshes it too, so there is no separate setting.</li>
+<li><strong>Refreshing:</strong> the list comes from the last refresh. Opening the tab the first time refreshes it, and so does <strong>Refresh</strong>, a fetch or a pull. Background fetch refreshes it too, so there is no separate setting. If the host can&#39;t be reached the first time, the tab says so and tries again until it answers.</li>
 <li><strong>Mine</strong> and <strong>To review</strong> appear once the host has said who you are.</li>
 <li><strong>Closed</strong> asks the host for its most recent merged and closed ones the first time you choose it, then remembers them until the next refresh.</li>
 </ul>
@@ -287,7 +287,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <span class="ready"><i></i>Docs for Current Client 0.9.0</span>
+    <span class="ready"><i></i>Docs for Current Client 0.10.0</span>
     <span>Screenshots show two sample repositories, acme-website and acme-shop</span>
     <nav aria-label="Footer">
       <a href="https://github.com/gspeager/current-client/issues" target="_blank" rel="noopener">Report a problem</a>
